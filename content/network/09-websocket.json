@@ -1,0 +1,1843 @@
+{
+  "number": 9,
+  "title": "서버를 늘리자 실시간 알림이 끊기는 이유",
+  "symptom": "서버를 두 대로 늘린 뒤, 알림 연결이 실패하거나 일부 사용자에게만 메시지가 갑니다.",
+  "place": [
+    "브라우저",
+    "로드 밸런서",
+    "서버",
+    "캐시·DB"
+  ],
+  "situation": {
+    "story": [
+      "쇼핑몰은 주문 상태와 재입고 소식을 화면에 바로 띄웁니다. 브라우저와 서버가 연결을 열어 두고, 소식이 생기면 서버가 먼저 보냅니다. 여기에는 Socket.IO라는 라이브러리를 씁니다.",
+      "서버가 한 대일 때는 잘 동작했습니다. 두 대로 늘리고 로드 밸런서가 요청을 번갈아 보내자, 브라우저 콘솔에 400 응답이 쌓였습니다. 연결된 사용자도 일부는 알림을 받지 못했습니다.",
+      "이 장에서는 실시간 연결이 어떻게 만들어지는지 보고, 여러 서버에서 연결과 메시지를 지키는 방법을 차례로 확인합니다."
+    ],
+    "facts": [
+      {
+        "label": "서버",
+        "value": "1대 → 2대"
+      },
+      {
+        "label": "요청 분배",
+        "value": "번갈아(round robin)"
+      },
+      {
+        "label": "연결 오류",
+        "value": "HTTP 400"
+      },
+      {
+        "label": "알림",
+        "value": "일부만 도착"
+      }
+    ]
+  },
+  "concepts": [
+    {
+      "term": "롱 폴링(long polling)",
+      "is": "클라이언트가 HTTP 요청을 보내면 서버가 보낼 데이터가 생길 때까지 응답을 미루는 방식입니다. 응답을 받으면 곧바로 다시 요청합니다.",
+      "here": "Socket.IO 클라이언트가 기본으로 처음 쓰는 전송 방식입니다."
+    },
+    {
+      "term": "WebSocket",
+      "is": "연결 하나를 열어 두고 클라이언트와 서버가 각자 원할 때 메시지를 보내는 프로토콜입니다.",
+      "here": "롱 폴링으로 시작한 연결이 upgrade로 전환해 쓰는 전송 방식입니다."
+    },
+    {
+      "term": "Socket.IO",
+      "is": "전송 방식 선택, 자동 재연결, 방(room) 단위 전송 등을 제공하는 Node.js 라이브러리와 그 클라이언트입니다.",
+      "here": "쇼핑몰의 알림 서버가 씁니다."
+    },
+    {
+      "term": "세션 ID(sid)",
+      "is": "서버가 연결을 열 때 Engine.IO가 발급하는 식별자입니다. 이후 요청이 자기 세션을 가리킬 때 씁니다. Socket.IO의 `socket.id`와는 다른 값입니다.",
+      "here": "발급한 서버의 메모리에만 세션 상태가 있습니다."
+    },
+    {
+      "term": "sticky session",
+      "is": "같은 클라이언트의 요청을 같은 서버로 계속 보내는 로드 밸런서 설정입니다. session affinity라고도 합니다.",
+      "here": "롱 폴링 요청 여러 개를 한 서버에 모읍니다."
+    },
+    {
+      "term": "어댑터(adapter)",
+      "is": "Socket.IO에서 메시지를 받을 연결을 찾아 전달하는 부분입니다. Redis용 어댑터는 다른 서버에도 전달합니다.",
+      "here": "서버 1에서 보낸 알림을 서버 2의 사용자에게 옮깁니다."
+    }
+  ],
+  "predict": {
+    "question": "서버 두 대에 WebSocket만으로 절반씩 연결돼 있습니다. 어댑터 설정 없이 서버 1이 `io.emit()`을 부르면 누가 받을까요?",
+    "options": [
+      {
+        "text": "접속한 사용자 모두",
+        "why": "`io.emit()`은 다른 서버를 알지 못합니다. 서버 사이를 잇는 장치가 따로 있어야 합니다."
+      },
+      {
+        "text": "서버 1에 연결된 사용자만",
+        "correct": true,
+        "why": "기본 어댑터는 자기 프로세스 메모리에 있는 연결에만 보냅니다. 오류도 나지 않습니다."
+      },
+      {
+        "text": "아무도 못 받고 오류가 난다",
+        "why": "서버 1의 연결에는 정상으로 전달됩니다. 그래서 누락을 알아채기 어렵습니다."
+      }
+    ]
+  },
+  "animation": {
+    "type": "sequence",
+    "label": "연결을 여는 요청이 두 서버로 나뉘는 순서",
+    "actors": [
+      {
+        "id": "b",
+        "label": "브라우저"
+      },
+      {
+        "id": "s1",
+        "label": "서버 1"
+      },
+      {
+        "id": "s2",
+        "label": "서버 2"
+      }
+    ],
+    "states": [
+      {
+        "id": "rr",
+        "label": "번갈아 보냄",
+        "captions": [
+          "브라우저가 롱 폴링으로 연결을 엽니다. 로드 밸런서(그림에서 생략)가 서버 1로 보냅니다.",
+          "서버 1이 세션을 만들고 sid를 돌려줍니다. 세션은 서버 1의 메모리에만 있습니다.",
+          "다음 요청은 순서대로 서버 2에 갑니다. 요청에는 서버 1이 준 sid가 있습니다.",
+          "서버 2는 그 sid를 찾지 못합니다. 400 `Session ID unknown`으로 거절해 연결이 실패합니다."
+        ],
+        "events": [
+          {
+            "type": "message",
+            "from": "b",
+            "to": "s1",
+            "at": 0.3,
+            "arrive": 0.8,
+            "label": "연결 열기",
+            "step": 1
+          },
+          {
+            "type": "mark",
+            "actor": "s1",
+            "at": 1.2,
+            "label": "세션 A 생성",
+            "step": 2,
+            "tone": "ok"
+          },
+          {
+            "type": "message",
+            "from": "s1",
+            "to": "b",
+            "at": 2.4,
+            "arrive": 2.9,
+            "label": "sid=A",
+            "step": 2
+          },
+          {
+            "type": "message",
+            "from": "b",
+            "to": "s2",
+            "at": 3.6,
+            "arrive": 4.1,
+            "label": "POST sid=A",
+            "step": 3,
+            "tone": "warn",
+            "labelAt": 0.75
+          },
+          {
+            "type": "mark",
+            "actor": "s2",
+            "at": 4.5,
+            "label": "A 조회 실패",
+            "step": 4,
+            "tone": "bad"
+          },
+          {
+            "type": "message",
+            "from": "s2",
+            "to": "b",
+            "at": 5.7,
+            "arrive": 6.2,
+            "label": "400",
+            "step": 4,
+            "tone": "bad",
+            "labelAt": 0.25
+          }
+        ]
+      },
+      {
+        "id": "sticky",
+        "label": "sticky session",
+        "captions": [
+          "처음 요청이 서버 1에 갑니다. 서버 1이 세션을 만들고 sid와 쿠키를 돌려줍니다.",
+          "이후 POST와 GET은 쿠키를 보고 서버 1로 갑니다. GET은 소식이 생길 때까지 기다립니다.",
+          "브라우저가 같은 sid로 WebSocket Upgrade를 요청합니다. 이 요청도 서버 1에 갑니다.",
+          "서버 1이 101로 답합니다. 아직 메시지는 롱 폴링으로 오갑니다.",
+          "새 WebSocket으로 시험용 ping과 pong(probe)을 주고받습니다.",
+          "브라우저가 upgrade 패킷을 보내면 WebSocket으로 전환합니다."
+        ],
+        "events": [
+          {
+            "type": "message",
+            "from": "b",
+            "to": "s1",
+            "at": 0.3,
+            "arrive": 0.8,
+            "label": "연결 열기",
+            "step": 1
+          },
+          {
+            "type": "mark",
+            "actor": "s1",
+            "at": 1.2,
+            "label": "세션 A 생성",
+            "step": 1,
+            "tone": "ok"
+          },
+          {
+            "type": "message",
+            "from": "s1",
+            "to": "b",
+            "at": 2.4,
+            "arrive": 2.9,
+            "label": "sid=A, 쿠키",
+            "step": 1
+          },
+          {
+            "type": "message",
+            "from": "b",
+            "to": "s1",
+            "at": 3.3,
+            "arrive": 3.8,
+            "label": "POST, GET",
+            "step": 2
+          },
+          {
+            "type": "message",
+            "from": "b",
+            "to": "s1",
+            "at": 4.4,
+            "arrive": 4.9,
+            "label": "Upgrade",
+            "step": 3
+          },
+          {
+            "type": "message",
+            "from": "s1",
+            "to": "b",
+            "at": 5.4,
+            "arrive": 5.9,
+            "label": "101",
+            "step": 4,
+            "tone": "ok"
+          },
+          {
+            "type": "message",
+            "from": "b",
+            "to": "s1",
+            "at": 6.5,
+            "arrive": 7.0,
+            "label": "ping probe",
+            "step": 5
+          },
+          {
+            "type": "message",
+            "from": "s1",
+            "to": "b",
+            "at": 7.5,
+            "arrive": 8.0,
+            "label": "pong probe",
+            "step": 5
+          },
+          {
+            "type": "message",
+            "from": "b",
+            "to": "s1",
+            "at": 8.6,
+            "arrive": 9.1,
+            "label": "upgrade",
+            "step": 6
+          },
+          {
+            "type": "mark",
+            "actor": "s1",
+            "at": 9.5,
+            "label": "전환 완료",
+            "step": 6,
+            "tone": "ok"
+          }
+        ]
+      },
+      {
+        "id": "ws",
+        "label": "WebSocket만",
+        "captions": [
+          "클라이언트가 처음부터 WebSocket만 씁니다. 첫 요청이 곧 Upgrade 요청입니다.",
+          "서버 2가 세션을 만들고 101로 답합니다. 처음 받은 서버가 세션을 갖습니다.",
+          "이후 메시지는 모두 이 TCP 연결을 지나므로 다른 서버로 갈 수 없습니다."
+        ],
+        "events": [
+          {
+            "type": "message",
+            "from": "b",
+            "to": "s2",
+            "at": 0.3,
+            "arrive": 0.8,
+            "label": "Upgrade",
+            "step": 1,
+            "labelAt": 0.75
+          },
+          {
+            "type": "mark",
+            "actor": "s2",
+            "at": 1.2,
+            "label": "세션 생성",
+            "step": 2,
+            "tone": "ok"
+          },
+          {
+            "type": "message",
+            "from": "s2",
+            "to": "b",
+            "at": 2.4,
+            "arrive": 2.9,
+            "label": "101",
+            "step": 2,
+            "tone": "ok",
+            "labelAt": 0.25
+          },
+          {
+            "type": "message",
+            "from": "b",
+            "to": "s2",
+            "at": 3.5,
+            "arrive": 4.0,
+            "label": "메시지",
+            "step": 3,
+            "labelAt": 0.75
+          },
+          {
+            "type": "message",
+            "from": "s2",
+            "to": "b",
+            "at": 4.6,
+            "arrive": 5.1,
+            "label": "메시지",
+            "step": 3,
+            "labelAt": 0.25
+          }
+        ]
+      }
+    ]
+  },
+  "conclusion": "여러 서버에서는 한 세션의 요청을 같은 서버로 모으고, 서버 사이 메시지는 어댑터로 넘깁니다.",
+  "sections": [
+    {
+      "title": "서버의 소식을 화면에 보내는 방법",
+      "blocks": [
+        {
+          "text": "HTTP는 클라이언트가 요청해야 서버가 답합니다. 주문 상태가 바뀐 것을 화면에 알리려면 방법을 골라야 합니다. 가장 단순한 것은 **polling**입니다. 몇 초마다 “바뀐 것이 있나요?” 하고 다시 묻습니다."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "네 가지 방법은 무엇이 다를까?",
+            "note": "지연은 방식에서 나오는 일반적인 차이입니다. 실제 값은 네트워크와 구현에 따라 다릅니다.",
+            "diagram": {
+              "type": "table",
+              "label": "polling, long polling, SSE, WebSocket 비교",
+              "columns": [
+                "받는 법",
+                "보내는 법",
+                "지연"
+              ],
+              "rows": [
+                {
+                  "label": "polling",
+                  "cells": [
+                    "묻고 받기",
+                    "새 요청",
+                    {
+                      "text": "주기",
+                      "tone": "warn"
+                    }
+                  ]
+                },
+                {
+                  "label": "long polling",
+                  "cells": [
+                    "미룬 응답",
+                    "새 요청",
+                    "작음"
+                  ]
+                },
+                {
+                  "label": "SSE",
+                  "cells": [
+                    "긴 응답",
+                    "새 요청",
+                    "작음"
+                  ]
+                },
+                {
+                  "label": "WS",
+                  "cells": [
+                    "같은 연결",
+                    "같은 연결",
+                    "작음"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "표의 `WS`는 WebSocket이고, SSE(Server-Sent Events)는 응답 하나를 끝내지 않고 이어 보내는 방식입니다."
+        },
+        {
+          "text": "고를 때는 먼저 **얼마나 늦어도 되는지**, 다음에 **화면에서도 자주 보내는지**를 묻습니다. 30초 늦어도 되면 polling이 운영하기 쉽습니다. 서버만 자주 보내면 SSE, 양쪽이 자주 보내면 WebSocket이 맞습니다."
+        },
+        {
+          "text": "long polling은 WebSocket을 쓰기 어려운 환경의 대안입니다. 응답을 받을 때마다 HTTP 요청을 새로 보내야 해서 헤더만큼 비용이 더 듭니다. 회사 프록시나 보안 프로그램이 WebSocket을 막는 곳에서도 일반 HTTP는 지나가는 경우가 많습니다."
+        },
+        {
+          "card": {
+            "term": "SSE와 Last-Event-ID",
+            "summary": "서버에서 화면으로만 보낼 때는 무엇이 편할까",
+            "body": [
+              "SSE(Server-Sent Events)는 `text/event-stream` 응답 하나를 끝내지 않고 이벤트를 이어 쓰는 방식입니다. 브라우저의 `EventSource`는 연결이 끊기면 스스로 다시 연결합니다.",
+              "서버가 이벤트에 `id`를 붙이면, 다시 연결할 때 브라우저가 마지막 값을 `Last-Event-ID` 헤더로 보냅니다. 빠진 이벤트를 찾아 보내는 일은 서버 코드의 몫입니다.",
+              "HTTP/1.1에서는 브라우저의 동시 연결 제한에 걸릴 수 있습니다. 흔히 도메인당 6개라서 탭을 여러 개 열면 문제가 됩니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "SSE와 WebSocket은 무엇이 다를까?",
+              "note": "`EventSource` 기준입니다.",
+              "diagram": {
+                "type": "table",
+                "label": "SSE와 WebSocket 비교",
+                "columns": [
+                  "SSE",
+                  "WebSocket"
+                ],
+                "rows": [
+                  {
+                    "label": "방향",
+                    "cells": [
+                      "서버→화면",
+                      "양방향"
+                    ]
+                  },
+                  {
+                    "label": "데이터",
+                    "cells": [
+                      "UTF-8 텍스트",
+                      "텍스트·바이너리"
+                    ]
+                  },
+                  {
+                    "label": "재연결",
+                    "cells": [
+                      {
+                        "text": "브라우저가 함",
+                        "tone": "ok"
+                      },
+                      {
+                        "text": "직접 구현",
+                        "tone": "warn"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "프로토콜",
+                    "cells": [
+                      "HTTP 응답",
+                      "Upgrade 후 별도"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "WebSocket은 HTTP 요청으로 시작합니다",
+      "blocks": [
+        {
+          "text": "이 장은 HTTP/1.1의 **Upgrade** 요청으로 WebSocket을 여는 경우를 다룹니다. 클라이언트가 프로토콜을 바꾸자고 요청하고, 서버가 `101 Switching Protocols`로 받아들이면 같은 TCP 연결에서 WebSocket 프레임이 오갑니다."
+        },
+        {
+          "code": {
+            "title": "Upgrade 요청과 응답 (값은 줄임)",
+            "source": "GET /chat HTTP/1.1\nHost: server.example.com\nUpgrade: websocket\nConnection: Upgrade\nSec-WebSocket-Key: dGhlIHNhbXBsZS...\nSec-WebSocket-Version: 13\nOrigin: http://example.com\n\nHTTP/1.1 101 Switching Protocols\nUpgrade: websocket\nConnection: Upgrade\nSec-WebSocket-Accept: s3pPLMBiTxaQ..."
+          }
+        },
+        {
+          "text": "예시의 키 값은 줄여 적었고, 실제로는 연결마다 새 키를 만듭니다. `Upgrade`와 `Connection` 헤더는 바로 다음 구간까지만 유효합니다. 그래서 nginx 같은 프록시를 지나려면 서버 쪽 요청에 다시 넣어야 합니다."
+        },
+        {
+          "text": "Socket.IO는 기본으로 롱 폴링부터 연결합니다. 그 뒤 WebSocket을 열어 101을 받고, 시험용 ping·pong을 주고받은 다음 upgrade 패킷을 보내 전환합니다. 연결이 살아 있는지는 핑(ping)과 퐁(pong)이라는 작은 확인 신호로 봅니다."
+        },
+        {
+          "figure": {
+            "kind": "상태도",
+            "answers": "Socket.IO 연결은 어떤 상태를 거칠까?",
+            "note": "기본 전송 설정의 경우입니다. probe 확인까지 마쳐야 WebSocket으로 전환합니다. 실패하면 롱 폴링을 계속 쓰고, 롱 폴링 중에도 끊길 수 있습니다.",
+            "diagram": {
+              "type": "flow",
+              "label": "핸드셰이크에서 재연결까지 Socket.IO 연결의 상태",
+              "nodes": [
+                {
+                  "id": "hs",
+                  "label": "핸드셰이크",
+                  "sub": "sid 발급",
+                  "col": 0,
+                  "row": 0
+                },
+                {
+                  "id": "lp",
+                  "label": "롱 폴링",
+                  "sub": "바로 송수신",
+                  "col": 0,
+                  "row": 1
+                },
+                {
+                  "id": "ws",
+                  "label": "WebSocket",
+                  "sub": "핑·퐁 확인",
+                  "col": 0,
+                  "row": 2,
+                  "tone": "ok"
+                },
+                {
+                  "id": "down",
+                  "label": "끊김",
+                  "sub": "핑 실패, 종료",
+                  "col": 1,
+                  "row": 2,
+                  "tone": "bad"
+                },
+                {
+                  "id": "wait",
+                  "label": "재연결 대기",
+                  "sub": "무작위 지연",
+                  "col": 1,
+                  "row": 1,
+                  "tone": "warn"
+                }
+              ],
+              "edges": [
+                {
+                  "id": "a",
+                  "from": "hs",
+                  "to": "lp"
+                },
+                {
+                  "id": "b",
+                  "from": "lp",
+                  "to": "ws",
+                  "label": "Upgrade"
+                },
+                {
+                  "id": "c",
+                  "from": "ws",
+                  "to": "down"
+                },
+                {
+                  "id": "d",
+                  "from": "down",
+                  "to": "wait"
+                },
+                {
+                  "id": "e",
+                  "from": "wait",
+                  "to": "hs"
+                },
+                {
+                  "id": "f",
+                  "from": "lp",
+                  "to": "down",
+                  "label": "핑 시간 초과 등"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "myth": {
+            "wrong": "Socket.IO 서버에는 아무 WebSocket 클라이언트나 붙을 수 있다.",
+            "right": "Socket.IO는 WebSocket 위에 자체 패킷 형식과 연결 절차를 둡니다. 일반 WebSocket 클라이언트와 Socket.IO 서버는 서로 통신하지 못합니다. 반대 방향도 같습니다."
+          }
+        },
+        {
+          "card": {
+            "term": "Socket.IO와 WebSocket",
+            "summary": "라이브러리가 더 해 주는 일은 무엇일까",
+            "body": [
+              "**Engine.IO**는 전송 방식(HTTP 롱 폴링, WebSocket, WebTransport)과 연결 상태를 관리합니다. 세션 식별자 `sid`도 여기서 씁니다.",
+              "**Socket.IO**는 그 위에서 이벤트, 자동 재연결, 클라이언트의 전송 버퍼, 응답 확인(acknowledgement)을 다룹니다. 방(room, 연결을 묶은 그룹)과 네임스페이스(연결 하나를 나눠 쓰는 구역)도 제공합니다.",
+              "대신 양쪽 모두 Socket.IO를 써야 합니다. 외부 업체가 표준 WebSocket만 지원한다면 그 구간에는 쓸 수 없습니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "WebSocket과 Socket.IO가 각각 제공하는 것은?",
+              "note": "브라우저의 `WebSocket` API와 Socket.IO 4.x 기준입니다.",
+              "diagram": {
+                "type": "table",
+                "label": "WebSocket과 Socket.IO 기능 비교",
+                "columns": [
+                  "WebSocket",
+                  "Socket.IO"
+                ],
+                "rows": [
+                  {
+                    "label": "자동 재연결",
+                    "cells": [
+                      {
+                        "text": "없음",
+                        "tone": "warn"
+                      },
+                      {
+                        "text": "있음",
+                        "tone": "ok"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "대체 전송",
+                    "cells": [
+                      {
+                        "text": "없음",
+                        "tone": "warn"
+                      },
+                      {
+                        "text": "롱 폴링 등",
+                        "tone": "ok"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "방 단위 전송",
+                    "cells": [
+                      {
+                        "text": "직접 구현",
+                        "tone": "warn"
+                      },
+                      {
+                        "text": "있음",
+                        "tone": "ok"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "상대 클라이언트",
+                    "cells": [
+                      "표준이면 가능",
+                      {
+                        "text": "전용만",
+                        "tone": "warn"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "롱 폴링에는 sticky session이 필요합니다",
+      "blocks": [
+        {
+          "text": "롱 폴링 연결 하나는 HTTP 요청 여러 개입니다. 서버에서 받는 GET과 서버로 보내는 POST가 따로 오고, 모두 같은 sid를 씁니다. 세션은 발급한 서버의 메모리에 있으므로 다른 서버로 간 요청은 400이 됩니다."
+        },
+        {
+          "code": {
+            "title": "nginx: 쿠키로 sticky (1.29.6부터)",
+            "source": "upstream nodes {\n  server s1:3000;\n  server s2:3000;\n  sticky cookie srv_id path=/;\n}\nserver {\n  listen 80;\n  location / {\n    proxy_pass http://nodes;\n    proxy_http_version 1.1;\n    proxy_set_header Upgrade\n      $http_upgrade;\n    proxy_set_header Connection \"upgrade\";\n  }\n}"
+          }
+        },
+        {
+          "text": "IP로 나누는 `ip_hash`나 `hash $remote_addr`도 있습니다. 다만 같은 공인 IP를 쓰는 사용자가 한 서버에 몰립니다."
+        },
+        {
+          "text": "화면과 API의 출처가 다르면 서버의 다른 출처 허용 설정(CORS)에 허용할 출처와 `credentials: true`를 넣고, 클라이언트는 `withCredentials: true`를 씁니다. 사이트까지 다르면 쿠키의 `SameSite`, `Secure`와 브라우저 정책도 확인합니다."
+        },
+        {
+          "text": "다른 길은 롱 폴링을 끄는 것입니다. WebSocket 연결은 TCP 연결 하나라서 중간에 서버가 바뀌지 않습니다. 대신 WebSocket이 막힌 환경의 사용자는 연결하지 못합니다."
+        },
+        {
+          "code": {
+            "title": "클라이언트: WebSocket만 쓰기",
+            "source": "const socket = io(url, {\n  // 기본값: polling으로 시작해 upgrade\n  transports: ['websocket'],\n});"
+          }
+        },
+        {
+          "text": "서버 2대 앞에 nginx를 두고, 같은 사용자의 클라이언트 40개를 하나씩 순서대로 연결했습니다. `rr`은 번갈아 보내기입니다. 마지막 시도 1.5초 뒤 남은 연결을 세고, 서버 1에서 알림 10개를 보냈습니다."
+        },
+        {
+          "experiment": {
+            "setup": "Socket.IO 4.8.4, nginx 1.30.9, Redis 8.4 컨테이너. 연결마다 재연결을 끄고, LB, 전송 방식, 어댑터를 바꿔 8가지 조합을 실행합니다. 받은 수의 분모는 유지된 연결 × 10입니다.",
+            "command": "cd labs/websocket\n./run.sh matrix",
+            "output": "LB\t전송\t어댑터\t연결 유지\tsid 오류(회)\t받은 수\nrr\t기본\tnone\t0/40\t80\t0/0\nrr\twebsocket만\tnone\t40/40\t0\t200/400\nrr\t기본\tpubsub\t0/40\t80\t0/0\nrr\twebsocket만\tpubsub\t40/40\t0\t400/400\nsticky\t기본\tnone\t40/40\t0\t200/400\nsticky\twebsocket만\tnone\t40/40\t0\t210/400\nsticky\t기본\tpubsub\t40/40\t0\t400/400\nsticky\twebsocket만\tpubsub\t40/40\t0\t400/400",
+            "reading": "`sid 오류`는 사용자 수가 아니라 두 서버에 `Session ID unknown`이 기록된 횟수입니다. `rr` 기본 전송은 모두 끊겼습니다(2회, 80~84번). sticky나 WebSocket만으로는 유지되지만, 어댑터가 없으면 서버 1에 붙은 쪽만 받았습니다."
+          }
+        },
+        {
+          "myth": {
+            "wrong": "Redis 어댑터를 붙이면 sticky session은 필요 없다.",
+            "right": "어댑터는 메시지를 다른 서버로 옮길 뿐 세션 상태를 옮기지 않습니다. 롱 폴링을 쓰면 어댑터가 있어도 sticky session이 필요합니다. 위 표의 `rr 기본 pubsub` 줄이 그 경우입니다."
+          }
+        }
+      ]
+    },
+    {
+      "title": "다른 서버의 사용자에게는 어떻게 갈까",
+      "blocks": [
+        {
+          "text": "`io.emit()`이나 `io.to(room).emit()`은 받을 연결을 자기 프로세스에서 찾습니다. 서버가 여러 대면 다른 서버에도 같은 요청을 알려야 합니다. Socket.IO는 이 부분을 **어댑터**로 바꿔 끼웁니다."
+        },
+        {
+          "figure": {
+            "kind": "트래픽 흐름도",
+            "answers": "서버 1의 알림은 서버 2의 사용자에게 어떻게 갈까?",
+            "note": "로드 밸런서는 생략했습니다. 이 길은 이미 연결된 뒤의 메시지 전달입니다.",
+            "diagram": {
+              "type": "flow",
+              "label": "서버 1에서 보낸 알림이 두 서버의 사용자에게 가는 길",
+              "nodes": [
+                {
+                  "id": "ua",
+                  "label": "사용자 A",
+                  "col": 0,
+                  "row": 0,
+                  "round": true
+                },
+                {
+                  "id": "ub",
+                  "label": "사용자 B",
+                  "col": 1,
+                  "row": 0,
+                  "round": true
+                },
+                {
+                  "id": "s1",
+                  "label": "서버 1",
+                  "sub": "알림 발생",
+                  "col": 0,
+                  "row": 1
+                },
+                {
+                  "id": "s2",
+                  "label": "서버 2",
+                  "col": 1,
+                  "row": 1
+                },
+                {
+                  "id": "r",
+                  "label": "Redis",
+                  "sub": "어댑터의 통로",
+                  "col": 0.5,
+                  "row": 2
+                }
+              ],
+              "edges": [
+                {
+                  "id": "a",
+                  "from": "s1",
+                  "to": "ua"
+                },
+                {
+                  "id": "p",
+                  "from": "s1",
+                  "to": "r"
+                },
+                {
+                  "id": "q",
+                  "from": "r",
+                  "to": "s2"
+                },
+                {
+                  "id": "b",
+                  "from": "s2",
+                  "to": "ub"
+                }
+              ],
+              "states": [
+                {
+                  "id": "none",
+                  "label": "어댑터 없음",
+                  "note": "서버 1은 자기에게 붙은 사용자 A만 압니다. 사용자 B는 오류 없이 빠집니다.",
+                  "nodes": {
+                    "ua": {
+                      "tone": "ok",
+                      "sub": "받음"
+                    },
+                    "ub": {
+                      "tone": "bad",
+                      "sub": "못 받음"
+                    },
+                    "r": {
+                      "tone": "muted",
+                      "dash": true,
+                      "sub": "쓰지 않음"
+                    }
+                  },
+                  "edges": {
+                    "a": {
+                      "tone": "ok"
+                    },
+                    "p": {
+                      "tone": "muted"
+                    },
+                    "q": {
+                      "tone": "muted"
+                    },
+                    "b": {
+                      "tone": "muted"
+                    }
+                  }
+                },
+                {
+                  "id": "on",
+                  "label": "어댑터 있음",
+                  "note": "서버 1이 자기 사용자에게 보내고 Redis에도 알립니다. 서버 2가 받아 사용자 B에게 보냅니다.",
+                  "nodes": {
+                    "ua": {
+                      "tone": "ok",
+                      "sub": "받음"
+                    },
+                    "ub": {
+                      "tone": "ok",
+                      "sub": "받음"
+                    }
+                  },
+                  "edges": {
+                    "a": {
+                      "tone": "ok"
+                    },
+                    "p": {
+                      "tone": "ok"
+                    },
+                    "q": {
+                      "tone": "ok"
+                    },
+                    "b": {
+                      "tone": "ok"
+                    }
+                  }
+                },
+                {
+                  "id": "cut",
+                  "label": "Redis 끊김",
+                  "note": "Pub/Sub 어댑터는 이 동안의 알림을 다른 서버에 전달하지 못합니다.",
+                  "nodes": {
+                    "ua": {
+                      "tone": "ok",
+                      "sub": "받음"
+                    },
+                    "ub": {
+                      "tone": "bad",
+                      "sub": "못 받음"
+                    },
+                    "s2": {
+                      "tone": "warn",
+                      "sub": "Redis와 끊김"
+                    }
+                  },
+                  "edges": {
+                    "a": {
+                      "tone": "ok"
+                    },
+                    "p": {
+                      "tone": "warn"
+                    },
+                    "q": {
+                      "tone": "bad",
+                      "blocked": true
+                    },
+                    "b": {
+                      "tone": "muted"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "code": {
+            "title": "Redis Streams 어댑터 연결",
+            "source": "import { Server } from 'socket.io';\nimport { Redis } from 'ioredis';\nimport { createAdapter } from\n  '@socket.io/redis-streams-adapter';\n\nconst redis = new Redis(url);\n\nconst io = new Server(httpServer, {\n  adapter: createAdapter(redis),\n});"
+          }
+        },
+        {
+          "text": "어댑터는 두 가지가 많이 쓰입니다. `redis-adapter`는 Redis **Pub/Sub**을, `redis-streams-adapter`는 **Redis Streams**를 씁니다. 차이는 서버와 Redis 사이가 잠깐 끊겼을 때 드러납니다. 뒤의 실험에서 확인합니다."
+        },
+        {
+          "text": "어댑터는 Redis에서 온 메시지를 서명 확인 없이 믿습니다. Redis에 접근할 수 있는 사람은 가짜 알림을 넣을 수 있으니, 내부망에 두고 인증과 접근 권한(ACL)을 설정합니다."
+        },
+        {
+          "card": {
+            "term": "Redis Pub/Sub와 Streams",
+            "summary": "끊겼다 돌아온 구독자는 무엇을 받을까",
+            "body": [
+              "Pub/Sub은 지금 구독 중인 상대에게 한 번 보내고 저장하지 않습니다. 전달 보장은 최대 한 번(at-most-once)입니다. 구독이 끊긴 동안의 메시지는 사라집니다.",
+              "Streams는 메시지를 순서대로 저장합니다. 어댑터가 읽던 위치를 유지하고 놓친 메시지가 스트림에 남아 있으면, Redis에 다시 연결한 뒤 이어 읽습니다. 서버 프로세스를 다시 시작하면 읽던 위치를 잃습니다.",
+              "스트림은 끝없이 늘지 않습니다. 어댑터의 `maxLen` 기본값은 10,000 정도이고, 그보다 오래 밀린 메시지는 지워집니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "두 어댑터는 어떤 점이 다를까?",
+              "note": "`@socket.io/redis-adapter` 8.3.0과 `redis-streams-adapter` 0.3.1 기준입니다.",
+              "diagram": {
+                "type": "table",
+                "label": "Pub/Sub 어댑터와 Streams 어댑터",
+                "columns": [
+                  "Pub/Sub",
+                  "Streams"
+                ],
+                "rows": [
+                  {
+                    "label": "메시지 저장",
+                    "cells": [
+                      {
+                        "text": "안 함",
+                        "tone": "warn"
+                      },
+                      "최근 것만"
+                    ]
+                  },
+                  {
+                    "label": "Redis 순간 끊김",
+                    "cells": [
+                      {
+                        "text": "유실",
+                        "tone": "bad"
+                      },
+                      {
+                        "text": "조건부 이어 읽음",
+                        "tone": "ok"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "상태 복구 지원",
+                    "cells": [
+                      {
+                        "text": "안 됨",
+                        "tone": "bad"
+                      },
+                      {
+                        "text": "됨",
+                        "tone": "ok"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "조용한 연결은 누가 언제 끊나",
+      "blocks": [
+        {
+          "text": "4장에서 본 **idle timeout**은 실시간 연결에도 적용됩니다. 알림이 없는 연결은 프록시에게 유휴 연결입니다. nginx의 `proxy_read_timeout`은 기본 60초 동안 서버에서 온 데이터가 없으면 연결을 닫습니다."
+        },
+        {
+          "text": "Socket.IO 서버는 `pingInterval`(기본 25초)마다 핑을 보냅니다. `pingTimeout`(기본 20초) 안에 퐁이 없으면 끊긴 것으로 봅니다. 클라이언트도 두 값의 합 동안 핑이 없으면 스스로 끊고 다시 연결합니다."
+        },
+        {
+          "code": {
+            "title": "핑 주기와 프록시 제한",
+            "source": "// Socket.IO 서버: 아래는 기본값\nnew Server(httpServer, {\n  pingInterval: 25000,\n  pingTimeout: 20000,\n});\n\n# nginx location 안\nproxy_read_timeout 60s;"
+          }
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "프록시 제한은 어느 값보다 커야 할까?",
+            "note": "프록시 제한을 3초로 줄이고 10초 지켜본 값입니다. 두 번 실행해 같았습니다. 끊긴 이유는 `transport close`였습니다.",
+            "diagram": {
+              "type": "bars",
+              "label": "pingInterval에 따른 10초 동안의 끊김 횟수",
+              "max": 4,
+              "rows": [
+                {
+                  "label": "pingInterval 25초",
+                  "value": 2,
+                  "display": "2번 끊김",
+                  "tone": "bad"
+                },
+                {
+                  "label": "pingInterval 1초",
+                  "value": 0,
+                  "display": "0번",
+                  "tone": "ok"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "조용한 연결에서 서버의 데이터는 핑뿐이므로 핑 간격이 프록시 제한보다 짧아야 합니다. 공식 문서는 여유를 두어 `pingInterval + pingTimeout`(기본 45초)보다 크게 잡으라고 안내합니다. CDN이나 클라우드 로드 밸런서의 제한도 같이 봅니다."
+        },
+        {
+          "text": "끊김 이유는 진단의 출발점입니다. `ping timeout`은 핑이 오가지 못한 것이고, `transport close`는 연결이 닫힌 것입니다. 어느 쪽이 닫았는지는 프록시 로그와 서버 로그의 시각을 맞춰 확인합니다."
+        }
+      ]
+    },
+    {
+      "title": "끊긴 동안의 메시지는 어디로 갔을까",
+      "blocks": [
+        {
+          "text": "Socket.IO의 기본 전달 보장은 **최대 한 번**입니다. 순서는 지키지만 도착은 보장하지 않습니다. 끊긴 클라이언트에게 보낼 메시지를 서버가 따로 쌓아 두지 않으므로, 다시 연결해도 오지 않습니다."
+        },
+        {
+          "figure": {
+            "kind": "순서도",
+            "answers": "끊긴 사이의 알림을 어떻게 다시 받을까?",
+            "note": "기본 설정은 서버가 보관해도 다시 보내지 않습니다. 이어받기는 앱이 구현합니다.",
+            "diagram": {
+              "type": "sequence",
+              "label": "끊긴 동안 생긴 알림을 마지막 번호로 다시 받는 순서",
+              "actors": [
+                {
+                  "id": "c",
+                  "label": "브라우저"
+                },
+                {
+                  "id": "s",
+                  "label": "서버"
+                },
+                {
+                  "id": "db",
+                  "label": "메시지 보관"
+                }
+              ],
+              "states": [
+                {
+                  "id": "drop",
+                  "label": "기본 설정",
+                  "events": [
+                    {
+                      "type": "message",
+                      "from": "s",
+                      "to": "c",
+                      "at": 0.3,
+                      "arrive": 0.8,
+                      "label": "10번",
+                      "step": 1
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "c",
+                      "at": 1.3,
+                      "label": "연결 끊김",
+                      "step": 2,
+                      "tone": "bad"
+                    },
+                    {
+                      "type": "message",
+                      "from": "s",
+                      "to": "db",
+                      "at": 2,
+                      "arrive": 2.5,
+                      "label": "11번 저장",
+                      "step": 3
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "c",
+                      "at": 3.3,
+                      "label": "다시 연결",
+                      "step": 4
+                    },
+                    {
+                      "type": "message",
+                      "from": "s",
+                      "to": "c",
+                      "at": 4.3,
+                      "arrive": 4.8,
+                      "label": "12번",
+                      "step": 4
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "c",
+                      "at": 5.4,
+                      "label": "11번 없음",
+                      "step": 4,
+                      "tone": "bad"
+                    }
+                  ]
+                },
+                {
+                  "id": "resume",
+                  "label": "번호로 이어받기",
+                  "events": [
+                    {
+                      "type": "message",
+                      "from": "s",
+                      "to": "c",
+                      "at": 0.3,
+                      "arrive": 0.8,
+                      "label": "10번",
+                      "step": 1
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "c",
+                      "at": 1.3,
+                      "label": "연결 끊김",
+                      "step": 2,
+                      "tone": "bad"
+                    },
+                    {
+                      "type": "message",
+                      "from": "s",
+                      "to": "db",
+                      "at": 2,
+                      "arrive": 2.5,
+                      "label": "11번 저장",
+                      "step": 3
+                    },
+                    {
+                      "type": "message",
+                      "from": "c",
+                      "to": "s",
+                      "at": 3,
+                      "arrive": 3.5,
+                      "label": "lastId=10",
+                      "step": 4
+                    },
+                    {
+                      "type": "message",
+                      "from": "s",
+                      "to": "db",
+                      "at": 4,
+                      "arrive": 4.5,
+                      "label": "10 뒤 조회",
+                      "step": 5
+                    },
+                    {
+                      "type": "message",
+                      "from": "db",
+                      "to": "s",
+                      "at": 5,
+                      "arrive": 5.5,
+                      "label": "11번",
+                      "step": 5
+                    },
+                    {
+                      "type": "message",
+                      "from": "s",
+                      "to": "c",
+                      "at": 6,
+                      "arrive": 6.5,
+                      "label": "11번",
+                      "step": 6,
+                      "tone": "ok"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "주문 알림은 본인 것만 받아야 합니다. 번호와 이력을 사용자별로 두고, Redis key와 방 이름은 인증에서 얻은 `userId`로만 만듭니다. 번호 발급과 저장은 Lua 스크립트 하나로 묶습니다. 나누면 뒤 번호만 먼저 저장되거나 번호만 비는 일이 생깁니다."
+        },
+        {
+          "code": {
+            "title": "Lua: 번호 발급과 저장을 한 번에",
+            "source": "-- KEYS: 번호, 이력  ARGV: 내용, 보관 수\nlocal id = redis.call('INCR', KEYS[1])\nredis.call('ZADD', KEYS[2], id,\n  id .. ' ' .. ARGV[1])\nredis.call('ZREMRANGEBYRANK', KEYS[2],\n  0, -tonumber(ARGV[2]) - 1)\nreturn id"
+          }
+        },
+        {
+          "code": {
+            "title": "서버: 마지막 번호 뒤를 다시 보내기",
+            "source": "io.on('connection', async (socket) => {\n  // 인증 미들웨어가 넣은 값만 쓴다\n  const { userId } = socket.data;\n  socket.join(`user:${userId}`);\n  const { lastId } =\n    socket.handshake.auth;\n  if (!Number.isInteger(lastId)) return;\n  try {\n    const events =\n      await history.after(userId, lastId);\n    if (!events)\n      return socket.emit('reload');\n    for (const e of events)\n      socket.emit('news', e);\n  } catch {\n    socket.emit('reload');\n  }\n});\n\nasync function notify(userId, data) {\n  const e =\n    await history.add(userId, data);\n  io.to(`user:${userId}`).emit('news', e);\n}"
+          }
+        },
+        {
+          "code": {
+            "title": "클라이언트: 번호 순서대로 적용",
+            "source": "const auth = { lastId: 0 };\nconst socket = io(url, { auth });\nconst pending = new Map();\n\nfunction drain() {\n  while (pending.has(auth.lastId + 1)) {\n    const id = auth.lastId + 1;\n    const e = pending.get(id);\n    pending.delete(e.id);\n    apply(e);\n    auth.lastId = e.id;\n  }\n}\nsocket.on('news', (e) => {\n  if (e.id <= auth.lastId) return;\n  pending.set(e.id, e);\n  drain();\n});\nsocket.on('reload', async () => {\n  const snap = await fetchSnapshot();\n  render(snap.state);\n  auth.lastId = snap.lastId;\n  for (const id of pending.keys())\n    if (id <= snap.lastId)\n      pending.delete(id);\n  drain();\n});"
+          }
+        },
+        {
+          "text": "다시 보내는 메시지와 새 메시지는 섞여 올 수 있습니다. 그래서 뒤 번호는 `pending`에 두고 앞 번호가 온 뒤 순서대로 적용합니다. 적용한 번호는 남기지 않고, `reload`를 받으면 최신 상태와 기준 번호를 함께 다시 읽습니다."
+        },
+        {
+          "text": "앞 번호가 몇 초 동안 채워지지 않거나 `pending`이 너무 커져도 `reload`처럼 다시 읽어야 합니다. 이 처리는 `labs/websocket/receiver.mjs`에 있습니다. 상태 복구에 성공해도 `lastId` 뒤를 다시 보내 빠진 것이 없는지 맞춥니다. Redis 데이터가 지워져 `lastId`가 발급된 번호보다 크면 `history.after`는 `null`을 돌려줘 다시 읽게 합니다."
+        },
+        {
+          "text": "반대 방향도 따로 정해야 합니다. 끊긴 동안 클라이언트가 보낸 이벤트는 기본으로 버퍼에 쌓였다가 다시 연결되면 나갑니다. `retries`와 `ackTimeout`을 쓰면 다시 보내므로, 서버는 멱등키(같은 작업임을 알리는 값)로 중복을 걸러야 합니다."
+        },
+        {
+          "text": "다음 실험은 두 가지를 끊습니다. 먼저 클라이언트 연결을 끊고, 다음에는 서버 2와 Redis 사이를 3초 끊습니다. 끊기 전, 끊긴 동안, 복구 뒤에 5개씩 한 사용자의 알림 15개를 서버 1에서 보냅니다."
+        },
+        {
+          "experiment": {
+            "setup": "클라이언트는 서버 2에 WebSocket으로 직접 연결합니다. `복구`는 `connectionStateRecovery`를 켠 것, `lastId`는 위 코드처럼 앱이 Redis에 보관한 알림을 다시 보내는 것입니다.",
+            "command": "cd labs/websocket\n./run.sh loss",
+            "output": "끊긴 곳\t설정\t빠진 번호\t재연결\trecovered\n연결\tPub/Sub\t6~10(5개)\t1.5초\tfalse\n연결\tPub/Sub+복구\t6~10(5개)\t1.5초\tfalse\n연결\tStreams+복구\t없음\t1.5초\ttrue\n연결\tPub/Sub+lastId\t없음\t1.5초\tfalse\nRedis\tPub/Sub\t6~10(5개)\t없음\t-\nRedis\tStreams\t없음\t없음\t-",
+            "reading": "`연결`은 1.5초 뒤 다시 붙었습니다. Pub/Sub은 복구를 켜도 `recovered`가 `false`였고 6~10번이 빠졌습니다. Streams+복구와 `lastId`는 빠진 번호가 없습니다. `Redis`만 끊긴 경우는 Streams만 모두 받았습니다. 2회 같았습니다."
+          }
+        },
+        {
+          "code": {
+            "title": "상태 복구를 켜도 인증은 다시 하기",
+            "source": "new Server(httpServer, {\n  connectionStateRecovery: {\n    // 기본값 true는 인증을 건너뛴다\n    skipMiddlewares: false,\n  },\n});"
+          }
+        },
+        {
+          "card": {
+            "term": "connection state recovery",
+            "summary": "Socket.IO가 대신 이어 주는 범위는 어디까지일까",
+            "body": [
+              "예상치 못하게 끊긴 연결의 `id`, 방, `socket.data`와 놓친 이벤트를 정해 둔 시간 안에 복원하는 기능입니다. 서버에서 `connectionStateRecovery`를 켜야 합니다.",
+              "복원에 성공하면 `socket.recovered`가 `true`입니다. 실패할 수 있고, 성공해도 앱의 알림이 모두 왔다는 보장은 아닙니다. 마지막 번호를 비교합니다.",
+              "`skipMiddlewares`의 기본값은 `true`라서 복원할 때 인증을 건너뜁니다. 실험에서는 권한을 회수한 뒤에도 다시 붙었습니다. `false`로 두면 인증이 다시 실행돼 거절됩니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "어댑터에 따라 상태 복구를 쓸 수 있을까?",
+              "note": "공식 문서의 호환 표에서 이 장에 나오는 것만 옮겼습니다.",
+              "diagram": {
+                "type": "table",
+                "label": "어댑터별 connection state recovery 지원",
+                "columns": [
+                  "지원"
+                ],
+                "rows": [
+                  {
+                    "label": "메모리(서버 1대)",
+                    "cells": [
+                      {
+                        "text": "됨",
+                        "tone": "ok"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "Redis Pub/Sub",
+                    "cells": [
+                      {
+                        "text": "안 됨",
+                        "tone": "bad"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "Redis Streams",
+                    "cells": [
+                      {
+                        "text": "됨",
+                        "tone": "ok"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "배포하면 모두 한꺼번에 돌아옵니다",
+      "blocks": [
+        {
+          "text": "서버를 교체하면 그 서버의 연결이 모두 끊기고, 클라이언트는 곧 다시 연결합니다. 연결마다 인증과 초기 조회를 하면 남은 서버와 DB에 그 부하가 짧은 시간에 몰립니다."
+        },
+        {
+          "text": "클라이언트의 기본값은 첫 대기 1초, 최대 5초, `randomizationFactor` 0.5입니다. 첫 시도는 0.5초에서 1.5초 사이에 흩어집니다. 대기 시간을 무작위로 흩는 **지터**(5장)이지만, 연결이 아주 많으면 이 폭은 좁습니다."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "한꺼번에 닫을 때와 나눠 닫을 때 재연결은 어떻게 다를까?",
+            "note": "연결 200개를 서버가 닫고 다시 연결된 시각을 1초씩 셌습니다(2회 중 1회). 한 서버에서 실험해 같은 서버로 돌아옵니다.",
+            "diagram": {
+              "type": "bars",
+              "label": "초 단위 재연결 수",
+              "max": 200,
+              "states": [
+                {
+                  "id": "all",
+                  "label": "한꺼번에",
+                  "note": "2초 안에 200개가 모두 돌아왔습니다.",
+                  "rows": [
+                    {
+                      "label": "0~1초",
+                      "value": 88,
+                      "display": "88개",
+                      "tone": "warn"
+                    },
+                    {
+                      "label": "1~2초",
+                      "value": 112,
+                      "display": "112개",
+                      "tone": "bad"
+                    },
+                    {
+                      "label": "2~3초",
+                      "value": 0,
+                      "display": "0개",
+                      "tone": "normal"
+                    },
+                    {
+                      "label": "3~4초",
+                      "value": 0,
+                      "display": "0개",
+                      "tone": "normal"
+                    },
+                    {
+                      "label": "4~5초",
+                      "value": 0,
+                      "display": "0개",
+                      "tone": "normal"
+                    },
+                    {
+                      "label": "5~6초",
+                      "value": 0,
+                      "display": "0개",
+                      "tone": "normal"
+                    },
+                    {
+                      "label": "6~7초",
+                      "value": 0,
+                      "display": "0개",
+                      "tone": "normal"
+                    }
+                  ]
+                },
+                {
+                  "id": "batch",
+                  "label": "20개씩 0.5초",
+                  "note": "재연결이 약 6초에 걸쳐 나뉘었습니다. 이 값만으로 배포의 종료 대기 시간은 정할 수 없습니다.",
+                  "rows": [
+                    {
+                      "label": "0~1초",
+                      "value": 9,
+                      "display": "9개",
+                      "tone": "ok"
+                    },
+                    {
+                      "label": "1~2초",
+                      "value": 37,
+                      "display": "37개",
+                      "tone": "ok"
+                    },
+                    {
+                      "label": "2~3초",
+                      "value": 40,
+                      "display": "40개",
+                      "tone": "ok"
+                    },
+                    {
+                      "label": "3~4초",
+                      "value": 42,
+                      "display": "42개",
+                      "tone": "ok"
+                    },
+                    {
+                      "label": "4~5초",
+                      "value": 37,
+                      "display": "37개",
+                      "tone": "ok"
+                    },
+                    {
+                      "label": "5~6초",
+                      "value": 34,
+                      "display": "34개",
+                      "tone": "ok"
+                    },
+                    {
+                      "label": "6~7초",
+                      "value": 1,
+                      "display": "1개",
+                      "tone": "ok"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "code": {
+            "title": "서버: 연결을 나눠 닫기",
+            "source": "// 새 연결을 먼저 다른 서버로 돌린 뒤\n// 기본 네임스페이스만 쓰는 경우\nconst targets =\n  [...io.of('/').sockets.values()];\n\nwhile (targets.length) {\n  targets.splice(0, 20)\n    .forEach((s) => s.conn.close());\n  await sleep(500);\n}"
+          }
+        },
+        {
+          "text": "`socket.disconnect()`로 끊으면 클라이언트가 자동으로 다시 연결하지 않습니다. Engine.IO 연결인 `socket.conn`을 닫으면 `transport close`로 보이고 다시 연결합니다. 여러 네임스페이스를 쓰면 다른 네임스페이스에만 붙은 연결도 골라 닫아야 합니다."
+        },
+        {
+          "text": "먼저 로드 밸런서가 새 연결을 보내지 않게 합니다. 기존 서버를 언제 종료할지는 연결을 다 닫는 시간과 처리 중인 작업이 끝나는 시간을 따로 재서 정합니다."
+        },
+        {
+          "text": "묶음 크기는 남은 서버가 초당 받을 수 있는 인증과 조회 수에서 거꾸로 계산합니다. 연결이 10만 개이고 초당 2,000개를 받는다면 나눠 닫는 데 최소 50초가 걸립니다. 이 값은 계산 예시입니다."
+        }
+      ]
+    },
+    {
+      "title": "느린 클라이언트와 낯선 연결 막기",
+      "blocks": [
+        {
+          "text": "`emit()`은 상대가 받았는지 기다리지 않습니다. 느린 클라이언트에게 계속 보내면 못 보낸 패킷이 서버 메모리에 쌓입니다. 받는 속도에 맞춰 보내는 쪽을 늦추거나 멈추는 **backpressure**를 직접 챙겨야 합니다."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "읽지 않는 클라이언트에게 2,000번 보내면 얼마나 쌓일까?",
+            "note": "10KB 메시지를 2,000번 보내며 `socket.conn.writeBuffer` 길이를 잰 값입니다(2회 중 1회). 수신은 읽기를 다시 시작한 뒤 셌습니다. 메모리 크기는 재지 않았습니다.",
+            "diagram": {
+              "type": "bars",
+              "label": "보내는 방식에 따른 최대 대기 패킷 수",
+              "rows": [
+                {
+                  "label": "그냥 emit",
+                  "value": 1860,
+                  "display": "1,860개, 수신 2,000",
+                  "tone": "bad"
+                },
+                {
+                  "label": "volatile",
+                  "value": 0,
+                  "display": "0개, 수신 102",
+                  "tone": "warn"
+                },
+                {
+                  "label": "100개에서 끊기",
+                  "value": 100,
+                  "display": "100개, 수신 18",
+                  "tone": "ok"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "`socket.conn.close()`는 쌓인 패킷을 다 보낼 때까지 닫지 않습니다. `close(true)`는 대기 패킷을 버리고 연결을 닫힌 것으로 처리합니다. 하지만 TCP 연결과 이미 넘긴 데이터는 남습니다. 직접 재니 30초 뒤에야 닫혔습니다."
+        },
+        {
+          "code": {
+            "title": "밀리면 끊고 다시 받게 하기",
+            "source": "function drop(socket) {\n  // 내부 값: engine.io 6.6.13, WebSocket\n  const ws =\n    socket.conn.transport.socket;\n  socket.conn.close(true);\n  ws?.terminate();\n}\n\nfunction sendOrDrop(socket, event, data) {\n  if (!socket.connected) return false;\n  const { writeBuffer } = socket.conn;\n  if (writeBuffer.length >= 100) {\n    drop(socket);\n    return false;\n  }\n  socket.emit(event, data);\n  return true;\n}"
+          }
+        },
+        {
+          "text": "그래서 위 코드는 `ws` 객체의 `terminate()`로 TCP까지 바로 닫습니다. 둘 다 내부 값이라 버전을 올릴 때 확인해야 합니다. 한도 100은 예시입니다. 버린 알림은 다시 연결한 뒤 번호로 이어받아야 합니다."
+        },
+        {
+          "card": {
+            "term": "volatile 이벤트",
+            "summary": "늦은 값을 버려도 되는 메시지는 어떻게 보낼까",
+            "body": [
+              "`socket.volatile.emit()`은 연결이 지금 보낼 수 없는 상태면 메시지를 버립니다. 롱 폴링에서 다음 요청을 기다리는 동안에도 버려질 수 있습니다.",
+              "남은 재고 표시처럼 다음 값이 곧 덮는 데이터에 맞습니다. 결제 완료나 주문 상태처럼 빠지면 안 되는 알림에는 쓰지 않습니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "어떤 알림을 버려도 될까?",
+              "note": "쇼핑몰 알림을 예로 나눈 것입니다.",
+              "diagram": {
+                "type": "table",
+                "label": "알림 종류별 전송 방식",
+                "columns": [
+                  "버려도 되나",
+                  "방식"
+                ],
+                "rows": [
+                  {
+                    "label": "남은 재고 표시",
+                    "cells": [
+                      {
+                        "text": "됨",
+                        "tone": "ok"
+                      },
+                      "volatile"
+                    ]
+                  },
+                  {
+                    "label": "주문 상태",
+                    "cells": [
+                      {
+                        "text": "안 됨",
+                        "tone": "bad"
+                      },
+                      "번호+이어받기"
+                    ]
+                  },
+                  {
+                    "label": "결제 완료",
+                    "cells": [
+                      {
+                        "text": "안 됨",
+                        "tone": "bad"
+                      },
+                      "API로도 확인"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "text": "연결은 열 때 확인합니다. `allowRequest`는 새 세션 요청의 `Origin`(요청한 페이지의 출처)을 봅니다. 브라우저는 같은 출처의 GET에 `Origin`을 붙이지 않을 수 있어, 폴링은 헤더가 없어도 통과시키고 토큰 인증에 맡깁니다."
+        },
+        {
+          "code": {
+            "title": "Origin과 토큰 확인",
+            "source": "const ALLOWED =\n  new Set(['https://shop.example']);\n\nconst io = new Server(httpServer, {\n  allowRequest: (req, done) => {\n    const { origin } = req.headers;\n    if (origin)\n      return done(\n        null, ALLOWED.has(origin));\n    // 폴링 GET만 통과, WebSocket은 거절\n    done(null, !req.headers.upgrade);\n  },\n});\n\nio.use(async (socket, next) => {\n  const { token } = socket.handshake.auth;\n  const user = await Promise.resolve()\n    .then(() => verify(token))\n    .catch(() => null);\n  if (!user)\n    return next(new Error('auth'));\n  socket.data.userId = user.id;\n  next();\n});"
+          }
+        },
+        {
+          "text": "`verify`는 앱이 만드는 함수이고, 실패하면 `null`을 주거나 예외를 던집니다. `Origin`은 브라우저가 아닌 프로그램이 꾸밀 수 있어 인증을 대신하지 못합니다. 쿠키로 인증한다면 헤더 없는 요청을 더 엄격히 봐야 합니다."
+        },
+        {
+          "text": "CORS 설정만으로는 WebSocket 연결을 막지 못합니다. 인증은 연결할 때 한 번뿐이라, 로그아웃이나 권한 회수 때는 서버가 그 연결을 끊어야 합니다."
+        },
+        {
+          "card": {
+            "term": "Cross-Site WebSocket Hijacking",
+            "summary": "다른 사이트가 로그인한 사용자 이름으로 연결할 수 있을까",
+            "body": [
+              "브라우저는 WebSocket 연결 요청에도 조건에 맞는 쿠키를 싣습니다. 쿠키만으로 인증하고 `Origin`을 확인하지 않으면, 악성 페이지가 방문자의 로그인 상태로 연결할 수 있습니다.",
+              "서버는 허용한 `Origin`만 정확히 일치할 때 받습니다. 부분 문자열 비교는 우회되기 쉽습니다. 토큰은 URL에 넣으면 접근 로그에 남으므로 `auth`로 보냅니다."
+            ],
+            "figure": {
+              "kind": "구성도",
+              "answers": "악성 페이지의 연결은 어디에서 막을까?",
+              "note": "브라우저가 보내는 요청 기준입니다. 쿠키의 `SameSite` 설정에 따라 쿠키가 실리지 않을 수도 있습니다.",
+              "diagram": {
+                "type": "flow",
+                "label": "악성 페이지가 연 WebSocket 요청을 Origin 확인으로 거절하는 길",
+                "nodes": [
+                  {
+                    "id": "evil",
+                    "label": "악성 페이지",
+                    "sub": "evil.example",
+                    "col": 0,
+                    "row": 0,
+                    "tone": "bad"
+                  },
+                  {
+                    "id": "br",
+                    "label": "사용자 브라우저",
+                    "sub": "로그인 쿠키 보유",
+                    "col": 0,
+                    "row": 1
+                  },
+                  {
+                    "id": "sv",
+                    "label": "알림 서버",
+                    "sub": "Origin 확인",
+                    "col": 0,
+                    "row": 2,
+                    "tone": "ok"
+                  }
+                ],
+                "edges": [
+                  {
+                    "id": "a",
+                    "from": "evil",
+                    "to": "br",
+                    "label": "연결 실행"
+                  },
+                  {
+                    "id": "b",
+                    "from": "br",
+                    "to": "sv",
+                    "label": "Origin 다름: 거절",
+                    "tone": "bad",
+                    "blocked": true
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "steps": [
+            {
+              "symptom": "연결이 열리자마자 실패하고 400이 반복됨",
+              "look": "응답 본문과 `io.engine`의 `connection_error`",
+              "judge": "`Session ID unknown`이면 sticky 누락이 유력합니다. 요청마다 받은 서버를 로그로 확인합니다. 서버 재시작 직후의 옛 sid도 같은 오류입니다."
+            },
+            {
+              "symptom": "계속 롱 폴링에 머무름",
+              "look": "개발자 도구의 Upgrade 요청 상태",
+              "judge": "101이 아니면 프록시의 `Upgrade`, `Connection` 헤더와 방화벽을 확인합니다."
+            },
+            {
+              "symptom": "일정한 간격으로 끊김",
+              "look": "`disconnect`의 이유와 끊긴 시각, 프록시 로그",
+              "judge": "간격이 프록시 제한과 같고 `transport close`면 idle timeout을 의심합니다. 핑 간격과 제한 값을 비교합니다."
+            },
+            {
+              "symptom": "일부 사용자만 알림을 못 받음",
+              "look": "보낸 서버와 사용자가 붙은 서버, Redis 연결 상태",
+              "judge": "다른 서버의 사용자만 빠지면 어댑터를 봅니다. 같은 서버에서도 빠지면 방 참여와 끊김 시각을 봅니다."
+            },
+            {
+              "symptom": "서버 메모리가 계속 늘어남",
+              "look": "연결별 `writeBuffer.length`와 연결 수",
+              "judge": "특정 연결의 대기 패킷이 계속 늘면 그 연결의 전송 속도와 서버의 발행량을 함께 봅니다. 여러 연결이 같이 늘면 발행 폭주나 서버 지연을 의심합니다."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "practice": {
+    "question": "상황마다 화면에 소식을 보내는 가장 알맞은 방법을 골라 보세요.",
+    "options": [
+      {
+        "id": "poll",
+        "label": "polling"
+      },
+      {
+        "id": "long",
+        "label": "long polling"
+      },
+      {
+        "id": "sse",
+        "label": "SSE"
+      },
+      {
+        "id": "ws",
+        "label": "WebSocket"
+      }
+    ],
+    "cases": [
+      {
+        "label": "배송 상태",
+        "conditions": [
+          "1분 늦게 보여도 됩니다. 화면에서 보낼 것은 없습니다.",
+          "서버가 요청을 오래 붙잡아 둘 수 없습니다.",
+          "구현과 운영이 가장 단순한 방식을 원합니다."
+        ],
+        "judge": {
+          "poll": {
+            "fit": "best",
+            "why": "주기 요청이면 일반 HTTP 그대로입니다. 늦어도 되므로 긴 주기로 요청 수를 줄입니다."
+          },
+          "long": {
+            "fit": "poor",
+            "why": "요청을 오래 붙잡아 두는 방식이라 조건에 맞지 않습니다."
+          },
+          "sse": {
+            "fit": "poor",
+            "why": "응답을 계속 열어 두어야 합니다."
+          },
+          "ws": {
+            "fit": "poor",
+            "why": "Upgrade와 긴 연결 설정이 필요합니다."
+          }
+        }
+      },
+      {
+        "label": "처리 진행률",
+        "conditions": [
+          "서버가 1초 안에 자주 보냅니다. 화면은 받기만 합니다.",
+          "HTTP/2이고 긴 응답이 바로 전달됩니다.",
+          "재연결과 마지막 ID 전달은 브라우저 기본 기능에 맡깁니다."
+        ],
+        "judge": {
+          "poll": {
+            "fit": "poor",
+            "why": "1초 안에 보려면 요청을 계속 반복해야 합니다."
+          },
+          "long": {
+            "fit": "poor",
+            "why": "재요청과 마지막 ID 전달을 직접 만들어야 합니다."
+          },
+          "sse": {
+            "fit": "best",
+            "why": "한 방향이고, 브라우저가 재연결하며 마지막 ID를 보내 줍니다."
+          },
+          "ws": {
+            "fit": "poor",
+            "why": "브라우저의 `WebSocket`은 재연결과 ID 전달을 직접 만들어야 합니다."
+          }
+        }
+      },
+      {
+        "label": "상담 채팅",
+        "conditions": [
+          "양쪽이 수시로 보내고 1초 안에 보여야 합니다.",
+          "한 연결로 주고받고, 메시지마다 새 HTTP 요청은 안 됩니다.",
+          "프록시와 방화벽이 WebSocket을 지원합니다."
+        ],
+        "judge": {
+          "poll": {
+            "fit": "poor",
+            "why": "주기를 줄이면 빈 요청이 많아집니다."
+          },
+          "long": {
+            "fit": "poor",
+            "why": "보낼 때마다 새 HTTP 요청이 필요합니다."
+          },
+          "sse": {
+            "fit": "poor",
+            "why": "화면에서 보낼 때 새 HTTP 요청이 필요합니다."
+          },
+          "ws": {
+            "fit": "best",
+            "why": "연결 하나로 작은 메시지를 양쪽에서 자주 보냅니다."
+          }
+        }
+      },
+      {
+        "label": "제한된 사내망",
+        "conditions": [
+          "고객사 프록시가 Upgrade를 차단합니다.",
+          "긴 응답은 모으고, 30초 안에 끝난 응답은 바로 전달합니다.",
+          "소식은 평균 5분에 한 번이고 2초 안에 보여야 합니다.",
+          "빈 요청은 되도록 적어야 합니다."
+        ],
+        "judge": {
+          "poll": {
+            "fit": "poor",
+            "why": "2초 안에 보려면 5분에 150번 안팎으로 묻고 대부분 빈 응답입니다."
+          },
+          "long": {
+            "fit": "best",
+            "why": "30초까지 기다리면 빈 요청이 5분에 10번 안팎이고, 소식은 바로 갑니다."
+          },
+          "sse": {
+            "fit": "poor",
+            "why": "끝나지 않는 응답은 프록시에 모여 늦어집니다."
+          },
+          "ws": {
+            "fit": "poor",
+            "why": "Upgrade가 차단됩니다."
+          }
+        }
+      }
+    ],
+    "rule": "얼마나 늦어도 되나, 화면도 자주 보내나, 중간 장비가 긴 응답과 Upgrade를 통과시키나, 끊긴 뒤 이어받아야 하나를 차례로 묻습니다."
+  },
+  "explain": {
+    "prompt": "동료가 \"서버를 늘렸더니 알림이 끊기고 일부만 받아요\"라고 합니다. 30초 안에 설명해 보세요.",
+    "answer": "롱 폴링은 요청 여러 개가 한 세션이라 발급한 서버로 가야 합니다. sticky session을 켜거나 WebSocket만 씁니다. 다른 서버의 사용자에게 보내려면 Redis 어댑터 같은 전달 수단이 필요합니다. 끊긴 동안의 메시지는 보장되지 않으니 사용자별 번호로 보관하고 이어받습니다."
+  },
+  "sources": [
+    {
+      "title": "Socket.IO: 전송 방식과 upgrade, 끊김 감지",
+      "url": "https://socket.io/docs/v4/how-it-works/",
+      "version": "4.x, 2026-12 확인"
+    },
+    {
+      "title": "Socket.IO: 여러 서버와 sticky session",
+      "url": "https://socket.io/docs/v4/using-multiple-nodes/",
+      "version": "4.x, 2026-12 확인"
+    },
+    {
+      "title": "Socket.IO: Redis Streams 어댑터",
+      "url": "https://socket.io/docs/v4/redis-streams-adapter/",
+      "version": "0.3.x"
+    },
+    {
+      "title": "Socket.IO: 전달 보장",
+      "url": "https://socket.io/docs/v4/delivery-guarantees/",
+      "version": "4.x, 2026-12 확인"
+    },
+    {
+      "title": "Socket.IO: connection state recovery",
+      "url": "https://socket.io/docs/v4/connection-state-recovery",
+      "version": "4.x, 2026-12 확인"
+    },
+    {
+      "title": "Socket.IO: 클라이언트 옵션",
+      "url": "https://socket.io/docs/v4/client-options/",
+      "version": "4.x, 2026-12 확인"
+    },
+    {
+      "title": "Socket.IO: CORS와 allowRequest",
+      "url": "https://socket.io/docs/v4/handling-cors/",
+      "version": "4.x, 2026-12 확인"
+    },
+    {
+      "title": "Engine.IO 소스: writeBuffer와 close",
+      "url": "https://raw.githubusercontent.com/socketio/socket.io/engine.io@6.6.13/packages/engine.io/lib/socket.ts",
+      "version": "6.6.13"
+    },
+    {
+      "title": "nginx: WebSocket 프록시",
+      "url": "https://nginx.org/en/docs/http/websocket.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "nginx: upstream의 sticky",
+      "url": "https://nginx.org/en/docs/http/ngx_http_upstream_module.html",
+      "version": "1.29.6 이상"
+    },
+    {
+      "title": "RFC 6455: WebSocket",
+      "url": "https://www.rfc-editor.org/rfc/rfc6455.txt",
+      "version": "2011-12"
+    },
+    {
+      "title": "HTML 표준: Server-sent events",
+      "url": "https://html.spec.whatwg.org/multipage/server-sent-events.html",
+      "version": "Living Standard"
+    },
+    {
+      "title": "MDN: EventSource와 연결 수 제한",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/EventSource",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Redis: Pub/Sub 전달 보장",
+      "url": "https://redis.io/docs/latest/develop/pubsub/",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "OWASP: WebSocket 보안",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Socket.IO 소스: skipMiddlewares 기본값",
+      "url": "https://raw.githubusercontent.com/socketio/socket.io/socket.io@4.8.4/packages/socket.io/lib/index.ts",
+      "version": "4.8.4"
+    },
+    {
+      "title": "Socket.IO: 리버스 프록시 설정",
+      "url": "https://socket.io/docs/v4/reverse-proxy/",
+      "version": "4.x, 2026-12 확인"
+    },
+    {
+      "title": "Engine.IO 프로토콜: probe와 upgrade",
+      "url": "https://raw.githubusercontent.com/socketio/engine.io-protocol/main/README.md",
+      "version": "v4"
+    },
+    {
+      "title": "MDN: Origin 헤더",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Origin",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Redis: Lua 스크립트의 원자 실행",
+      "url": "https://redis.io/docs/latest/develop/programmability/eval-intro/",
+      "version": "2026-12 확인"
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+x-node: &node
+  build: .
+  image: websocket-lab
+  init: true
+  environment: &env
+    ADAPTER: ${ADAPTER:-none}
+    RECOVERY: ${RECOVERY:-off}
+    PING_INTERVAL: ${PING_INTERVAL:-25000}
+
+x-server: &server
+  <<: *node
+  command: node server.mjs
+  depends_on:
+    redis: { condition: service_healthy }
+  healthcheck:
+    test: wget -qO- http://127.0.0.1:3000/health
+    interval: 1s
+    retries: 30
+
+services:
+  redis:
+    image: redis:8.4-alpine
+    healthcheck:
+      test: redis-cli ping
+      interval: 1s
+      retries: 30
+  s1:
+    <<: *server
+    environment: { <<: *env, NAME: s1 }
+  s2:
+    <<: *server
+    environment: { <<: *env, NAME: s2 }
+  lb:
+    image: nginx:1.30.9-alpine
+    volumes: ['./nginx-${LB:-rr}.conf:/etc/nginx/nginx.conf:ro']
+    depends_on:
+      s1: { condition: service_healthy }
+      s2: { condition: service_healthy }
+  client:
+    <<: *node
+    depends_on: [lb]
+    profiles: [client]
