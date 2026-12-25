@@ -1,0 +1,20 @@
+services:
+  db:
+    image: postgres:17.12-alpine
+    environment:
+      POSTGRES_PASSWORD: lab
+    volumes: ['./init.sql:/docker-entrypoint-initdb.d/init.sql:ro']
+    healthcheck:
+      # 초기화용 임시 서버는 TCP를 열지 않으므로 주소를 지정해야 준비가 끝난 뒤에만 통과한다.
+      test: pg_isready -h 127.0.0.1 -U postgres
+      interval: 1s
+      retries: 30
+  load:
+    build: .
+    environment:
+      PGHOST: db
+      PGUSER: postgres
+      PGPASSWORD: lab
+    depends_on:
+      db: { condition: service_healthy }
+    profiles: [load]
