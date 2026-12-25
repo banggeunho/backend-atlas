@@ -35,3 +35,12 @@ test('비교 표의 빠진 칸을 찾아낸다', () => {
   const table = { type: 'table', label: '비교', columns: ['하나', '둘'], rows: [{ label: '방법', cells: ['값'] }] };
   assert.match(broken((c) => { c.figures[0].diagram = table; }), /칸 수가 열 수와 다름/);
 });
+
+test('선택 연습은 상황마다 모든 선택지를 판정하고 가장 알맞은 답은 하나다', () => {
+  assert.match(broken((c) => { delete c.practice.cases[0].judge.off; }), /off의 판정이 없음/);
+  assert.match(broken((c) => { c.practice.cases[0].judge.off.fit = 'best'; }), /가장 알맞은 선택은 하나/);
+});
+
+test('장의 위치는 책의 경로 안에 있어야 한다', () => {
+  assert.match(checkChapter({ ...chapter(), place: ['달'] }, { path: ['서버'] }).join('\n'), /경로에 없는 위치 달/);
+});

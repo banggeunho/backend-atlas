@@ -6,6 +6,8 @@ export const FIGURE_KINDS = [
 
 const LIMITS = { symptom: 90, conclusion: 90, note: 170, misconception: 160, internals: 260, numbers: 260 };
 
+export const FITS = ['best', 'ok', 'poor'];
+
 const text = (value, path, max = Infinity) => {
   if (typeof value !== 'string' || !value.trim()) return [`${path}: 비어 있음`];
   return value.length > max ? [`${path}: ${value.length}자, 상한 ${max}자`] : [];
@@ -91,17 +93,53 @@ const checkDepth = (depth) => [
   ...each(depth?.numbers, (n, i) => text(n, `depth.numbers[${i}]`, LIMITS.numbers)),
 ];
 
+const checkCase = (item, path, ids) => {
+  const judged = Object.entries(item.judge ?? {});
+  const missing = ids.filter((id) => !item.judge?.[id]).map((id) => `${path}: ${id}의 판정이 없음`);
+  const unknown = judged.filter(([id]) => !ids.includes(id)).map(([id]) => `${path}: 없는 선택지 ${id}`);
+  return [
+    ...text(item.label, `${path}.label`, 16),
+    ...count(item.conditions, `${path}.conditions`, 2, 4),
+    ...each(item.conditions, (c, i) => text(c, `${path}.conditions[${i}]`, 60)),
+    ...missing,
+    ...unknown,
+    ...judged.flatMap(([id, j]) => [
+      ...(FITS.includes(j.fit) ? [] : [`${path}.${id}: 알 수 없는 판정 ${j.fit}`]),
+      ...text(j.why, `${path}.${id}.why`, 120),
+    ]),
+    ...(judged.filter(([, j]) => j.fit === 'best').length === 1 ? [] : [`${path}: 가장 알맞은 선택은 하나여야 함`]),
+  ];
+};
+
+const checkPractice = (practice) => {
+  const ids = each(practice?.options, (o) => [o.id]);
+  return [
+    ...text(practice?.question, 'practice.question', 120),
+    ...count(practice?.options, 'practice.options', 3, 4),
+    ...each(practice?.options, (o, i) => text(o.label, `practice.options[${i}].label`, 30)),
+    ...count(practice?.cases, 'practice.cases', 3, 4),
+    ...each(practice?.cases, (c, i) => checkCase(c, `practice.cases[${i}]`, ids)),
+    ...text(practice?.rule, 'practice.rule', 160),
+  ];
+};
+
+const checkPlace = (place, path) => [
+  ...count(place, 'place', 1, path.length),
+  ...each(place, (p) => (path.includes(p) ? [] : [`place: 책의 경로에 없는 위치 ${p}`])),
+];
+
 const checkSource = (source, i) => [
   ...text(source.title, `sources[${i}].title`),
   ...(/^https:\/\//.test(source.url ?? '') ? [] : [`sources[${i}].url: https 주소가 아님`]),
   ...text(source.version, `sources[${i}].version`),
 ];
 
-export const checkChapter = (chapter) => {
+export const checkChapter = (chapter, book = {}) => {
   const questions = each(chapter.figures, (f) => [f.answers]);
   return [
     ...text(chapter.title, 'title', 40),
     ...text(chapter.symptom, 'symptom', LIMITS.symptom),
+    ...(book.path ? checkPlace(chapter.place, book.path) : []),
     ...checkPredict(chapter.predict),
     ...checkAnimation(chapter.animation),
     ...text(chapter.conclusion, 'conclusion', LIMITS.conclusion),
@@ -113,6 +151,7 @@ export const checkChapter = (chapter) => {
       ...text(m.wrong, `misconceptions[${i}].wrong`, 80),
       ...text(m.right, `misconceptions[${i}].right`, LIMITS.misconception),
     ]),
+    ...checkPractice(chapter.practice),
     ...checkDepth(chapter.depth),
     ...text(chapter.explain?.prompt, 'explain.prompt', 120),
     ...text(chapter.explain?.answer, 'explain.answer', 320),

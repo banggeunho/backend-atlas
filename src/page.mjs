@@ -32,6 +32,26 @@ const figure = ({ kind, answers, note, diagram }, index) => {
   return `<figure class="figure sheet" data-figure><h3>${inline(answers)}</h3><p class="kind">${kind}</p>${picks(states)}${views}<figcaption>${inline(note)}</figcaption></figure>`;
 };
 
+const FIT_LABEL = { best: '가장 알맞음', ok: '가능하지만 차선', poor: '맞지 않음' };
+
+const caseView = (options, item, index) =>
+  `<div data-state-view="${index}" data-case${index ? ' hidden' : ''}><ul class="conditions">${item.conditions.map((c) => `<li>${inline(c)}</li>`).join('')}</ul><ul class="choices">${options
+    .map((o) => {
+      const { fit, why } = item.judge[o.id];
+      return `<li data-choice="${fit}"><button type="button">${inline(o.label)}</button><p class="why" hidden><strong class="fit-${fit}">${FIT_LABEL[fit]}</strong> ${inline(why)}</p></li>`;
+    })
+    .join('')}</ul></div>`;
+
+const practice = ({ question, options, cases, rule }) =>
+  `<section class="practice sheet" data-figure data-practice><p>${inline(question)}</p>${picks(cases.map((c, i) => ({ id: String(i), label: c.label })))}${cases
+    .map((c, i) => caseView(options, c, i))
+    .join('')}<p class="rule" data-rule hidden>${inline(rule)}</p></section>`;
+
+const placeMap = (path, place) =>
+  path
+    ? `<ol class="place" aria-label="이 장에서 다루는 구간">${path.map((p) => `<li${place.includes(p) ? ' aria-current="true"' : ''}>${escapeHtml(p)}</li>`).join('')}</ol>`
+    : '';
+
 const fold = (title, body) => `<details><summary>${title}</summary><div class="prose">${body}</div></details>`;
 
 const paragraphs = (list) => list.map((p) => `<p>${inline(p)}</p>`).join('');
@@ -51,12 +71,14 @@ export const chapterPage = (book, chapter) =>
     script: true,
     nav: `<a href="../index.html">책 목록</a><span>${escapeHtml(book.title)} ${chapter.number}장</span>`,
     body: [
+      placeMap(book.path, chapter.place),
       `<h1>${inline(chapter.title)}</h1><p class="lead">${inline(chapter.symptom)}</p>`,
       predict(chapter.predict),
       `<h2>무슨 일이 일어나는지 보기</h2>${player(chapter.animation)}`,
       `<p class="conclusion" data-conclusion hidden>${inline(chapter.conclusion)}</p>`,
       `<h2>그림으로 넓혀 보기</h2><div class="figures">${chapter.figures.map(figure).join('')}</div>`,
       `<h2>흔한 오해</h2><div class="myth">${chapter.misconceptions.map((m) => `<div><p class="wrong">${inline(m.wrong)}</p><p>${inline(m.right)}</p></div>`).join('')}</div>`,
+      `<h2>상황에 맞게 고르기</h2>${practice(chapter.practice)}`,
       `<h2>깊이 들어가기</h2>${depth(chapter.depth)}`,
       `<h2>말로 설명하기</h2><p>${inline(chapter.explain.prompt)}</p>${fold('모범 답 보기', `<p>${inline(chapter.explain.answer)}</p>`)}`,
       `<h2>근거</h2><ul class="sources">${chapter.sources.map((s) => `<li><a href="${escapeHtml(s.url)}">${inline(s.title)}</a> <small>${inline(s.version)}</small></li>`).join('')}</ul>`,
