@@ -30,3 +30,8 @@ test('같은 질문에 답하는 그림을 거절한다', () => {
 test('비공개 낱말은 대소문자와 관계없이 찾는다', () => {
   assert.equal(findPrivateWords('hello ACME', ['acme']).length, 1);
 });
+
+test('비교 표의 빠진 칸을 찾아낸다', () => {
+  const table = { type: 'table', label: '비교', columns: ['하나', '둘'], rows: [{ label: '방법', cells: ['값'] }] };
+  assert.match(broken((c) => { c.figures[0].diagram = table; }), /칸 수가 열 수와 다름/);
+});

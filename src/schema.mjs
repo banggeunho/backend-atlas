@@ -40,7 +40,13 @@ const sequenceRefs = (diagram, path) => {
     .map((a) => `${path}: 없는 참여자 ${a}`);
 };
 
-const REFS = { flow: flowRefs, sequence: sequenceRefs, bars: () => [] };
+const tableRefs = (diagram, path) =>
+  statesOf(diagram)
+    .flatMap((s) => s.rows ?? diagram.rows ?? [])
+    .filter((r) => r.cells.length !== diagram.columns.length)
+    .map((r) => `${path}: ${r.label} 줄의 칸 수가 열 수와 다름`);
+
+const REFS = { flow: flowRefs, sequence: sequenceRefs, bars: () => [], table: tableRefs };
 
 const checkDiagram = (diagram, path) => {
   if (!DIAGRAM_TYPES.includes(diagram?.type)) return [`${path}: 알 수 없는 도식 형식 ${diagram?.type}`];
@@ -62,6 +68,7 @@ const checkFigure = (figure, i) => {
     ...(FIGURE_KINDS.includes(figure.kind) ? [] : [`${path}: 알 수 없는 종류 ${figure.kind}`]),
     ...text(figure.answers, `${path}.answers`, 60),
     ...text(figure.note, `${path}.note`, LIMITS.note),
+    ...each(figure.diagram?.states, (s) => (s.note === undefined ? [] : text(s.note, `${path}.${s.id}.note`, 90))),
     ...checkDiagram(figure.diagram, `${path}.diagram`),
   ];
 };

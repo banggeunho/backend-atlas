@@ -24,10 +24,14 @@
 |---|---|---|
 | `sequence` | 시간에 따라 오가는 호출, 두 요청의 엇갈림 | `actors`(2~4), 이벤트 `message`(from,to,at,arrive,label,labelAt), `band`(actor,at,until,label), `mark`(actor,at,label) |
 | `flow` | 구성도, 트래픽 흐름도, 상태도, 장애 전파도, 진단 나무 | `nodes`(id,label,sub,col 0~2,row), `edges`(id,from,to,label,shift), `groups`, `states`의 `nodes`·`edges` 덮어쓰기(tone,label,sub,dash,blocked,hidden,step) |
+| `table` | 여러 방법의 장단점을 나란히 비교 | `columns`(2~3), `rows`(label, `cells`: 문자열 또는 text,tone) |
 | `bars` | 시간, 비용, 건수 비교 | `rows`(label,value,display,start,tone), `max` |
 
 - `tone`은 `normal`, `ok`, `warn`, `bad`, `muted`다. 색만으로 뜻을 전하지 않고 라벨에도 적는다.
 - `flow`의 선은 같은 행이나 이웃한 행의 노드만 잇는다. 다른 노드를 가로지르지 않게 한다.
+- `flow`의 `col`에 0.5를 쓰면 두 열 사이에 놓인다. 쓰지 않는 길은 `tone`을 `muted`로 두면 움직이는 점이 사라진다.
+- 상태마다 설명이 달라야 하면 상태에 `note`를 적는다.
+- 비교 표의 칸은 15자 안팎으로 쓴다. 한 번 잰 시간으로 방법의 우열을 비교하지 않는다.
 - `flow`를 애니메이션으로 쓰면 상태의 `nodes`·`edges`에 `step`을 단다.
 
 ## 깊이 들어가기

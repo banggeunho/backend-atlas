@@ -12,7 +12,7 @@ const picks = (states) =>
     : `<div class="picks">${states.map((s, i) => `<button type="button" data-pick="${s.id}" aria-pressed="${i === 0}">${escapeHtml(s.label)}</button>`).join('')}</div>`;
 
 const player = (animation) => {
-  const captions = Object.fromEntries(animation.states.map((s) => [s.id, s.captions]));
+  const captions = Object.fromEntries(animation.states.map((s) => [s.id, s.captions.map(inline)]));
   const views = animation.states
     .map((s, i) => `<div data-scenario-view="${s.id}"${i ? ' hidden' : ''}>${renderState(animation, s, 'anim')}</div>`)
     .join('');
@@ -27,7 +27,7 @@ const predict = ({ question, options }) =>
 const figure = ({ kind, answers, note, diagram }, index) => {
   const states = statesOf(diagram);
   const views = states
-    .map((s, i) => `<div data-state-view="${s.id}"${i ? ' hidden' : ''}>${renderState(diagram, s, `fig${index}`)}</div>`)
+    .map((s, i) => `<div data-state-view="${s.id}"${i ? ' hidden' : ''}>${renderState(diagram, s, `fig${index}`)}${s.note ? `<p class="state-note">${inline(s.note)}</p>` : ''}</div>`)
     .join('');
   return `<figure class="figure sheet" data-figure><h3>${inline(answers)}</h3><p class="kind">${kind}</p>${picks(states)}${views}<figcaption>${inline(note)}</figcaption></figure>`;
 };

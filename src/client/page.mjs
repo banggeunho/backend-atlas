@@ -26,7 +26,7 @@ const mountPlayer = (root) => {
     views.forEach((v) => { v.hidden = v.dataset.scenarioView !== state.scenario; });
     views.filter((v) => !v.hidden).forEach((v) => v.querySelectorAll('[data-step]').forEach(paintStep));
     setCurrent(picks, (b) => b.dataset.pick === state.scenario);
-    caption.textContent = captions[state.scenario][state.step - 1];
+    caption.innerHTML = captions[state.scenario][state.step - 1];
     position.textContent = `${state.step} / ${lengths[state.scenario]}`;
     toggle.textContent = state.playing ? '멈춤' : '재생';
   };

@@ -60,12 +60,12 @@ const drawEdge = (edge, state, boxes, id) => {
   const [x1, y1, x2, y2] = endpoints(boxes.get(edge.from), boxes.get(edge.to), edge.shift ?? 0);
   const dash = view.dash ? ' stroke-dasharray="4 4"' : '';
   const line = `<path d="M${x1} ${y1} L${x2} ${y2}" class="edge s-${tone}"${dash} marker-end="url(#${id}-${tone})"/>`;
-  const dot = view.blocked
+  const mark = view.blocked
     ? `<path d="M${(x1 + x2) / 2 - 5} ${(y1 + y2) / 2 - 5} l10 10 m0 -10 l-10 10" class="cross"/>`
-    : `<circle r="3.6" class="packet f-${tone}" style="offset-path:path('M${x1} ${y1} L${x2} ${y2}')"/>`;
+    : view.tone === 'muted' ? '' : `<circle r="3.6" class="packet f-${tone}" style="offset-path:path('M${x1} ${y1} L${x2} ${y2}')"/>`;
   const labelX = (x1 + x2) / 2 + (edge.labelShift ?? 0);
   const label = view.label ? tag({ x: labelX, y: (y1 + y2) / 2, text: view.label, tone, max: 150 }) : '';
-  return `<g${stepAttr(view.step)}>${line}${dot}${label}</g>`;
+  return `<g${stepAttr(view.step)}>${line}${mark}${label}</g>`;
 };
 
 const drawNode = (box, state) => {

@@ -35,6 +35,8 @@ button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:
 .figure{margin:0;display:flex;flex-direction:column}
 .kind{color:var(--soft);font-size:14px;margin:0 0 12px}
 figcaption{margin-top:12px;font-size:15px}
+.state-note{margin:10px 0 0;font-weight:600;font-size:15px}
+.table{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.5}th,td{text-align:left;vertical-align:top;padding:9px 8px;border-bottom:1px solid var(--line)}thead th{color:var(--soft);font-weight:600}.c-ok{color:var(--ok);font-weight:650}.c-warn{color:var(--warn);font-weight:650}.c-bad{color:var(--bad);font-weight:650}.c-muted{color:var(--soft)}
 .myth{display:grid;gap:12px}
 .myth p{margin:0}
 .wrong{font-weight:650}.wrong::before{content:'✕ ';color:var(--bad)}
@@ -43,7 +45,7 @@ details:last-of-type{border-bottom:1px solid var(--line)}
 summary{cursor:pointer;padding:13px 0;font-weight:650}
 details>div{padding:0 0 18px}
 .prose p{max-width:44em;margin:0 0 12px}
-pre{overflow-x:auto;background:var(--ground);border:1px solid var(--line);border-radius:7px;padding:12px;font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;tab-size:16}
+pre{overflow-x:auto;background:var(--ground);border:1px solid var(--line);border-radius:7px;padding:12px;font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;tab-size:12}
 code{font:.9em ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--ground);padding:1px 4px;border-radius:4px}
 pre code{background:none;padding:0;font:inherit}
 .steps{margin:0;padding:0;list-style:none;display:grid;gap:14px}
