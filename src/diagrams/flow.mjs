@@ -6,8 +6,8 @@ const PAD = 16;
 const GROUP_PAD = 9;
 
 const measure = (node, state, cellWidth) => {
-  const sub = state.nodes?.[node.id]?.sub ?? node.sub;
-  const labelLines = wrap(node.label, cellWidth - 14, 13);
+  const { label, sub } = { ...node, ...state.nodes?.[node.id] };
+  const labelLines = wrap(label, cellWidth - 14, 13);
   const subLines = sub ? wrap(sub, cellWidth - 12, 10.5) : [];
   return { labelLines, subLines, height: 18 + labelLines.length * 17 + subLines.length * 14 };
 };

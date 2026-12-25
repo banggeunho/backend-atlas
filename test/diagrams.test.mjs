@@ -24,3 +24,9 @@ test('막대는 최댓값을 작게 적어도 그림 밖으로 나가지 않는�
   const [track, bar] = ['track', 'bar'].map((c) => Number(html.match(new RegExp(`width="([\\d.]+)"[^>]*class="${c}`))[1]));
   assert.ok(bar <= track);
 });
+
+test('상태에서 노드 이름을 바꾸면 그림에도 바뀐다', () => {
+  const html = renderState(flow, { id: 's', nodes: { b: { label: '새이름' } } }, 'x');
+  assert.match(html, /새이름/);
+  assert.doesNotMatch(html, />B</);
+});
