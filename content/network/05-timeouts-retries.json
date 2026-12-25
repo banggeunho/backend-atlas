@@ -2687,6 +2687,11 @@
       "version": "2026-12 확인"
     },
     {
+      "title": "node-postgres: Client의 타임아웃 옵션",
+      "url": "https://node-postgres.com/apis/client",
+      "version": "2026-12 확인"
+    },
+    {
       "title": "node-postgres: query_timeout 구현",
       "url": "https://github.com/brianc/node-postgres/blob/master/packages/pg/lib/client.js",
       "version": "2026-12 확인"
@@ -2729,6 +2734,11 @@
     {
       "title": "Adyen: 멱등키와 동시 요청의 재시도 조건",
       "url": "https://docs.adyen.com/development-resources/api-idempotency/",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "AWS Lambda Powertools: 요청 내용의 해시 비교",
+      "url": "https://docs.aws.amazon.com/powertools/python/latest/utilities/idempotency/",
       "version": "2026-12 확인"
     },
     {

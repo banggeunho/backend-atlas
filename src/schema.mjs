@@ -224,7 +224,7 @@ export const checkChapter = (chapter, book = {}) => {
     ...checkPractice(chapter.practice),
     ...text(chapter.explain?.prompt, 'explain.prompt', 120),
     ...text(chapter.explain?.answer, 'explain.answer', 320),
-    ...count(chapter.sources, 'sources', 3, 20),
+    ...count(chapter.sources, 'sources', 3, 24),
     ...each(chapter.sources, checkSource),
   ];
 };
