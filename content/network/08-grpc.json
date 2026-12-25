@@ -297,7 +297,7 @@
           "figure": {
             "kind": "내부 구조도",
             "answers": "여러 호출이 연결 몇 개를 쓸까?",
-            "note": "스트림은 호출이 끝나면 닫히고 연결은 남습니다. 다중화와 패킷 손실의 영향은 7장에서 다룹니다.",
+            "note": "스트림은 호출이 끝나면 닫히고 연결은 남습니다. 멀티플렉싱과 패킷 손실의 영향은 7장에서 다룹니다.",
             "diagram": {
               "type": "flow",
               "label": "채널 하나의 여러 호출이 스트림이 되어 TCP 연결 하나를 지나는 구조",
@@ -1501,7 +1501,7 @@
       {
         "label": "L4만 있음",
         "conditions": [
-          "L4만 사용. 세션 고정 없이 새 연결을 차례로 나눔",
+          "L4만 사용. sticky session 없이 새 연결을 차례로 나눔",
           "호출량이 비슷한 클라이언트 인스턴스가 많음",
           "클라이언트는 바꿀 수 없고 서버 설정은 가능",
           "당장 고르지 않아도 되고 장기 쏠림만 줄이면 됨"
@@ -1646,7 +1646,7 @@
       "version": "2026-12 확인"
     },
     {
-      "title": "Kubernetes: Service 프록시와 세션 고정",
+      "title": "Kubernetes: Service 프록시와 session affinity",
       "url": "https://kubernetes.io/docs/reference/networking/virtual-ips/",
       "version": "2026-12 확인"
     },
