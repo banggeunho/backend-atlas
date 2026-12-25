@@ -1,0 +1,74 @@
+import { renderState, statesOf } from './diagrams/index.mjs';
+import { escapeHtml, inline } from './text.mjs';
+
+const shell = ({ title, root, nav, body, script }) => `<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${escapeHtml(title)}</title><link rel="stylesheet" href="${root}assets/style.css"></head>
+<body><nav class="top">${nav}</nav><main>${body}</main><footer></footer>${script ? `<script type="module" src="${root}assets/page.mjs"></script>` : ''}</body></html>`;
+
+const picks = (states) =>
+  states.length < 2
+    ? ''
+    : `<div class="picks">${states.map((s, i) => `<button type="button" data-pick="${s.id}" aria-pressed="${i === 0}">${escapeHtml(s.label)}</button>`).join('')}</div>`;
+
+const player = (animation) => {
+  const captions = Object.fromEntries(animation.states.map((s) => [s.id, s.captions]));
+  const views = animation.states
+    .map((s, i) => `<div data-scenario-view="${s.id}"${i ? ' hidden' : ''}>${renderState(animation, s, 'anim')}</div>`)
+    .join('');
+  return `<section class="player sheet" data-player data-captions="${escapeHtml(JSON.stringify(captions))}"><div>${views}</div><div>${picks(animation.states)}<p class="position" data-position></p><p class="caption" data-caption aria-live="polite"></p><div class="controls"><button type="button" data-action="prev">이전</button><button type="button" data-action="toggle">재생</button><button type="button" data-action="next">다음</button></div></div></section>`;
+};
+
+const predict = ({ question, options }) =>
+  `<section class="predict" data-predict><h2>먼저 골라 보세요</h2><p>${inline(question)}</p><ul>${options
+    .map((o) => `<li data-option${o.correct ? ' data-correct' : ''}><button type="button">${inline(o.text)}</button><p class="why" hidden>${inline(o.why)}</p></li>`)
+    .join('')}</ul><button type="button" class="skip" data-skip>결론만 보기</button></section>`;
+
+const figure = ({ kind, answers, note, diagram }, index) => {
+  const states = statesOf(diagram);
+  const views = states
+    .map((s, i) => `<div data-state-view="${s.id}"${i ? ' hidden' : ''}>${renderState(diagram, s, `fig${index}`)}</div>`)
+    .join('');
+  return `<figure class="figure sheet" data-figure><h3>${inline(answers)}</h3><p class="kind">${kind}</p>${picks(states)}${views}<figcaption>${inline(note)}</figcaption></figure>`;
+};
+
+const fold = (title, body) => `<details><summary>${title}</summary><div class="prose">${body}</div></details>`;
+
+const paragraphs = (list) => list.map((p) => `<p>${inline(p)}</p>`).join('');
+
+const depth = ({ internals, experiment, diagnosis, numbers }) =>
+  [
+    fold('내부 동작', paragraphs(internals)),
+    fold('재현 실험', `<p>${inline(experiment.setup)}</p><pre><code>${escapeHtml(experiment.command)}</code></pre><pre><code>${escapeHtml(experiment.output)}</code></pre><p>${inline(experiment.reading)}</p>`),
+    fold('진단 순서', `<ol class="steps">${diagnosis.map((d) => `<li><strong>${inline(d.symptom)}</strong><span>${inline(d.look)}</span><span>${inline(d.judge)}</span></li>`).join('')}</ol>`),
+    fold('숫자와 설정', paragraphs(numbers)),
+  ].join('');
+
+export const chapterPage = (book, chapter) =>
+  shell({
+    title: `${chapter.title} | ${book.title}`,
+    root: '../',
+    script: true,
+    nav: `<a href="../index.html">책 목록</a><span>${escapeHtml(book.title)} ${chapter.number}장</span>`,
+    body: [
+      `<h1>${inline(chapter.title)}</h1><p class="lead">${inline(chapter.symptom)}</p>`,
+      predict(chapter.predict),
+      `<h2>무슨 일이 일어나는지 보기</h2>${player(chapter.animation)}`,
+      `<p class="conclusion" data-conclusion hidden>${inline(chapter.conclusion)}</p>`,
+      `<h2>그림으로 넓혀 보기</h2><div class="figures">${chapter.figures.map(figure).join('')}</div>`,
+      `<h2>흔한 오해</h2><div class="myth">${chapter.misconceptions.map((m) => `<div><p class="wrong">${inline(m.wrong)}</p><p>${inline(m.right)}</p></div>`).join('')}</div>`,
+      `<h2>깊이 들어가기</h2>${depth(chapter.depth)}`,
+      `<h2>말로 설명하기</h2><p>${inline(chapter.explain.prompt)}</p>${fold('모범 답 보기', `<p>${inline(chapter.explain.answer)}</p>`)}`,
+      `<h2>근거</h2><ul class="sources">${chapter.sources.map((s) => `<li><a href="${escapeHtml(s.url)}">${inline(s.title)}</a> <small>${inline(s.version)}</small></li>`).join('')}</ul>`,
+    ].join(''),
+  });
+
+export const indexPage = (books) =>
+  shell({
+    title: '백엔드와 시스템 아키텍처',
+    root: '',
+    nav: '<span>책 목록</span>',
+    body: `<h1>백엔드와 시스템 아키텍처</h1><p class="lead">실무에서 만나는 증상에서 출발해, 그림으로 원리를 익히는 책입니다.</p><ul class="books">${books
+      .map((b) => `<li class="sheet"><h3>${inline(b.title)}</h3><ol>${b.chapters.map((c) => `<li value="${c.number}"><a href="${b.slug}/${c.slug}.html">${inline(c.title)}</a></li>`).join('')}</ol></li>`)
+      .join('')}</ul>`,
+  });
