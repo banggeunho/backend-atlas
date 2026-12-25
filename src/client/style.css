@@ -55,6 +55,15 @@ figcaption{margin-top:12px;font-size:15px}
 .state-note{margin:10px 0 0;font-weight:600;font-size:15px}
 .table{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.5}th,td{text-align:left;vertical-align:top;padding:9px 8px;border-bottom:1px solid var(--line)}thead th{color:var(--soft);font-weight:600}.c-ok{color:var(--ok);font-weight:650}.c-warn{color:var(--warn);font-weight:650}.c-bad{color:var(--bad);font-weight:650}.c-muted{color:var(--soft)}
 .output{font-size:13px;font-variant-numeric:tabular-nums;overflow-wrap:normal}.output td,.output th{padding:7px 5px}.output td{white-space:nowrap}.experiment .table{margin:12px 0}.experiment pre{white-space:pre-wrap}
+.card,.card:last-of-type{border:1px solid var(--line);border-radius:10px;background:var(--paper);margin:10px 0}
+.card>summary{padding:12px 16px;list-style:none;display:grid;grid-template-columns:1fr auto;gap:0 12px}
+.card>summary::-webkit-details-marker{display:none}
+.card>summary::after{content:'+';grid-column:2;grid-row:1;font-size:20px;line-height:1.3;color:var(--normal)}
+.card[open]>summary::after{content:'−'}
+.card>summary span{grid-column:1;font-weight:400;font-size:15px;color:var(--soft)}
+.card>div{padding:0 16px 16px}
+.card .sheet{border:0;padding:0;margin:0 0 14px}.card .player{grid-template-columns:1fr}
+.code{margin:20px 0}.code p{margin:0 0 6px!important;font-size:14px;color:var(--soft)}.code pre{margin:0;background:var(--paper)}
 .myth{border-left:3px solid var(--bad);padding:2px 0 2px 16px}
 .part .myth p{margin:0}
 .wrong{font-weight:650}.wrong::before{content:'✕ ';color:var(--bad)}

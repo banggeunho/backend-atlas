@@ -1,6 +1,6 @@
 # 장 작성 지침
 
-작성자는 `content/<책>/<번호>-<slug>.json` 하나와, 실험이 있으면 `labs/<slug>/`만 만든다. `src/`는 고치지 않는다. 본보기는 `content/network/04-idle-timeout-502.json`이고, 글자 수와 개수 상한은 `src/schema.mjs`에 있다.
+작성자는 `content/<책>/<번호>-<slug>.json` 하나와, 실험이 있으면 `labs/<slug>/`만 만든다. `src/`는 고치지 않는다. 본보기는 `content/transactions/02-lost-update.json`이고, 글자 수와 개수 상한은 `src/schema.mjs`에 있다.
 
 ## 독자
 실무 경험이 있는 백엔드 엔지니어다. 긴 글을 읽지 않는다. 위에서 아래로 한 번 읽으면 이해할 수 있어야 한다.
@@ -30,9 +30,10 @@
 | 형식 | 쓰임 | 주요 필드 |
 |---|---|---|
 | `sequence` | 시간에 따라 오가는 호출, 두 요청의 엇갈림 | `actors`(2~4), 이벤트 `message`(from,to,at,arrive,label,labelAt), `band`(actor,at,until,label), `mark`(actor,at,label) |
-| `flow` | 구성도, 트래픽 흐름도, 상태도, 장애 전파도, 진단 나무 | `nodes`(id,label,sub,col 0~2,row), `edges`(id,from,to,label,shift), `groups`, `states`의 `nodes`·`edges` 덮어쓰기(tone,label,sub,dash,blocked,hidden,step) |
+| `flow` | 구성도, 트래픽 흐름도, 상태도, 장애 전파도, 진단 흐름도 | `nodes`(id,label,sub,col 0~2,row), `edges`(id,from,to,label,shift), `groups`, `states`의 `nodes`·`edges` 덮어쓰기(tone,label,sub,dash,blocked,hidden,step) |
 | `table` | 여러 방법의 장단점을 나란히 비교 | `columns`(2~3), `rows`(label, `cells`: 문자열 또는 text,tone) |
-| `bars` | 시간, 비용, 건수 비교 | `rows`(label,value,display,start,tone), `max` |
+| `code` | (도식 아님, `sections`의 조각) | `title`, `source` |
+| `bars` | 시간, 비용, 건수 비교 | `rows`(label,value,display,start,tone), `max`(상태마다 단위가 다르면 상태에 따로 적음) |
 
 - `tone`은 `normal`, `ok`, `warn`, `bad`, `muted`다. 색만으로 뜻을 전하지 않고 라벨에도 적는다.
 - `flow`의 선은 같은 행이나 이웃한 행의 노드만 잇는다. 다른 노드를 가로지르지 않게 한다.
@@ -54,13 +55,27 @@
 - `book.json`의 `path`에 구간을 순서대로 적고, 장마다 `place`에 다루는 구간을 적는다. 화면 맨 위에 표시된다.
 
 ## 본문(`sections`)
-결론 뒤의 내용은 절 3~6개로 이어 쓴다. 내부 동작, 실험, 설정, 진단을 따로 모으지 않고 관련된 설명과 그림 바로 옆에 둔다.
+결론 뒤의 내용은 절 4~8개로 이어 쓴다. 내부 동작, 실험, 설정, 진단을 따로 모으지 않고 관련된 설명과 그림 바로 옆에 둔다.
 - 절마다 `title`과 `blocks`를 적는다. 제목은 그 절에서 답하는 질문이나 결론이다. 앞 절에서 생긴 궁금증을 다음 절이 이어받게 한다.
 - 그림이나 실험 앞에는 무엇을 볼지 알려 주는 글을 둔다. 그림만 연달아 놓지 않는다.
-- 조각은 `text`(한 문단 260자), `figure`, `experiment`(장에 하나), `steps`(진단 순서, 장에 하나), `myth`(오해, 장에 1~2개, 관련된 설명 바로 뒤)다.
-- `experiment`: 이미지 버전을 고정한 컨테이너에서 1분 안에 끝나게 만든다. `output`에는 직접 실행한 출력만 그대로 붙인다. 재현되지 않으면 그렇게 보고하고 지어내지 않는다. 비교할 때는 설정을 하나만 바꾼다. 직접 잰 것과 짐작한 것을 구분하고, 관찰한 범위보다 강하게 결론 내리지 않는다.
+- 조각은 `text`(한 문단 260자), `code`(SQL, 설정, 명령, 한 줄 42자), `figure`(장에 4~8개), `experiment`(1~2개), `steps`(진단 순서, 하나), `myth`(오해 1~3개, 관련된 설명 바로 뒤), `card`(개념 카드 4~8개)다.
+- 한 절은 "왜 필요한가 → 어떻게 동작하나 → 코드나 설정 → 조심할 점"이 이어지게 쓴다. 해법을 설명할 때는 실제로 쓰는 코드를 보여 준다.
+- `experiment`: 이미지 버전을 고정한 컨테이너에서 1분 안에 끝나게 만든다. `output`에는 직접 실행한 출력만 그대로 붙인다. 결과 줄은 열을 탭으로 나눠 출력한다(화면에서 표가 된다). 재현되지 않으면 그렇게 보고하고 지어내지 않는다. 비교할 때는 설정을 하나만 바꾼다. 직접 잰 것과 짐작한 것을 구분하고, 관찰한 범위보다 강하게 결론 내리지 않는다.
 - `steps`: 할 일, 볼 명령이나 지표, 판별 기준.
 - 기본값은 공식 문서에서 확인한 값만 쓰고 버전을 적는다.
+
+## 개념 카드(`card`)
+본문에서 갈라져 나온 개념을 눌러서 펼치는 카드다. 본문만 읽어도 흐름이 이어지고, 카드를 열면 더 깊이 알 수 있게 한다.
+- `term`: 실무에서 부르는 이름. `summary`: 그 개념이 답하는 질문 한 줄. `body`: 1~4문단.
+- 카드마다 `figure`나 `animation`이 있어야 한다. 순서와 시점이 중요하면 `animation`(상태는 1개도 된다), 비교면 표를 쓴다.
+- 면접이나 코드 리뷰에서 함께 나오는 개념을 고른다. 예: 재고 장의 낙관적 락 옆에 write skew, 지수 백오프와 지터.
+- 관련된 문단 바로 뒤에 둔다.
+
+## 용어
+- 개발자가 실제로 쓰는 말로 쓴다. 우리말로 새로 옮기지 않는다. 예: 낙관적 락, 커넥션 풀, 데드락, 캐시 히트율, TLS 핸드셰이크, idle timeout, 헬스 체크, 레플리카, TTL, RTT, TTFB, backpressure, graceful shutdown.
+- 그 개념을 가리키는 널리 알려진 이름이 있으면 반드시 이름을 밝힌다. 풀어서만 설명하고 넘어가지 않는다.
+- 처음 나올 때 영어 이름과 뜻을 함께 적는다. 예: 비관적 락(pessimistic lock).
+- `src/terms.mjs`의 직역은 `npm run check`가 막는다. 새로 찾은 직역은 이 목록에 넣자고 보고한다.
 
 ## 근거
 공식 문서를 먼저 쓰고, 내부 동작은 소스 저장소 문서도 된다. 주소는 직접 열어 확인한 것만 적는다.

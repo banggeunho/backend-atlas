@@ -1,7 +1,7 @@
 import { DIAGRAM_TYPES, statesOf } from './diagrams/index.mjs';
 
 export const FIGURE_KINDS = [
-  '구성도', '트래픽 흐름도', '순서도', '내부 구조도', '상태도', '장애 전파도', '비교 그림', '시간축 그림', '진단 나무',
+  '구성도', '트래픽 흐름도', '순서도', '내부 구조도', '상태도', '장애 전파도', '비교', '타임라인', '진단 흐름도',
 ];
 
 const LIMITS = { symptom: 90, conclusion: 90, note: 170, misconception: 160, text: 260 };
@@ -55,12 +55,12 @@ const checkDiagram = (diagram, path) => {
   return [...text(diagram.label, `${path}.label`), ...REFS[diagram.type](diagram, path)];
 };
 
-const checkAnimation = (animation) => [
-  ...checkDiagram(animation, 'animation'),
-  ...count(animation?.states, 'animation.states', 2, 4),
+const checkAnimation = (animation, path = 'animation', minStates = 2) => [
+  ...checkDiagram(animation, path),
+  ...count(animation?.states, `${path}.states`, minStates, 4),
   ...each(animation?.states, (s) => [
-    ...count(s.captions, `animation.${s.id}.captions`, 3, 8),
-    ...each(s.captions, (c, i) => text(c, `animation.${s.id}.captions[${i}]`, 90)),
+    ...count(s.captions, `${path}.${s.id}.captions`, 3, 8),
+    ...each(s.captions, (c, i) => text(c, `${path}.${s.id}.captions[${i}]`, 90)),
   ]),
 ];
 
@@ -95,12 +95,30 @@ const checkSteps = (steps, path) => [
 
 const checkMyth = (m, path) => [...text(m.wrong, `${path}.wrong`, 80), ...text(m.right, `${path}.right`, LIMITS.misconception)];
 
+const checkCard = (card, path) => [
+  ...text(card.term, `${path}.term`, 40),
+  ...text(card.summary, `${path}.summary`, 80),
+  ...count(card.body, `${path}.body`, 1, 4),
+  ...each(card.body, (p, i) => text(p, `${path}.body[${i}]`, LIMITS.text)),
+  ...(card.figure || card.animation ? [] : [`${path}: 그림이나 애니메이션이 있어야 함`]),
+  ...(card.figure ? checkFigure(card.figure, `${path}.figure`) : []),
+  ...(card.animation ? checkAnimation(card.animation, `${path}.animation`, 1) : []),
+];
+
+const checkCode = (code, path) => [
+  ...text(code.title, `${path}.title`, 50),
+  ...text(code.source, `${path}.source`, 900),
+  ...(code.source ?? '').split('\n').filter((l) => l.length > 42).map((l) => `${path}: 휴대폰에서 잘리는 줄(42자 초과): ${l}`),
+];
+
 const BLOCKS = {
   text: (value, path) => text(value, path, LIMITS.text),
   figure: checkFigure,
   experiment: checkExperiment,
   steps: checkSteps,
   myth: checkMyth,
+  card: checkCard,
+  code: checkCode,
 };
 
 const checkBlock = (block, path) => {
@@ -110,10 +128,10 @@ const checkBlock = (block, path) => {
 };
 
 const checkSections = (sections) => [
-  ...count(sections, 'sections', 3, 6),
+  ...count(sections, 'sections', 4, 8),
   ...each(sections, (s, i) => [
     ...text(s.title, `sections[${i}].title`, 30),
-    ...count(s.blocks, `sections[${i}].blocks`, 2, 8),
+    ...count(s.blocks, `sections[${i}].blocks`, 2, 14),
     ...each(s.blocks, (b, j) => checkBlock(b, `sections[${i}].blocks[${j}]`)),
   ]),
 ];
@@ -122,10 +140,11 @@ export const blocksOf = (chapter, type) =>
   each(chapter.sections, (s) => each(s.blocks, (b) => (b[type] ? [b[type]] : [])));
 
 const checkAmounts = (chapter) => [
-  ...count(blocksOf(chapter, 'figure'), '그림', 3, 5),
-  ...count(blocksOf(chapter, 'experiment'), '실험', 1, 1),
+  ...count(blocksOf(chapter, 'figure'), '그림', 4, 8),
+  ...count(blocksOf(chapter, 'experiment'), '실험', 1, 2),
   ...count(blocksOf(chapter, 'steps'), '진단 순서', 1, 1),
-  ...count(blocksOf(chapter, 'myth'), '오해', 1, 2),
+  ...count(blocksOf(chapter, 'myth'), '오해', 1, 3),
+  ...count(blocksOf(chapter, 'card'), '개념 카드', 4, 8),
 ];
 
 const checkCase = (item, path, ids) => {
@@ -205,7 +224,7 @@ export const checkChapter = (chapter, book = {}) => {
     ...checkPractice(chapter.practice),
     ...text(chapter.explain?.prompt, 'explain.prompt', 120),
     ...text(chapter.explain?.answer, 'explain.answer', 320),
-    ...count(chapter.sources, 'sources', 2, 8),
+    ...count(chapter.sources, 'sources', 3, 20),
     ...each(chapter.sources, checkSource),
   ];
 };

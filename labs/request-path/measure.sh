@@ -30,6 +30,6 @@ report() {
 }
 
 echo "$(curl --version | awk 'NR == 1 { print $1, $2 }'), 보내는 방향 지연 50ms, 서버 대기 30ms, ${RUNS}번의 중앙값(ms)"
-printf '연결\tDNS 조회\tTCP 연결\tTLS 협상\t첫 바이트 대기\t합계\n'
+printf '연결\tDNS 조회\tTCP 연결\tTLS 핸드셰이크\t연결 후 응답까지\t합계\n'
 report '새 연결' 1
 report '재사용' 0

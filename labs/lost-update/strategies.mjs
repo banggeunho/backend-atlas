@@ -48,8 +48,8 @@ const retryOnConflict = (order) => async (db) => {
 
 export const STRATEGIES = [
   { name: '그냥 읽고 쓰기', isolation: 'READ COMMITTED', order: readThenWrite(READ) },
-  { name: '조건 단 UPDATE', isolation: 'READ COMMITTED', order: atomicUpdate },
+  { name: '조건부 UPDATE', isolation: 'READ COMMITTED', order: atomicUpdate },
   { name: 'FOR UPDATE', isolation: 'READ COMMITTED', order: readThenWrite(`${READ} FOR UPDATE`) },
-  { name: '버전 열', isolation: 'READ COMMITTED', order: versionCheck },
+  { name: '버전 컬럼', isolation: 'READ COMMITTED', order: versionCheck },
   { name: 'REPEATABLE READ', isolation: 'REPEATABLE READ', order: retryOnConflict(readThenWrite(READ)) },
 ];

@@ -11,10 +11,10 @@ const picks = (states) =>
     ? ''
     : `<div class="picks">${states.map((s, i) => `<button type="button" data-pick="${s.id}" aria-pressed="${i === 0}">${escapeHtml(s.label)}</button>`).join('')}</div>`;
 
-const player = (animation) => {
+const player = (animation, id = 'anim') => {
   const captions = Object.fromEntries(animation.states.map((s) => [s.id, s.captions.map(inline)]));
   const views = animation.states
-    .map((s, i) => `<div data-scenario-view="${s.id}"${i ? ' hidden' : ''}>${renderState(animation, s, 'anim')}</div>`)
+    .map((s, i) => `<div data-scenario-view="${s.id}"${i ? ' hidden' : ''}>${renderState(animation, s, id)}</div>`)
     .join('');
   return `<section class="player sheet" data-player data-captions="${escapeHtml(JSON.stringify(captions))}"><div>${views}</div><div>${picks(animation.states)}<p class="position" data-position></p><p class="caption" data-caption aria-live="polite"></p><div class="controls"><button type="button" data-action="prev">이전</button><button type="button" data-action="toggle">재생</button><button type="button" data-action="next">다음</button></div></div></section>`;
 };
@@ -91,7 +91,12 @@ const steps = (list) =>
 
 const myth = ({ wrong, right }) => `<div class="myth"><p class="wrong">${inline(wrong)}</p><p>${inline(right)}</p></div>`;
 
-const BLOCKS = { text: (t) => `<p>${inline(t)}</p>`, figure, experiment, steps, myth };
+const code = ({ title, source }) => `<div class="code"><p>${inline(title)}</p><pre><code>${escapeHtml(source)}</code></pre></div>`;
+
+const card = ({ term, summary, body, figure: picture, animation }, id) =>
+  `<details class="card"><summary><strong>${inline(term)}</strong><span>${inline(summary)}</span></summary><div>${animation ? player(animation, `card${id}`) : ''}${body.map((p) => `<p>${inline(p)}</p>`).join('')}${picture ? figure(picture, `card${id}`) : ''}</div></details>`;
+
+const BLOCKS = { text: (t) => `<p>${inline(t)}</p>`, figure, experiment, steps, myth, card, code };
 
 const drawBlock = (block, id) => {
   const [type] = Object.keys(block);

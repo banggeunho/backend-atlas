@@ -17,3 +17,8 @@ services:
     volumes: ['.:/lab:ro']
     depends_on: [lb]
     profiles: [load]
+  agent:
+    image: node:24.22.2-alpine
+    command: node /lab/agent-timeout.mjs
+    volumes: ['.:/lab:ro']
+    profiles: [agent]
