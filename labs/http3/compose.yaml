@@ -1,0 +1,125 @@
+# client(10.232.70.10) - near - router - far - server(10.232.71.10)
+# 지연, 손실, UDP 차단은 router에만 건다.
+x-lab: &lab
+  build: { context: ., target: lab }
+  cap_add: [NET_ADMIN]
+  environment: &addresses
+    NEAR: 10.232.70.2
+    ROUTER: 10.232.70.2
+    FAR: 10.232.71.0/24
+    SERVER: 10.232.71.10
+    FIRST: 10.232.70.10
+    SECOND: 10.232.70.11
+    # QUIC 패킷을 묶어 보내면 손실이 묶음째 걸리므로 끈다.
+    QUIC_GO_DISABLE_GSO: 'true'
+    QUIC_GO_DISABLE_RECEIVE_BUFFER_WARNING: 'true'
+x-ready: &ready
+  test: wget -qO- http://127.0.0.1:8080/ready
+  interval: 1s
+  retries: 30
+
+services:
+  router:
+    <<: *lab
+    command: router
+    environment: { NEAR: 10.232.70.2, FAR: 10.232.71.2 }
+    sysctls: { net.ipv4.ip_forward: 1 }
+    networks:
+      near: { ipv4_address: 10.232.70.2 }
+      far: { ipv4_address: 10.232.71.2 }
+    healthcheck: *ready
+  server:
+    <<: *lab
+    # quic-go의 처음 혼잡 창(패킷 32개)에 TCP도 맞춘다. 혼잡 제어는 양쪽 모두 Reno 계열이다.
+    entrypoint: sh -c 'ip route replace 10.232.70.0/24 via 10.232.71.2 initcwnd 32 && exec lab server'
+    environment: { ONE_SEGMENT: 'true', QUIC_GO_DISABLE_GSO: 'true' }
+    sysctls:
+      net.ipv4.tcp_congestion_control: reno
+      net.ipv4.tcp_no_metrics_save: 1
+    networks:
+      far: { ipv4_address: 10.232.71.10 }
+    healthcheck: *ready
+  client:
+    <<: *lab
+    command: oneloss
+    environment: { <<: *addresses, RUNS: }
+    # QUIC 쪽에 준 수신 창 4MB에 TCP의 수신 버퍼도 맞춘다.
+    sysctls: { net.ipv4.tcp_rmem: 4096 8388608 16777216 }
+    networks:
+      near: { ipv4_address: 10.232.70.10 }
+    depends_on: &both
+      router: { condition: service_healthy }
+      server: { condition: service_healthy }
+    profiles: [client]
+  browser:
+    <<: *lab
+    build: { context: ., target: browser }
+    networks:
+      near: { ipv4_address: 10.232.70.12 }
+    depends_on: *both
+    profiles: [client]
+  # CPU 비교는 라우터 없이 직접 연결한다. gso는 UDP 묶음 전송을 켠 서버, nogso는 끈 서버다.
+  cpu-gso:
+    build: { context: ., target: lab }
+    command: server
+    networks: [direct]
+    healthcheck: *ready
+    profiles: [cpu]
+  cpu-nogso:
+    build: { context: ., target: lab }
+    command: server
+    environment: { QUIC_GO_DISABLE_GSO: 'true' }
+    networks: [direct]
+    healthcheck: *ready
+    profiles: [cpu]
+  cpu:
+    build: { context: ., target: lab }
+    command: cpu
+    environment: { SERVER: cpu-gso }
+    networks: [direct]
+    depends_on:
+      cpu-gso: { condition: service_healthy }
+      cpu-nogso: { condition: service_healthy }
+    profiles: [cpu]
+  # nginx가 HTTP/3를 받고 앱에는 HTTP/1.1로 넘기는 구성
+  certs:
+    build: { context: ., target: certs }
+    volumes: ['certs:/certs']
+    networks: [direct]
+    profiles: [front]
+  app:
+    image: node:24.22.2-alpine
+    command: node /app.mjs
+    volumes: ['./app.mjs:/app.mjs:ro']
+    networks: [direct]
+    healthcheck: { test: nc -z 127.0.0.1 3000, interval: 1s, retries: 30 }
+    profiles: [front]
+  nginx:
+    image: nginx:1.30.9-alpine
+    volumes: ['./nginx.conf:/etc/nginx/nginx.conf:ro', 'certs:/certs:ro']
+    networks: [direct]
+    depends_on:
+      certs: { condition: service_completed_successfully }
+      app: { condition: service_healthy }
+    healthcheck: { test: nc -z 127.0.0.1 443, interval: 1s, retries: 30 }
+    profiles: [front]
+  front:
+    build: { context: ., target: lab }
+    command: front
+    environment: { SERVER: nginx }
+    networks: [direct]
+    depends_on:
+      nginx: { condition: service_healthy }
+    profiles: [front]
+
+volumes:
+  certs:
+
+networks:
+  near:
+    ipam:
+      config: [{ subnet: 10.232.70.0/24 }]
+  far:
+    ipam:
+      config: [{ subnet: 10.232.71.0/24 }]
+  direct:
