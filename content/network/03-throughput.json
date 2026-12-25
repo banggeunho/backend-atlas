@@ -23,7 +23,7 @@
       },
       {
         "label": "3MB 전송",
-        "value": "약 5.2초(4.7Mbps)"
+        "value": "약 5.2초(4.6Mbps)"
       },
       {
         "label": "재고 변경 요청",
@@ -615,12 +615,12 @@
           "experiment": {
             "setup": "중간 라우터 컨테이너에 `tc netem`으로 지연, 손실, 100Mbps 제한을 넣고, 요청마다 새 연결로 3MB를 받습니다. `작게`는 `tcp_rmem`의 기본값과 최댓값을 모두 65,536바이트로 둔 것입니다. 혼잡 제어는 CUBIC으로 고정했고, 코드는 `labs/throughput`에 있습니다.",
             "command": "cd labs/throughput\ndocker compose run --rm --build transfer\ndocker compose run --rm --build transfer-small\n\n# Reno와 비교할 때는 정리한 뒤 실행\nCONGESTION=reno docker compose run --rm --build transfer\n\n# 정리\ndocker compose --profile client down -v --rmi local",
-            "output": "Node.js v24.22.2, 혼잡 제어 cubic, 회선 100Mbps, 파일 3MB, 5번\n\nRTT\t손실\t수신 버퍼\t중앙값(ms)\t범위(ms)\tMbps\n10ms\t0%\t기본\t314\t310~382\t76.4\n50ms\t0%\t기본\t649\t624~1620\t37.0\n10ms\t1%\t기본\t1475\t811~2717\t16.3\n50ms\t1%\t기본\t8758\t7495~10799\t2.7\n\n보내는 쪽 소켓을 100ms마다 본 값의 중앙값. HyStart와 버린 패킷(버림)은 합계\n\nRTT\t손실\t버퍼\t수신 창\tcwnd\tunacked\tHyStart\t버림\n10ms\t0%\t기본\t489472\t337\t337\t5\t0\n50ms\t0%\t기본\t304128\t80\t80\t5\t0\n10ms\t1%\t기본\t705536\t12\t12\t0\t97\n50ms\t1%\t기본\t217088\t13\t14\t4\t98\nNode.js v24.22.2, 혼잡 제어 cubic, 회선 100Mbps, 파일 3MB, 5번\n\nRTT\t손실\t수신 버퍼\t중앙값(ms)\t범위(ms)\tMbps\n10ms\t0%\t작게\t1126\t1106~1138\t21.3\n50ms\t0%\t작게\t5161\t5061~5253\t4.7\n\n보내는 쪽 소켓을 100ms마다 본 값의 중앙값. HyStart와 버린 패킷(버림)은 합계\n\nRTT\t손실\t버퍼\t수신 창\tcwnd\tunacked\tHyStart\t버림\n10ms\t0%\t작게\t34944\t49\t24\t0\t0\n50ms\t0%\t작게\t34944\t63\t24\t0\t0",
-            "reading": "회선은 같은데 처리량은 2.7~76.4Mbps로 갈렸습니다. 작은 버퍼에서는 수신 창이 34,944바이트에 머물렀고, 손실 1%에서는 수신 창이 넉넉한데 `cwnd`가 12~13개였습니다. 버린 패킷은 라우터가 이 구간에 버린 전체 수라서 제어 요청의 패킷도 섞일 수 있습니다."
+            "output": "Node.js v24.22.2, 혼잡 제어 cubic, 회선 100Mbps, 파일 3MB, 5번\n\nRTT\t손실\t수신 버퍼\t중앙값(ms)\t범위(ms)\tMbps\n10ms\t0%\t기본\t312\t309~490\t76.9\n50ms\t0%\t기본\t641\t616~2034\t37.4\n10ms\t1%\t기본\t1384\t321~2230\t17.3\n50ms\t1%\t기본\t9026\t5430~9928\t2.7\n\n보내는 쪽 소켓을 100ms마다 본 값의 중앙값. HyStart와 버린 패킷(버림)은 합계\n\nRTT\t손실\t버퍼\t수신 창\tcwnd\tunack\tHyStart\t버림\n10ms\t0%\t기본\t488448\t292\t292\t5\t0\n50ms\t0%\t기본\t216064\t59\t59\t5\t0\n10ms\t1%\t기본\t735232\t13\t13\t3\t91\n50ms\t1%\t기본\t978944\t13\t14\t1\t102\nNode.js v24.22.2, 혼잡 제어 cubic, 회선 100Mbps, 파일 3MB, 5번\n\nRTT\t손실\t수신 버퍼\t중앙값(ms)\t범위(ms)\tMbps\n10ms\t0%\t작게\t1127\t1120~1157\t21.3\n50ms\t0%\t작게\t5230\t5142~5309\t4.6\n\n보내는 쪽 소켓을 100ms마다 본 값의 중앙값. HyStart와 버린 패킷(버림)은 합계\n\nRTT\t손실\t버퍼\t수신 창\tcwnd\tunack\tHyStart\t버림\n10ms\t0%\t작게\t34944\t62\t24\t0\t0\n50ms\t0%\t작게\t34944\t63\t24\t0\t0",
+            "reading": "회선은 같은데 처리량은 2.7~76.9Mbps로 갈렸습니다. 작은 버퍼에서는 수신 창이 34,944바이트에 머물렀고, 손실 1%에서는 수신 창이 넉넉한데 `cwnd`가 13개였습니다. 버린 패킷은 라우터가 이 구간에 버린 전체 수라서 제어 요청의 패킷도 섞일 수 있습니다."
           }
         },
         {
-          "text": "표의 `cwnd`는 혼잡 창, `unacked`는 ACK를 받지 못한 세그먼트 수이고, `HyStart`는 뒤의 새 연결 절에서 설명합니다. 여섯 번 실행한 중앙값은 RTT 50ms에서 작은 버퍼가 4.6~4.9Mbps로 고르고, 손실 1%는 2.4~3.4Mbps로 흔들렸습니다."
+          "text": "표의 `cwnd`는 혼잡 창, `unack`는 ACK를 받지 못한 세그먼트 수이고, `HyStart`는 뒤의 새 연결 절에서 설명합니다. 조건마다 5번 재서 중앙값을 구하는 실험을 아홉 번 반복했습니다. RTT 50ms에서 작은 버퍼는 4.6~4.9Mbps로 고르고, 손실 1%는 2.4~3.7Mbps로 흔들렸습니다."
         },
         {
           "figure": {
@@ -655,8 +655,8 @@
                     },
                     {
                       "label": "RTT 50ms, 측정",
-                      "value": 4.7,
-                      "display": "4.7Mbps"
+                      "value": 4.6,
+                      "display": "4.6Mbps"
                     }
                   ]
                 },
@@ -672,8 +672,8 @@
                     },
                     {
                       "label": "RTT 10ms, 측정",
-                      "value": 16.3,
-                      "display": "16.3Mbps"
+                      "value": 17.3,
+                      "display": "17.3Mbps"
                     },
                     {
                       "label": "RTT 50ms, 이론",
@@ -707,7 +707,7 @@
           "text": "줄어든 창은 천천히 다시 커집니다. 다 커지기 전에 또 손실이 나면 창은 계속 작은 채로 머뭅니다. RFC 9438의 계산에서 손실률 1%, RTT 100ms일 때 혼잡 창은 평균 12개 세그먼트입니다. 1,448바이트씩 약 17KB이니, 같은 RTT에서 100Mbps를 채우는 데 필요한 1.25MB에 크게 못 미칩니다."
         },
         {
-          "text": "이 정도 손실률에서는 RTT가 달라도 평균 창이 비슷하다고 볼 수 있습니다. 그 가정으로 RTT 50ms의 처리량을 어림하면 12 × 1,448 × 8 ÷ 0.05로 약 2.8Mbps입니다. 앞 실험의 여러 실행에서 나온 2.4~3.4Mbps와 자릿수가 맞습니다."
+          "text": "이 정도 손실률에서는 RTT가 달라도 평균 창이 비슷하다고 볼 수 있습니다. 그 가정으로 RTT 50ms의 처리량을 어림하면 12 × 1,448 × 8 ÷ 0.05로 약 2.8Mbps입니다. 앞 실험의 여러 실행에서 나온 2.4~3.7Mbps와 자릿수가 맞습니다."
         },
         {
           "card": {
@@ -756,7 +756,290 @@
           }
         },
         {
-          "text": "사용자가 먼 나라에 있으면 긴 RTT와 손실이 겹칩니다. 모든 사용자의 네트워크를 고칠 수는 없으므로, 가까운 곳에서 TCP 연결을 받아 주는 방법을 씁니다. 0장에서 본 CDN이 같은 응답을 가까이에서 돌려주면 먼 구간을 지나는 요청 자체가 줄어듭니다."
+          "text": "가끔 사라지는 것이 아니라 **큰 패킷만 매번** 사라지는 일도 있습니다. 이때는 느려지는 데 그치지 않고 전송이 멈춥니다. 연결과 작은 요청은 되는데 큰 응답만 끝나지 않는다면, 경로 중간에 큰 패킷을 나르지 못하는 구간이 있는지 봅니다."
+        },
+        {
+          "card": {
+            "term": "MTU와 경로 MTU black hole",
+            "summary": "작은 요청은 되는데 큰 응답만 멈추는 이유",
+            "body": [
+              "MTU는 한 구간이 나를 수 있는 IP 패킷의 최대 크기입니다. 여기서는 IPv4로 설명합니다. 1,500바이트에서 IPv4와 TCP의 기본 헤더 40바이트를 빼면 MSS 1,460바이트가 됩니다. 터널이나 VPN은 패킷에 바깥 헤더를 덧붙이므로 원래 패킷이 쓸 수 있는 크기가 그만큼 줄어듭니다.",
+              "두 서버는 중간 구간의 MTU를 모릅니다. 그래서 쪼개지 말라는 표시(DF)를 켜고 보냅니다. 패킷이 너무 크면 라우터는 버리고 ICMP로 맞는 크기를 알립니다. 보내는 쪽은 그 크기에 맞춰 다시 보냅니다. 이를 경로 MTU 탐색(PMTUD)이라고 합니다.",
+              "방화벽이 이 ICMP까지 막으면 보내는 쪽은 이유를 모른 채 같은 크기로 재전송합니다. 이것이 black hole입니다. TCP 연결과 작은 응답은 패킷이 작아 통과하고, 큰 응답만 멈춥니다.",
+              "우선 ICMP의 Fragmentation Needed(type 3, code 4)를 허용합니다. 어렵다면 라우터가 SYN의 MSS를 줄이는 MSS clamping을 씁니다. TCP에만 통합니다. 리눅스의 `tcp_mtu_probing`은 기본값이 0(끔)이고, 1이면 black hole이 의심될 때 작은 크기를 시도합니다. IPv6에서는 ICMPv6의 Packet Too Big을 허용합니다."
+            ],
+            "animation": {
+              "type": "sequence",
+              "label": "MTU가 1,400인 구간에서 큰 패킷이 버려지는 순서",
+              "actors": [
+                {
+                  "id": "s",
+                  "label": "보내는 서버"
+                },
+                {
+                  "id": "r",
+                  "label": "MTU 1400"
+                },
+                {
+                  "id": "c",
+                  "label": "받는 서버"
+                }
+              ],
+              "states": [
+                {
+                  "id": "hole",
+                  "label": "ICMP 차단",
+                  "captions": [
+                    "TCP 연결을 맺고 200바이트 응답도 받습니다. 작은 패킷이라 좁은 구간을 지납니다.",
+                    "100KB 응답은 1,500바이트 패킷으로 나갑니다. 라우터가 버리지만 그 이유는 전해지지 않습니다.",
+                    "보내는 서버는 같은 크기로 재전송합니다. 이 패킷도 버려져 전송이 멈춥니다."
+                  ],
+                  "events": [
+                    {
+                      "type": "message",
+                      "from": "s",
+                      "to": "r",
+                      "at": 0.2,
+                      "arrive": 0.8,
+                      "label": "200바이트",
+                      "step": 1
+                    },
+                    {
+                      "type": "message",
+                      "from": "r",
+                      "to": "c",
+                      "at": 0.9,
+                      "arrive": 1.5,
+                      "label": "200바이트",
+                      "step": 1,
+                      "tone": "ok"
+                    },
+                    {
+                      "type": "message",
+                      "from": "s",
+                      "to": "r",
+                      "at": 2.1,
+                      "arrive": 3.1,
+                      "label": "1500",
+                      "step": 2,
+                      "tone": "bad"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "r",
+                      "at": 3.3,
+                      "label": "버림, 알림 없음",
+                      "step": 2,
+                      "tone": "bad"
+                    },
+                    {
+                      "type": "band",
+                      "actor": "s",
+                      "at": 2.4,
+                      "until": 5,
+                      "label": "ACK 없음",
+                      "step": 3,
+                      "tone": "warn"
+                    },
+                    {
+                      "type": "message",
+                      "from": "s",
+                      "to": "r",
+                      "at": 5,
+                      "arrive": 6,
+                      "label": "1500",
+                      "step": 3,
+                      "tone": "bad"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "r",
+                      "at": 6.2,
+                      "label": "또 버림",
+                      "step": 3,
+                      "tone": "bad"
+                    }
+                  ]
+                },
+                {
+                  "id": "pmtud",
+                  "label": "ICMP 허용",
+                  "captions": [
+                    "100KB 응답이 1,500바이트 패킷으로 나갑니다. 라우터는 너무 커서 버립니다.",
+                    "라우터가 ICMP로 이 구간의 MTU가 1,400이라고 알립니다.",
+                    "보내는 서버가 1,400바이트에 맞춰 다시 보내고, 이제 통과합니다."
+                  ],
+                  "events": [
+                    {
+                      "type": "message",
+                      "from": "s",
+                      "to": "r",
+                      "at": 0.3,
+                      "arrive": 1.3,
+                      "label": "1500",
+                      "step": 1,
+                      "tone": "bad"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "r",
+                      "at": 1.5,
+                      "label": "너무 커서 버림",
+                      "step": 1,
+                      "tone": "bad"
+                    },
+                    {
+                      "type": "message",
+                      "from": "r",
+                      "to": "s",
+                      "at": 2.6,
+                      "arrive": 3.4,
+                      "label": "ICMP: 1400",
+                      "step": 2,
+                      "tone": "warn"
+                    },
+                    {
+                      "type": "message",
+                      "from": "s",
+                      "to": "r",
+                      "at": 4,
+                      "arrive": 4.8,
+                      "label": "1400",
+                      "step": 3
+                    },
+                    {
+                      "type": "message",
+                      "from": "r",
+                      "to": "c",
+                      "at": 4.9,
+                      "arrive": 5.7,
+                      "label": "1400",
+                      "step": 3,
+                      "tone": "ok"
+                    }
+                  ]
+                },
+                {
+                  "id": "clamp",
+                  "label": "MSS clamping",
+                  "captions": [
+                    "받는 서버가 SYN으로 MSS 1,460을 알립니다.",
+                    "라우터가 SYN을 넘기면서 MSS를 1,360으로 고칩니다.",
+                    "보내는 서버는 처음부터 1,400바이트 이하로 보냅니다. ICMP가 없어도 통과합니다."
+                  ],
+                  "events": [
+                    {
+                      "type": "message",
+                      "from": "c",
+                      "to": "r",
+                      "at": 0.3,
+                      "arrive": 1.1,
+                      "label": "MSS 1460",
+                      "step": 1
+                    },
+                    {
+                      "type": "message",
+                      "from": "r",
+                      "to": "s",
+                      "at": 1.3,
+                      "arrive": 2.1,
+                      "label": "MSS 1360",
+                      "step": 2,
+                      "tone": "warn"
+                    },
+                    {
+                      "type": "message",
+                      "from": "s",
+                      "to": "r",
+                      "at": 3.3,
+                      "arrive": 4.1,
+                      "label": "1400",
+                      "step": 3
+                    },
+                    {
+                      "type": "message",
+                      "from": "r",
+                      "to": "c",
+                      "at": 4.2,
+                      "arrive": 5,
+                      "label": "1400",
+                      "step": 3,
+                      "tone": "ok"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "MTU 문제를 고치면 큰 응답이 끝날까?",
+            "note": "라우터의 MTU는 1,400, RTT는 50ms입니다. 세그먼트는 `ss`의 `mss`로, 1,360에서 타임스탬프 옵션 12바이트를 뺀 값이 1,348입니다. 마지막 줄만 `MTU_PROBING=1`로 실행했습니다. 200바이트 응답은 모두 0.2초 안에 끝났습니다.",
+            "diagram": {
+              "type": "table",
+              "label": "좁은 구간에서 조건마다 100KB 응답이 걸린 시간",
+              "columns": [
+                "100KB 응답",
+                "세그먼트"
+              ],
+              "rows": [
+                {
+                  "label": "ICMP 허용",
+                  "cells": [
+                    {
+                      "text": "308ms",
+                      "tone": "ok"
+                    },
+                    "1,348바이트"
+                  ]
+                },
+                {
+                  "label": "ICMP 차단",
+                  "cells": [
+                    {
+                      "text": "10초에 중단",
+                      "tone": "bad"
+                    },
+                    "1,448바이트"
+                  ]
+                },
+                {
+                  "label": "차단, clamping",
+                  "cells": [
+                    {
+                      "text": "290ms",
+                      "tone": "ok"
+                    },
+                    "1,348바이트"
+                  ]
+                },
+                {
+                  "label": "차단, probing 1",
+                  "cells": [
+                    {
+                      "text": "5,066ms",
+                      "tone": "warn"
+                    },
+                    "1,236바이트"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "code": {
+            "title": "경로 MTU 확인과 MSS clamping",
+            "source": "# 보내는 서버에서: 쪼개지 않고 크기를 바꾼다\n# 패킷 크기 = 데이터 + 헤더 28바이트\nping -M do -c 1 -s 1372 10.91.2.2 # 1400\nping -M do -c 1 -s 1472 10.91.2.2 # 1500\n\n# 좁은 구간의 라우터에서: MSS를 줄인다\n# 이대로면 지나는 모든 TCP에 적용된다\n# 실제로는 -o 등으로 대상을 좁힌다\niptables -t mangle -A FORWARD -p tcp \\\n  --tcp-flags SYN,RST SYN \\\n  -j TCPMSS --clamp-mss-to-pmtu\n\n# 재현과 tcp_mtu_probing 비교\ncd labs/throughput\ndocker compose run --rm --build mtu\ndocker compose --profile client down -v\nMTU_PROBING=1 docker compose run --rm mtu"
+          }
+        },
+        {
+          "text": "실험에서 ICMP를 막자 1,400바이트 `ping`은 응답했고 1,500바이트는 답이 없었습니다. ICMP를 허용하면 라우터가 `mtu = 1400`을 알려 줬습니다. `tcp_mtu_probing`을 1로 켠 실험에서는 작은 세그먼트로 다시 보내 약 5초 만에 끝났습니다. 복구 시간은 환경마다 다르므로 경로를 고치는 것이 먼저입니다."
+        },
+        {
+          "text": "다시 가끔 생기는 손실로 돌아옵니다. 사용자가 먼 나라에 있으면 긴 RTT와 손실이 겹칩니다. 모든 사용자의 네트워크를 고칠 수는 없으므로, 가까운 곳에서 TCP 연결을 받아 주는 방법을 씁니다. 0장에서 본 CDN이 같은 응답을 가까이에서 돌려주면 먼 구간을 지나는 요청 자체가 줄어듭니다."
         },
         {
           "figure": {
@@ -946,8 +1229,7 @@
             "summary": "손실 하나가 뒤의 데이터까지 막는 이유",
             "body": [
               "그림의 × 표시는 2번이 도중에 사라졌다는 뜻입니다. TCP는 앱에 바이트를 순서대로 넘깁니다. 앞의 세그먼트가 사라지면 뒤의 데이터가 이미 도착했어도 수신 버퍼에서 기다립니다. 이를 HOL blocking(head-of-line blocking)이라고 합니다.",
-              "HTTP/2는 연결 하나에 여러 요청을 함께 싣습니다. 그래서 상품 이미지의 패킷 하나가 사라지면 관계없는 API 응답까지 멈출 수 있습니다. HTTP/3가 쓰는 QUIC은 스트림별로 순서를 맞춰, 한 스트림의 손실이 다른 스트림의 전달을 막지 않게 합니다.",
-              "QUIC에서도 혼잡 제어는 연결 전체에 걸립니다. 손실로 속도가 줄어드는 문제까지 사라지지는 않습니다."
+              "HTTP/2는 연결 하나에 여러 요청을 함께 싣습니다(7장). 그래서 상품 이미지의 패킷 하나가 사라지면 관계없는 API 응답까지 멈출 수 있습니다. 요청마다 순서를 따로 관리해 이 문제를 피하는 방법은 10장에서 다룹니다."
             ],
             "animation": {
               "type": "sequence",
@@ -1478,6 +1760,11 @@
               "judge": "둘 다 맞으면 손실이 유력합니다. 재전송 없이 `cwnd`만 작다면 새 연결의 초반이나 HyStart일 수 있습니다. 손실이 어느 구간에서 나는지는 구간을 나눠 다시 재야 압니다."
             },
             {
+              "symptom": "큰 응답만 멈추는지 봅니다",
+              "look": "작은 응답은 끝나는데 큰 응답은 `retrans`만 늘고 `bytes_acked`가 그대로인지 봅니다. 보내는 서버에서 `ping -M do`의 크기를 작은 값부터 늘려 실패하는 경계를 찾습니다.",
+              "judge": "1,500바이트보다 작은 곳에 경계가 있으면 경로 MTU 문제가 유력합니다. 아주 작아도 답이 없으면 `ping` 자체가 막힌 것일 수 있습니다. MSS를 줄여 응답이 끝나는지로 확인합니다."
+            },
+            {
               "symptom": "40ms 지연은 패킷을 봅니다",
               "look": "보내는 서버에서 `tcpdump -ni any -ttt 'port 8081'`로 앞 패킷과의 간격을 봅니다.",
               "judge": "작은 조각, 약 40ms 뒤의 ACK, 곧바로 나가는 다음 조각이 되풀이되면 Nagle과 delayed ACK가 유력합니다. `noDelay`를 켜서 사라지는지로 확인합니다."
@@ -1793,11 +2080,6 @@
       "version": "2022-06"
     },
     {
-      "title": "RFC 9114: HTTP/3",
-      "url": "https://www.rfc-editor.org/rfc/rfc9114.html",
-      "version": "2022-06"
-    },
-    {
       "title": "리눅스 커널: tcp_rmem 등 네트워크 설정",
       "url": "https://docs.kernel.org/networking/ip-sysctl.html",
       "version": "2026-12 확인"
@@ -1813,19 +2095,9 @@
       "version": "master, 2026-12 확인"
     },
     {
-      "title": "tcp(7) 매뉴얼",
-      "url": "https://man7.org/linux/man-pages/man7/tcp.7.html",
-      "version": "2026-12 확인"
-    },
-    {
-      "title": "ss(8) 매뉴얼",
-      "url": "https://man7.org/linux/man-pages/man8/ss.8.html",
-      "version": "2026-12 확인"
-    },
-    {
-      "title": "tc-netem(8) 매뉴얼",
-      "url": "https://man7.org/linux/man-pages/man8/tc-netem.8.html",
-      "version": "2026-12 확인"
+      "title": "tcp(7) 매뉴얼: tcp_mtu_probing과 소켓 옵션",
+      "url": "https://manpages.debian.org/bookworm/manpages/tcp.7.en.html",
+      "version": "Debian 12, 2026-12 확인"
     },
     {
       "title": "Node.js: net",
@@ -1846,6 +2118,36 @@
       "title": "Node.js 소스: http.Agent의 noDelay",
       "url": "https://raw.githubusercontent.com/nodejs/node/v24.x/lib/_http_agent.js",
       "version": "v24.x"
+    },
+    {
+      "title": "RFC 1191: 경로 MTU 탐색",
+      "url": "https://www.rfc-editor.org/rfc/rfc1191.html",
+      "version": "1990-11"
+    },
+    {
+      "title": "RFC 2923: 경로 MTU 탐색과 TCP의 문제(black hole)",
+      "url": "https://www.rfc-editor.org/rfc/rfc2923.html",
+      "version": "2000-09"
+    },
+    {
+      "title": "iptables-extensions(8): TCPMSS",
+      "url": "https://manpages.debian.org/bookworm/iptables/iptables-extensions.8.en.html",
+      "version": "Debian 12, 2026-12 확인"
+    },
+    {
+      "title": "ss(8) 매뉴얼",
+      "url": "https://man7.org/linux/man-pages/man8/ss.8.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "tc-netem(8) 매뉴얼",
+      "url": "https://man7.org/linux/man-pages/man8/tc-netem.8.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "RFC 8201: IPv6의 경로 MTU 탐색",
+      "url": "https://www.rfc-editor.org/rfc/rfc8201.html",
+      "version": "2017-07"
     }
   ]
 }

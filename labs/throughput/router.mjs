@@ -1,5 +1,5 @@
 import http from 'node:http';
-import { joinAsRouter, ready, shape, stats } from './link.mjs';
+import { joinAsRouter, narrow, ready, shape, stats } from './link.mjs';
 
 const { near, far } = await joinAsRouter();
 
@@ -10,6 +10,7 @@ const routes = {
     shape(far, { delay, loss, rate });
     return 'ok';
   },
+  '/narrow': (options) => narrow(far, options) ?? 'ok',
   '/stats': () => stats(far),
 };
 

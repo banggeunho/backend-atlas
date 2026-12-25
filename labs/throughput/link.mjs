@@ -49,3 +49,14 @@ export const shape = (dev, { delay = 0, loss = 0, rate = 0 }) => {
 };
 
 export const stats = (dev) => run('tc', '-s', 'qdisc', 'show', 'dev', dev);
+
+// 좁은 구간을 흉내 낸다. icmp가 drop이면 "너무 크다"는 알림도 보내지 않는다.
+export const narrow = (dev, { mtu, icmp, clamp }) => {
+  run('ip', 'link', 'set', 'dev', dev, 'mtu', mtu);
+  run('iptables', '-F', 'OUTPUT');
+  run('iptables', '-t', 'mangle', '-F', 'FORWARD');
+  if (icmp === 'drop') run('iptables', '-A', 'OUTPUT', '-p', 'icmp', '-j', 'DROP');
+  if (clamp !== 'on') return;
+  const syn = ['-p', 'tcp', '--tcp-flags', 'SYN,RST', 'SYN'];
+  run('iptables', '-t', 'mangle', '-A', 'FORWARD', ...syn, '-j', 'TCPMSS', '--clamp-mss-to-pmtu');
+};

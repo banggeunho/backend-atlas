@@ -35,7 +35,7 @@ for (const { name, times } of results) {
 }
 
 console.log('\n보내는 쪽 소켓을 100ms마다 본 값의 중앙값. HyStart와 버린 패킷(버림)은 합계\n');
-row('RTT', '손실', '버퍼', '수신 창', 'cwnd', 'unacked', 'HyStart', '버림');
+row('RTT', '손실', '버퍼', '수신 창', 'cwnd', 'unack', 'HyStart', '버림');
 for (const { name, samples, hystart, drops } of results) {
   const mid = (key) => median(samples.map((s) => s[key]));
   row(...name, mid('sndWnd'), mid('cwnd'), mid('unacked'), hystart, drops);
