@@ -1,0 +1,1043 @@
+{
+  "number": 0,
+  "title": "상품 화면 요청은 어디를 지나가나",
+  "symptom": "상품 화면이 느립니다. 요청이 지나는 구간은 여러 곳인데, 어디부터 봐야 할까요?",
+  "place": [
+    "브라우저",
+    "이름 조회",
+    "전송망",
+    "부하 분산기",
+    "서버",
+    "캐시·DB"
+  ],
+  "predict": {
+    "question": "왕복 50ms 거리의 서버에 TCP와 TLS 1.3으로 새로 연결해 상품을 조회합니다. 서버는 30ms 뒤에 답합니다. 이름 조회를 빼면 첫 응답까지 약 얼마일까요?",
+    "options": [
+      {
+        "text": "약 80ms",
+        "why": "요청이 한 번 오가는 50ms와 서버의 30ms만 더한 값입니다. 그 전에 연결과 암호화 협상을 해야 합니다."
+      },
+      {
+        "text": "약 180ms",
+        "correct": true,
+        "why": "TCP 연결, TLS 1.3 협상, 요청이 각각 한 번씩 왕복합니다. 50ms × 3에 서버의 30ms를 더합니다. 아래 실험에서는 203ms였습니다."
+      },
+      {
+        "text": "약 30ms",
+        "why": "서버 기록에는 이렇게 남습니다. 사용자가 기다린 시간에는 네트워크 왕복도 들어갑니다."
+      }
+    ]
+  },
+  "animation": {
+    "type": "flow",
+    "label": "상품 화면 요청이 브라우저에서 데이터베이스까지 가는 길",
+    "groups": [
+      {
+        "label": "내부 네트워크",
+        "nodes": [
+          "s1",
+          "s2",
+          "cache",
+          "db"
+        ]
+      }
+    ],
+    "nodes": [
+      {
+        "id": "br",
+        "label": "브라우저",
+        "col": 0.5,
+        "row": 0,
+        "round": true
+      },
+      {
+        "id": "dns",
+        "label": "이름 조회",
+        "sub": "주소를 알려 줌",
+        "col": 0,
+        "row": 1
+      },
+      {
+        "id": "cdn",
+        "label": "전송망",
+        "sub": "가까운 곳의 사본",
+        "col": 1,
+        "row": 1
+      },
+      {
+        "id": "file",
+        "label": "파일 저장소",
+        "sub": "이미지 원본",
+        "col": 0,
+        "row": 2
+      },
+      {
+        "id": "lb",
+        "label": "부하 분산기",
+        "sub": "암호화를 풀고 나눔",
+        "col": 1,
+        "row": 2
+      },
+      {
+        "id": "s1",
+        "label": "서버 1",
+        "col": 0,
+        "row": 3
+      },
+      {
+        "id": "s2",
+        "label": "서버 2",
+        "col": 1,
+        "row": 3
+      },
+      {
+        "id": "cache",
+        "label": "캐시",
+        "sub": "자주 읽는 값",
+        "col": 0,
+        "row": 4
+      },
+      {
+        "id": "db",
+        "label": "데이터베이스",
+        "sub": "최종 기록",
+        "col": 1,
+        "row": 4
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "from": "br",
+        "to": "dns",
+        "labelShift": -20,
+        "hidden": true
+      },
+      {
+        "id": "e2",
+        "from": "br",
+        "to": "cdn",
+        "labelShift": -14,
+        "hidden": true
+      },
+      {
+        "id": "hit",
+        "from": "cdn",
+        "to": "br",
+        "shift": 44,
+        "labelShift": 30,
+        "hidden": true
+      },
+      {
+        "id": "ef",
+        "from": "cdn",
+        "to": "file",
+        "hidden": true
+      },
+      {
+        "id": "e3",
+        "from": "cdn",
+        "to": "lb",
+        "shift": -20,
+        "labelShift": -22,
+        "hidden": true
+      },
+      {
+        "id": "e4",
+        "from": "lb",
+        "to": "s2",
+        "shift": -20,
+        "labelShift": -22,
+        "hidden": true
+      },
+      {
+        "id": "e5",
+        "from": "s2",
+        "to": "cache",
+        "labelShift": -30,
+        "hidden": true
+      },
+      {
+        "id": "e6",
+        "from": "s2",
+        "to": "db",
+        "shift": -20,
+        "labelShift": -8,
+        "hidden": true
+      },
+      {
+        "id": "b1",
+        "from": "db",
+        "to": "s2",
+        "shift": 50,
+        "hidden": true
+      },
+      {
+        "id": "b2",
+        "from": "s2",
+        "to": "lb",
+        "shift": 40,
+        "hidden": true
+      },
+      {
+        "id": "b3",
+        "from": "lb",
+        "to": "cdn",
+        "shift": 40,
+        "hidden": true
+      }
+    ],
+    "states": [
+      {
+        "id": "miss",
+        "label": "처음 여는 상품",
+        "captions": [
+          "브라우저가 이름 조회로 접속할 주소를 알아냅니다.",
+          "가까운 전송망에 연결하고 암호화 방법을 정합니다. 거리가 멀면 여기서 시간이 듭니다.",
+          "전송망에 사본이 없어 부하 분산기까지 요청을 보냅니다.",
+          "부하 분산기가 살아 있는 서버 하나를 고릅니다. 이번에는 서버 2입니다.",
+          "서버가 캐시부터 봅니다. 아직 저장된 값이 없습니다.",
+          "데이터베이스에서 상품을 읽습니다. 응답은 온 길을 거슬러 돌아갑니다."
+        ],
+        "nodes": {
+          "s1": {
+            "tone": "muted"
+          },
+          "file": {
+            "tone": "muted"
+          }
+        },
+        "edges": {
+          "e1": {
+            "step": 1,
+            "hidden": false,
+            "label": "주소 묻기"
+          },
+          "e2": {
+            "step": 2,
+            "hidden": false,
+            "label": "연결·암호화"
+          },
+          "e3": {
+            "step": 3,
+            "hidden": false,
+            "label": "사본 없음",
+            "tone": "warn"
+          },
+          "e4": {
+            "step": 4,
+            "hidden": false,
+            "label": "전달"
+          },
+          "e5": {
+            "step": 5,
+            "hidden": false,
+            "label": "없음",
+            "tone": "warn"
+          },
+          "e6": {
+            "step": 6,
+            "hidden": false,
+            "label": "상품 조회"
+          }
+        }
+      },
+      {
+        "id": "hit",
+        "label": "사본이 있을 때",
+        "captions": [
+          "브라우저가 주소를 알아냅니다. 최근에 조회했다면 기억해 둔 값을 씁니다.",
+          "전송망에 연결해 상품 이미지를 요청합니다.",
+          "전송망이 가진 사본으로 바로 답합니다. 뒤쪽 서버와 데이터베이스는 일하지 않습니다."
+        ],
+        "nodes": {
+          "cdn": {
+            "tone": "ok",
+            "sub": "사본으로 답함"
+          },
+          "file": {
+            "tone": "muted"
+          },
+          "lb": {
+            "tone": "muted"
+          },
+          "s1": {
+            "tone": "muted"
+          },
+          "s2": {
+            "tone": "muted"
+          },
+          "cache": {
+            "tone": "muted"
+          },
+          "db": {
+            "tone": "muted"
+          }
+        },
+        "edges": {
+          "e1": {
+            "step": 1,
+            "hidden": false,
+            "label": "주소 묻기"
+          },
+          "e2": {
+            "step": 2,
+            "hidden": false,
+            "label": "이미지 요청"
+          },
+          "hit": {
+            "step": 3,
+            "hidden": false,
+            "label": "사본",
+            "tone": "ok"
+          }
+        }
+      },
+      {
+        "id": "slow",
+        "label": "DB가 느릴 때",
+        "captions": [
+          "사본이 없는 요청이 부하 분산기까지 옵니다.",
+          "서버 2가 요청을 맡습니다.",
+          "캐시에 값이 없어 데이터베이스에 묻습니다. 답이 늦습니다.",
+          "서버는 연결을 잡은 채 기다립니다. 뒤따라온 요청도 함께 쌓입니다.",
+          "부하 분산기가 정해진 시간을 넘기면 504로 끊습니다. 오류가 보인 곳과 원인이 다릅니다."
+        ],
+        "nodes": {
+          "db": {
+            "tone": "bad",
+            "sub": "응답이 늦음"
+          },
+          "s2": {
+            "tone": "warn",
+            "sub": "기다리는 중"
+          },
+          "s1": {
+            "tone": "muted"
+          },
+          "file": {
+            "tone": "muted"
+          },
+          "dns": {
+            "tone": "muted"
+          }
+        },
+        "edges": {
+          "e3": {
+            "step": 1,
+            "hidden": false,
+            "label": "상품 요청"
+          },
+          "e4": {
+            "step": 2,
+            "hidden": false,
+            "label": "전달"
+          },
+          "e5": {
+            "step": 3,
+            "hidden": false,
+            "label": "없음"
+          },
+          "e6": {
+            "step": 3,
+            "hidden": false,
+            "label": "조회",
+            "tone": "warn"
+          },
+          "b1": {
+            "step": 4,
+            "hidden": false,
+            "label": "늦은 답",
+            "tone": "bad"
+          },
+          "b2": {
+            "step": 4,
+            "hidden": false,
+            "label": "대기",
+            "tone": "warn"
+          },
+          "b3": {
+            "step": 5,
+            "hidden": false,
+            "label": "504",
+            "tone": "bad"
+          }
+        }
+      }
+    ]
+  },
+  "conclusion": "요청은 여러 구간을 차례로 지나므로, 구간별로 시간을 나눠 재야 느린 곳을 찾을 수 있습니다.",
+  "figures": [
+    {
+      "kind": "구성도",
+      "answers": "한 곳이 멈추면 나머지는 버틸 수 있을까?",
+      "note": "서버는 서로 대신할 수 있지만 쓰기를 받는 DB는 하나입니다. 그래서 여유 용량과 DB 전환 방법을 따로 준비합니다.",
+      "diagram": {
+        "type": "flow",
+        "label": "세 가용 영역에 나눠 둔 서비스의 구성과 장애 상황",
+        "groups": [
+          {
+            "label": "영역 A",
+            "nodes": [
+              "s1",
+              "c1"
+            ]
+          },
+          {
+            "label": "영역 B",
+            "nodes": [
+              "s2",
+              "db"
+            ]
+          },
+          {
+            "label": "영역 C",
+            "nodes": [
+              "s3",
+              "rep"
+            ]
+          }
+        ],
+        "nodes": [
+          {
+            "id": "lb",
+            "label": "부하 분산기",
+            "sub": "세 영역에 걸침",
+            "col": 1,
+            "row": 0
+          },
+          {
+            "id": "s1",
+            "label": "서버 1",
+            "col": 0,
+            "row": 1
+          },
+          {
+            "id": "s2",
+            "label": "서버 2",
+            "col": 1,
+            "row": 1
+          },
+          {
+            "id": "s3",
+            "label": "서버 3",
+            "col": 2,
+            "row": 1
+          },
+          {
+            "id": "c1",
+            "label": "캐시",
+            "col": 0,
+            "row": 2
+          },
+          {
+            "id": "db",
+            "label": "주 DB",
+            "sub": "쓰기 담당",
+            "col": 1,
+            "row": 2
+          },
+          {
+            "id": "rep",
+            "label": "복제 DB",
+            "sub": "대기",
+            "col": 2,
+            "row": 2
+          }
+        ],
+        "edges": [
+          {
+            "id": "l1",
+            "from": "lb",
+            "to": "s1"
+          },
+          {
+            "id": "l2",
+            "from": "lb",
+            "to": "s2"
+          },
+          {
+            "id": "l3",
+            "from": "lb",
+            "to": "s3"
+          },
+          {
+            "id": "c",
+            "from": "s1",
+            "to": "c1"
+          },
+          {
+            "id": "d1",
+            "from": "s1",
+            "to": "db"
+          },
+          {
+            "id": "d2",
+            "from": "s2",
+            "to": "db"
+          },
+          {
+            "id": "d3",
+            "from": "s3",
+            "to": "db"
+          },
+          {
+            "id": "r",
+            "from": "db",
+            "to": "rep"
+          }
+        ],
+        "states": [
+          {
+            "id": "ok",
+            "label": "정상",
+            "note": "세 서버가 요청을 나눠 받고, 쓰기는 모두 주 DB로 갑니다.",
+            "edges": {
+              "r": {
+                "tone": "ok"
+              }
+            }
+          },
+          {
+            "id": "server",
+            "label": "서버 하나 멈춤",
+            "note": "상태 확인에 실패한 서버를 뺍니다. 요청량이 그대로이고 고르게 나뉘면 남은 두 대는 평소의 1.5배를 받습니다.",
+            "nodes": {
+              "s1": {
+                "tone": "bad",
+                "sub": "응답 없음"
+              },
+              "s2": {
+                "tone": "warn",
+                "sub": "1.5배"
+              },
+              "s3": {
+                "tone": "warn",
+                "sub": "1.5배"
+              }
+            },
+            "edges": {
+              "l1": {
+                "tone": "bad",
+                "blocked": true
+              },
+              "l2": {
+                "tone": "warn"
+              },
+              "l3": {
+                "tone": "warn"
+              },
+              "c": {
+                "tone": "muted",
+                "dash": true
+              },
+              "d1": {
+                "tone": "muted",
+                "dash": true
+              }
+            }
+          },
+          {
+            "id": "db",
+            "label": "주 DB 멈춤",
+            "note": "서버를 늘려도 풀리지 않습니다. 복제 DB가 쓰기를 넘겨받을 때까지 주문이 실패합니다.",
+            "nodes": {
+              "db": {
+                "tone": "bad",
+                "sub": "멈춤"
+              },
+              "rep": {
+                "tone": "warn",
+                "sub": "넘겨받는 중"
+              }
+            },
+            "edges": {
+              "d1": {
+                "tone": "bad",
+                "blocked": true
+              },
+              "d2": {
+                "tone": "bad",
+                "blocked": true
+              },
+              "d3": {
+                "tone": "bad",
+                "blocked": true
+              },
+              "r": {
+                "tone": "muted",
+                "dash": true
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "비교 그림",
+      "answers": "구간마다 무엇으로 통신할까?",
+      "note": "포트는 널리 쓰는 기본값이고 바꿀 수 있습니다. 바깥 구간은 거리가, 안쪽 구간은 대기와 처리 시간이 지연을 좌우하는 경우가 많습니다.",
+      "diagram": {
+        "type": "table",
+        "label": "구간별 통신 규약과 먼저 볼 것",
+        "columns": [
+          "규약과 포트",
+          "느리면 볼 것"
+        ],
+        "rows": [
+          {
+            "label": "이름 조회",
+            "cells": [
+              "DNS, 53",
+              "조회 시간, 유지 시간"
+            ]
+          },
+          {
+            "label": "전송망",
+            "cells": [
+              "HTTPS, 443",
+              "사본 적중률, 거리"
+            ]
+          },
+          {
+            "label": "부하 분산기",
+            "cells": [
+              "HTTPS, 443",
+              "서버 응답 시간, 5xx"
+            ]
+          },
+          {
+            "label": "서버",
+            "cells": [
+              "HTTP, 정하기 나름",
+              "처리 시간, 연결 풀"
+            ]
+          },
+          {
+            "label": "캐시",
+            "cells": [
+              "Redis, 6379",
+              "적중률, 느린 명령"
+            ]
+          },
+          {
+            "label": "DB",
+            "cells": [
+              "PostgreSQL, 5432",
+              "느린 쿼리, 잠금"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "kind": "시간축 그림",
+      "answers": "첫 응답을 기다리는 시간은 어디에 쓰일까?",
+      "note": "왕복 약 50ms, 서버가 30ms를 기다렸다 답하는 환경에서 20번씩 잰 중앙값입니다. 구간마다 따로 구한 중앙값이라 더한 값이 합계와 조금 다를 수 있습니다.",
+      "diagram": {
+        "type": "bars",
+        "label": "새 연결과 재사용한 연결의 구간별 시간",
+        "max": 210,
+        "states": [
+          {
+            "id": "new",
+            "label": "새 연결",
+            "note": "합계 약 203ms입니다. 절반 이상이 연결과 협상에 쓰입니다.",
+            "rows": [
+              {
+                "label": "이름 조회",
+                "value": 1,
+                "start": 0,
+                "display": "1ms",
+                "tone": "normal"
+              },
+              {
+                "label": "TCP 연결",
+                "value": 52,
+                "start": 1,
+                "display": "52ms",
+                "tone": "warn"
+              },
+              {
+                "label": "TLS 협상",
+                "value": 61,
+                "start": 53,
+                "display": "61ms",
+                "tone": "warn"
+              },
+              {
+                "label": "첫 바이트 대기",
+                "value": 90,
+                "start": 114,
+                "display": "90ms",
+                "tone": "normal"
+              }
+            ]
+          },
+          {
+            "id": "reuse",
+            "label": "재사용한 연결",
+            "note": "합계 약 93ms입니다. 연결과 협상을 다시 하지 않습니다.",
+            "rows": [
+              {
+                "label": "이름 조회",
+                "value": 0,
+                "start": 0,
+                "display": "0ms",
+                "tone": "ok"
+              },
+              {
+                "label": "TCP 연결",
+                "value": 0,
+                "start": 0,
+                "display": "0ms",
+                "tone": "ok"
+              },
+              {
+                "label": "TLS 협상",
+                "value": 0,
+                "start": 0,
+                "display": "0ms",
+                "tone": "ok"
+              },
+              {
+                "label": "첫 바이트 대기",
+                "value": 93,
+                "start": 0,
+                "display": "93ms",
+                "tone": "normal"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "kind": "진단 나무",
+      "answers": "느린 구간은 어떤 순서로 좁힐까?",
+      "note": "`curl`이나 브라우저 개발자 도구의 구간별 시간을 놓고 위에서부터 묻습니다. 사용자의 위치에서도 재야 거리의 영향이 보입니다.",
+      "diagram": {
+        "type": "flow",
+        "label": "느린 구간을 좁혀 가는 갈림길",
+        "nodes": [
+          {
+            "id": "q1",
+            "label": "연결과 협상이 오래 걸리나?",
+            "col": 0,
+            "row": 0
+          },
+          {
+            "id": "a1",
+            "label": "거리와 재사용",
+            "sub": "전송망, 연결 유지",
+            "col": 1,
+            "row": 0,
+            "tone": "ok"
+          },
+          {
+            "id": "q2",
+            "label": "첫 바이트가 늦게 오나?",
+            "col": 0,
+            "row": 1
+          },
+          {
+            "id": "a2",
+            "label": "서버와 DB",
+            "sub": "서버 기록과 비교",
+            "col": 1,
+            "row": 1,
+            "tone": "ok"
+          },
+          {
+            "id": "q3",
+            "label": "받는 시간이 긴가?",
+            "col": 0,
+            "row": 2
+          },
+          {
+            "id": "a3",
+            "label": "응답 크기",
+            "sub": "압축, 나눠 보내기",
+            "col": 1,
+            "row": 2,
+            "tone": "ok"
+          },
+          {
+            "id": "end",
+            "label": "브라우저 안을 확인",
+            "sub": "그리기, 스크립트",
+            "col": 0,
+            "row": 3,
+            "tone": "ok"
+          }
+        ],
+        "edges": [
+          {
+            "id": "e1",
+            "from": "q1",
+            "to": "a1",
+            "label": "예",
+            "tone": "ok"
+          },
+          {
+            "id": "e2",
+            "from": "q1",
+            "to": "q2",
+            "label": "아니요"
+          },
+          {
+            "id": "e3",
+            "from": "q2",
+            "to": "a2",
+            "label": "예",
+            "tone": "ok"
+          },
+          {
+            "id": "e4",
+            "from": "q2",
+            "to": "q3",
+            "label": "아니요"
+          },
+          {
+            "id": "e5",
+            "from": "q3",
+            "to": "a3",
+            "label": "예",
+            "tone": "ok"
+          },
+          {
+            "id": "e6",
+            "from": "q3",
+            "to": "end",
+            "label": "아니요"
+          }
+        ]
+      }
+    }
+  ],
+  "misconceptions": [
+    {
+      "wrong": "서버 처리 시간이 짧으면 사용자도 빠르다고 느낀다.",
+      "right": "보통 서버 기록에는 연결, 협상, 왕복 시간이 없습니다. 실험에서 서버에 30ms의 대기를 넣었는데 첫 응답까지는 203ms가 걸렸습니다."
+    },
+    {
+      "wrong": "504가 나면 부하 분산기를 고쳐야 한다.",
+      "right": "504는 뒤쪽의 답을 제때 받지 못했다는 뜻입니다. 오류를 낸 곳보다 한 칸 뒤의 응답 시간부터 봅니다."
+    }
+  ],
+  "practice": {
+    "question": "상품 화면이 느리다는 신고는 같지만 측정값이 다릅니다. 상황마다 먼저 할 일을 골라 보세요.",
+    "options": [
+      {
+        "id": "cdn",
+        "label": "전송망에 사본 두기"
+      },
+      {
+        "id": "servers",
+        "label": "서버 늘리기"
+      },
+      {
+        "id": "cache",
+        "label": "캐시에 조회 결과 저장"
+      },
+      {
+        "id": "replica",
+        "label": "읽기를 복제 DB로 나누기"
+      }
+    ],
+    "cases": [
+      {
+        "label": "해외에서만 느림",
+        "conditions": [
+          "느린 것은 상품 이미지이고 모든 사용자에게 같습니다.",
+          "국내는 빠르고 해외는 왕복이 200ms입니다.",
+          "서버와 DB에는 여유가 있습니다."
+        ],
+        "judge": {
+          "cdn": {
+            "fit": "best",
+            "why": "같은 파일을 사용자 가까이에서 보내므로 먼 왕복이 줄어듭니다."
+          },
+          "servers": {
+            "fit": "poor",
+            "why": "서버에 이미 여유가 있습니다. 같은 곳에 늘려도 거리는 그대로입니다."
+          },
+          "cache": {
+            "fit": "poor",
+            "why": "서버 뒤쪽만 빨라집니다. 사용자와 서버 사이의 거리는 그대로입니다."
+          },
+          "replica": {
+            "fit": "poor",
+            "why": "DB는 느린 원인이 아닙니다."
+          }
+        }
+      },
+      {
+        "label": "인기 상품에 집중",
+        "conditions": [
+          "DB의 CPU가 90%이고, 대부분 인기 상품 100개의 정보를 읽는 데 쓰입니다.",
+          "회원별 가격은 서버가 따로 계산해 응답에 넣습니다.",
+          "몇 초 전의 상품 정보는 보여 줘도 됩니다."
+        ],
+        "judge": {
+          "cdn": {
+            "fit": "ok",
+            "why": "공통 부분에는 도움이 되지만, 회원별 가격이 섞인 응답은 그대로 함께 쓸 수 없습니다."
+          },
+          "servers": {
+            "fit": "poor",
+            "why": "서버가 늘면 DB로 가는 조회가 더 늘 수 있습니다."
+          },
+          "cache": {
+            "fit": "best",
+            "why": "상품 정보만 저장하고 가격은 서버에서 계산합니다. 같은 조회가 DB까지 가지 않습니다."
+          },
+          "replica": {
+            "fit": "ok",
+            "why": "부하는 나뉘지만 같은 조회를 되풀이하는 일은 남습니다."
+          }
+        }
+      },
+      {
+        "label": "조건이 매번 다름",
+        "conditions": [
+          "검색 조건이 다양해 같은 조회가 거의 없습니다.",
+          "주 DB가 읽기만으로 한계에 닿았습니다. 쿼리는 이미 다듬었습니다.",
+          "5초 늦은 결과까지 괜찮고, 복제 지연은 1초 안팎입니다."
+        ],
+        "judge": {
+          "cdn": {
+            "fit": "poor",
+            "why": "요청이 서로 달라서 저장한 사본을 다시 쓸 일이 드뭅니다."
+          },
+          "servers": {
+            "fit": "poor",
+            "why": "막힌 곳은 DB입니다."
+          },
+          "cache": {
+            "fit": "poor",
+            "why": "같은 조회가 거의 없어서 저장해도 적중하지 않습니다."
+          },
+          "replica": {
+            "fit": "best",
+            "why": "서로 다른 읽기를 여러 DB가 나눠 맡습니다. 복제가 늦는 만큼 옛 값이 보일 수 있습니다."
+          }
+        }
+      },
+      {
+        "label": "서버 계산이 많음",
+        "conditions": [
+          "서버의 CPU가 90%입니다.",
+          "DB와 캐시는 빠르게 답합니다.",
+          "추천 계산이 회원마다 달라 결과를 다시 쓰기 어렵습니다."
+        ],
+        "judge": {
+          "cdn": {
+            "fit": "poor",
+            "why": "회원마다 응답이 달라 함께 쓸 사본이 없습니다."
+          },
+          "servers": {
+            "fit": "best",
+            "why": "계산을 여러 대로 나눕니다. 서버가 상태를 갖지 않아야 쉽게 늘릴 수 있습니다."
+          },
+          "cache": {
+            "fit": "ok",
+            "why": "같은 회원이 다시 볼 때만 도움이 됩니다."
+          },
+          "replica": {
+            "fit": "poor",
+            "why": "DB는 이미 빠릅니다."
+          }
+        }
+      }
+    ],
+    "rule": "느린 구간을 먼저 찾습니다. 그다음 같은 답을 다시 쓸 수 있는지, 얼마나 늦은 값까지 괜찮은지로 해법을 고릅니다."
+  },
+  "depth": {
+    "internals": [
+      "TCP를 쓰는 새 HTTPS 연결은 TCP 연결에 한 번, TLS 1.3 협상에 보통 한 번 왕복한 뒤에 요청을 보냅니다. TLS 1.2의 전체 협상은 두 번 왕복합니다. HTTP/3은 TCP 대신 QUIC을 써서 순서가 다릅니다. 연결을 유지하면 다음 요청에서는 이 과정을 건너뜁니다.",
+      "연결은 구간마다 따로 있습니다. 브라우저와 전송망, 전송망과 부하 분산기, 부하 분산기와 서버가 각각 연결을 맺습니다. 그래서 유휴 시간과 시간 제한도 구간마다 다릅니다.",
+      "전송망의 사본은 응답의 `Cache-Control`과 전송망 설정에 따라 저장됩니다. 회원별 응답에는 `private`이나 `no-store`를 지정하고, 전송망도 그 응답을 저장하지 않게 설정합니다. 최소 보관 시간 설정이 이 지시를 무시하는 제품도 있습니다.",
+      "부하 분산기는 정해진 주소로 상태를 확인하고, 정상 서버가 남아 있으면 연달아 실패한 서버를 뺍니다. 빼기 전까지는 멈춘 서버로도 요청이 갈 수 있습니다. 모두 비정상일 때의 동작은 제품마다 다릅니다."
+    ],
+    "experiment": {
+      "setup": "`curl` → nginx(TLS 1.3) → Node.js 순서로 연결했습니다. 클라이언트가 보내는 패킷을 50ms 늦추고, 서버는 30ms를 기다린 뒤 답합니다. 한 번에 두 요청을 보내고, 두 번째 요청이 앞의 연결을 재사용했는지 `num_connects`로 확인해 집계했습니다. 코드는 `labs/request-path`에 있습니다.",
+      "command": "cd labs/request-path\ndocker compose run --rm --build client\n\n# 정리\ndocker compose --profile client down -v --rmi local",
+      "output": "curl 8.23.0, 보내는 방향 지연 50ms, 서버 대기 30ms, 20번의 중앙값(ms)\n연결\t이름 조회\tTCP 연결\tTLS 협상\t첫 바이트 대기\t합계\n새 연결\t1\t52\t61\t90\t203\n재사용\t0\t0\t0\t93\t93",
+      "reading": "TCP 연결과 TLS 협상이 왕복 한 번씩에 가까운 시간을 썼습니다. 연결을 재사용하자 이 구간이 사라져 합계가 110ms 줄었습니다. 이름 조회는 같은 컴퓨터 안에서 끝나 1ms였으므로 실제 인터넷의 조회 시간을 나타내지 않습니다."
+    },
+    "diagnosis": [
+      {
+        "symptom": "어느 구간이 느린지 나눕니다",
+        "look": "`curl -o /dev/null -s -w '%{time_namelookup} %{time_connect} %{time_appconnect} %{time_starttransfer} %{time_total}\\n' <주소>`",
+        "judge": "각 값은 시작부터 잰 누적 시각입니다. 새 연결이면 앞의 값을 빼서 구간별 시간을 구합니다. 재사용한 연결은 연결과 협상이 0으로 나옵니다."
+      },
+      {
+        "symptom": "첫 바이트가 늦습니다",
+        "look": "같은 요청의 부하 분산기 기록과 서버 기록에서 처리 시간을 비교합니다.",
+        "judge": "서버 기록도 길면 서버 안쪽을 봅니다. 서버 기록만 짧으면 그 앞의 대기나 네트워크를 봅니다."
+      },
+      {
+        "symptom": "서버 안쪽이 느립니다",
+        "look": "요청 추적에서 캐시, DB, 외부 호출의 시간을 나눠 봅니다.",
+        "judge": "호출 시간이 짧은데 전체가 길면 연결 풀에서 기다렸거나 서버의 CPU가 바쁜 것을 의심합니다."
+      },
+      {
+        "symptom": "특정 지역만 느립니다",
+        "look": "그 지역에서 같은 측정을 하고 전송망의 사본 적중 여부를 봅니다.",
+        "judge": "연결과 협상 시간이 함께 길면 거리나 네트워크의 영향이 큽니다."
+      }
+    ],
+    "numbers": [
+      "첫 응답까지의 어림값은 `왕복 시간 × 왕복 횟수 + 서버 처리`입니다. 왕복 50ms에서 TLS 1.3으로 새로 연결하면 50 × 3 + 30 = 180ms이고, 재사용하면 50 + 30 = 80ms입니다.",
+      "구간을 차례로 지나면 가용성은 곱해집니다. 99.9%인 구간 다섯 곳이 서로 독립이고 모두 필요하다면 0.999⁵ ≈ 99.5%입니다. 30일이면 약 3.6시간입니다.",
+      "서버 세 대 중 한 대가 빠지면 남은 두 대는 1.5배를 받습니다. CPU 사용량도 요청에 비례한다고 가정하면 60%가 90%로 오릅니다. 그래서 한 대가 빠진 상황을 기준으로 여유를 잡습니다."
+    ]
+  },
+  "explain": {
+    "prompt": "신입 동료가 \"상품 화면이 느린데 서버 기록은 30ms예요\"라고 말합니다. 무엇을 확인하자고 할지 30초 안에 설명해 보세요.",
+    "answer": "서버 기록에는 사용자가 기다린 시간의 일부만 있습니다. 먼저 `curl`이나 개발자 도구로 이름 조회, 연결, 협상, 첫 바이트, 받는 시간을 나눠 봅니다. 연결과 협상이 길면 거리와 연결 재사용을 보고, 첫 바이트만 늦으면 부하 분산기와 서버의 기록을 비교합니다. 받는 시간이 길면 응답 크기를 줄입니다."
+  },
+  "sources": [
+    {
+      "title": "curl: --write-out의 시간 값",
+      "url": "https://curl.se/docs/manpage.html",
+      "version": "실험은 curl 8.23.0"
+    },
+    {
+      "title": "RFC 8446: TLS 1.3",
+      "url": "https://www.rfc-editor.org/rfc/rfc8446",
+      "version": "2018-08"
+    },
+    {
+      "title": "RFC 5246: TLS 1.2 협상 순서",
+      "url": "https://www.rfc-editor.org/rfc/rfc5246#section-7.3",
+      "version": "2008-08"
+    },
+    {
+      "title": "ALB: 대상 상태 확인",
+      "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "CloudFront: 보관 시간과 Cache-Control",
+      "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Expiration.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "RFC 9111: HTTP 캐시",
+      "url": "https://www.rfc-editor.org/rfc/rfc9111",
+      "version": "2022-06"
+    },
+    {
+      "title": "RFC 9110: HTTP의 504 응답",
+      "url": "https://www.rfc-editor.org/rfc/rfc9110#name-504-gateway-timeout",
+      "version": "2022-06"
+    },
+    {
+      "title": "PostgreSQL: 복제와 장애 전환",
+      "url": "https://www.postgresql.org/docs/17/high-availability.html",
+      "version": "PostgreSQL 17"
+    }
+  ]
+}

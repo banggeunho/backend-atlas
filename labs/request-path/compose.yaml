@@ -1,0 +1,18 @@
+services:
+  app:
+    image: node:24.22.2-alpine
+    command: node /lab/server.mjs
+    volumes: ['./server.mjs:/lab/server.mjs:ro']
+    healthcheck:
+      test: wget -qO- http://127.0.0.1:8080/
+      interval: 1s
+      retries: 20
+  proxy:
+    build: { context: ., target: proxy }
+    depends_on:
+      app: { condition: service_healthy }
+  client:
+    build: { context: ., target: client }
+    cap_add: [NET_ADMIN]
+    depends_on: [proxy]
+    profiles: [client]
