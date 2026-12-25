@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { checkChapter, findPrivateWords } from '../src/schema.mjs';
+
+const chapter = () => JSON.parse(readFileSync('content/network/04-idle-timeout-502.json', 'utf8'));
+const broken = (change) => {
+  const value = chapter();
+  change(value);
+  return checkChapter(value).join('\n');
+};
+
+test('시범 장은 형식을 지킨다', () => assert.deepEqual(checkChapter(chapter()), []));
+
+test('빠진 항목과 넘친 글자 수를 알려 준다', () => {
+  assert.match(broken((c) => { c.conclusion = ''; }), /conclusion: 비어 있음/);
+  assert.match(broken((c) => { c.figures[0].note = '가'.repeat(171); }), /상한 170자/);
+  assert.match(broken((c) => { c.figures.length = 2; }), /figures: 2개/);
+});
+
+test('없는 노드를 잇는 선과 없는 참여자를 찾아낸다', () => {
+  assert.match(broken((c) => { c.figures[0].diagram.edges[0].to = 'ghost'; }), /없는 노드 ghost/);
+  assert.match(broken((c) => { c.animation.states[0].events[0].to = 'ghost'; }), /없는 참여자 ghost/);
+});
+
+test('같은 질문에 답하는 그림을 거절한다', () => {
+  assert.match(broken((c) => { c.figures[1].answers = c.figures[0].answers; }), /같은 질문/);
+});
+
+test('비공개 낱말은 대소문자와 관계없이 찾는다', () => {
+  assert.equal(findPrivateWords('hello ACME', ['acme']).length, 1);
+});
