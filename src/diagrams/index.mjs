@@ -1,0 +1,12 @@
+import { bars } from './bars.mjs';
+import { flow } from './flow.mjs';
+import { sequence } from './sequence.mjs';
+
+const RENDERERS = { flow, sequence, bars };
+
+export const DIAGRAM_TYPES = Object.keys(RENDERERS);
+
+export const statesOf = (diagram) => diagram.states ?? [{ id: 'only', label: '' }];
+
+export const renderState = (diagram, state, id) =>
+  RENDERERS[diagram.type](diagram, state, `${id}-${state.id}`);

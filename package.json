@@ -1,0 +1,11 @@
+{
+  "name": "backend-atlas",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "check": "node src/check.mjs",
+    "build": "node src/build.mjs",
+    "test": "node --test 'test/*.test.mjs'"
+  }
+}

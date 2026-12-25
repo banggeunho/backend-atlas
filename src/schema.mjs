@@ -1,0 +1,118 @@
+import { DIAGRAM_TYPES, statesOf } from './diagrams/index.mjs';
+
+export const FIGURE_KINDS = [
+  '구성도', '트래픽 흐름도', '순서도', '내부 구조도', '상태도', '장애 전파도', '비교 그림', '시간축 그림', '진단 나무',
+];
+
+const LIMITS = { symptom: 90, conclusion: 90, note: 170, misconception: 160, internals: 260, numbers: 260 };
+
+const text = (value, path, max = Infinity) => {
+  if (typeof value !== 'string' || !value.trim()) return [`${path}: 비어 있음`];
+  return value.length > max ? [`${path}: ${value.length}자, 상한 ${max}자`] : [];
+};
+
+const count = (list, path, min, max) => {
+  const size = Array.isArray(list) ? list.length : 0;
+  return size < min || size > max ? [`${path}: ${size}개, ${min}~${max}개여야 함`] : [];
+};
+
+const each = (list, check) => (Array.isArray(list) ? list.flatMap(check) : []);
+
+const flowRefs = (diagram, path) => {
+  const ids = new Set(diagram.nodes?.map((n) => n.id));
+  const edgeIds = new Set(diagram.edges?.map((e) => e.id));
+  return [
+    ...each(diagram.edges, (e) => [e.from, e.to].filter((n) => !ids.has(n)).map((n) => `${path}: 없는 노드 ${n}`)),
+    ...each(diagram.groups, (g) => g.nodes.filter((n) => !ids.has(n)).map((n) => `${path}: 없는 노드 ${n}`)),
+    ...statesOf(diagram).flatMap((s) => [
+      ...Object.keys(s.nodes ?? {}).filter((n) => !ids.has(n)).map((n) => `${path}: 상태 ${s.id}의 없는 노드 ${n}`),
+      ...Object.keys(s.edges ?? {}).filter((e) => !edgeIds.has(e)).map((e) => `${path}: 상태 ${s.id}의 없는 선 ${e}`),
+    ]),
+  ];
+};
+
+const sequenceRefs = (diagram, path) => {
+  const ids = new Set(diagram.actors?.map((a) => a.id));
+  const events = [...(diagram.events ?? []), ...statesOf(diagram).flatMap((s) => s.events ?? [])];
+  return events
+    .flatMap((e) => (e.type === 'message' ? [e.from, e.to] : [e.actor]))
+    .filter((a) => !ids.has(a))
+    .map((a) => `${path}: 없는 참여자 ${a}`);
+};
+
+const REFS = { flow: flowRefs, sequence: sequenceRefs, bars: () => [] };
+
+const checkDiagram = (diagram, path) => {
+  if (!DIAGRAM_TYPES.includes(diagram?.type)) return [`${path}: 알 수 없는 도식 형식 ${diagram?.type}`];
+  return [...text(diagram.label, `${path}.label`), ...REFS[diagram.type](diagram, path)];
+};
+
+const checkAnimation = (animation) => [
+  ...checkDiagram(animation, 'animation'),
+  ...count(animation?.states, 'animation.states', 2, 4),
+  ...each(animation?.states, (s) => [
+    ...count(s.captions, `animation.${s.id}.captions`, 3, 8),
+    ...each(s.captions, (c, i) => text(c, `animation.${s.id}.captions[${i}]`, 90)),
+  ]),
+];
+
+const checkFigure = (figure, i) => {
+  const path = `figures[${i}]`;
+  return [
+    ...(FIGURE_KINDS.includes(figure.kind) ? [] : [`${path}: 알 수 없는 종류 ${figure.kind}`]),
+    ...text(figure.answers, `${path}.answers`, 60),
+    ...text(figure.note, `${path}.note`, LIMITS.note),
+    ...checkDiagram(figure.diagram, `${path}.diagram`),
+  ];
+};
+
+const checkPredict = (predict) => [
+  ...text(predict?.question, 'predict.question', 120),
+  ...count(predict?.options, 'predict.options', 2, 4),
+  ...(predict?.options?.filter((o) => o.correct).length === 1 ? [] : ['predict: 정답은 하나여야 함']),
+  ...each(predict?.options, (o, i) => text(o.why, `predict.options[${i}].why`, 140)),
+];
+
+const checkDepth = (depth) => [
+  ...count(depth?.internals, 'depth.internals', 2, 5),
+  ...each(depth?.internals, (p, i) => text(p, `depth.internals[${i}]`, LIMITS.internals)),
+  ...text(depth?.experiment?.command, 'depth.experiment.command'),
+  ...text(depth?.experiment?.output, 'depth.experiment.output'),
+  ...text(depth?.experiment?.reading, 'depth.experiment.reading', 260),
+  ...count(depth?.diagnosis, 'depth.diagnosis', 2, 6),
+  ...count(depth?.numbers, 'depth.numbers', 2, 5),
+  ...each(depth?.numbers, (n, i) => text(n, `depth.numbers[${i}]`, LIMITS.numbers)),
+];
+
+const checkSource = (source, i) => [
+  ...text(source.title, `sources[${i}].title`),
+  ...(/^https:\/\//.test(source.url ?? '') ? [] : [`sources[${i}].url: https 주소가 아님`]),
+  ...text(source.version, `sources[${i}].version`),
+];
+
+export const checkChapter = (chapter) => {
+  const questions = each(chapter.figures, (f) => [f.answers]);
+  return [
+    ...text(chapter.title, 'title', 40),
+    ...text(chapter.symptom, 'symptom', LIMITS.symptom),
+    ...checkPredict(chapter.predict),
+    ...checkAnimation(chapter.animation),
+    ...text(chapter.conclusion, 'conclusion', LIMITS.conclusion),
+    ...count(chapter.figures, 'figures', 3, 5),
+    ...each(chapter.figures, checkFigure),
+    ...(new Set(questions).size === questions.length ? [] : ['figures: 같은 질문에 답하는 그림이 있음']),
+    ...count(chapter.misconceptions, 'misconceptions', 1, 2),
+    ...each(chapter.misconceptions, (m, i) => [
+      ...text(m.wrong, `misconceptions[${i}].wrong`, 80),
+      ...text(m.right, `misconceptions[${i}].right`, LIMITS.misconception),
+    ]),
+    ...checkDepth(chapter.depth),
+    ...text(chapter.explain?.prompt, 'explain.prompt', 120),
+    ...text(chapter.explain?.answer, 'explain.answer', 320),
+    ...count(chapter.sources, 'sources', 2, 8),
+    ...each(chapter.sources, checkSource),
+  ];
+};
+
+export const findPrivateWords = (raw, words) =>
+  words.filter((w) => raw.toLowerCase().includes(w.toLowerCase())).map((w) => `공개하면 안 되는 낱말: ${w}`);

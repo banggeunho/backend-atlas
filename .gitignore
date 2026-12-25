@@ -1,0 +1,4 @@
+node_modules/
+dist/
+.private-words
+.DS_Store

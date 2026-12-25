@@ -1,0 +1,21 @@
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+
+const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'));
+
+export const readBooks = (root) =>
+  readdirSync(root, { withFileTypes: true })
+    .filter((d) => d.isDirectory())
+    .map((d) => {
+      const dir = join(root, d.name);
+      const chapters = readdirSync(dir)
+        .filter((f) => /^\d+-.+\.json$/.test(f))
+        .sort()
+        .map((f) => ({ slug: f.replace('.json', ''), raw: readFileSync(join(dir, f), 'utf8') }))
+        .map(({ slug, raw }) => ({ ...JSON.parse(raw), slug, raw }));
+      return { ...readJson(join(dir, 'book.json')), slug: d.name, chapters };
+    })
+    .sort((a, b) => a.order - b.order);
+
+export const readPrivateWords = (path) =>
+  existsSync(path) ? readFileSync(path, 'utf8').split('\n').map((l) => l.trim()).filter(Boolean) : [];
