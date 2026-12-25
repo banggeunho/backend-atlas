@@ -1,0 +1,56 @@
+x-node: &node
+  image: node:24.22.2-alpine
+  volumes: ['.:/lab:ro']
+
+services:
+  # 실험 1: 느린 추천 서버와 커넥션 풀
+  recommend:
+    <<: *node
+    command: node /lab/backend.mjs
+    environment: { DELAY_MS: 1000 }
+  cart:
+    <<: *node
+    command: node /lab/backend.mjs
+    environment: { DELAY_MS: 5 }
+  gateway:
+    image: nginx:1.28-alpine
+    volumes: ['./nginx.conf:/etc/nginx/nginx.conf:ro']
+    depends_on: [recommend, cart]
+  shop:
+    <<: *node
+    command: node /lab/shop.mjs
+    environment:
+      RECOMMEND_TIMEOUT_MS: ${RECOMMEND_TIMEOUT_MS:-0}
+    depends_on: [gateway]
+  load:
+    <<: *node
+    command: node /lab/load.mjs
+    depends_on: [shop]
+    profiles: [load]
+
+  # 실험 2: 세 층의 재시도
+  broken:
+    <<: *node
+    command: node /lab/broken.mjs
+    profiles: [retry]
+  order:
+    <<: *node
+    command: node /lab/caller.mjs
+    environment: { NEXT: 'http://broken:3000', ATTEMPTS: 3 }
+    profiles: [retry]
+  shop-api:
+    <<: *node
+    command: node /lab/caller.mjs
+    environment: { NEXT: 'http://order:3000', ATTEMPTS: '${UPPER_ATTEMPTS:-3}' }
+    profiles: [retry]
+  web:
+    <<: *node
+    command: node /lab/caller.mjs
+    environment: { NEXT: 'http://shop-api:3000', ATTEMPTS: '${UPPER_ATTEMPTS:-3}' }
+    profiles: [retry]
+  retry-load:
+    <<: *node
+    command: node /lab/retry-load.mjs
+    environment: { UPPER_ATTEMPTS: '${UPPER_ATTEMPTS:-3}' }
+    depends_on: [web, shop-api, order, broken]
+    profiles: [retry]
