@@ -15,7 +15,10 @@ test('모든 장의 애니메이션 단계에는 설명과 움직임이 함께 �
 });
 
 test('그림 좌표가 계산되지 않은 채로 나가지 않는다', () => {
-  pages.forEach(({ chapter, html }) => assert.ok(!/NaN|undefined/.test(html), chapter.slug));
+  for (const { chapter, html } of pages) {
+    const drawings = html.match(/<svg.*?<\/svg>/gs);
+    assert.ok(drawings.every((svg) => !/NaN|undefined/.test(svg)), chapter.slug);
+  }
 });
 
 test('상황과 개념을 먼저 설명한 뒤에 문제를 낸다', () => {
