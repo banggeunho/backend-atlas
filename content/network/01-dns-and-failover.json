@@ -1,0 +1,2160 @@
+{
+  "number": 1,
+  "title": "DNS를 바꿨는데 왜 옛 서버로 갈까",
+  "symptom": "DNS 레코드를 새 서버로 바꾼 지 몇 시간이 지났는데, 옛 서버에 요청이 계속 들어옵니다.",
+  "place": [
+    "DNS 조회",
+    "서버"
+  ],
+  "situation": {
+    "story": [
+      "가상의 쇼핑몰에서 주문 API를 새 서버로 옮깁니다. 다른 서비스는 `api.shop.example`이라는 이름으로 이 API를 부릅니다. 그래서 DNS 레코드만 새 서버의 주소로 바꾸기로 했습니다.",
+      "바꾼 직후 새 서버에 요청이 들어오기 시작했습니다. 그런데 몇 시간이 지나도 옛 서버의 기록이 멈추지 않습니다. 옛 서버를 끄면 그 요청은 실패합니다.",
+      "이 장에서는 이름이 주소가 되는 과정과 그 사이의 캐시, 이미 맺은 연결을 따라가 봅니다. 그리고 옛 서버를 안전하게 끄는 순서를 정합니다."
+    ],
+    "facts": [
+      {
+        "label": "바꾼 것",
+        "value": "DNS 레코드 하나"
+      },
+      {
+        "label": "레코드 TTL",
+        "value": "3600초"
+      },
+      {
+        "label": "지난 시간",
+        "value": "3시간"
+      },
+      {
+        "label": "옛 서버",
+        "value": "요청이 계속 옴"
+      }
+    ]
+  },
+  "concepts": [
+    {
+      "term": "DNS 레코드",
+      "is": "이름에 붙여 둔 값입니다. A 레코드는 이름의 IPv4 주소를 담습니다.",
+      "here": "`api.shop.example`의 주소를 옛 서버에서 새 서버로 바꿉니다."
+    },
+    {
+      "term": "리졸버(resolver)",
+      "is": "이름의 주소를 대신 찾아 주는 쪽입니다. 운영체제 안과 별도 DNS 서버에 있습니다.",
+      "here": "한 번 찾은 주소를 잠시 기억합니다."
+    },
+    {
+      "term": "권한 서버",
+      "is": "어떤 도메인의 레코드를 직접 가지고 답하는 DNS 서버입니다.",
+      "here": "우리가 레코드를 바꾸는 곳입니다."
+    },
+    {
+      "term": "TTL",
+      "is": "DNS 답을 몇 초 동안 캐시해도 되는지 정한 값입니다.",
+      "here": "3600초면 옛 답이 한 시간까지 남을 수 있습니다."
+    },
+    {
+      "term": "커넥션 풀과 keep-alive",
+      "is": "커넥션 풀은 다시 쓸 연결을 관리합니다. HTTP keep-alive는 연결 하나로 여러 요청을 주고받는 기능입니다.",
+      "here": "주문 API를 부르는 서버가 연결을 재사용합니다."
+    }
+  ],
+  "predict": {
+    "question": "TTL이 60초인 레코드를 바꿨습니다. 연결을 계속 재사용하며 1초마다 요청하는 서버는 언제 새 주소로 갈까요?",
+    "options": [
+      {
+        "text": "늦어도 60초 뒤",
+        "why": "60초 뒤에 만료되는 것은 DNS 답의 캐시입니다. 이미 맺은 연결은 DNS를 다시 보지 않습니다."
+      },
+      {
+        "text": "기존 연결을 닫고, 새 주소를 조회해 다시 연결할 때",
+        "correct": true,
+        "why": "연결이 살아 있으면 DNS를 볼 일이 없습니다. 다시 연결해도 TTL이 남았다면 옛 주소를 받을 수 있어 새 주소 조회까지 필요합니다."
+      },
+      {
+        "text": "권한 서버를 바꾼 즉시",
+        "why": "권한 서버는 리졸버나 클라이언트에게 변경을 알려 주지 않습니다."
+      }
+    ]
+  },
+  "animation": {
+    "type": "sequence",
+    "label": "레코드를 바꾼 뒤 요청이 어느 서버로 가는지 보여 주는 순서",
+    "actors": [
+      {
+        "id": "a",
+        "label": "권한 서버"
+      },
+      {
+        "id": "r",
+        "label": "리졸버"
+      },
+      {
+        "id": "c",
+        "label": "호출 서버"
+      },
+      {
+        "id": "s",
+        "label": "API 서버"
+      }
+    ],
+    "states": [
+      {
+        "id": "fresh",
+        "label": "매번 새 연결",
+        "captions": [
+          "리졸버가 권한 서버에서 옛 IP를 받아 캐시합니다. 호출 서버는 옛 서버에 연결합니다.",
+          "권한 서버의 A 레코드를 새 IP로 바꿉니다. 리졸버는 아직 모릅니다.",
+          "TTL이 남아 있는 동안 리졸버는 옛 IP를 답합니다. 새 연결도 옛 서버로 갑니다.",
+          "TTL이 만료됩니다. 다음 질문을 받은 리졸버는 권한 서버에 다시 묻습니다.",
+          "새 IP를 받습니다. 이때부터 새로 맺는 연결은 새 서버로 갑니다."
+        ],
+        "events": [
+          {
+            "type": "message",
+            "from": "c",
+            "to": "r",
+            "at": 0.2,
+            "arrive": 0.6,
+            "label": "주소?",
+            "step": 1
+          },
+          {
+            "type": "message",
+            "from": "r",
+            "to": "a",
+            "at": 0.7,
+            "arrive": 1.1,
+            "label": "주소?",
+            "step": 1
+          },
+          {
+            "type": "message",
+            "from": "a",
+            "to": "r",
+            "at": 1.3,
+            "arrive": 1.7,
+            "label": "옛 IP",
+            "step": 1
+          },
+          {
+            "type": "message",
+            "from": "r",
+            "to": "c",
+            "at": 1.9,
+            "arrive": 2.3,
+            "label": "옛 IP",
+            "step": 1
+          },
+          {
+            "type": "message",
+            "from": "c",
+            "to": "s",
+            "at": 2.6,
+            "arrive": 3.0,
+            "label": "옛 서버 연결",
+            "step": 1
+          },
+          {
+            "type": "mark",
+            "actor": "a",
+            "at": 3.7,
+            "label": "A 레코드 변경",
+            "step": 2,
+            "tone": "warn"
+          },
+          {
+            "type": "message",
+            "from": "c",
+            "to": "r",
+            "at": 4.8,
+            "arrive": 5.2,
+            "label": "주소?",
+            "step": 3
+          },
+          {
+            "type": "message",
+            "from": "r",
+            "to": "c",
+            "at": 5.4,
+            "arrive": 5.8,
+            "label": "옛 IP",
+            "step": 3,
+            "tone": "warn"
+          },
+          {
+            "type": "message",
+            "from": "c",
+            "to": "s",
+            "at": 6.0,
+            "arrive": 6.4,
+            "label": "옛 서버 연결",
+            "step": 3,
+            "tone": "warn"
+          },
+          {
+            "type": "mark",
+            "actor": "r",
+            "at": 7.1,
+            "label": "TTL 만료",
+            "step": 4
+          },
+          {
+            "type": "message",
+            "from": "c",
+            "to": "r",
+            "at": 8.1,
+            "arrive": 8.5,
+            "label": "주소?",
+            "step": 4
+          },
+          {
+            "type": "message",
+            "from": "r",
+            "to": "a",
+            "at": 8.7,
+            "arrive": 9.1,
+            "label": "주소?",
+            "step": 4
+          },
+          {
+            "type": "message",
+            "from": "a",
+            "to": "r",
+            "at": 9.3,
+            "arrive": 9.7,
+            "label": "새 IP",
+            "step": 5,
+            "tone": "ok"
+          },
+          {
+            "type": "message",
+            "from": "r",
+            "to": "c",
+            "at": 9.9,
+            "arrive": 10.3,
+            "label": "새 IP",
+            "step": 5,
+            "tone": "ok"
+          },
+          {
+            "type": "message",
+            "from": "c",
+            "to": "s",
+            "at": 10.5,
+            "arrive": 10.9,
+            "label": "새 서버 연결",
+            "step": 5,
+            "tone": "ok"
+          }
+        ]
+      },
+      {
+        "id": "pool",
+        "label": "연결 재사용",
+        "captions": [
+          "주소를 한 번 알아내 옛 서버에 연결합니다. 이 연결을 커넥션 풀에 보관합니다.",
+          "권한 서버의 A 레코드를 새 IP로 바꿉니다.",
+          "TTL이 만료됩니다. 하지만 호출 서버는 리졸버에게 물을 일이 없습니다.",
+          "보관해 둔 연결에 요청을 싣습니다. 옛 서버가 응답합니다.",
+          "연결이 끊기지 않는 한 몇 시간이 지나도 옛 서버를 쓸 수 있습니다."
+        ],
+        "events": [
+          {
+            "type": "message",
+            "from": "c",
+            "to": "r",
+            "at": 0.2,
+            "arrive": 0.6,
+            "label": "주소?",
+            "step": 1
+          },
+          {
+            "type": "message",
+            "from": "r",
+            "to": "a",
+            "at": 0.7,
+            "arrive": 1.1,
+            "label": "주소?",
+            "step": 1
+          },
+          {
+            "type": "message",
+            "from": "a",
+            "to": "r",
+            "at": 1.3,
+            "arrive": 1.7,
+            "label": "옛 IP",
+            "step": 1
+          },
+          {
+            "type": "message",
+            "from": "r",
+            "to": "c",
+            "at": 1.9,
+            "arrive": 2.3,
+            "label": "옛 IP",
+            "step": 1
+          },
+          {
+            "type": "message",
+            "from": "c",
+            "to": "s",
+            "at": 2.6,
+            "arrive": 3.0,
+            "label": "옛 서버 연결",
+            "step": 1
+          },
+          {
+            "type": "mark",
+            "actor": "a",
+            "at": 3.7,
+            "label": "A 레코드 변경",
+            "step": 2,
+            "tone": "warn"
+          },
+          {
+            "type": "mark",
+            "actor": "r",
+            "at": 4.9,
+            "label": "TTL 만료",
+            "step": 3
+          },
+          {
+            "type": "message",
+            "from": "c",
+            "to": "s",
+            "at": 6.0,
+            "arrive": 6.4,
+            "label": "옛 서버 요청",
+            "step": 4,
+            "tone": "warn"
+          },
+          {
+            "type": "message",
+            "from": "s",
+            "to": "c",
+            "at": 6.6,
+            "arrive": 7.0,
+            "label": "응답",
+            "step": 4
+          },
+          {
+            "type": "band",
+            "actor": "s",
+            "at": 7.6,
+            "until": 9.6,
+            "step": 5,
+            "tone": "bad"
+          },
+          {
+            "type": "message",
+            "from": "c",
+            "to": "s",
+            "at": 7.8,
+            "arrive": 8.2,
+            "label": "옛 서버 요청",
+            "step": 5,
+            "tone": "bad"
+          },
+          {
+            "type": "message",
+            "from": "c",
+            "to": "s",
+            "at": 8.8,
+            "arrive": 9.2,
+            "label": "옛 서버 요청",
+            "step": 5,
+            "tone": "bad"
+          }
+        ]
+      },
+      {
+        "id": "life",
+        "label": "연결 수명 제한",
+        "captions": [
+          "처음에는 똑같이 옛 서버에 연결해 두고 재사용합니다.",
+          "권한 서버의 A 레코드를 새 IP로 바꿉니다.",
+          "TTL이 만료됩니다. 풀의 연결은 그대로입니다.",
+          "기존 연결로 보낸 요청의 응답을 끝까지 받습니다.",
+          "연결이 최대 수명을 넘겼으므로 요청을 마친 뒤 닫습니다.",
+          "다음 요청은 새 연결이 필요하므로 주소를 다시 묻습니다.",
+          "리졸버가 새 IP를 받아 옵니다. 호출 서버는 새 서버에 연결합니다."
+        ],
+        "events": [
+          {
+            "type": "message",
+            "from": "c",
+            "to": "r",
+            "at": 0.2,
+            "arrive": 0.6,
+            "label": "주소?",
+            "step": 1
+          },
+          {
+            "type": "message",
+            "from": "r",
+            "to": "a",
+            "at": 0.7,
+            "arrive": 1.1,
+            "label": "주소?",
+            "step": 1
+          },
+          {
+            "type": "message",
+            "from": "a",
+            "to": "r",
+            "at": 1.3,
+            "arrive": 1.7,
+            "label": "옛 IP",
+            "step": 1
+          },
+          {
+            "type": "message",
+            "from": "r",
+            "to": "c",
+            "at": 1.9,
+            "arrive": 2.3,
+            "label": "옛 IP",
+            "step": 1
+          },
+          {
+            "type": "message",
+            "from": "c",
+            "to": "s",
+            "at": 2.6,
+            "arrive": 3.0,
+            "label": "옛 서버 연결",
+            "step": 1
+          },
+          {
+            "type": "mark",
+            "actor": "a",
+            "at": 3.7,
+            "label": "A 레코드 변경",
+            "step": 2,
+            "tone": "warn"
+          },
+          {
+            "type": "mark",
+            "actor": "r",
+            "at": 4.8,
+            "label": "TTL 만료",
+            "step": 3
+          },
+          {
+            "type": "message",
+            "from": "c",
+            "to": "s",
+            "at": 5.8,
+            "arrive": 6.2,
+            "label": "옛 서버 요청",
+            "step": 4,
+            "tone": "warn"
+          },
+          {
+            "type": "message",
+            "from": "s",
+            "to": "c",
+            "at": 6.4,
+            "arrive": 6.8,
+            "label": "응답 완료",
+            "step": 4
+          },
+          {
+            "type": "mark",
+            "actor": "c",
+            "at": 7.4,
+            "label": "연결 닫음",
+            "step": 5
+          },
+          {
+            "type": "message",
+            "from": "c",
+            "to": "r",
+            "at": 8.5,
+            "arrive": 8.9,
+            "label": "주소?",
+            "step": 6
+          },
+          {
+            "type": "message",
+            "from": "r",
+            "to": "a",
+            "at": 9.1,
+            "arrive": 9.5,
+            "label": "주소?",
+            "step": 6
+          },
+          {
+            "type": "message",
+            "from": "a",
+            "to": "r",
+            "at": 9.7,
+            "arrive": 10.1,
+            "label": "새 IP",
+            "step": 7,
+            "tone": "ok"
+          },
+          {
+            "type": "message",
+            "from": "r",
+            "to": "c",
+            "at": 10.3,
+            "arrive": 10.7,
+            "label": "새 IP",
+            "step": 7,
+            "tone": "ok"
+          },
+          {
+            "type": "message",
+            "from": "c",
+            "to": "s",
+            "at": 10.9,
+            "arrive": 11.3,
+            "label": "새 서버 연결",
+            "step": 7,
+            "tone": "ok"
+          }
+        ]
+      }
+    ]
+  },
+  "conclusion": "DNS는 새 연결의 주소를 정하므로, 캐시가 만료되고 연결이 새로 생겨야 옮겨 갑니다.",
+  "sections": [
+    {
+      "title": "이름은 어떻게 주소가 될까",
+      "blocks": [
+        {
+          "text": "코드에 `api.shop.example`을 적으면, 연결하기 전에 이 이름을 IP 주소로 바꿔야 합니다. 프로그램은 운영체제의 작은 리졸버(stub resolver)에게 묻고, 스텁 리졸버는 설정된 재귀 리졸버(recursive resolver)에게 맡깁니다."
+        },
+        {
+          "text": "재귀 리졸버는 쓸 수 있는 위임 정보가 없으면 루트 서버부터 묻습니다. 루트는 `.example` 같은 최상위 도메인(TLD) 서버를, TLD 서버는 그 도메인의 권한 서버를 알려 줍니다. 이미 아는 권한 서버가 있으면 그곳부터 묻습니다."
+        },
+        {
+          "figure": {
+            "kind": "트래픽 흐름도",
+            "answers": "이름을 주소로 바꿀 때 누가 누구에게 물을까?",
+            "note": "캐시가 없을 때의 길입니다. 재귀 리졸버는 캐시한 위임 정보로 앞 단계를 건너뛰거나, 다른 리졸버에게 넘기도록 설정될 수도 있습니다.",
+            "diagram": {
+              "type": "flow",
+              "label": "스텁 리졸버에서 재귀 리졸버, 루트, TLD, 권한 서버로 이어지는 조회 길",
+              "nodes": [
+                {
+                  "id": "app",
+                  "label": "서버 코드",
+                  "col": 0,
+                  "row": 0,
+                  "round": true,
+                  "sub": "api.shop.example?"
+                },
+                {
+                  "id": "stub",
+                  "label": "스텁 리졸버",
+                  "col": 0,
+                  "row": 1,
+                  "sub": "운영체제"
+                },
+                {
+                  "id": "rec",
+                  "label": "재귀 리졸버",
+                  "col": 0,
+                  "row": 2,
+                  "sub": "답을 캐시"
+                },
+                {
+                  "id": "root",
+                  "label": "루트 서버",
+                  "col": 1,
+                  "row": 1,
+                  "sub": ".example 담당 안내"
+                },
+                {
+                  "id": "tld",
+                  "label": "TLD 서버",
+                  "col": 1,
+                  "row": 2,
+                  "sub": ".example 담당"
+                },
+                {
+                  "id": "auth",
+                  "label": "권한 서버",
+                  "col": 1,
+                  "row": 3,
+                  "sub": "shop.example"
+                }
+              ],
+              "edges": [
+                {
+                  "id": "a",
+                  "from": "app",
+                  "to": "stub"
+                },
+                {
+                  "id": "b",
+                  "from": "stub",
+                  "to": "rec",
+                  "label": "묻기"
+                },
+                {
+                  "id": "ans",
+                  "from": "rec",
+                  "to": "stub",
+                  "label": "바로 답"
+                },
+                {
+                  "id": "r1",
+                  "from": "rec",
+                  "to": "root",
+                  "label": "1"
+                },
+                {
+                  "id": "r2",
+                  "from": "rec",
+                  "to": "tld",
+                  "label": "2"
+                },
+                {
+                  "id": "r3",
+                  "from": "rec",
+                  "to": "auth",
+                  "label": "3"
+                }
+              ],
+              "states": [
+                {
+                  "id": "miss",
+                  "label": "캐시에 없음",
+                  "note": "1 루트가 TLD를, 2 TLD가 권한 서버를 알려 주고, 3 권한 서버가 주소를 답합니다.",
+                  "nodes": {
+                    "auth": {
+                      "tone": "ok"
+                    }
+                  },
+                  "edges": {
+                    "r3": {
+                      "tone": "ok"
+                    },
+                    "ans": {
+                      "hidden": true
+                    }
+                  }
+                },
+                {
+                  "id": "hit",
+                  "label": "캐시에 있음",
+                  "note": "TTL이 남아 있으면 재귀 리졸버가 바로 답합니다. 권한 서버의 값이 바뀌어도 모릅니다.",
+                  "nodes": {
+                    "rec": {
+                      "tone": "warn",
+                      "sub": "옛 값으로 바로 답"
+                    },
+                    "root": {
+                      "tone": "muted"
+                    },
+                    "tld": {
+                      "tone": "muted"
+                    },
+                    "auth": {
+                      "tone": "muted",
+                      "sub": "값은 이미 바뀜"
+                    }
+                  },
+                  "edges": {
+                    "r1": {
+                      "tone": "muted",
+                      "dash": true
+                    },
+                    "r2": {
+                      "tone": "muted",
+                      "dash": true
+                    },
+                    "r3": {
+                      "tone": "muted",
+                      "dash": true
+                    },
+                    "b": {
+                      "hidden": true
+                    },
+                    "ans": {
+                      "tone": "warn"
+                    }
+                  }
+                },
+                {
+                  "id": "down",
+                  "label": "권한 서버 장애",
+                  "note": "캐시가 남은 동안은 답할 수 있지만, 만료된 뒤에는 조회가 실패할 수 있습니다.",
+                  "nodes": {
+                    "auth": {
+                      "tone": "bad",
+                      "sub": "응답 없음"
+                    },
+                    "rec": {
+                      "tone": "warn"
+                    }
+                  },
+                  "edges": {
+                    "r3": {
+                      "tone": "bad",
+                      "blocked": true
+                    },
+                    "ans": {
+                      "hidden": true
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "`dig`로 이 길을 볼 수 있습니다. `shop.example`은 설명용 이름이니, 실제 운영하는 도메인과 그 권한 서버 이름으로 바꿔 실행하세요. `+trace`는 루트부터 묻고 `@`는 특정 서버에 바로 묻습니다."
+        },
+        {
+          "code": {
+            "title": "조회 경로와 답 비교",
+            "source": "# 루트부터 따라가기\ndig +trace api.shop.example\n\n# 내가 쓰는 리졸버의 답\ndig api.shop.example\n\n# 권한 서버에 직접 묻기\ndig NS shop.example +short\ndig @ns1.shop.example api.shop.example"
+          }
+        },
+        {
+          "text": "권한 서버와 내 리졸버의 답이 다르다고 모두 캐시는 아닙니다. 내부와 외부에 다른 답을 주거나, 지역별로 답이 다를 수 있습니다. 같은 네트워크에서 같은 이름과 레코드 종류를 비교합니다."
+        },
+        {
+          "card": {
+            "term": "A, AAAA, CNAME, 별칭 레코드",
+            "summary": "이름이 가리키는 것이 주소일까, 다른 이름일까",
+            "body": [
+              "A 레코드는 IPv4 주소를, AAAA 레코드는 IPv6 주소를 담습니다. CNAME 레코드는 주소 대신 다른 이름을 담고, 리졸버는 그 이름을 다시 찾아갑니다.",
+              "존(zone)은 하나의 관리 단위로 위임된 DNS 영역입니다. 존의 최상위 이름(zone apex, 예: `shop.example`)에는 SOA와 NS라는 관리용 레코드가 있습니다. CNAME은 다른 데이터와 함께 둘 수 없어 여기에는 쓰지 못합니다.",
+              "Route 53의 별칭(alias) 레코드는 최상위에도 둘 수 있고, 질문에는 대상의 주소를 바로 답합니다. 표준 DNS 레코드 종류가 아니라 Route 53의 확장 기능입니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "어떤 레코드를 어디에 쓸까?",
+              "note": "별칭 레코드가 AWS 자원을 가리키면 TTL을 직접 정할 수 없고 그 자원의 기본 TTL을 씁니다.",
+              "diagram": {
+                "type": "table",
+                "label": "레코드 종류별 가리키는 대상과 최상위 도메인 사용 가능 여부",
+                "columns": [
+                  "가리키는 것",
+                  "최상위에"
+                ],
+                "rows": [
+                  {
+                    "label": "A / AAAA",
+                    "cells": [
+                      "IPv4 / IPv6 주소",
+                      {
+                        "text": "가능",
+                        "tone": "ok"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "CNAME",
+                    "cells": [
+                      "다른 이름",
+                      {
+                        "text": "불가",
+                        "tone": "bad"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "별칭 (Route 53)",
+                    "cells": [
+                      "AWS 자원 등",
+                      {
+                        "text": "가능",
+                        "tone": "ok"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "바꾼 값은 언제 보일까",
+      "blocks": [
+        {
+          "text": "레코드에는 TTL(time to live)이 붙습니다. 이 답을 몇 초 동안 캐시해도 되는지 정한 값입니다. 재귀 리졸버는 대개 그 시간 동안 기억한 값을 답합니다. 메모리가 부족해 일찍 버리거나 만료 전에 미리 갱신하기도 합니다."
+        },
+        {
+          "text": "권한 서버에서 값을 바꿔도 리졸버에게 알려 주는 절차는 없습니다. 각 리졸버의 남은 TTL이 끝나야 새 값을 가져갑니다. 처음 물은 시각이 다르니 바뀌는 시각도 제각각입니다."
+        },
+        {
+          "figure": {
+            "kind": "타임라인",
+            "answers": "왜 사용자마다 새 주소를 보는 시각이 다를까?",
+            "note": "재귀 리졸버마다 처음 물은 시각이 달라 남은 시간도 다릅니다. 숫자는 설명을 위한 예시입니다.",
+            "diagram": {
+              "type": "bars",
+              "label": "레코드를 바꾼 뒤에도 리졸버마다 옛 주소를 답하는 시간",
+              "max": 3600,
+              "states": [
+                {
+                  "id": "long",
+                  "label": "TTL 3600초",
+                  "note": "바꾼 순간부터 잰 시간입니다. 가장 늦은 곳은 한 시간 가까이 옛 주소를 답합니다.",
+                  "rows": [
+                    {
+                      "label": "리졸버 1 (5분 전 조회)",
+                      "value": 3300,
+                      "display": "옛 주소 55분",
+                      "tone": "bad"
+                    },
+                    {
+                      "label": "리졸버 2 (40분 전 조회)",
+                      "value": 1200,
+                      "display": "옛 주소 20분",
+                      "tone": "warn"
+                    },
+                    {
+                      "label": "리졸버 3 (캐시 없음)",
+                      "value": 0,
+                      "display": "바로 새 주소",
+                      "tone": "ok"
+                    }
+                  ]
+                },
+                {
+                  "id": "short",
+                  "label": "미리 60초로",
+                  "note": "모든 권한 서버에 TTL 60초가 반영된 뒤 한 시간 넘게 기다렸다가 바꾸면, TTL을 따르는 캐시는 1분 안에 만료됩니다.",
+                  "rows": [
+                    {
+                      "label": "리졸버 1",
+                      "value": 55,
+                      "display": "1분 이내",
+                      "tone": "ok"
+                    },
+                    {
+                      "label": "리졸버 2",
+                      "value": 20,
+                      "display": "1분 이내",
+                      "tone": "ok"
+                    },
+                    {
+                      "label": "리졸버 3 (캐시 없음)",
+                      "value": 0,
+                      "display": "바로 새 주소",
+                      "tone": "ok"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "code": {
+            "title": "남은 TTL 읽기",
+            "source": "$ dig +noall +answer api.shop.example\napi.shop.example. 42 IN A 192.0.2.20\n#                 ^^ 남은 시간(초)\n# 다시 실행하면 값이 줄어듭니다."
+          }
+        },
+        {
+          "text": "캐시는 리졸버에만 있지 않습니다. 운영체제, 브라우저, 런타임, 라이브러리가 따로 기억할 수 있습니다. 권한 서버에 닿지 못할 때 만료된 답을 더 쓰는 리졸버(serve-stale)도 있습니다. TTL은 약속이지 마감 보장이 아닙니다."
+        },
+        {
+          "myth": {
+            "wrong": "TTL이 60초면 60초 뒤에는 모든 요청이 새 서버로 간다.",
+            "right": "TTL은 DNS 답을 캐시하는 시간입니다. 이미 맺은 연결, 주소를 시작할 때 한 번만 조회하는 프로그램, 자체 캐시가 있으면 더 오래 옛 서버로 갑니다."
+          }
+        },
+        {
+          "card": {
+            "term": "negative caching",
+            "summary": "방금 만든 이름이 왜 한동안 안 보일까",
+            "body": [
+              "이름 자체가 없다는 답(`NXDOMAIN`)도, 이름은 있지만 물은 종류의 레코드만 없다는 답(`NODATA`)도 캐시됩니다. 이것이 negative caching입니다. `NODATA`는 물은 레코드 종류에만 적용됩니다.",
+              "캐시 시간은 SOA 레코드의 TTL과 MINIMUM 필드 가운데 작은 값입니다. SOA 레코드는 존의 관리 정보를 담습니다.",
+              "새 이름이나 새 AAAA 레코드는 먼저 만들고 그다음에 조회하는 편이 안전합니다. 배포 스크립트가 만들기 전에 확인부터 하면 없다는 답이 캐시됩니다."
+            ],
+            "animation": {
+              "type": "sequence",
+              "label": "없는 이름을 먼저 조회한 뒤 레코드를 만드는 과정",
+              "actors": [
+                {
+                  "id": "c",
+                  "label": "배포 도구"
+                },
+                {
+                  "id": "r",
+                  "label": "리졸버"
+                },
+                {
+                  "id": "a",
+                  "label": "권한 서버"
+                }
+              ],
+              "states": [
+                {
+                  "id": "neg",
+                  "label": "먼저 조회",
+                  "captions": [
+                    "아직 만들지 않은 이름을 조회합니다. 권한 서버는 없다고 답합니다.",
+                    "이제 레코드를 만듭니다. 권한 서버는 새 값을 압니다.",
+                    "다시 조회하면 리졸버가 캐시해 둔 \"없음\"을 답합니다.",
+                    "캐시 시간이 지난 뒤 조회하면 리졸버가 권한 서버에 다시 묻고 새 주소를 답합니다."
+                  ],
+                  "events": [
+                    {
+                      "type": "message",
+                      "from": "c",
+                      "to": "r",
+                      "at": 0.2,
+                      "arrive": 0.6,
+                      "label": "new?",
+                      "step": 1
+                    },
+                    {
+                      "type": "message",
+                      "from": "r",
+                      "to": "a",
+                      "at": 0.7,
+                      "arrive": 1.1,
+                      "label": "new?",
+                      "step": 1
+                    },
+                    {
+                      "type": "message",
+                      "from": "a",
+                      "to": "r",
+                      "at": 1.3,
+                      "arrive": 1.7,
+                      "label": "NXDOMAIN",
+                      "step": 1,
+                      "tone": "warn"
+                    },
+                    {
+                      "type": "message",
+                      "from": "r",
+                      "to": "c",
+                      "at": 1.9,
+                      "arrive": 2.3,
+                      "label": "NXDOMAIN",
+                      "step": 1,
+                      "tone": "warn"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "a",
+                      "at": 2.9,
+                      "label": "레코드 생성",
+                      "step": 2
+                    },
+                    {
+                      "type": "message",
+                      "from": "c",
+                      "to": "r",
+                      "at": 3.9,
+                      "arrive": 4.3,
+                      "label": "new?",
+                      "step": 3
+                    },
+                    {
+                      "type": "message",
+                      "from": "r",
+                      "to": "c",
+                      "at": 4.5,
+                      "arrive": 4.9,
+                      "label": "NXDOMAIN",
+                      "step": 3,
+                      "tone": "bad"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "r",
+                      "at": 5.5,
+                      "label": "캐시 만료",
+                      "step": 4
+                    },
+                    {
+                      "type": "message",
+                      "from": "c",
+                      "to": "r",
+                      "at": 6.5,
+                      "arrive": 6.9,
+                      "label": "new?",
+                      "step": 4
+                    },
+                    {
+                      "type": "message",
+                      "from": "r",
+                      "to": "a",
+                      "at": 7.1,
+                      "arrive": 7.5,
+                      "label": "new?",
+                      "step": 4
+                    },
+                    {
+                      "type": "message",
+                      "from": "a",
+                      "to": "r",
+                      "at": 7.7,
+                      "arrive": 8.1,
+                      "label": "새 주소",
+                      "step": 4,
+                      "tone": "ok"
+                    },
+                    {
+                      "type": "message",
+                      "from": "r",
+                      "to": "c",
+                      "at": 8.3,
+                      "arrive": 8.7,
+                      "label": "새 주소",
+                      "step": 4,
+                      "tone": "ok"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "TTL이 지나도 옛 서버로 가는 이유",
+      "blocks": [
+        {
+          "text": "TCP 연결은 만들 때 정한 IP 주소와 포트로 계속 이어집니다. HTTP keep-alive나 DB 커넥션 풀은 이 연결을 닫지 않고 다음 요청에 다시 씁니다. 연결을 새로 만들지 않으니 DNS를 조회할 일도 없습니다."
+        },
+        {
+          "figure": {
+            "kind": "구성도",
+            "answers": "TTL이 지났는데 왜 옛 서버로 갈까?",
+            "note": "DNS는 새 연결을 만들 때 봅니다. 이미 맺은 연결은 IP 주소와 포트로 이어져 있어 레코드가 바뀌어도 그대로입니다.",
+            "diagram": {
+              "type": "flow",
+              "label": "새 연결과 커넥션 풀의 연결이 각각 닿는 서버",
+              "nodes": [
+                {
+                  "id": "fresh",
+                  "label": "새 연결",
+                  "col": 0,
+                  "row": 0,
+                  "sub": "DNS를 조회"
+                },
+                {
+                  "id": "pool",
+                  "label": "커넥션 풀",
+                  "col": 1,
+                  "row": 0,
+                  "sub": "DNS를 안 봄"
+                },
+                {
+                  "id": "old",
+                  "label": "옛 서버",
+                  "col": 0,
+                  "row": 1
+                },
+                {
+                  "id": "new",
+                  "label": "새 서버",
+                  "col": 1,
+                  "row": 1
+                }
+              ],
+              "edges": [
+                {
+                  "id": "fo",
+                  "from": "fresh",
+                  "to": "old"
+                },
+                {
+                  "id": "fn",
+                  "from": "fresh",
+                  "to": "new"
+                },
+                {
+                  "id": "po",
+                  "from": "pool",
+                  "to": "old"
+                },
+                {
+                  "id": "pn",
+                  "from": "pool",
+                  "to": "new"
+                }
+              ],
+              "states": [
+                {
+                  "id": "before",
+                  "label": "변경 전",
+                  "note": "새 연결도 풀의 연결도 옛 서버로 갑니다.",
+                  "nodes": {
+                    "new": {
+                      "tone": "muted"
+                    }
+                  },
+                  "edges": {
+                    "fn": {
+                      "hidden": true
+                    },
+                    "pn": {
+                      "hidden": true
+                    }
+                  }
+                },
+                {
+                  "id": "after",
+                  "label": "변경, TTL 지남",
+                  "note": "새 연결만 새 서버를 찾습니다. 풀의 연결은 옛 서버에 남습니다.",
+                  "nodes": {
+                    "old": {
+                      "tone": "warn",
+                      "sub": "요청이 계속 옴"
+                    },
+                    "new": {
+                      "tone": "ok"
+                    }
+                  },
+                  "edges": {
+                    "fo": {
+                      "hidden": true
+                    },
+                    "pn": {
+                      "hidden": true
+                    },
+                    "fn": {
+                      "tone": "ok"
+                    },
+                    "po": {
+                      "tone": "bad"
+                    }
+                  }
+                },
+                {
+                  "id": "life",
+                  "label": "최대 수명 도달",
+                  "note": "풀이 연결을 닫고 새로 만들 때 DNS를 다시 봅니다.",
+                  "nodes": {
+                    "old": {
+                      "tone": "muted",
+                      "sub": "요청 없음"
+                    },
+                    "new": {
+                      "tone": "ok"
+                    },
+                    "pool": {
+                      "sub": "연결을 새로 만듦"
+                    }
+                  },
+                  "edges": {
+                    "fo": {
+                      "hidden": true
+                    },
+                    "po": {
+                      "hidden": true
+                    },
+                    "fn": {
+                      "tone": "ok"
+                    },
+                    "pn": {
+                      "tone": "ok"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "직접 확인해 보겠습니다. 리졸버의 캐시가 만료되는 시각과, 새 연결·재사용·수명 제한 클라이언트가 새 서버에 닿는 회차를 함께 관찰합니다."
+        },
+        {
+          "experiment": {
+            "setup": "권한 서버, 재귀 리졸버, 옛 서버와 새 서버를 띄우고 응답을 확인한 뒤 시작합니다. 2초마다 세 클라이언트가 요청하고, 4초에 `api` 레코드(TTL 10초)를 바꾸며 없던 이름 `new`를 만듭니다. 코드는 `labs/dns-and-failover`에 있습니다.",
+            "command": "cd labs/dns-and-failover\ndocker compose run --rm load\n\n# 정리\ndocker compose --profile load down -v --rmi local",
+            "output": "Node.js v24.22.2, api의 TTL 10초, 4초에 레코드 변경 예정\n준비 확인: 두 서버 응답, 리졸버의 api old(10), new ENOTFOUND\n\n클라이언트\t새 서버 첫 관찰\t변경 뒤 옛 서버 응답\n매번 새 연결\t11초 회차(경과 11.0초)\t3 / 18\n연결 재사용\t39초까지 없음\t18 / 18\n수명 19초\t23초 회차(경과 23.0초)\t9 / 18\nnew.shop.example 첫 관찰: 31초 회차(경과 31.0초)",
+            "reading": "11·23·31초는 2초마다 요청해 새 값을 처음 본 회차이며 정확한 전환 시각은 아닙니다. 재사용 연결은 39초까지 옛 서버였습니다. 수명 방식은 21초 요청 뒤 19초 이상 된 연결을 닫아 23초부터 옮겼습니다. 세 번 실행해 회차가 같았습니다."
+          }
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "연결을 다루는 방식에 따라 옛 서버로 얼마나 갔을까?",
+            "note": "레코드를 바꾼 뒤 보낸 요청 18건 가운데 옛 서버가 받은 수입니다. TTL 10초, 2초마다 요청해 39초까지 본 결과입니다.",
+            "diagram": {
+              "type": "bars",
+              "label": "클라이언트별로 변경 뒤 옛 서버로 간 요청 수",
+              "states": [
+                {
+                  "id": "stale",
+                  "label": "옛 서버 요청",
+                  "rows": [
+                    {
+                      "label": "매번 새 연결",
+                      "value": 3,
+                      "display": "18건 중 3건",
+                      "tone": "ok"
+                    },
+                    {
+                      "label": "연결 재사용",
+                      "value": 18,
+                      "display": "18건 중 18건",
+                      "tone": "bad"
+                    },
+                    {
+                      "label": "연결 수명 19초",
+                      "value": 9,
+                      "display": "18건 중 9건",
+                      "tone": "warn"
+                    }
+                  ]
+                },
+                {
+                  "id": "first",
+                  "label": "새 서버 첫 관찰",
+                  "note": "실험 시작 기준의 회차입니다. 연결 재사용은 39초까지 관찰되지 않아 막대가 없습니다.",
+                  "rows": [
+                    {
+                      "label": "매번 새 연결",
+                      "value": 11,
+                      "display": "11초",
+                      "tone": "ok"
+                    },
+                    {
+                      "label": "연결 수명 19초",
+                      "value": 23,
+                      "display": "23초",
+                      "tone": "warn"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "연결을 재사용한 클라이언트는 DNS 답이 새 주소로 바뀐 뒤에도 옮겨 가지 않았습니다. 옛 서버가 살아 있고 요청이 끊이지 않으면 연결을 닫을 계기가 없기 때문입니다. Node.js의 기본 HTTP 에이전트도 19부터 keep-alive를 씁니다."
+        },
+        {
+          "myth": {
+            "wrong": "옛 서버로 요청이 계속 오는 것은 DNS가 아직 전파되지 않아서다.",
+            "right": "권한 서버와 리졸버가 새 값을 답하는데도 옛 서버로 온다면 남은 연결이나 프로그램 안의 캐시를 봐야 합니다. 연결 시작 시각과 요청 로그를 함께 보면 좁힐 수 있습니다."
+          }
+        },
+        {
+          "card": {
+            "term": "dns.lookup과 dns.resolve",
+            "summary": "Node.js는 이름을 두 가지 방법으로 찾는다",
+            "body": [
+              "`dns.lookup`은 운영체제의 `getaddrinfo`를 부릅니다. `/etc/hosts`와 운영체제 설정을 따릅니다. `http` 요청은 따로 지정하지 않으면 이 방법을 씁니다.",
+              "`getaddrinfo`는 동기 호출이라 libuv 스레드 풀(기본 4개)에서 실행됩니다. libuv는 Node.js의 비동기 작업을 처리하는 라이브러리입니다. DNS 응답이 느리면 같은 풀을 쓰는 파일 읽기나 비밀번호 키 생성(`pbkdf2`)도 밀릴 수 있습니다.",
+              "`dns.resolve*`는 DNS 서버에 직접 묻고 스레드 풀을 쓰지 않습니다. 대신 `/etc/hosts`를 보지 않습니다. 실험에서는 `lookup` 옵션에 `resolve4`를 끼워 실험용 리졸버를 지정했습니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "두 함수는 무엇이 다를까?",
+              "note": "Node.js 문서 기준입니다. 캐시 여부는 함수가 아니라 운영체제와 DNS 서버 설정에 달려 있습니다.",
+              "diagram": {
+                "type": "table",
+                "label": "dns.lookup과 dns.resolve의 차이",
+                "columns": [
+                  "dns.lookup",
+                  "dns.resolve*"
+                ],
+                "rows": [
+                  {
+                    "label": "묻는 방법",
+                    "cells": [
+                      "getaddrinfo",
+                      "DNS 서버에 직접"
+                    ]
+                  },
+                  {
+                    "label": "스레드 풀",
+                    "cells": [
+                      {
+                        "text": "사용",
+                        "tone": "warn"
+                      },
+                      {
+                        "text": "안 씀",
+                        "tone": "ok"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "/etc/hosts",
+                    "cells": [
+                      {
+                        "text": "봄",
+                        "tone": "ok"
+                      },
+                      {
+                        "text": "안 봄",
+                        "tone": "warn"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "연결에도 수명을 두자",
+      "blocks": [
+        {
+          "text": "해결은 연결이 가끔 새로 만들어지게 하는 것입니다. 클라이언트 풀에 최대 수명(max lifetime)을 두면, 오래된 연결을 닫고 다음 연결에서 주소를 다시 확인할 수 있습니다."
+        },
+        {
+          "text": "DNS 캐시가 TTL을 따르고 연결을 제때 반납한다면, 전환 시간은 TTL과 최대 수명을 더한 값으로 대략 추정합니다. 긴 요청, 반납하지 않는 연결, 프로그램의 자체 캐시가 있으면 더 걸릴 수 있습니다."
+        },
+        {
+          "text": "Node.js의 `http.Agent` 문서에는 수명 옵션이 없습니다. 아래 코드는 요청을 하나씩 보내는 실험용입니다. 동시 요청이 있다면 요청별로 소켓을 추적하고, 풀이 만료된 연결을 다시 배정하지 않게 해야 합니다."
+        },
+        {
+          "code": {
+            "title": "Node.js: 오래된 연결 닫기",
+            "source": "const born = new WeakMap();\n\nconst req = http.get(url, { agent });\nreq.on('socket', (s) => {\n  if (!born.has(s))\n    born.set(s, Date.now());\n});\nreq.on('response', (res) => {\n  const { socket } = res; // 이 요청의 소켓\n  res.resume();\n  res.on('end', () => {\n    const since = born.get(socket);\n    if (Date.now() - since >= MAX_MS)\n      socket.destroy();\n  });\n});"
+          }
+        },
+        {
+          "code": {
+            "title": "DB 커넥션 풀: node-postgres",
+            "source": "// 기본값 0(꺼짐). 단위는 초\nnew Pool({ maxLifetimeSeconds: 300 });"
+          }
+        },
+        {
+          "text": "서버 쪽에서도 도울 수 있습니다. 옛 서버가 응답에 `Connection: close` 헤더를 붙이면 HTTP/1.1 클라이언트는 그 응답을 읽고 연결을 닫아야 합니다. 내가 고칠 수 없는 클라이언트를 내보낼 때 씁니다."
+        },
+        {
+          "text": "nginx는 1.27.3 이상에서 upstream에 `zone`을 두고 `server`에 `resolve`를 붙이며 `resolver`를 지정해야 IP 변화를 따라갑니다. `keepalive_time`은 연결 하나를 재사용하는 시간을 제한할 뿐 주소를 갱신하지는 않습니다."
+        },
+        {
+          "code": {
+            "title": "nginx: 이름을 계속 다시 조회하기",
+            "source": "resolver 10.231.53.54; # 리졸버 주소\nupstream api {\n  zone api 64k;\n  server api.shop.example:8080 resolve;\n  keepalive 32;\n  keepalive_time 5m;\n}\nserver {\n  listen 8080;\n  location / {\n    proxy_pass http://api;\n    proxy_http_version 1.1;\n    proxy_set_header Connection \"\";\n  }\n}"
+          }
+        },
+        {
+          "text": "이 설정을 nginx 1.28.0으로 실행했습니다. 2초마다 요청하며 4초에 레코드(TTL 10초)를 바꾸자 11초 회차부터 새 서버가 답했고, 세 번 같았습니다. 실행은 `docker compose run --rm proxyload`입니다."
+        },
+        {
+          "card": {
+            "term": "커넥션 최대 수명(max lifetime)",
+            "summary": "쓰고 있는 연결도 때가 되면 새로 만들기",
+            "body": [
+              "idle timeout은 쉬는 연결만 닫습니다. 요청이 계속 오는 연결은 쉬지 않으므로 계속 남습니다. 최대 수명은 연결의 나이로 교체합니다. 다만 사용 중인 연결은 반납한 뒤에 닫는 풀이 많아, 오래 걸리는 작업은 수명을 넘깁니다.",
+              "기본값은 도구마다 다릅니다. HikariCP의 `maxLifetime`은 30분, nginx upstream의 `keepalive_time`은 1시간입니다. node-postgres의 `maxLifetimeSeconds`는 0이라 꺼져 있습니다.",
+              "한꺼번에 만든 연결이 한꺼번에 닫히면 새 연결이 몰립니다. HikariCP는 연결마다 수명을 조금씩 다르게 줄여 이를 피합니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "쉬지 않는 연결은 무엇으로 닫힐까?",
+              "note": "HTTP, DB, 메시지 브로커처럼 연결을 오래 쓰는 모든 클라이언트에 해당합니다.",
+              "diagram": {
+                "type": "table",
+                "label": "idle timeout과 최대 수명의 차이",
+                "columns": [
+                  "idle timeout",
+                  "최대 수명"
+                ],
+                "rows": [
+                  {
+                    "label": "재는 것",
+                    "cells": [
+                      "마지막 사용 뒤",
+                      "연결한 뒤"
+                    ]
+                  },
+                  {
+                    "label": "바쁜 연결",
+                    "cells": [
+                      {
+                        "text": "안 닫힘",
+                        "tone": "bad"
+                      },
+                      {
+                        "text": "닫힘",
+                        "tone": "ok"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "DNS 재조회",
+                    "cells": [
+                      {
+                        "text": "기대 어려움",
+                        "tone": "warn"
+                      },
+                      {
+                        "text": "새 연결 때",
+                        "tone": "ok"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "안전하게 옮기는 순서",
+      "blocks": [
+        {
+          "text": "먼저 TTL을 낮추고, 모든 권한 서버에 반영됐는지 확인한 뒤 낮추기 전의 TTL만큼 기다립니다. 그래야 리졸버에 남은 긴 캐시가 줄어듭니다. 바꾸기 직전에 낮추면 효과가 없습니다."
+        },
+        {
+          "figure": {
+            "kind": "순서도",
+            "answers": "DNS로 서버를 옮길 때 무엇을 어떤 순서로 할까?",
+            "note": "기다리는 시간은 바꾸기 전의 TTL이 기준입니다. 옛 서버는 새 연결, 활성 연결, 처리 중인 요청이 없는지 충분히 본 뒤에 끕니다.",
+            "diagram": {
+              "type": "flow",
+              "label": "TTL을 낮추고 기다린 뒤 전환하고 옛 서버를 확인해 끄는 순서",
+              "nodes": [
+                {
+                  "id": "a",
+                  "label": "1. TTL 낮추기",
+                  "col": 0,
+                  "row": 0,
+                  "sub": "3600초 → 60초"
+                },
+                {
+                  "id": "b",
+                  "label": "2. 옛 TTL만큼 대기",
+                  "col": 0,
+                  "row": 1,
+                  "sub": "반영 확인 뒤 1시간+"
+                },
+                {
+                  "id": "c",
+                  "label": "3. 레코드 변경",
+                  "col": 0,
+                  "row": 2,
+                  "sub": "새 서버는 확인 완료"
+                },
+                {
+                  "id": "d",
+                  "label": "4. 남은 사용 확인",
+                  "col": 0,
+                  "row": 3,
+                  "sub": "연결과 요청"
+                },
+                {
+                  "id": "e",
+                  "label": "5. 옛 서버 종료",
+                  "col": 0,
+                  "row": 4,
+                  "sub": "TTL 원래대로"
+                }
+              ],
+              "edges": [
+                {
+                  "id": "ab",
+                  "from": "a",
+                  "to": "b"
+                },
+                {
+                  "id": "bc",
+                  "from": "b",
+                  "to": "c"
+                },
+                {
+                  "id": "cd",
+                  "from": "c",
+                  "to": "d"
+                },
+                {
+                  "id": "de",
+                  "from": "d",
+                  "to": "e"
+                }
+              ],
+              "states": [
+                {
+                  "id": "safe",
+                  "label": "순서대로",
+                  "note": "각 단계가 끝난 것을 확인하고 다음으로 갑니다.",
+                  "nodes": {
+                    "e": {
+                      "tone": "ok"
+                    }
+                  }
+                },
+                {
+                  "id": "rush",
+                  "label": "대기 없이 변경",
+                  "note": "리졸버에는 TTL 3600초로 받은 옛 값이 남아 있습니다. 옛 서버를 바로 끄면 그 요청은 실패합니다.",
+                  "nodes": {
+                    "b": {
+                      "tone": "muted",
+                      "sub": "건너뜀"
+                    },
+                    "c": {
+                      "tone": "warn",
+                      "sub": "옛 캐시가 남음"
+                    },
+                    "d": {
+                      "tone": "muted",
+                      "sub": "건너뜀"
+                    },
+                    "e": {
+                      "tone": "bad",
+                      "sub": "남은 요청이 실패"
+                    }
+                  },
+                  "edges": {
+                    "de": {
+                      "tone": "bad"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "옛 서버는 바로 끄지 않고 응답하거나 새 서버로 중계하게 둡니다. 새 연결, 활성 연결, 처리 중인 요청을 확인합니다. 하루 한 번 도는 배치처럼 드문 호출이 있으니 실행 주기를 넘겨 본 뒤 남은 연결을 정리합니다."
+        },
+        {
+          "text": "쓰기 DB가 하나라면 순서가 더 엄격합니다. 옛 DB의 쓰기를 차단하고 진행 중인 트랜잭션을 정리합니다. 마지막 변경까지 복제됐는지 확인한 뒤에 새 DB에서 쓰기를 허용합니다."
+        },
+        {
+          "figure": {
+            "kind": "순서도",
+            "answers": "쓰기 DB를 옮길 때 쓰기는 언제 어디서 허용할까?",
+            "note": "두 DB가 동시에 쓰기를 받는 구간을 만들지 않습니다. 3번이 확인되기 전에 새 DB에 쓰면 아직 오지 않은 변경과 어긋납니다.",
+            "diagram": {
+              "type": "flow",
+              "label": "쓰기 DB가 하나일 때 쓰기를 옮기는 순서",
+              "nodes": [
+                {
+                  "id": "w1",
+                  "label": "1. 옛 DB 쓰기 차단",
+                  "col": 0,
+                  "row": 0
+                },
+                {
+                  "id": "w2",
+                  "label": "2. 트랜잭션 정리",
+                  "col": 0,
+                  "row": 1,
+                  "sub": "진행 중인 것 종료"
+                },
+                {
+                  "id": "w3",
+                  "label": "3. 복제 완료 확인",
+                  "col": 0,
+                  "row": 2,
+                  "sub": "마지막 변경까지"
+                },
+                {
+                  "id": "w4",
+                  "label": "4. 새 DB 쓰기 허용",
+                  "col": 0,
+                  "row": 3,
+                  "sub": "주소와 연결 전환"
+                }
+              ],
+              "edges": [
+                {
+                  "id": "x1",
+                  "from": "w1",
+                  "to": "w2"
+                },
+                {
+                  "id": "x2",
+                  "from": "w2",
+                  "to": "w3"
+                },
+                {
+                  "id": "x3",
+                  "from": "w3",
+                  "to": "w4"
+                }
+              ],
+              "states": [
+                {
+                  "id": "safe",
+                  "label": "순서대로",
+                  "nodes": {
+                    "w4": {
+                      "tone": "ok"
+                    }
+                  }
+                },
+                {
+                  "id": "skip",
+                  "label": "복제 확인 생략",
+                  "note": "새 DB에 마지막 변경이 없는 채 쓰기를 받아 데이터가 사라지거나 갈라집니다.",
+                  "nodes": {
+                    "w3": {
+                      "tone": "muted",
+                      "sub": "건너뜀"
+                    },
+                    "w4": {
+                      "tone": "bad",
+                      "sub": "데이터 유실 위험"
+                    }
+                  },
+                  "edges": {
+                    "x3": {
+                      "tone": "bad"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "code": {
+            "title": "옛 서버에 남은 연결 보기",
+            "source": "# 옛 서버(Linux)의 8080 연결과 상대 주소\nss -tn state established \\\n  '( sport = :8080 )'\n\n# PostgreSQL 접속과 시작 시각\nSELECT client_addr, backend_start, state\n  FROM pg_stat_activity\n WHERE datname = 'shop';"
+          }
+        },
+        {
+          "text": "`ss`의 이 출력에는 연결을 맺은 시각이 없습니다. 시작 시각은 애플리케이션의 연결 로그나 `pg_stat_activity.backend_start`로 확인합니다."
+        }
+      ]
+    },
+    {
+      "title": "DNS로 장애 시 트래픽을 전환할 수 있을까",
+      "blocks": [
+        {
+          "text": "Route 53 같은 DNS 서비스는 헬스 체크에 실패한 대상의 주소를 답에서 뺄 수 있습니다. 이것을 DNS failover라고 합니다. 다만 정상 대상이 하나도 없으면 모두 정상으로 보고 답하므로 비정상 주소가 나올 수 있습니다."
+        },
+        {
+          "text": "전환은 장애 감지, DNS 캐시, 클라이언트의 재연결 방식에 영향을 받습니다. 로드 밸런서는 장애 대상을 뺀 뒤 L7(HTTP 요청 단위)에서는 새 요청을, L4(TCP 연결 단위)에서는 새 연결을 정상 대상에 보냅니다."
+        },
+        {
+          "figure": {
+            "kind": "장애 전파도",
+            "answers": "서버 하나가 죽으면 DNS와 로드 밸런서는 어떻게 다를까?",
+            "note": "DNS failover는 주소 답을 바꿀 뿐 요청 경로에 없습니다. 로드 밸런서는 요청 경로 위에서 대상을 고릅니다.",
+            "diagram": {
+              "type": "flow",
+              "label": "DNS 답과 접속 경로를 나눠 그린 서버 1 장애 때의 전환",
+              "nodes": [
+                {
+                  "id": "d",
+                  "label": "DNS",
+                  "col": 0,
+                  "row": 0,
+                  "sub": "주소를 답함"
+                },
+                {
+                  "id": "c",
+                  "label": "클라이언트",
+                  "col": 1,
+                  "row": 0,
+                  "round": true
+                },
+                {
+                  "id": "m",
+                  "label": "접속하는 곳",
+                  "col": 1,
+                  "row": 1,
+                  "sub": "답을 캐시"
+                },
+                {
+                  "id": "s1",
+                  "label": "서버 1",
+                  "col": 0,
+                  "row": 2
+                },
+                {
+                  "id": "s2",
+                  "label": "서버 2",
+                  "col": 1,
+                  "row": 2
+                }
+              ],
+              "edges": [
+                {
+                  "id": "dc",
+                  "from": "d",
+                  "to": "c",
+                  "label": "답"
+                },
+                {
+                  "id": "cm",
+                  "from": "c",
+                  "to": "m"
+                },
+                {
+                  "id": "m1",
+                  "from": "m",
+                  "to": "s1"
+                },
+                {
+                  "id": "m2",
+                  "from": "m",
+                  "to": "s2"
+                }
+              ],
+              "states": [
+                {
+                  "id": "ok",
+                  "label": "정상",
+                  "note": "DNS는 주소를 알려 주고, 클라이언트는 그 주소로 직접 접속합니다.",
+                  "nodes": {
+                    "s1": {
+                      "tone": "ok"
+                    },
+                    "s2": {
+                      "tone": "ok"
+                    }
+                  }
+                },
+                {
+                  "id": "dns",
+                  "label": "DNS 전환",
+                  "note": "DNS 답에서 서버 1을 빼도 옛 주소를 캐시한 클라이언트는 서버 1에 접속하려 합니다.",
+                  "nodes": {
+                    "d": {
+                      "tone": "warn",
+                      "sub": "서버 2만 답함"
+                    },
+                    "m": {
+                      "tone": "warn",
+                      "sub": "옛 주소 캐시"
+                    },
+                    "s1": {
+                      "tone": "bad",
+                      "sub": "죽음"
+                    },
+                    "s2": {
+                      "tone": "ok"
+                    }
+                  },
+                  "edges": {
+                    "dc": {
+                      "tone": "muted",
+                      "dash": true,
+                      "label": ""
+                    },
+                    "m1": {
+                      "tone": "bad"
+                    },
+                    "m2": {
+                      "tone": "muted",
+                      "dash": true
+                    }
+                  }
+                },
+                {
+                  "id": "lb",
+                  "label": "로드 밸런서",
+                  "note": "클라이언트가 아는 주소는 로드 밸런서라 그대로입니다. 새 요청이나 새 연결은 서버 2로 갑니다.",
+                  "nodes": {
+                    "d": {
+                      "sub": "LB 주소를 답함"
+                    },
+                    "m": {
+                      "sub": "로드 밸런서",
+                      "tone": "ok"
+                    },
+                    "s1": {
+                      "tone": "bad",
+                      "sub": "대상에서 제외"
+                    },
+                    "s2": {
+                      "tone": "ok"
+                    }
+                  },
+                  "edges": {
+                    "m1": {
+                      "tone": "bad",
+                      "blocked": true
+                    },
+                    "m2": {
+                      "tone": "ok"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "card": {
+            "term": "DNS 로드 밸런싱",
+            "summary": "주소를 여러 개 답하면 고르게 나뉠까",
+            "body": [
+              "이름 하나에 A 레코드를 여러 개 두면 요청을 여러 서버로 나눌 수 있습니다. 가중치, 지역, 지연 시간에 따라 다른 답을 주는 DNS 서비스도 있습니다.",
+              "나누는 단위는 요청이 아니라 DNS 답입니다. 리졸버 하나 뒤에 사용자가 많으면 같은 답이 몰리고, 연결을 재사용하면 더 치우칩니다.",
+              "그래서 요청 단위의 고른 분배와 빠른 장애 제외는 로드 밸런서에 맡기고, DNS는 지역처럼 큰 단위를 나눌 때 쓰는 구성이 흔합니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "DNS와 로드 밸런서는 무엇을 나눌까?",
+              "note": "둘은 함께 씁니다. 로드 밸런서의 이름도 DNS로 조회합니다.",
+              "diagram": {
+                "type": "table",
+                "label": "DNS 로드 밸런싱과 로드 밸런서의 차이",
+                "columns": [
+                  "DNS",
+                  "로드 밸런서"
+                ],
+                "rows": [
+                  {
+                    "label": "나누는 단위",
+                    "cells": [
+                      "DNS 답",
+                      "요청이나 연결"
+                    ]
+                  },
+                  {
+                    "label": "장애 제외",
+                    "cells": [
+                      {
+                        "text": "TTL만큼 늦음",
+                        "tone": "warn"
+                      },
+                      {
+                        "text": "헬스 체크 뒤",
+                        "tone": "ok"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "요청 경로에",
+                    "cells": [
+                      "없음",
+                      "있음"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "card": {
+            "term": "서비스 디스커버리와 Kubernetes DNS",
+            "summary": "Pod가 바뀌어도 이름으로 찾는 방법",
+            "body": [
+              "서비스 디스커버리는 바뀌는 서버 주소를 이름으로 찾는 일입니다. Kubernetes의 일반 Service 이름은 고정된 가상 IP(cluster IP)를 답합니다. Pod가 바뀌어도 DNS 답은 같습니다.",
+              "headless Service는 Pod IP들을 그대로 답합니다. 클라이언트가 직접 고르므로 오래 캐시하면 사라진 Pod에 접속하려 합니다. TTL은 설정마다 다르니 CoreDNS 설정 파일(Corefile)에서 확인합니다.",
+              "`ndots`는 Pod의 `/etc/resolv.conf`에서 확인합니다. 값이 5면 점이 5개보다 적은 이름은 검색 도메인을 붙여 먼저 묻습니다. 끝에 점을 찍은 절대 이름으로 바꾼다면 HTTP `Host`와 TLS 처리도 확인합니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "Service 종류에 따라 DNS 답이 어떻게 다를까?",
+              "note": "cluster IP를 써도 이미 맺은 연결은 처음 연결한 Pod에 남습니다.",
+              "diagram": {
+                "type": "table",
+                "label": "일반 Service와 headless Service의 DNS 답",
+                "columns": [
+                  "일반 Service",
+                  "headless"
+                ],
+                "rows": [
+                  {
+                    "label": "DNS 답",
+                    "cells": [
+                      "cluster IP",
+                      "Pod IP 여러 개"
+                    ]
+                  },
+                  {
+                    "label": "Pod 교체 때",
+                    "cells": [
+                      "답이 같음",
+                      {
+                        "text": "답이 바뀜",
+                        "tone": "warn"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "고르는 곳",
+                    "cells": [
+                      "클러스터",
+                      "클라이언트"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "옛 서버에 요청이 남을 때",
+      "blocks": [
+        {
+          "text": "실제로 남은 요청을 만나면 바깥부터 안으로 좁혀 갑니다. 권한 서버의 값, 리졸버의 값, 프로그램이 쥔 연결 순서입니다."
+        },
+        {
+          "steps": [
+            {
+              "symptom": "권한 서버의 값을 봅니다",
+              "look": "`dig @권한서버 이름`으로 직접 묻습니다. AAAA 레코드도 함께 확인합니다.",
+              "judge": "옛 값이 남아 있으면 변경이 반영되지 않은 것입니다. IPv4만 바꾸고 AAAA를 빠뜨리는 경우도 여기서 드러납니다."
+            },
+            {
+              "symptom": "호출하는 곳의 리졸버 답을 봅니다",
+              "look": "요청을 보내는 서버에서 `dig A 이름`과 `getent ahostsv4 이름`의 결과를 비교합니다.",
+              "judge": "옛 주소와 남은 TTL이 보이면 캐시입니다. 두 결과가 다르면 `/etc/hosts` 같은 운영체제의 조회 설정도 확인합니다."
+            },
+            {
+              "symptom": "옛 서버의 연결을 봅니다",
+              "look": "`ss`로 상대 주소를 보고, 시작 시각은 연결 로그나 `pg_stat_activity.backend_start`로 확인합니다.",
+              "judge": "전환 전부터 있던 연결이면 지금도 요청에 쓰이는지 요청 로그와 대조합니다. 쓰인다면 풀의 수명 설정을 보거나 연결을 닫습니다."
+            },
+            {
+              "symptom": "전환 뒤에 새로 맺는 연결이 있습니다",
+              "look": "호출자의 DNS 결과, 설정에 적은 고정 IP, 프록시와 별도 DNS 설정을 확인합니다.",
+              "judge": "시작할 때 한 번만 조회하거나 IP를 적었다면 재시작하거나 설정을 바꿉니다. 프록시를 거친다면 프록시의 조회 설정을 봅니다."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "prompt": "동료가 \"DNS를 바꾼 지 세 시간인데 왜 옛 서버에 요청이 오죠?\"라고 묻습니다. 30초 안에 설명해 보세요.",
+    "answer": "DNS 답은 TTL 동안 캐시되고, TTL이 지나도 이미 맺은 연결은 DNS를 다시 보지 않습니다. 옛 서버의 연결을 확인해 재사용 연결이면 최대 수명을 두거나 닫습니다. 다음부터는 TTL을 낮추고 옛 TTL만큼 기다린 뒤 바꾸며, 남은 연결과 드문 배치 호출까지 확인하고 끕니다."
+  },
+  "practice": {
+    "question": "서버를 옮기는 상황입니다. 가장 먼저 기댈 방법을 골라 보세요.",
+    "options": [
+      {
+        "id": "ttl",
+        "label": "TTL을 미리 낮추고 전환"
+      },
+      {
+        "id": "life",
+        "label": "클라이언트 연결 수명 제한"
+      },
+      {
+        "id": "proxy",
+        "label": "옛 서버가 새 서버로 중계"
+      },
+      {
+        "id": "lb",
+        "label": "로드 밸런서의 대상 교체"
+      }
+    ],
+    "cases": [
+      {
+        "label": "공개 웹 이전",
+        "conditions": [
+          "브라우저가 접속하는 주소를 다른 업체의 서버로 옮깁니다.",
+          "지금 TTL은 하루이고, 전환까지 일주일이 남았습니다.",
+          "옛 업체의 서버 설정은 못 바꾸고 DNS만 고칠 수 있습니다.",
+          "앞에 함께 쓸 로드 밸런서는 없습니다."
+        ],
+        "judge": {
+          "ttl": {
+            "fit": "best",
+            "why": "기다릴 시간이 충분합니다. 코드를 건드리지 않고 캐시가 남는 시간을 줄입니다."
+          },
+          "life": {
+            "fit": "poor",
+            "why": "브라우저의 연결 설정은 우리가 정할 수 없습니다."
+          },
+          "proxy": {
+            "fit": "poor",
+            "why": "옛 업체의 서버 설정을 바꿀 수 없어 중계를 걸 수 없습니다."
+          },
+          "lb": {
+            "fit": "poor",
+            "why": "두 업체를 묶는 로드 밸런서가 없어 새로 만드는 일이 됩니다."
+          }
+        }
+      },
+      {
+        "label": "내부 API 호출",
+        "conditions": [
+          "우리 서버가 다른 팀 API를 keep-alive로 계속 부릅니다.",
+          "그 팀은 DNS를 바꾸는 방식으로 서버를 자주 옮깁니다.",
+          "우리 호출 코드만 고칠 수 있고, 새 연결마다 DNS를 조회합니다.",
+          "TTL은 이미 30초입니다."
+        ],
+        "judge": {
+          "ttl": {
+            "fit": "poor",
+            "why": "TTL은 이미 짧습니다. 연결이 남는 문제는 그대로입니다."
+          },
+          "life": {
+            "fit": "best",
+            "why": "연결이 정해진 시간마다 새로 생겨 다음 이전에도 저절로 따라갑니다."
+          },
+          "proxy": {
+            "fit": "poor",
+            "why": "그 팀의 서버는 우리가 바꿀 수 없습니다."
+          },
+          "lb": {
+            "fit": "poor",
+            "why": "그 팀의 구성은 우리가 바꿀 수 없습니다."
+          }
+        }
+      },
+      {
+        "label": "못 고치는 장비",
+        "conditions": [
+          "외부 업체 장비가 시작할 때 조회한 IP를 계속 씁니다.",
+          "업체가 재시작할 수 있는 날은 2주 뒤입니다.",
+          "오늘부터 새 서버에서 처리해야 합니다.",
+          "옛 서버는 한 달 동안 켜 두고 중계를 설정할 수 있습니다."
+        ],
+        "judge": {
+          "ttl": {
+            "fit": "poor",
+            "why": "장비가 다시 조회하지 않으므로 TTL이 의미가 없습니다."
+          },
+          "life": {
+            "fit": "poor",
+            "why": "장비의 코드와 설정을 고칠 수 없습니다."
+          },
+          "proxy": {
+            "fit": "best",
+            "why": "옛 IP로 오는 요청을 새 서버로 넘겨 재시작 전까지 서비스가 이어집니다."
+          },
+          "lb": {
+            "fit": "poor",
+            "why": "장비는 옛 IP로 직접 접속하므로 로드 밸런서를 지나지 않습니다."
+          }
+        }
+      },
+      {
+        "label": "잦은 서버 교체",
+        "conditions": [
+          "배포할 때마다 서버를 새로 만들고 옛 서버를 없앱니다.",
+          "서비스 앞에 HTTP 로드 밸런서가 있습니다.",
+          "준비를 마친 새 서버로 새 요청을 바로 보내야 합니다."
+        ],
+        "judge": {
+          "ttl": {
+            "fit": "poor",
+            "why": "TTL을 낮춰도 캐시와 연결 때문에 몇 초를 보장하지 못합니다."
+          },
+          "life": {
+            "fit": "ok",
+            "why": "수명을 몇 초로 줄이면 연결을 너무 자주 만듭니다."
+          },
+          "proxy": {
+            "fit": "poor",
+            "why": "곧 없앨 서버가 중계를 맡아야 합니다."
+          },
+          "lb": {
+            "fit": "best",
+            "why": "DNS 답은 그대로 두고 대상만 바꿉니다. 빼는 서버의 요청을 마칠 시간도 줄 수 있습니다."
+          }
+        }
+      }
+    ],
+    "rule": "호출하는 쪽을 고칠 수 있는지, DNS를 다시 조회하는지, 얼마나 빨리 옮겨야 하는지, 앞에 주소를 고정할 곳이 있는지를 차례로 묻습니다."
+  },
+  "sources": [
+    {
+      "title": "RFC 1034: 도메인 이름의 개념과 TTL, CNAME",
+      "url": "https://www.rfc-editor.org/rfc/rfc1034.html",
+      "version": "1987-11"
+    },
+    {
+      "title": "RFC 2308: negative caching",
+      "url": "https://www.rfc-editor.org/rfc/rfc2308.html",
+      "version": "1998-03"
+    },
+    {
+      "title": "RFC 8767: 만료된 답 사용(serve-stale)",
+      "url": "https://www.rfc-editor.org/rfc/rfc8767.html",
+      "version": "2020-03"
+    },
+    {
+      "title": "RFC 9112: HTTP/1.1의 Connection: close",
+      "url": "https://www.rfc-editor.org/rfc/rfc9112.html",
+      "version": "2022-06"
+    },
+    {
+      "title": "Node.js: DNS (lookup과 resolve)",
+      "url": "https://nodejs.org/docs/latest-v24.x/api/dns.html",
+      "version": "Node.js 24"
+    },
+    {
+      "title": "Node.js: HTTP Agent와 globalAgent",
+      "url": "https://nodejs.org/docs/latest-v24.x/api/http.html",
+      "version": "Node.js 24"
+    },
+    {
+      "title": "Route 53: 별칭 레코드와 CNAME",
+      "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resource-record-sets-choosing-alias-non-alias.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Route 53: DNS 모범 사례(TTL)",
+      "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/best-practices-dns.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Kubernetes: Service와 Pod의 DNS",
+      "url": "https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "nginx: upstream의 resolve와 keepalive_time",
+      "url": "https://nginx.org/en/docs/http/ngx_http_upstream_module.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "HikariCP: maxLifetime",
+      "url": "https://github.com/brettwooldridge/HikariCP",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "node-postgres: Pool의 maxLifetimeSeconds",
+      "url": "https://node-postgres.com/apis/pool",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "RFC 9499: DNS 용어",
+      "url": "https://www.rfc-editor.org/rfc/rfc9499.html",
+      "version": "2024-03"
+    },
+    {
+      "title": "BIND 9: dig 매뉴얼",
+      "url": "https://bind9.readthedocs.io/en/latest/manpages.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "libuv: 스레드 풀(기본 4개)",
+      "url": "https://docs.libuv.org/en/v1.x/threadpool.html",
+      "version": "libuv 1.x"
+    },
+    {
+      "title": "Route 53: 헬스 체크와 레코드 선택",
+      "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/health-checks-how-route-53-chooses-records.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "CoreDNS: file 플러그인",
+      "url": "https://coredns.io/plugins/file/",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "CoreDNS: cache 플러그인",
+      "url": "https://coredns.io/plugins/cache/",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "ss(8) 매뉴얼",
+      "url": "https://man7.org/linux/man-pages/man8/ss.8.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "PostgreSQL: pg_stat_activity",
+      "url": "https://www.postgresql.org/docs/current/monitoring-stats.html",
+      "version": "2026-12 확인"
+    }
+  ]
+}

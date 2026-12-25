@@ -1,0 +1,6 @@
+# 권한 서버: 1초마다 SOA serial이 바뀌었는지 확인한다.
+shop.example:53 {
+  file /zone/db.shop.example {
+    reload 1s
+  }
+}

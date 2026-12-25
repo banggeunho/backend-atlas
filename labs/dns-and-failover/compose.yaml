@@ -1,0 +1,56 @@
+x-node: &node
+  image: node:24.22.2-alpine
+  volumes: ['.:/lab:ro', 'zone:/zone']
+
+services:
+  old:
+    <<: *node
+    command: node /lab/server.mjs old
+    networks: { lab: { ipv4_address: 10.231.53.11 } }
+  new:
+    <<: *node
+    command: node /lab/server.mjs new
+    networks: { lab: { ipv4_address: 10.231.53.12 } }
+  seed:
+    <<: *node
+    command: node /lab/zone.mjs
+    networks: [lab]
+  auth:
+    image: coredns/coredns:1.13.1
+    command: -conf /lab/auth.Corefile
+    volumes: ['./auth.Corefile:/lab/auth.Corefile:ro', 'zone:/zone:ro']
+    depends_on:
+      seed: { condition: service_completed_successfully }
+    networks: { lab: { ipv4_address: 10.231.53.53 } }
+  resolver:
+    image: coredns/coredns:1.13.1
+    command: -conf /lab/resolver.Corefile
+    volumes: ['./resolver.Corefile:/lab/resolver.Corefile:ro']
+    depends_on: [auth]
+    networks: { lab: { ipv4_address: 10.231.53.54 } }
+  load:
+    <<: *node
+    command: node /lab/load.mjs
+    depends_on: [old, new, resolver]
+    networks: [lab]
+    profiles: [load]
+  proxy:
+    image: nginx:1.28.0-alpine
+    volumes: ['./nginx.conf:/etc/nginx/nginx.conf:ro']
+    depends_on: [old, new, resolver]
+    networks: [lab]
+    profiles: [proxy]
+  proxyload:
+    <<: *node
+    command: node /lab/proxyload.mjs
+    depends_on: [proxy]
+    networks: [lab]
+    profiles: [proxy]
+
+volumes:
+  zone:
+
+networks:
+  lab:
+    ipam:
+      config: [{ subnet: 10.231.53.0/24 }]
