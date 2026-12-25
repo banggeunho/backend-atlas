@@ -1,0 +1,20 @@
+syntax = "proto3";
+
+package shop.v1;
+
+service Order {
+  rpc Place(PlaceRequest) returns (PlaceReply);
+}
+
+message PlaceRequest {
+  string order_id = 1;
+  int32 work_ms = 2;
+  bool check_cancel = 3;
+  bool fail_first = 4;
+  int32 reply_bytes = 5;
+  bytes memo = 6;
+}
+
+message PlaceReply {
+  bytes receipt = 1;
+}

@@ -1,0 +1,21 @@
+syntax = "proto3";
+
+package shop.v1;
+
+service Stock {
+  rpc Get(GetRequest) returns (GetReply);
+}
+
+message GetRequest {
+  string product_id = 1;
+  int32 work_ms = 2;
+}
+
+message GetReply {
+  string served_by = 1;
+  int32 quantity = 2;
+  // 이 호출이 도착한 TCP 연결의 상대 주소
+  string peer = 3;
+  // 지금 처리 중인 다른 호출 수
+  int32 busy = 4;
+}
