@@ -33,3 +33,10 @@ services:
     command: sh -c 'SERVER_IP=$$(getent hosts server | cut -d" " -f1) NOFILE=$$(ulimit -n) node close-wait.mjs'
     ulimits:
       nofile: 64
+  # 네트워크 네임스페이스를 만들어야 해서 권한이 필요하다. 컨테이너 바깥의 네트워크는 바꾸지 않는다.
+  routes:
+    build: .
+    command: node routes.mjs
+    privileged: true
+    network_mode: none
+    profiles: [client]
