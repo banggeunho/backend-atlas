@@ -17,3 +17,10 @@ test('쓰는 길에만 움직이는 점이 있다', () => {
 });
 
 test('숨긴 길은 그리지 않는다', () => assert.doesNotMatch(draw({ hidden: true }), /class="edge/));
+
+test('막대는 최댓값을 작게 적어도 그림 밖으로 나가지 않는다', () => {
+  const bars = { type: 'bars', label: '시간', max: 18, states: [] };
+  const html = renderState(bars, { id: 's', rows: [{ label: '가', value: 23 }] }, 'x');
+  const [track, bar] = ['track', 'bar'].map((c) => Number(html.match(new RegExp(`width="([\\d.]+)"[^>]*class="${c}`))[1]));
+  assert.ok(bar <= track);
+});

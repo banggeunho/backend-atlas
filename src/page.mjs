@@ -63,15 +63,25 @@ const fold = (title, body) => `<details><summary>${title}</summary><div class="p
 const cells = (line, tag) => line.split('\t').map((c) => `<${tag}>${escapeHtml(c)}</${tag}>`).join('');
 
 // 한글과 숫자는 너비가 달라 탭으로는 열이 어긋난다. 탭으로 나뉜 줄은 표로 그린다.
-const drawOutput = (output) => {
-  const lines = output.split('\n');
-  const [head, ...rows] = lines.filter((l) => l.includes('\t'));
-  const plain = lines.filter((l) => l && !l.includes('\t'));
-  const table = head
-    ? `<div class="table"><table class="output"><thead><tr>${cells(head, 'th')}</tr></thead><tbody>${rows.map((r) => `<tr>${cells(r, 'td')}</tr>`).join('')}</tbody></table></div>`
-    : '';
-  return (plain.length ? `<pre><code>${escapeHtml(plain.join('\n'))}</code></pre>` : '') + table;
-};
+const isRow = (line) => line.includes('\t');
+
+const groupLines = (lines) =>
+  lines.reduce((groups, line) => {
+    const last = groups.at(-1);
+    if (!line && (!last?.length || isRow(last[0]))) return [...groups, []];
+    return last && (!last.length || isRow(last[0]) === isRow(line)) ? [...groups.slice(0, -1), [...last, line]] : [...groups, [line]];
+  }, []);
+
+const drawTable = ([head, ...rows]) =>
+  `<div class="table"><table class="output"><thead><tr>${cells(head, 'th')}</tr></thead><tbody>${rows.map((r) => `<tr>${cells(r, 'td')}</tr>`).join('')}</tbody></table></div>`;
+
+const drawPlain = (lines) => `<pre><code>${escapeHtml(lines.join('\n').trimEnd())}</code></pre>`;
+
+export const drawOutput = (output) =>
+  groupLines(output.split('\n'))
+    .filter((group) => group.length)
+    .map((group) => (isRow(group[0]) ? drawTable(group) : drawPlain(group)))
+    .join('');
 
 const experiment = ({ setup, command, output, reading }) =>
   `<div class="experiment"><p>${inline(setup)}</p>${drawOutput(output)}<p>${inline(reading)}</p>${fold('실행 명령 보기', `<pre><code>${escapeHtml(command)}</code></pre>`)}</div>`;

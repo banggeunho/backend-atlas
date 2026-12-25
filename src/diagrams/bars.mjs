@@ -24,7 +24,8 @@ const drawRow = (row, y, max) => {
 
 export const bars = (data, state, id) => {
   const rows = state.rows ?? data.rows;
-  const max = data.max ?? Math.max(...rows.map((r) => (r.start ?? 0) + r.value));
+  const longest = Math.max(...rows.map((r) => (r.start ?? 0) + r.value));
+  const max = Math.max(state.max ?? data.max ?? 0, longest);
   const body = rows.map((row, i) => drawRow(row, 8 + i * 52, max)).join('');
   return svg({ id, height: rows.length * 52 + 8, label: data.label, body });
 };

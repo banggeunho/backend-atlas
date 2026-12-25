@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readBooks } from '../src/content.mjs';
-import { chapterPage } from '../src/page.mjs';
+import { chapterPage, drawOutput } from '../src/page.mjs';
 
 const pages = readBooks('content').flatMap((b) => b.chapters.map((c) => ({ chapter: c, html: chapterPage(b, c) })));
 
@@ -31,4 +31,20 @@ test('실험 출력의 열 수는 모든 줄이 같다', () => {
     const widths = new Set(table.split('<tr>').slice(1).map((r) => r.match(/<t[hd]>/g).length));
     assert.equal(widths.size, 1, chapter.slug);
   }
+});
+
+test('실험 출력은 표와 글을 원래 순서대로 보여 준다', () => {
+  const html = drawOutput('조건\n이름\t값\n가\t1\n마지막 줄');
+  const order = ['조건', '<table', '마지막 줄'].map((m) => html.indexOf(m));
+  assert.ok(order.every((at, i) => at > (order[i - 1] ?? -1)));
+});
+
+test('빈 줄로 나눈 실험 출력은 표를 따로 그린다', () => {
+  const html = drawOutput('설정 A\t값\n가\t1\n\n\n설정 B\t값\n가\t2\n');
+  assert.equal(html.match(/<table/g).length, 2);
+  assert.equal(html.match(/<thead/g).length, 2);
+});
+
+test('글로 된 실험 출력은 빈 줄이 있어도 한 상자에 담는다', () => {
+  assert.equal(drawOutput('첫 결과\n\n둘째 결과\n'), '<pre><code>첫 결과\n\n둘째 결과</code></pre>');
 });
