@@ -20,9 +20,15 @@ const player = (animation) => {
 };
 
 const predict = ({ question, options }) =>
-  `<section class="predict" data-predict><h2>먼저 골라 보세요</h2><p>${inline(question)}</p><ul>${options
+  `<section class="predict" data-predict><h2>이해했는지 확인하기</h2><p>${inline(question)}</p><ul>${options
     .map((o) => `<li data-option${o.correct ? ' data-correct' : ''}><button type="button">${inline(o.text)}</button><p class="why" hidden>${inline(o.why)}</p></li>`)
-    .join('')}</ul><button type="button" class="skip" data-skip>결론만 보기</button></section>`;
+    .join('')}</ul></section>`;
+
+const situation = ({ story, facts }) =>
+  `<h2>상황</h2><div class="prose">${story.map((p) => `<p>${inline(p)}</p>`).join('')}</div><dl class="facts">${facts.map((f) => `<div><dt>${inline(f.label)}</dt><dd>${inline(f.value)}</dd></div>`).join('')}</dl>`;
+
+const concepts = (list) =>
+  `<h2>먼저 알아둘 것</h2><dl class="concepts">${list.map((c) => `<div><dt>${inline(c.term)}</dt><dd>${inline(c.is)}</dd><dd class="here">${inline(c.here)}</dd></div>`).join('')}</dl>`;
 
 const figure = ({ kind, answers, note, diagram }, index) => {
   const states = statesOf(diagram);
@@ -73,11 +79,13 @@ export const chapterPage = (book, chapter) =>
     body: [
       placeMap(book.path, chapter.place),
       `<h1>${inline(chapter.title)}</h1><p class="lead">${inline(chapter.symptom)}</p>`,
-      predict(chapter.predict),
+      situation(chapter.situation),
+      concepts(chapter.concepts),
       `<h2>무슨 일이 일어나는지 보기</h2>${player(chapter.animation)}`,
-      `<p class="conclusion" data-conclusion hidden>${inline(chapter.conclusion)}</p>`,
+      `<p class="conclusion">${inline(chapter.conclusion)}</p>`,
       `<h2>그림으로 넓혀 보기</h2><div class="figures">${chapter.figures.map(figure).join('')}</div>`,
       `<h2>흔한 오해</h2><div class="myth">${chapter.misconceptions.map((m) => `<div><p class="wrong">${inline(m.wrong)}</p><p>${inline(m.right)}</p></div>`).join('')}</div>`,
+      predict(chapter.predict),
       `<h2>상황에 맞게 고르기</h2>${practice(chapter.practice)}`,
       `<h2>깊이 들어가기</h2>${depth(chapter.depth)}`,
       `<h2>말로 설명하기</h2><p>${inline(chapter.explain.prompt)}</p>${fold('모범 답 보기', `<p>${inline(chapter.explain.answer)}</p>`)}`,

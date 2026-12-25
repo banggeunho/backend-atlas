@@ -123,6 +123,25 @@ const checkPractice = (practice) => {
   ];
 };
 
+const checkSituation = (situation) => [
+  ...count(situation?.story, 'situation.story', 2, 4),
+  ...each(situation?.story, (p, i) => text(p, `situation.story[${i}]`, 180)),
+  ...count(situation?.facts, 'situation.facts', 2, 4),
+  ...each(situation?.facts, (f, i) => [
+    ...text(f.label, `situation.facts[${i}].label`, 14),
+    ...text(f.value, `situation.facts[${i}].value`, 24),
+  ]),
+];
+
+const checkConcepts = (concepts) => [
+  ...count(concepts, 'concepts', 2, 6),
+  ...each(concepts, (c, i) => [
+    ...text(c.term, `concepts[${i}].term`, 24),
+    ...text(c.is, `concepts[${i}].is`, 130),
+    ...text(c.here, `concepts[${i}].here`, 100),
+  ]),
+];
+
 const checkPlace = (place, path) => [
   ...count(place, 'place', 1, path.length),
   ...each(place, (p) => (path.includes(p) ? [] : [`place: 책의 경로에 없는 위치 ${p}`])),
@@ -140,6 +159,8 @@ export const checkChapter = (chapter, book = {}) => {
     ...text(chapter.title, 'title', 40),
     ...text(chapter.symptom, 'symptom', LIMITS.symptom),
     ...(book.path ? checkPlace(chapter.place, book.path) : []),
+    ...checkSituation(chapter.situation),
+    ...checkConcepts(chapter.concepts),
     ...checkPredict(chapter.predict),
     ...checkAnimation(chapter.animation),
     ...text(chapter.conclusion, 'conclusion', LIMITS.conclusion),

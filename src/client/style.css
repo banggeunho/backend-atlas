@@ -29,7 +29,12 @@ button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:
 .predict .answer button{border-color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok)}
 .predict .picked:not(.answer) button{border-color:var(--bad)}
 .why{margin:6px 4px 8px;font-size:15px;color:var(--soft)}
-.skip{border:0;background:none;padding:6px 0;color:var(--soft);text-decoration:underline}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:0 20px;margin:18px 0 0;max-width:44em}
+.facts div{border-top:1px solid var(--line);padding:10px 0}
+.facts dt{font-size:14px;color:var(--soft)}.facts dd{margin:0;font-weight:650}
+.concepts{margin:0;max-width:44em}
+.concepts div{border-top:1px solid var(--line);padding:12px 0}
+.concepts dt{font-weight:700}.concepts dd{margin:2px 0 0}.concepts .here{color:var(--soft);font-size:15px}
 .practice>p{margin:0 0 12px}
 .conditions{margin:14px 0;padding-left:20px}
 .choices{list-style:none;margin:0;padding:0;display:grid;gap:8px}

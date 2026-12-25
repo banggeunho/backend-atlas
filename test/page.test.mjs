@@ -17,3 +17,10 @@ test('모든 장의 애니메이션 단계에는 설명과 움직임이 함께 �
 test('그림 좌표가 계산되지 않은 채로 나가지 않는다', () => {
   pages.forEach(({ chapter, html }) => assert.ok(!/NaN|undefined/.test(html), chapter.slug));
 });
+
+test('상황과 개념을 먼저 설명한 뒤에 문제를 낸다', () => {
+  for (const { chapter, html } of pages) {
+    const order = ['<h2>상황</h2>', '<h2>먼저 알아둘 것</h2>', 'data-player', 'class="conclusion"', 'data-predict', 'data-practice'].map((m) => html.indexOf(m));
+    assert.ok(order.every((at, i) => at > (order[i - 1] ?? -1)), chapter.slug);
+  }
+});

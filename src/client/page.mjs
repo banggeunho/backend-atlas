@@ -56,7 +56,6 @@ const mountFigure = (root) => {
 };
 
 const mountPredict = (root) => {
-  const conclusion = document.querySelector('[data-conclusion]');
   const options = [...root.querySelectorAll('[data-option]')];
   const choose = (picked) => {
     options.forEach((o) => {
@@ -64,13 +63,8 @@ const mountPredict = (root) => {
       o.classList.toggle('answer', 'correct' in o.dataset);
       o.querySelector('.why').hidden = o !== picked && !('correct' in o.dataset);
     });
-    conclusion.hidden = false;
   };
   options.forEach((o) => o.querySelector('button').addEventListener('click', () => choose(o)));
-  document.querySelector('[data-skip]').addEventListener('click', () => {
-    choose(null);
-    conclusion.scrollIntoView({ block: 'center' });
-  });
 };
 
 // 고른 답의 판정과 가장 알맞은 답을 함께 보여 준다. 다른 답도 이어서 눌러 볼 수 있다.
