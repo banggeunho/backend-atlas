@@ -36,7 +36,7 @@ for (let round = 0; round < ROUNDS; round += 1) {
   await Promise.all(Array.from({ length: CLIENTS }, (_, i) => client(i)));
 }
 
-console.log('쉬는 시간(ms)\t200\t502');
+console.log('요청 사이 대기(ms)\t200\t502');
 const total = { 200: 0, 502: 0 };
 for (const [key, row] of [...buckets].sort(([a], [b]) => a - b)) {
   total[200] += row[200] ?? 0;

@@ -7,7 +7,6 @@ const server = http.createServer((req, res) => {
   setTimeout(() => res.end('ok'), 300);
 });
 server.keepAliveTimeout = keepAliveTimeout;
-server.headersTimeout = keepAliveTimeout + 1000;
 server.listen(3000, () => {
   console.log(`node ${process.version} keepAliveTimeout=${server.keepAliveTimeout} buffer=${server.keepAliveTimeoutBuffer}`);
 });
