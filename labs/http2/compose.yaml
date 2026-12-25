@@ -1,0 +1,105 @@
+x-lab: &lab
+  build: .
+  cap_add: [NET_ADMIN]
+
+services:
+  router:
+    <<: *lab
+    command: node router.mjs
+    environment: { NEAR: 10.231.70.2, FAR: 10.231.71.2 }
+    sysctls: { net.ipv4.ip_forward: 1 }
+    networks:
+      near: { ipv4_address: 10.231.70.2 }
+      far: { ipv4_address: 10.231.71.2 }
+      control: { ipv4_address: 10.231.72.2 }
+    healthcheck: &ready
+      test: wget -qO- http://127.0.0.1:8080/ready
+      interval: 1s
+      retries: 30
+  server:
+    <<: *lab
+    command: sh -c 'ip route add 10.231.70.0/24 via 10.231.71.2 && exec node server.mjs'
+    networks:
+      far: { ipv4_address: 10.231.71.10 }
+    healthcheck: *ready
+  load:
+    <<: *lab
+    entrypoint: sh -c 'ip route add 10.231.71.0/24 via 10.231.70.2 && exec "$$@"' lab
+    command: node load.mjs
+    networks:
+      near: { ipv4_address: 10.231.70.10 }
+      control: { ipv4_address: 10.231.72.10 }
+    depends_on:
+      router: { condition: service_healthy }
+      server: { condition: service_healthy }
+    profiles: [load]
+  certs:
+    build: .
+    command: openssl req -x509 -newkey rsa:2048 -nodes -days 7 -subj /CN=front -keyout /certs/lab.key -out /certs/lab.crt
+    volumes: ['certs:/certs']
+    networks: [far]
+    profiles: [front]
+  front:
+    image: nginx:1.28.0-alpine
+    volumes: ['./nginx.conf:/etc/nginx/nginx.conf:ro', 'certs:/certs:ro']
+    networks: [far]
+    depends_on:
+      certs: { condition: service_completed_successfully }
+      server: { condition: service_healthy }
+    healthcheck:
+      test: nc -z 127.0.0.1 443
+      interval: 1s
+      retries: 30
+    profiles: [front]
+  fronttest:
+    build: .
+    command: node front.mjs
+    networks: [far]
+    depends_on:
+      front: { condition: service_healthy }
+    profiles: [front]
+  frontlimit:
+    image: nginx:1.28.0-alpine
+    volumes: ['./nginx-limit.conf:/etc/nginx/nginx.conf:ro', 'certs:/certs:ro']
+    networks: [far]
+    depends_on:
+      certs: { condition: service_completed_successfully }
+      server: { condition: service_healthy }
+    healthcheck:
+      test: nc -z 127.0.0.1 444
+      interval: 1s
+      retries: 30
+    profiles: [front]
+  limit:
+    build: .
+    command: node limit.mjs
+    networks: [far]
+    depends_on:
+      frontlimit: { condition: service_healthy }
+    profiles: [front]
+  node24:
+    build: .
+    command: node close-compare.mjs
+    network_mode: none
+    profiles: [versions]
+  node22:
+    build:
+      context: .
+      args: { NODE_VERSION: 22.23.4 }
+    command: node close-compare.mjs
+    network_mode: none
+    profiles: [versions]
+
+volumes:
+  certs:
+
+networks:
+  near:
+    ipam:
+      config: [{ subnet: 10.231.70.0/24 }]
+  far:
+    ipam:
+      config: [{ subnet: 10.231.71.0/24 }]
+  control:
+    ipam:
+      config: [{ subnet: 10.231.72.0/24 }]
