@@ -3,6 +3,7 @@ import { WIDTH, stepAttr, svg, tag, textBlock } from './svg.mjs';
 
 const TOP = 46;
 const UNIT = 34;
+const LOST_AT = 0.62;
 
 const actorX = (actors) => {
   const edge = 48;
@@ -16,17 +17,26 @@ const drawActor = (actor, x, bottom) => {
   return `<line x1="${x}" y1="${TOP - 8}" x2="${x}" y2="${bottom}" class="lifeline"/><rect x="${left}" y="8" width="${width}" height="28" rx="5" class="node n-normal"/>${textBlock({ x: left + width / 2, y: 26, lines: [actor.label], size: 12, cls: 'node-label' })}`;
 };
 
+// 도착하지 못한 메시지는 중간에서 끊고 ×로 끝낸다
+const drawEnd = (event, x, y, tone, id) => {
+  if (!event.lost) return { marker: ` marker-end="url(#${id}-${tone})"`, cross: '' };
+  const cross = `<path d="M${x - 5} ${y - 5} l10 10 M${x + 5} ${y - 5} l-10 10" class="edge s-${tone} lost"/>`;
+  return { marker: '', cross };
+};
+
 const drawMessage = (event, xs, id) => {
   const tone = event.tone ?? 'normal';
+  const reach = event.lost ? LOST_AT : 1;
   const x1 = xs.get(event.from);
-  const x2 = xs.get(event.to);
+  const x2 = x1 + (xs.get(event.to) - x1) * reach;
   const y1 = TOP + event.at * UNIT;
-  const y2 = TOP + (event.arrive ?? event.at + 0.4) * UNIT;
-  const end = x2 + (x2 > x1 ? -5 : 5);
+  const y2 = y1 + ((event.arrive ?? event.at + 0.4) - event.at) * UNIT * reach;
+  const end = event.lost ? x2 : x2 + (x2 > x1 ? -5 : 5);
+  const { marker, cross } = drawEnd(event, x2, y2, tone, id);
   const path = `M${x1} ${y1} L${end} ${y2}`;
   const labelAt = event.labelAt ?? 0.5;
   const label = tag({ x: x1 + (x2 - x1) * labelAt, y: y1 + (y2 - y1) * labelAt - 1, text: event.label, tone, max: Math.abs(x2 - x1) - 14 });
-  return `<g${stepAttr(event.step)}><path d="${path}" class="edge s-${tone}"${event.dash ? ' stroke-dasharray="4 4"' : ''} marker-end="url(#${id}-${tone})"/><circle r="3.6" class="packet f-${tone}" style="offset-path:path('${path}')"/>${label}</g>`;
+  return `<g${stepAttr(event.step)}><path d="${path}" class="edge s-${tone}"${event.dash ? ' stroke-dasharray="4 4"' : ''}${marker}/><circle r="3.6" class="packet f-${tone}" style="offset-path:path('${path}')"/>${cross}${label}</g>`;
 };
 
 const drawBand = (event, xs) => {

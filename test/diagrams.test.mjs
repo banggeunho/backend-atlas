@@ -30,3 +30,17 @@ test('상태에서 노드 이름을 바꾸면 그림에도 바뀐다', () => {
   assert.match(html, /새이름/);
   assert.doesNotMatch(html, />B</);
 });
+
+test('도중에 사라진 메시지는 받는 쪽에 닿지 않는다', () => {
+  const sequence = { type: 'sequence', label: '손실', actors: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }] };
+  const message = { type: 'message', from: 'a', to: 'b', at: 0, arrive: 1, label: '1번' };
+  const endOf = (event) => {
+    const html = renderState(sequence, { id: 's', events: [event] }, 'x');
+    const [, x, y] = html.match(/<path d="M[\d.]+ [\d.]+ L([\d.]+) ([\d.]+)"/).map(Number);
+    return { x, y, arrow: html.includes('marker-end') };
+  };
+  const arrived = endOf(message);
+  const lost = endOf({ ...message, lost: true });
+  assert.ok(lost.x < arrived.x - 20 && lost.y < arrived.y);
+  assert.deepEqual([arrived.arrow, lost.arrow], [true, false]);
+});

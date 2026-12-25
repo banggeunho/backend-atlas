@@ -29,7 +29,7 @@
 
 | 형식 | 쓰임 | 주요 필드 |
 |---|---|---|
-| `sequence` | 시간에 따라 오가는 호출, 두 요청의 엇갈림 | `actors`(2~4), 이벤트 `message`(from,to,at,arrive,label,labelAt), `band`(actor,at,until,label), `mark`(actor,at,label) |
+| `sequence` | 시간에 따라 오가는 호출, 두 요청의 엇갈림 | `actors`(2~4), 이벤트 `message`(from,to,at,arrive,label,labelAt, 도중에 사라지면 `lost: true`), `band`(actor,at,until,label), `mark`(actor,at,label) |
 | `flow` | 구성도, 트래픽 흐름도, 상태도, 장애 전파도, 진단 흐름도 | `nodes`(id,label,sub,col 0~2,row), `edges`(id,from,to,label,shift), `groups`, `states`의 `nodes`·`edges` 덮어쓰기(tone,label,sub,dash,blocked,hidden,step) |
 | `table` | 여러 방법의 장단점을 나란히 비교 | `columns`(2~3), `rows`(label, `cells`: 문자열 또는 text,tone) |
 | `code` | (도식 아님, `sections`의 조각) | `title`, `source` |
