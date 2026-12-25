@@ -1,0 +1,35 @@
+x-client: &client
+  build: .
+  depends_on:
+    server: { condition: service_healthy }
+  profiles: [client]
+
+services:
+  server:
+    build: .
+    command: node server.mjs
+    cap_add: [NET_ADMIN]
+    healthcheck:
+      test: test -f /tmp/ready
+      interval: 1s
+      retries: 30
+  errors:
+    <<: *client
+    command: node errors.mjs
+    # 연결 포기를 몇 초 안에 보려고 줄인다. 실제 SYN 수는 tcp_syn_linear_timeouts와 커널 버전에 따라서도 달라진다.
+    sysctls:
+      net.ipv4.tcp_syn_retries: 2
+  # 커널 기본값으로 재므로 2분 넘게 걸린다.
+  syn-default:
+    <<: *client
+    command: node syn-default.mjs
+    sysctls:
+      net.ipv4.tcp_syn_retries: 6
+  half-open:
+    <<: *client
+    command: node half-open.mjs
+  close-wait:
+    <<: *client
+    command: sh -c 'SERVER_IP=$$(getent hosts server | cut -d" " -f1) NOFILE=$$(ulimit -n) node close-wait.mjs'
+    ulimits:
+      nofile: 64
