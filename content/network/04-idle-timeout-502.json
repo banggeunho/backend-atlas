@@ -486,6 +486,216 @@
       ]
     },
     {
+      "title": "응답의 끝은 어떻게 알까",
+      "blocks": [
+        {
+          "text": "연결 하나에 응답이 차례로 이어지므로, 재사용하려면 응답 하나가 어디서 끝나는지 알아야 합니다. TCP는 알려 주지 않습니다. TCP는 순서가 있는 바이트 스트림(byte stream)이라 메시지 경계가 없고, 한 번 읽은 데이터에 응답이 반만 들어 있을 수도 있습니다."
+        },
+        {
+          "text": "그래서 HTTP/1.1이 직접 끝을 표시합니다. 본문의 길이를 `Content-Length`로 미리 알리거나, `Transfer-Encoding: chunked`로 조각마다 길이를 붙이고 길이가 0인 조각과 빈 줄로 끝냅니다. 전체 길이를 모른 채 보내기 시작할 때 chunked를 씁니다."
+        },
+        {
+          "code": {
+            "title": "같은 본문을 보내는 두 방법",
+            "source": "HTTP/1.1 200 OK\nContent-Length: 11\n\nhello world\n\n# --- chunked: 길이는 16진수(b = 11)\nHTTP/1.1 200 OK\nTransfer-Encoding: chunked\n\nb\nhello world\n0\n\n# --- 0 다음의 빈 줄까지가 본문의 끝\n"
+          }
+        },
+        {
+          "text": "본문이 있는 응답에 둘 다 없으면 서버가 연결을 닫을 때 끝납니다. 이 방식은 연결을 재사용할 수 없고, 다 보내고 닫은 것인지 중간에 끊긴 것인지도 구분하기 어렵습니다. 11바이트 가운데 5바이트만 보내고 연결을 닫아 Node.js가 어떻게 처리하는지 확인했습니다."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "본문이 중간에 끊기면 알아챌 수 있을까?",
+            "note": "Node.js 24.22.2의 `http`로 확인했습니다. TLS 없이 서버가 FIN으로 닫은 경우입니다. 연결 재사용은 본문을 끝까지 받았을 때 가능한지입니다. 코드는 `labs/idle-timeout-502/message-end.mjs`에 있습니다.",
+            "diagram": {
+              "type": "table",
+              "label": "응답의 끝을 아는 방법별 끊긴 본문의 처리와 연결 재사용",
+              "columns": [
+                "중간에 끊기면",
+                "연결 재사용"
+              ],
+              "rows": [
+                {
+                  "label": "Content-Length",
+                  "cells": [
+                    {
+                      "text": "ECONNRESET 오류",
+                      "tone": "ok"
+                    },
+                    {
+                      "text": "가능",
+                      "tone": "ok"
+                    }
+                  ]
+                },
+                {
+                  "label": "chunked",
+                  "cells": [
+                    {
+                      "text": "ECONNRESET 오류",
+                      "tone": "ok"
+                    },
+                    {
+                      "text": "가능",
+                      "tone": "ok"
+                    }
+                  ]
+                },
+                {
+                  "label": "연결 종료",
+                  "cells": [
+                    {
+                      "text": "정상으로 끝남, 5바이트만 받음",
+                      "tone": "bad"
+                    },
+                    {
+                      "text": "불가능",
+                      "tone": "bad"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "본문을 덜 읽은 연결도 재사용할 수 없습니다. 남은 바이트가 다음 응답의 앞부분으로 읽히기 때문입니다. 5MB 응답을 세 번 요청했더니, 끝까지 읽으면 연결 1개를 재사용했고 읽지 않으면 3개를 새로 맺었습니다. 필요 없는 본문도 끝까지 읽거나 연결을 닫습니다."
+        },
+        {
+          "card": {
+            "term": "HTTP request smuggling",
+            "summary": "앞단과 뒷단이 요청의 끝을 다르게 보면",
+            "body": [
+              "요청도 같은 두 헤더로 끝을 표시합니다. 다만 둘 다 없으면 본문이 없는 요청으로 봅니다. `Content-Length`와 `Transfer-Encoding`이 함께 있을 때 로드 밸런서와 서버가 서로 다른 헤더를 따르면, 요청이 끝나는 위치를 다르게 봅니다. 공격자는 이 차이로 요청 안에 다른 요청을 숨깁니다.",
+              "HTTP/1.1 표준(RFC 9112)에 따르면 서버는 이런 요청을 거부하거나 `Transfer-Encoding`만 따라 처리할 수 있습니다. 어느 쪽이든 응답한 뒤에는 연결을 닫아야 합니다. 앞단에서 모호한 요청을 거부하고, 프록시와 서버를 최신 버전으로 유지합니다."
+            ],
+            "animation": {
+              "type": "sequence",
+              "label": "요청의 끝을 다르게 해석해 숨은 요청이 남는 과정",
+              "actors": [
+                {
+                  "id": "x",
+                  "label": "공격자"
+                },
+                {
+                  "id": "lb",
+                  "label": "로드 밸런서"
+                },
+                {
+                  "id": "app",
+                  "label": "서버"
+                }
+              ],
+              "states": [
+                {
+                  "id": "smuggle",
+                  "label": "해석이 다름",
+                  "captions": [
+                    "공격자가 두 헤더를 모두 넣고, 본문 뒤쪽에 다른 요청을 숨깁니다.",
+                    "로드 밸런서는 `Content-Length`를 따라 전체를 요청 하나로 보고 전달합니다.",
+                    "서버는 chunked를 따라 앞부분에서 요청이 끝났다고 봅니다. 뒷부분은 연결에 남습니다.",
+                    "같은 연결로 다른 사용자의 요청이 오면, 남은 부분이 그 앞에 붙어 처리됩니다."
+                  ],
+                  "events": [
+                    {
+                      "type": "message",
+                      "from": "x",
+                      "to": "lb",
+                      "at": 0.2,
+                      "arrive": 0.7,
+                      "label": "요청 + 숨은 요청",
+                      "step": 1,
+                      "tone": "warn"
+                    },
+                    {
+                      "type": "message",
+                      "from": "lb",
+                      "to": "app",
+                      "at": 1.2,
+                      "arrive": 1.7,
+                      "label": "요청 1개로 전달",
+                      "step": 2
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "app",
+                      "at": 2.2,
+                      "label": "뒷부분 남음",
+                      "step": 3,
+                      "tone": "warn",
+                      "x": 300
+                    },
+                    {
+                      "type": "message",
+                      "from": "lb",
+                      "to": "app",
+                      "at": 3.4,
+                      "arrive": 3.9,
+                      "label": "다른 사용자 요청",
+                      "step": 4
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "app",
+                      "at": 4.4,
+                      "label": "섞여서 처리",
+                      "step": 4,
+                      "tone": "bad",
+                      "x": 300
+                    }
+                  ]
+                },
+                {
+                  "id": "reject",
+                  "label": "앞단에서 거부",
+                  "captions": [
+                    "공격자가 같은 요청을 보냅니다.",
+                    "로드 밸런서가 두 헤더가 함께 있는 것을 보고 400으로 거부합니다.",
+                    "연결도 닫습니다. 숨은 요청은 서버에 닿지 않습니다."
+                  ],
+                  "events": [
+                    {
+                      "type": "message",
+                      "from": "x",
+                      "to": "lb",
+                      "at": 0.2,
+                      "arrive": 0.7,
+                      "label": "요청 + 숨은 요청",
+                      "step": 1,
+                      "tone": "warn"
+                    },
+                    {
+                      "type": "message",
+                      "from": "lb",
+                      "to": "x",
+                      "at": 1.2,
+                      "arrive": 1.7,
+                      "label": "400",
+                      "step": 2,
+                      "tone": "ok"
+                    },
+                    {
+                      "type": "message",
+                      "from": "lb",
+                      "to": "x",
+                      "at": 2.1,
+                      "arrive": 2.6,
+                      "label": "연결 닫음",
+                      "step": 3
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "여기까지는 HTTP/1.1의 이야기입니다. HTTP/2는 끝을 알리는 방법이 다르며, 응답이 끊겼을 때의 동작은 7장에서 다룹니다. 이제 연결을 닫는 순간으로 돌아갑니다."
+        }
+      ]
+    },
+    {
       "title": "닫힌 연결에 요청이 도착하면",
       "blocks": [
         {
@@ -1147,7 +1357,7 @@
           }
         },
         {
-          "text": "본문까지 다 읽은 뒤에 성공으로 봅니다. 헤더만 받고 성공으로 처리하면 본문을 받다가 끊긴 오류를 놓치고, 읽지 않은 응답 때문에 연결이 풀로 돌아오지 않습니다. 시도마다 제한 시간 3초도 두었습니다. 상태 코드 확인은 줄였습니다."
+          "text": "앞에서 본 대로 본문까지 다 읽은 뒤에 성공으로 봅니다. 그래야 본문을 받다가 난 오류를 확인하고, 연결도 풀로 돌아옵니다. 연결 종료로 끝나는 응답은 일부가 빠져도 알아채지 못할 수 있습니다. 시도마다 제한 시간 3초도 두었습니다. 상태 코드 확인은 생략했습니다."
         },
         {
           "text": "nginx도 비슷하게 구분합니다. `proxy_next_upstream`의 기본값은 오류나 timeout이 났을 때 다음 서버로 넘기는 것이지만, 이미 서버로 보낸 POST 요청은 넘기지 않습니다. `non_idempotent`를 켜면 POST까지 재시도하므로 주의합니다."
@@ -1915,6 +2125,11 @@
       "title": "Amazon ECS: stopTimeout",
       "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_definition_parameters.html",
       "version": "2026-12-26 확인"
+    },
+    {
+      "title": "RFC 9112: HTTP/1.1 메시지의 끝과 request smuggling",
+      "url": "https://www.rfc-editor.org/rfc/rfc9112#section-6",
+      "version": "2022-06"
     }
   ],
   "place": [

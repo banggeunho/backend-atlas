@@ -22,3 +22,8 @@ services:
     command: node /lab/agent-timeout.mjs
     volumes: ['.:/lab:ro']
     profiles: [agent]
+  message-end:
+    image: node:24.22.2-alpine
+    command: node /lab/message-end.mjs
+    volumes: ['.:/lab:ro']
+    profiles: [message-end]
