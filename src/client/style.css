@@ -48,14 +48,15 @@ button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:
 .place li+li::before{content:'→';margin:0 7px;color:var(--muted);font-weight:400}
 .place [aria-current]{color:var(--normal);font-weight:700}
 .conclusion{margin:28px 0 0;padding:18px 0;border-block:2px solid var(--ink);font-size:clamp(19px,4.6vw,25px);line-height:1.5;font-weight:700;text-wrap:balance}
-.figures{display:grid;gap:16px}
+.part>*{max-width:44em}.part p{margin:0 0 14px}.part>.figure,.part>.myth,.part>.steps,.part>.experiment{margin:22px 0}
 .figure{margin:0;display:flex;flex-direction:column}
 .kind{color:var(--soft);font-size:14px;margin:0 0 12px}
 figcaption{margin-top:12px;font-size:15px}
 .state-note{margin:10px 0 0;font-weight:600;font-size:15px}
 .table{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.5}th,td{text-align:left;vertical-align:top;padding:9px 8px;border-bottom:1px solid var(--line)}thead th{color:var(--soft);font-weight:600}.c-ok{color:var(--ok);font-weight:650}.c-warn{color:var(--warn);font-weight:650}.c-bad{color:var(--bad);font-weight:650}.c-muted{color:var(--soft)}
-.myth{display:grid;gap:12px}
-.myth p{margin:0}
+.output{font-size:13px;font-variant-numeric:tabular-nums;overflow-wrap:normal}.output td,.output th{padding:7px 5px}.output td{white-space:nowrap}.experiment .table{margin:12px 0}.experiment pre{white-space:pre-wrap}
+.myth{border-left:3px solid var(--bad);padding:2px 0 2px 16px}
+.part .myth p{margin:0}
 .wrong{font-weight:650}.wrong::before{content:'✕ ';color:var(--bad)}
 details{border-top:1px solid var(--line)}
 details:last-of-type{border-bottom:1px solid var(--line)}
@@ -72,7 +73,7 @@ pre code{background:none;padding:0;font:inherit}
 .sources small{color:var(--soft)}
 footer{height:70px}
 .books{display:grid;gap:14px;padding:0;list-style:none}
-@media (min-width:820px){.player{grid-template-columns:460px 1fr;align-items:start;gap:28px;padding:22px}.figures{grid-template-columns:1fr 1fr}.sheet{padding:20px}}
+@media (min-width:820px){.player{grid-template-columns:460px 1fr;align-items:start;gap:28px;padding:22px}.sheet{padding:20px}}
 .node{fill:var(--node);stroke-width:1.5}.node-label{fill:var(--ink);font-weight:650}.node-sub{fill:var(--soft)}
 .n-normal{stroke:var(--soft)}.n-ok{stroke:var(--ok)}.n-warn{stroke:var(--warn);stroke-width:2.5}.n-bad{stroke:var(--bad);stroke-width:2.5}.n-muted{stroke:var(--line);stroke-dasharray:4 3}
 .edge{fill:none;stroke-width:2}

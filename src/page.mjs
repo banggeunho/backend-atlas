@@ -60,15 +60,36 @@ const placeMap = (path, place) =>
 
 const fold = (title, body) => `<details><summary>${title}</summary><div class="prose">${body}</div></details>`;
 
-const paragraphs = (list) => list.map((p) => `<p>${inline(p)}</p>`).join('');
+const cells = (line, tag) => line.split('\t').map((c) => `<${tag}>${escapeHtml(c)}</${tag}>`).join('');
 
-const depth = ({ internals, experiment, diagnosis, numbers }) =>
-  [
-    fold('내부 동작', paragraphs(internals)),
-    fold('재현 실험', `<p>${inline(experiment.setup)}</p><pre><code>${escapeHtml(experiment.command)}</code></pre><pre><code>${escapeHtml(experiment.output)}</code></pre><p>${inline(experiment.reading)}</p>`),
-    fold('진단 순서', `<ol class="steps">${diagnosis.map((d) => `<li><strong>${inline(d.symptom)}</strong><span>${inline(d.look)}</span><span>${inline(d.judge)}</span></li>`).join('')}</ol>`),
-    fold('숫자와 설정', paragraphs(numbers)),
-  ].join('');
+// 한글과 숫자는 너비가 달라 탭으로는 열이 어긋난다. 탭으로 나뉜 줄은 표로 그린다.
+const drawOutput = (output) => {
+  const lines = output.split('\n');
+  const [head, ...rows] = lines.filter((l) => l.includes('\t'));
+  const plain = lines.filter((l) => l && !l.includes('\t'));
+  const table = head
+    ? `<div class="table"><table class="output"><thead><tr>${cells(head, 'th')}</tr></thead><tbody>${rows.map((r) => `<tr>${cells(r, 'td')}</tr>`).join('')}</tbody></table></div>`
+    : '';
+  return (plain.length ? `<pre><code>${escapeHtml(plain.join('\n'))}</code></pre>` : '') + table;
+};
+
+const experiment = ({ setup, command, output, reading }) =>
+  `<div class="experiment"><p>${inline(setup)}</p>${drawOutput(output)}<p>${inline(reading)}</p>${fold('실행 명령 보기', `<pre><code>${escapeHtml(command)}</code></pre>`)}</div>`;
+
+const steps = (list) =>
+  `<ol class="steps">${list.map((d) => `<li><strong>${inline(d.symptom)}</strong><span>${inline(d.look)}</span><span>${inline(d.judge)}</span></li>`).join('')}</ol>`;
+
+const myth = ({ wrong, right }) => `<div class="myth"><p class="wrong">${inline(wrong)}</p><p>${inline(right)}</p></div>`;
+
+const BLOCKS = { text: (t) => `<p>${inline(t)}</p>`, figure, experiment, steps, myth };
+
+const drawBlock = (block, id) => {
+  const [type] = Object.keys(block);
+  return BLOCKS[type](block[type], id);
+};
+
+const section = ({ title, blocks }, index) =>
+  `<section class="part"><h2>${inline(title)}</h2>${blocks.map((b, i) => drawBlock(b, `${index}-${i}`)).join('')}</section>`;
 
 export const chapterPage = (book, chapter) =>
   shell({
@@ -83,11 +104,9 @@ export const chapterPage = (book, chapter) =>
       concepts(chapter.concepts),
       `<h2>무슨 일이 일어나는지 보기</h2>${player(chapter.animation)}`,
       `<p class="conclusion">${inline(chapter.conclusion)}</p>`,
-      `<h2>그림으로 넓혀 보기</h2><div class="figures">${chapter.figures.map(figure).join('')}</div>`,
-      `<h2>흔한 오해</h2><div class="myth">${chapter.misconceptions.map((m) => `<div><p class="wrong">${inline(m.wrong)}</p><p>${inline(m.right)}</p></div>`).join('')}</div>`,
+      chapter.sections.map(section).join(''),
       predict(chapter.predict),
       `<h2>상황에 맞게 고르기</h2>${practice(chapter.practice)}`,
-      `<h2>깊이 들어가기</h2>${depth(chapter.depth)}`,
       `<h2>말로 설명하기</h2><p>${inline(chapter.explain.prompt)}</p>${fold('모범 답 보기', `<p>${inline(chapter.explain.answer)}</p>`)}`,
       `<h2>근거</h2><ul class="sources">${chapter.sources.map((s) => `<li><a href="${escapeHtml(s.url)}">${inline(s.title)}</a> <small>${inline(s.version)}</small></li>`).join('')}</ul>`,
     ].join(''),

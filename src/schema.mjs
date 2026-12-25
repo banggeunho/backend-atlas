@@ -4,7 +4,7 @@ export const FIGURE_KINDS = [
   '구성도', '트래픽 흐름도', '순서도', '내부 구조도', '상태도', '장애 전파도', '비교 그림', '시간축 그림', '진단 나무',
 ];
 
-const LIMITS = { symptom: 90, conclusion: 90, note: 170, misconception: 160, internals: 260, numbers: 260 };
+const LIMITS = { symptom: 90, conclusion: 90, note: 170, misconception: 160, text: 260 };
 
 export const FITS = ['best', 'ok', 'poor'];
 
@@ -64,8 +64,7 @@ const checkAnimation = (animation) => [
   ]),
 ];
 
-const checkFigure = (figure, i) => {
-  const path = `figures[${i}]`;
+const checkFigure = (figure, path) => {
   return [
     ...(FIGURE_KINDS.includes(figure.kind) ? [] : [`${path}: 알 수 없는 종류 ${figure.kind}`]),
     ...text(figure.answers, `${path}.answers`, 60),
@@ -82,15 +81,51 @@ const checkPredict = (predict) => [
   ...each(predict?.options, (o, i) => text(o.why, `predict.options[${i}].why`, 140)),
 ];
 
-const checkDepth = (depth) => [
-  ...count(depth?.internals, 'depth.internals', 2, 5),
-  ...each(depth?.internals, (p, i) => text(p, `depth.internals[${i}]`, LIMITS.internals)),
-  ...text(depth?.experiment?.command, 'depth.experiment.command'),
-  ...text(depth?.experiment?.output, 'depth.experiment.output'),
-  ...text(depth?.experiment?.reading, 'depth.experiment.reading', 260),
-  ...count(depth?.diagnosis, 'depth.diagnosis', 2, 6),
-  ...count(depth?.numbers, 'depth.numbers', 2, 5),
-  ...each(depth?.numbers, (n, i) => text(n, `depth.numbers[${i}]`, LIMITS.numbers)),
+const checkExperiment = (e, path) => [
+  ...text(e.setup, `${path}.setup`, 260),
+  ...text(e.command, `${path}.command`),
+  ...text(e.output, `${path}.output`),
+  ...text(e.reading, `${path}.reading`, 260),
+];
+
+const checkSteps = (steps, path) => [
+  ...count(steps, path, 2, 6),
+  ...each(steps, (d, i) => ['symptom', 'look', 'judge'].flatMap((k) => text(d[k], `${path}[${i}].${k}`, 200))),
+];
+
+const checkMyth = (m, path) => [...text(m.wrong, `${path}.wrong`, 80), ...text(m.right, `${path}.right`, LIMITS.misconception)];
+
+const BLOCKS = {
+  text: (value, path) => text(value, path, LIMITS.text),
+  figure: checkFigure,
+  experiment: checkExperiment,
+  steps: checkSteps,
+  myth: checkMyth,
+};
+
+const checkBlock = (block, path) => {
+  const [type, ...rest] = Object.keys(block);
+  if (rest.length || !BLOCKS[type]) return [`${path}: 알 수 없는 조각 ${Object.keys(block).join(',')}`];
+  return BLOCKS[type](block[type], `${path}.${type}`);
+};
+
+const checkSections = (sections) => [
+  ...count(sections, 'sections', 3, 6),
+  ...each(sections, (s, i) => [
+    ...text(s.title, `sections[${i}].title`, 30),
+    ...count(s.blocks, `sections[${i}].blocks`, 2, 8),
+    ...each(s.blocks, (b, j) => checkBlock(b, `sections[${i}].blocks[${j}]`)),
+  ]),
+];
+
+export const blocksOf = (chapter, type) =>
+  each(chapter.sections, (s) => each(s.blocks, (b) => (b[type] ? [b[type]] : [])));
+
+const checkAmounts = (chapter) => [
+  ...count(blocksOf(chapter, 'figure'), '그림', 3, 5),
+  ...count(blocksOf(chapter, 'experiment'), '실험', 1, 1),
+  ...count(blocksOf(chapter, 'steps'), '진단 순서', 1, 1),
+  ...count(blocksOf(chapter, 'myth'), '오해', 1, 2),
 ];
 
 const checkCase = (item, path, ids) => {
@@ -154,7 +189,7 @@ const checkSource = (source, i) => [
 ];
 
 export const checkChapter = (chapter, book = {}) => {
-  const questions = each(chapter.figures, (f) => [f.answers]);
+  const questions = blocksOf(chapter, 'figure').map((f) => f.answers);
   return [
     ...text(chapter.title, 'title', 40),
     ...text(chapter.symptom, 'symptom', LIMITS.symptom),
@@ -164,16 +199,10 @@ export const checkChapter = (chapter, book = {}) => {
     ...checkPredict(chapter.predict),
     ...checkAnimation(chapter.animation),
     ...text(chapter.conclusion, 'conclusion', LIMITS.conclusion),
-    ...count(chapter.figures, 'figures', 3, 5),
-    ...each(chapter.figures, checkFigure),
+    ...checkSections(chapter.sections),
+    ...checkAmounts(chapter),
     ...(new Set(questions).size === questions.length ? [] : ['figures: 같은 질문에 답하는 그림이 있음']),
-    ...count(chapter.misconceptions, 'misconceptions', 1, 2),
-    ...each(chapter.misconceptions, (m, i) => [
-      ...text(m.wrong, `misconceptions[${i}].wrong`, 80),
-      ...text(m.right, `misconceptions[${i}].right`, LIMITS.misconception),
-    ]),
     ...checkPractice(chapter.practice),
-    ...checkDepth(chapter.depth),
     ...text(chapter.explain?.prompt, 'explain.prompt', 120),
     ...text(chapter.explain?.answer, 'explain.answer', 320),
     ...count(chapter.sources, 'sources', 2, 8),

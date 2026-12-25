@@ -24,3 +24,11 @@ test('상황과 개념을 먼저 설명한 뒤에 문제를 낸다', () => {
     assert.ok(order.every((at, i) => at > (order[i - 1] ?? -1)), chapter.slug);
   }
 });
+
+test('실험 출력의 열 수는 모든 줄이 같다', () => {
+  for (const { chapter, html } of pages) {
+    const table = html.match(/<table class="output">.*?<\/table>/s)?.[0] ?? '';
+    const widths = new Set(table.split('<tr>').slice(1).map((r) => r.match(/<t[hd]>/g).length));
+    assert.equal(widths.size, 1, chapter.slug);
+  }
+});

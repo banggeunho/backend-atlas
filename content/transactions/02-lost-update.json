@@ -406,668 +406,737 @@
     ]
   },
   "conclusion": "읽은 값으로 계산해서 덮어쓰면, 그 사이에 다른 주문이 바꾼 재고가 오류 없이 사라집니다.",
-  "figures": [
+  "sections": [
     {
-      "kind": "트래픽 흐름도",
-      "answers": "서버가 다른 두 주문은 어디서 처음 만날까?",
-      "note": "두 주문은 서버도 연결도 달라서 재고 행에서 처음 만납니다. 그래서 서버 한 대의 메모리 안에서 거는 잠금으로는 막지 못합니다.",
-      "diagram": {
-        "type": "flow",
-        "label": "두 주문이 서로 다른 서버와 연결을 지나 같은 재고 행에 닿는 길",
-        "groups": [
-          {
-            "label": "PostgreSQL",
-            "nodes": [
-              "c1",
-              "c2",
-              "row"
-            ]
-          }
-        ],
-        "nodes": [
-          {
-            "id": "a",
-            "label": "주문 A",
-            "col": 0,
-            "row": 0,
-            "round": true
-          },
-          {
-            "id": "b",
-            "label": "주문 B",
-            "col": 1,
-            "row": 0,
-            "round": true
-          },
-          {
-            "id": "s1",
-            "label": "서버 1",
-            "col": 0,
-            "row": 1
-          },
-          {
-            "id": "s2",
-            "label": "서버 2",
-            "col": 1,
-            "row": 1
-          },
-          {
-            "id": "c1",
-            "label": "연결 1",
-            "sub": "트랜잭션 A",
-            "col": 0,
-            "row": 2
-          },
-          {
-            "id": "c2",
-            "label": "연결 2",
-            "sub": "트랜잭션 B",
-            "col": 1,
-            "row": 2
-          },
-          {
-            "id": "row",
-            "label": "재고 행",
-            "sub": "처음 재고 10",
-            "col": 0.5,
-            "row": 3
-          }
-        ],
-        "edges": [
-          {
-            "id": "as",
-            "from": "a",
-            "to": "s1",
-            "label": "1개 주문"
-          },
-          {
-            "id": "bs",
-            "from": "b",
-            "to": "s2",
-            "label": "1개 주문"
-          },
-          {
-            "id": "sc1",
-            "from": "s1",
-            "to": "c1"
-          },
-          {
-            "id": "sc2",
-            "from": "s2",
-            "to": "c2"
-          },
-          {
-            "id": "r1",
-            "from": "c1",
-            "to": "row",
-            "labelShift": -44
-          },
-          {
-            "id": "r2",
-            "from": "c2",
-            "to": "row",
-            "labelShift": 44
-          }
-        ],
-        "states": [
-          {
-            "id": "normal",
-            "label": "A 커밋 후 B 조회",
-            "nodes": {
-              "row": {
-                "tone": "ok",
-                "sub": "10 → 9 → 8, 맞음"
-              }
-            },
-            "edges": {
-              "bs": {
-                "label": "A 커밋 뒤 주문"
-              },
-              "r1": {
-                "tone": "ok",
-                "label": "10 읽고 9 저장"
-              },
-              "r2": {
-                "tone": "ok",
-                "label": "9 읽고 8 저장"
-              }
-            },
-            "note": "B가 A의 결과를 읽고 계산하므로 두 건이 모두 반영됩니다."
-          },
-          {
-            "id": "race",
-            "label": "둘 다 10을 조회",
-            "nodes": {
-              "row": {
-                "tone": "bad",
-                "sub": "재고 9, 8이어야 함"
-              }
-            },
-            "edges": {
-              "r1": {
-                "tone": "warn",
-                "label": "10 읽고 9 저장"
-              },
-              "r2": {
-                "tone": "bad",
-                "label": "10 읽고 9 저장"
-              }
-            },
-            "note": "같은 값에서 계산했으므로 나중에 저장한 값이 앞의 차감을 지웁니다."
-          },
-          {
-            "id": "locked",
-            "label": "행을 잠글 때",
-            "nodes": {
-              "c2": {
-                "tone": "warn",
-                "sub": "연결을 잡고 대기"
-              },
-              "row": {
-                "tone": "ok",
-                "sub": "한 번에 한 주문만"
-              }
-            },
-            "edges": {
-              "r1": {
-                "tone": "ok",
-                "label": "잠그고 처리 중"
-              },
-              "r2": {
-                "tone": "warn",
-                "dash": true,
-                "label": "A의 커밋 대기"
-              }
-            },
-            "note": "B는 A가 커밋할 때까지 기다립니다. 기다리는 동안에도 연결 하나를 차지합니다."
-          }
-        ]
-      }
-    },
-    {
-      "kind": "비교 그림",
-      "answers": "해법마다 늦게 온 주문은 무엇을 겪을까?",
-      "note": "어느 방법이든 앞선 주문을 기다릴 수 있습니다. 차이는 기다린 뒤에 이어 가는지, 실패하고 다시 시도하는지입니다. 표는 같은 재고 한 행만 다투는 경우입니다.",
-      "diagram": {
-        "type": "table",
-        "label": "네 해법에서 늦게 온 주문이 겪는 일과 지켜야 할 조건",
-        "columns": [
-          "기다린 뒤",
-          "지켜야 할 조건"
-        ],
-        "rows": [
-          {
-            "label": "조건 단 UPDATE",
-            "cells": [
-              {
-                "text": "새 값으로 차감",
-                "tone": "ok"
-              },
-              "바뀐 행 수 확인"
-            ]
-          },
-          {
-            "label": "FOR UPDATE",
-            "cells": [
-              {
-                "text": "새 값을 읽고 계산",
-                "tone": "ok"
-              },
-              "조회와 저장을 한 트랜잭션에"
-            ]
-          },
-          {
-            "label": "버전 열",
-            "cells": [
-              {
-                "text": "0행 바뀜, 재시도",
-                "tone": "warn"
-              },
-              "모든 갱신에서 버전 증가"
-            ]
-          },
-          {
-            "label": "REPEATABLE READ",
-            "cells": [
-              {
-                "text": "오류 40001, 재시도",
-                "tone": "warn"
-              },
-              "트랜잭션 전체를 다시 실행"
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "kind": "비교 그림",
-      "answers": "주문이 몰리면 재고와 재시도 횟수는 어떻게 달라질까?",
-      "note": "재고 100개에 주문 200건을 연결 20개로 넣은 결과입니다. 네 해법 모두 재고가 맞았습니다. 버전 열과 REPEATABLE READ는 100개를 파는 동안 약 1,900번 다시 시도했습니다.",
-      "diagram": {
-        "type": "bars",
-        "label": "방법별로 어긋난 재고 수와 다시 시도한 횟수",
-        "states": [
-          {
-            "id": "gap",
-            "label": "어긋난 재고",
-            "rows": [
-              {
-                "label": "그냥 읽고 쓰기",
-                "value": 191,
-                "display": "191개 어긋남",
-                "tone": "bad"
-              },
-              {
-                "label": "조건 단 UPDATE",
-                "value": 0,
-                "display": "0개",
-                "tone": "ok"
-              },
-              {
-                "label": "FOR UPDATE",
-                "value": 0,
-                "display": "0개",
-                "tone": "ok"
-              },
-              {
-                "label": "버전 열",
-                "value": 0,
-                "display": "0개",
-                "tone": "ok"
-              },
-              {
-                "label": "REPEATABLE READ",
-                "value": 0,
-                "display": "0개",
-                "tone": "ok"
-              }
-            ]
-          },
-          {
-            "id": "retry",
-            "label": "다시 시도",
-            "rows": [
-              {
-                "label": "그냥 읽고 쓰기",
-                "value": 0,
-                "display": "0번 (틀린 줄 모름)",
-                "tone": "bad"
-              },
-              {
-                "label": "조건 단 UPDATE",
-                "value": 0,
-                "display": "0번",
-                "tone": "ok"
-              },
-              {
-                "label": "FOR UPDATE",
-                "value": 0,
-                "display": "0번 (대신 기다림)",
-                "tone": "ok"
-              },
-              {
-                "label": "버전 열",
-                "value": 1891,
-                "display": "1,891번",
-                "tone": "warn"
-              },
-              {
-                "label": "REPEATABLE READ",
-                "value": 1900,
-                "display": "1,900번",
-                "tone": "warn"
-              }
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "kind": "진단 나무",
-      "answers": "내 코드에는 어떤 해법을 골라야 할까?",
-      "note": "위에서부터 묻고 처음 맞는 곳에서 멈춥니다. 단순한 차감은 첫 질문에서 끝납니다. 마지막 두 방법은 재시도가 잦아지는지 지켜봅니다.",
-      "diagram": {
-        "type": "flow",
-        "label": "재고 갱신 해법을 고르는 갈림길",
-        "nodes": [
-          {
-            "id": "q1",
-            "label": "SQL 한 문장으로 계산되나?",
-            "col": 0,
-            "row": 0
-          },
-          {
-            "id": "a1",
-            "label": "조건 단 UPDATE",
-            "sub": "바뀐 행 수 확인",
-            "col": 1,
-            "row": 0,
-            "tone": "ok"
-          },
-          {
-            "id": "q2",
-            "label": "읽은 뒤 사람의 입력을 기다리나?",
-            "col": 0,
-            "row": 1
-          },
-          {
-            "id": "a2",
-            "label": "버전 열",
-            "sub": "잠금을 오래 잡지 않음",
-            "col": 1,
-            "row": 1,
-            "tone": "ok"
-          },
-          {
-            "id": "q3",
-            "label": "같은 행에 요청이 몰리나?",
-            "col": 0,
-            "row": 2
-          },
-          {
-            "id": "a3",
-            "label": "FOR UPDATE",
-            "sub": "트랜잭션은 짧게",
-            "col": 1,
-            "row": 2,
-            "tone": "ok"
-          },
-          {
-            "id": "end",
-            "label": "버전 열이나 REPEATABLE READ",
-            "sub": "재시도 코드 필수",
-            "col": 0,
-            "row": 3,
-            "tone": "ok"
-          }
-        ],
-        "edges": [
-          {
-            "id": "e1",
-            "from": "q1",
-            "to": "a1",
-            "label": "예",
-            "tone": "ok"
-          },
-          {
-            "id": "e2",
-            "from": "q1",
-            "to": "q2",
-            "label": "아니요"
-          },
-          {
-            "id": "e3",
-            "from": "q2",
-            "to": "a2",
-            "label": "예",
-            "tone": "ok"
-          },
-          {
-            "id": "e4",
-            "from": "q2",
-            "to": "q3",
-            "label": "아니요"
-          },
-          {
-            "id": "e5",
-            "from": "q3",
-            "to": "a3",
-            "label": "예",
-            "tone": "ok"
-          },
-          {
-            "id": "e6",
-            "from": "q3",
-            "to": "end",
-            "label": "아니요"
-          }
-        ]
-      }
-    },
-    {
-      "kind": "순서도",
-      "answers": "40001 오류를 받으면 어디부터 다시 할까?",
-      "note": "실패한 문장만 다시 보내면 안 됩니다. `ROLLBACK` 뒤에 읽기와 계산부터 다시 해야 새 재고로 계산합니다. 재시도에는 상한을 두고, 상한에 닿으면 실패로 답합니다.",
-      "diagram": {
-        "type": "flow",
-        "label": "REPEATABLE READ 트랜잭션의 정상 흐름과 재시도 흐름",
-        "nodes": [
-          {
-            "id": "begin",
-            "label": "BEGIN",
-            "sub": "REPEATABLE READ",
-            "col": 0,
-            "row": 0
-          },
-          {
-            "id": "read",
-            "label": "읽고 계산",
-            "col": 0,
-            "row": 1
-          },
-          {
-            "id": "back",
-            "label": "ROLLBACK",
-            "sub": "시도 횟수 확인",
-            "col": 1,
-            "row": 1
-          },
-          {
-            "id": "write",
-            "label": "UPDATE",
-            "col": 0,
-            "row": 2
-          },
-          {
-            "id": "giveup",
-            "label": "실패로 답하기",
-            "sub": "상한에 닿음",
-            "col": 1,
-            "row": 2
-          },
-          {
-            "id": "commit",
-            "label": "COMMIT",
-            "col": 0,
-            "row": 3
-          }
-        ],
-        "edges": [
-          {
-            "id": "f1",
-            "from": "begin",
-            "to": "read"
-          },
-          {
-            "id": "f2",
-            "from": "read",
-            "to": "write"
-          },
-          {
-            "id": "f3",
-            "from": "write",
-            "to": "commit"
-          },
-          {
-            "id": "r1",
-            "from": "write",
-            "to": "back"
-          },
-          {
-            "id": "r3",
-            "from": "back",
-            "to": "begin"
-          },
-          {
-            "id": "r4",
-            "from": "back",
-            "to": "giveup"
-          }
-        ],
-        "states": [
-          {
-            "id": "clean",
-            "label": "충돌 없음",
-            "note": "읽은 뒤 행을 바꾼 주문이 없으면 한 번에 끝납니다.",
-            "nodes": {
-              "commit": {
-                "tone": "ok"
-              },
-              "back": {
-                "tone": "muted"
-              },
-              "giveup": {
-                "tone": "muted"
-              }
-            },
-            "edges": {
-              "f3": {
-                "tone": "ok"
-              },
-              "r1": {
-                "tone": "muted",
-                "dash": true
-              },
-              "r3": {
-                "tone": "muted",
-                "dash": true
-              },
-              "r4": {
-                "tone": "muted",
-                "dash": true
-              }
-            }
-          },
-          {
-            "id": "conflict",
-            "label": "충돌 후 재시도",
-            "note": "다른 주문이 먼저 커밋했으므로 처음으로 돌아가 새 값을 읽습니다.",
-            "nodes": {
-              "write": {
-                "tone": "bad"
-              },
-              "back": {
-                "tone": "warn"
-              },
-              "commit": {
-                "tone": "muted"
-              },
-              "giveup": {
-                "tone": "muted"
-              }
-            },
-            "edges": {
-              "f3": {
-                "tone": "muted",
-                "dash": true
-              },
-              "r1": {
-                "tone": "bad",
-                "label": "40001"
-              },
-              "r3": {
-                "tone": "warn",
-                "label": "처음부터"
-              },
-              "r4": {
-                "tone": "muted",
-                "dash": true
-              }
-            }
-          },
-          {
-            "id": "limit",
-            "label": "상한에 닿음",
-            "note": "충돌이 끝없이 이어질 때 연결을 계속 붙잡지 않도록 멈춥니다.",
-            "nodes": {
-              "write": {
-                "tone": "bad"
-              },
-              "back": {
-                "tone": "warn"
-              },
-              "commit": {
-                "tone": "muted"
-              },
-              "giveup": {
-                "tone": "bad"
-              }
-            },
-            "edges": {
-              "f3": {
-                "tone": "muted",
-                "dash": true
-              },
-              "r1": {
-                "tone": "bad",
-                "label": "40001"
-              },
-              "r3": {
-                "tone": "muted",
-                "dash": true
-              },
-              "r4": {
-                "tone": "bad",
-                "label": "포기"
-              }
+      "title": "트랜잭션이 있는데 왜 막지 못했나",
+      "blocks": [
+        {
+          "text": "두 주문은 서로 다른 서버에서 처리되고, 각자의 트랜잭션 안에서 실행됩니다. 둘이 언제 같은 재고를 읽느냐에 따라 결과가 달라집니다."
+        },
+        {
+          "figure": {
+            "kind": "트래픽 흐름도",
+            "answers": "서버가 다른 두 주문은 어디서 처음 만날까?",
+            "note": "두 주문은 서버도 연결도 달라서 재고 행에서 처음 만납니다. 그래서 서버 한 대의 메모리 안에서 거는 잠금으로는 막지 못합니다.",
+            "diagram": {
+              "type": "flow",
+              "label": "두 주문이 서로 다른 서버와 연결을 지나 같은 재고 행에 닿는 길",
+              "groups": [
+                {
+                  "label": "PostgreSQL",
+                  "nodes": [
+                    "c1",
+                    "c2",
+                    "row"
+                  ]
+                }
+              ],
+              "nodes": [
+                {
+                  "id": "a",
+                  "label": "주문 A",
+                  "col": 0,
+                  "row": 0,
+                  "round": true
+                },
+                {
+                  "id": "b",
+                  "label": "주문 B",
+                  "col": 1,
+                  "row": 0,
+                  "round": true
+                },
+                {
+                  "id": "s1",
+                  "label": "서버 1",
+                  "col": 0,
+                  "row": 1
+                },
+                {
+                  "id": "s2",
+                  "label": "서버 2",
+                  "col": 1,
+                  "row": 1
+                },
+                {
+                  "id": "c1",
+                  "label": "연결 1",
+                  "sub": "트랜잭션 A",
+                  "col": 0,
+                  "row": 2
+                },
+                {
+                  "id": "c2",
+                  "label": "연결 2",
+                  "sub": "트랜잭션 B",
+                  "col": 1,
+                  "row": 2
+                },
+                {
+                  "id": "row",
+                  "label": "재고 행",
+                  "sub": "처음 재고 10",
+                  "col": 0.5,
+                  "row": 3
+                }
+              ],
+              "edges": [
+                {
+                  "id": "as",
+                  "from": "a",
+                  "to": "s1",
+                  "label": "1개 주문"
+                },
+                {
+                  "id": "bs",
+                  "from": "b",
+                  "to": "s2",
+                  "label": "1개 주문"
+                },
+                {
+                  "id": "sc1",
+                  "from": "s1",
+                  "to": "c1"
+                },
+                {
+                  "id": "sc2",
+                  "from": "s2",
+                  "to": "c2"
+                },
+                {
+                  "id": "r1",
+                  "from": "c1",
+                  "to": "row",
+                  "labelShift": -44
+                },
+                {
+                  "id": "r2",
+                  "from": "c2",
+                  "to": "row",
+                  "labelShift": 44
+                }
+              ],
+              "states": [
+                {
+                  "id": "normal",
+                  "label": "A 커밋 후 B 조회",
+                  "nodes": {
+                    "row": {
+                      "tone": "ok",
+                      "sub": "10 → 9 → 8, 맞음"
+                    }
+                  },
+                  "edges": {
+                    "bs": {
+                      "label": "A 커밋 뒤 주문"
+                    },
+                    "r1": {
+                      "tone": "ok",
+                      "label": "10 읽고 9 저장"
+                    },
+                    "r2": {
+                      "tone": "ok",
+                      "label": "9 읽고 8 저장"
+                    }
+                  },
+                  "note": "B가 A의 결과를 읽고 계산하므로 두 건이 모두 반영됩니다."
+                },
+                {
+                  "id": "race",
+                  "label": "둘 다 10을 조회",
+                  "nodes": {
+                    "row": {
+                      "tone": "bad",
+                      "sub": "재고 9, 8이어야 함"
+                    }
+                  },
+                  "edges": {
+                    "r1": {
+                      "tone": "warn",
+                      "label": "10 읽고 9 저장"
+                    },
+                    "r2": {
+                      "tone": "bad",
+                      "label": "10 읽고 9 저장"
+                    }
+                  },
+                  "note": "같은 값에서 계산했으므로 나중에 저장한 값이 앞의 차감을 지웁니다."
+                },
+                {
+                  "id": "locked",
+                  "label": "행을 잠글 때",
+                  "nodes": {
+                    "c2": {
+                      "tone": "warn",
+                      "sub": "연결을 잡고 대기"
+                    },
+                    "row": {
+                      "tone": "ok",
+                      "sub": "한 번에 한 주문만"
+                    }
+                  },
+                  "edges": {
+                    "r1": {
+                      "tone": "ok",
+                      "label": "잠그고 처리 중"
+                    },
+                    "r2": {
+                      "tone": "warn",
+                      "dash": true,
+                      "label": "A의 커밋 대기"
+                    }
+                  },
+                  "note": "B는 A가 커밋할 때까지 기다립니다. 기다리는 동안에도 연결 하나를 차지합니다."
+                }
+              ]
             }
           }
-        ]
-      }
+        },
+        {
+          "text": "기본 격리 수준인 READ COMMITTED에서는 문장마다 그 순간까지 커밋된 값을 읽습니다. 잠금 없는 `SELECT`는 다른 주문의 쓰기를 막지도, 기다리지도 않습니다."
+        },
+        {
+          "text": "PostgreSQL 17의 기본 격리 수준은 `read committed`입니다. 바꾸지 않았다면 이 장의 문제가 그대로 생길 수 있습니다."
+        },
+        {
+          "myth": {
+            "wrong": "트랜잭션으로 묶었으니 안전하다.",
+            "right": "트랜잭션은 내 쓰기를 모두 반영하거나 모두 취소합니다. 기본 격리 수준에서는 내가 읽은 뒤에 다른 주문이 같은 행을 바꾸는 일까지 막지 않습니다."
+          }
+        },
+        {
+          "myth": {
+            "wrong": "`UPDATE`가 행을 잠그니 덮어쓰기는 생기지 않는다.",
+            "right": "잠금은 저장을 차례로 세울 뿐입니다. 저장할 값을 잠금 전에 읽은 값으로 계산했다면, 기다린 뒤에도 그 낡은 값을 씁니다."
+          }
+        }
+      ]
+    },
+    {
+      "title": "기다렸다가 이어 가는 해법",
+      "blocks": [
+        {
+          "text": "첫 번째 방법은 앞선 주문이 끝나기를 기다렸다가 새 값으로 처리하는 것입니다. 조건을 단 `UPDATE`와 `FOR UPDATE`가 여기에 해당합니다."
+        },
+        {
+          "text": "같은 행을 바꾸는 `UPDATE`는 앞선 트랜잭션이 끝날 때까지 기다립니다. 그 뒤 새 값으로 `WHERE`를 다시 확인합니다. `stock = stock - 1`은 새 값에서 빼지만, `stock = 9`는 서버가 옛 값으로 계산한 9를 그대로 씁니다."
+        },
+        {
+          "text": "`FOR UPDATE`는 읽을 때부터 행을 잠급니다. 뒤에 온 주문은 읽기부터 기다리므로 늘 새 값으로 계산합니다. 조회와 저장이 같은 트랜잭션 안에 있어야 합니다."
+        },
+        {
+          "text": "한 행은 한 번에 한 트랜잭션만 바꿉니다. 잠금을 10ms 동안 잡으면 그 상품은 1초에 최대 1000 / 10 = 100건까지 팔 수 있습니다. 외부 결제 호출은 잠금 밖으로 뺍니다."
+        },
+        {
+          "text": "`lock_timeout`의 기본값은 0이고, 잠금 대기에 시간 제한을 두지 않는다는 뜻입니다. `SET LOCAL lock_timeout = '2s'`로 두면 잠금을 얻으려는 시도마다 2초를 따로 적용하고, 넘기면 오류 `55P03`으로 끝납니다. 2초는 예시 값입니다."
+        }
+      ]
+    },
+    {
+      "title": "충돌하면 다시 시도하는 해법",
+      "blocks": [
+        {
+          "text": "두 번째 방법은 미리 막지 않고, 저장할 때 다른 주문이 먼저 바꿨는지 확인하는 것입니다. 버전 열과 REPEATABLE READ가 여기에 해당합니다."
+        },
+        {
+          "text": "버전 열도 이 재확인을 이용합니다. `WHERE version = 1`로 기다리던 문장은 버전이 2가 된 것을 보고 0행을 바꿉니다. 0행은 오류가 아니므로 코드가 바뀐 행 수를 꼭 봐야 합니다."
+        },
+        {
+          "text": "REPEATABLE READ는 `BEGIN` 같은 제어문을 뺀 첫 문장이 시작할 때 기준 시점(스냅샷)을 잡습니다. 그 뒤 다른 트랜잭션이 바꾸고 커밋한 행을 고치려 하면 오류 `40001`을 냅니다. 앞선 트랜잭션이 취소했다면 그대로 진행합니다."
+        },
+        {
+          "figure": {
+            "kind": "순서도",
+            "answers": "40001 오류를 받으면 어디부터 다시 할까?",
+            "note": "실패한 문장만 다시 보내면 안 됩니다. `ROLLBACK` 뒤에 읽기와 계산부터 다시 해야 새 재고로 계산합니다. 재시도에는 상한을 두고, 상한에 닿으면 실패로 답합니다.",
+            "diagram": {
+              "type": "flow",
+              "label": "REPEATABLE READ 트랜잭션의 정상 흐름과 재시도 흐름",
+              "nodes": [
+                {
+                  "id": "begin",
+                  "label": "BEGIN",
+                  "sub": "REPEATABLE READ",
+                  "col": 0,
+                  "row": 0
+                },
+                {
+                  "id": "read",
+                  "label": "읽고 계산",
+                  "col": 0,
+                  "row": 1
+                },
+                {
+                  "id": "back",
+                  "label": "ROLLBACK",
+                  "sub": "시도 횟수 확인",
+                  "col": 1,
+                  "row": 1
+                },
+                {
+                  "id": "write",
+                  "label": "UPDATE",
+                  "col": 0,
+                  "row": 2
+                },
+                {
+                  "id": "giveup",
+                  "label": "실패로 답하기",
+                  "sub": "상한에 닿음",
+                  "col": 1,
+                  "row": 2
+                },
+                {
+                  "id": "commit",
+                  "label": "COMMIT",
+                  "col": 0,
+                  "row": 3
+                }
+              ],
+              "edges": [
+                {
+                  "id": "f1",
+                  "from": "begin",
+                  "to": "read"
+                },
+                {
+                  "id": "f2",
+                  "from": "read",
+                  "to": "write"
+                },
+                {
+                  "id": "f3",
+                  "from": "write",
+                  "to": "commit"
+                },
+                {
+                  "id": "r1",
+                  "from": "write",
+                  "to": "back"
+                },
+                {
+                  "id": "r3",
+                  "from": "back",
+                  "to": "begin"
+                },
+                {
+                  "id": "r4",
+                  "from": "back",
+                  "to": "giveup"
+                }
+              ],
+              "states": [
+                {
+                  "id": "clean",
+                  "label": "충돌 없음",
+                  "note": "읽은 뒤 행을 바꾼 주문이 없으면 한 번에 끝납니다.",
+                  "nodes": {
+                    "commit": {
+                      "tone": "ok"
+                    },
+                    "back": {
+                      "tone": "muted"
+                    },
+                    "giveup": {
+                      "tone": "muted"
+                    }
+                  },
+                  "edges": {
+                    "f3": {
+                      "tone": "ok"
+                    },
+                    "r1": {
+                      "tone": "muted",
+                      "dash": true
+                    },
+                    "r3": {
+                      "tone": "muted",
+                      "dash": true
+                    },
+                    "r4": {
+                      "tone": "muted",
+                      "dash": true
+                    }
+                  }
+                },
+                {
+                  "id": "conflict",
+                  "label": "충돌 후 재시도",
+                  "note": "다른 주문이 먼저 커밋했으므로 처음으로 돌아가 새 값을 읽습니다.",
+                  "nodes": {
+                    "write": {
+                      "tone": "bad"
+                    },
+                    "back": {
+                      "tone": "warn"
+                    },
+                    "commit": {
+                      "tone": "muted"
+                    },
+                    "giveup": {
+                      "tone": "muted"
+                    }
+                  },
+                  "edges": {
+                    "f3": {
+                      "tone": "muted",
+                      "dash": true
+                    },
+                    "r1": {
+                      "tone": "bad",
+                      "label": "40001"
+                    },
+                    "r3": {
+                      "tone": "warn",
+                      "label": "처음부터"
+                    },
+                    "r4": {
+                      "tone": "muted",
+                      "dash": true
+                    }
+                  }
+                },
+                {
+                  "id": "limit",
+                  "label": "상한에 닿음",
+                  "note": "충돌이 끝없이 이어질 때 연결을 계속 붙잡지 않도록 멈춥니다.",
+                  "nodes": {
+                    "write": {
+                      "tone": "bad"
+                    },
+                    "back": {
+                      "tone": "warn"
+                    },
+                    "commit": {
+                      "tone": "muted"
+                    },
+                    "giveup": {
+                      "tone": "bad"
+                    }
+                  },
+                  "edges": {
+                    "f3": {
+                      "tone": "muted",
+                      "dash": true
+                    },
+                    "r1": {
+                      "tone": "bad",
+                      "label": "40001"
+                    },
+                    "r3": {
+                      "tone": "muted",
+                      "dash": true
+                    },
+                    "r4": {
+                      "tone": "bad",
+                      "label": "포기"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "네 해법을 같은 조건에서 비교합니다",
+      "blocks": [
+        {
+          "text": "이제 네 해법을 나란히 놓습니다. 늦게 온 주문이 무엇을 겪는지와 꼭 지켜야 할 조건을 먼저 보고, 같은 부하를 넣은 결과를 비교합니다."
+        },
+        {
+          "figure": {
+            "kind": "비교 그림",
+            "answers": "해법마다 늦게 온 주문은 무엇을 겪을까?",
+            "note": "어느 방법이든 앞선 주문을 기다릴 수 있습니다. 차이는 기다린 뒤에 이어 가는지, 실패하고 다시 시도하는지입니다. 표는 같은 재고 한 행만 다투는 경우입니다.",
+            "diagram": {
+              "type": "table",
+              "label": "네 해법에서 늦게 온 주문이 겪는 일과 지켜야 할 조건",
+              "columns": [
+                "기다린 뒤",
+                "지켜야 할 조건"
+              ],
+              "rows": [
+                {
+                  "label": "조건 단 UPDATE",
+                  "cells": [
+                    {
+                      "text": "새 값으로 차감",
+                      "tone": "ok"
+                    },
+                    "바뀐 행 수 확인"
+                  ]
+                },
+                {
+                  "label": "FOR UPDATE",
+                  "cells": [
+                    {
+                      "text": "새 값을 읽고 계산",
+                      "tone": "ok"
+                    },
+                    "조회와 저장을 한 트랜잭션에"
+                  ]
+                },
+                {
+                  "label": "버전 열",
+                  "cells": [
+                    {
+                      "text": "0행 바뀜, 재시도",
+                      "tone": "warn"
+                    },
+                    "모든 갱신에서 버전 증가"
+                  ]
+                },
+                {
+                  "label": "REPEATABLE READ",
+                  "cells": [
+                    {
+                      "text": "오류 40001, 재시도",
+                      "tone": "warn"
+                    },
+                    "트랜잭션 전체를 다시 실행"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "experiment": {
+            "setup": "재고 100개인 상품에 주문 200건을 연결 20개로 동시에 넣습니다. 앱의 계산 시간을 흉내 내려고 갱신을 시도할 때마다 5ms를 기다립니다. `어긋남`은 팔림과 남음을 더한 값에서 처음 재고를 뺀 수이고, 0이어야 맞습니다. 코드는 저장소의 `labs/lost-update`에 있습니다.",
+            "command": "cd labs/lost-update\ndocker compose run --rm --build load\n\n# 정리\ndocker compose --profile load down -v --rmi local",
+            "output": "PostgreSQL 17.12, Node.js v24.22.2\n처음 재고 100, 주문 200건, 연결 20개\n\n방법\t팔림\t남음\t어긋남\t품절\t재시도\n그냥 읽고 쓰기\t200\t91\t191\t0\t0\n조건 단 UPDATE\t100\t0\t0\t100\t0\nFOR UPDATE\t100\t0\t0\t100\t0\n버전 열\t100\t0\t0\t100\t1891\nREPEATABLE READ\t100\t0\t0\t100\t1900",
+            "reading": "그냥 읽고 쓰면 200건이 팔렸는데 재고는 9개만 줄었습니다. 네 해법은 100건만 팔고 나머지는 품절로 답했습니다. 남는 재고와 재시도 횟수는 실행 순서에 따라 달라집니다. 같은 값을 읽은 주문 수와 잠금 대기 시간은 재지 않았습니다."
+          }
+        },
+        {
+          "figure": {
+            "kind": "비교 그림",
+            "answers": "주문이 몰리면 재고와 재시도 횟수는 어떻게 달라질까?",
+            "note": "재고 100개에 주문 200건을 연결 20개로 넣은 결과입니다. 네 해법 모두 재고가 맞았습니다. 버전 열과 REPEATABLE READ는 100개를 파는 동안 약 1,900번 다시 시도했습니다.",
+            "diagram": {
+              "type": "bars",
+              "label": "방법별로 어긋난 재고 수와 다시 시도한 횟수",
+              "states": [
+                {
+                  "id": "gap",
+                  "label": "어긋난 재고",
+                  "rows": [
+                    {
+                      "label": "그냥 읽고 쓰기",
+                      "value": 191,
+                      "display": "191개 어긋남",
+                      "tone": "bad"
+                    },
+                    {
+                      "label": "조건 단 UPDATE",
+                      "value": 0,
+                      "display": "0개",
+                      "tone": "ok"
+                    },
+                    {
+                      "label": "FOR UPDATE",
+                      "value": 0,
+                      "display": "0개",
+                      "tone": "ok"
+                    },
+                    {
+                      "label": "버전 열",
+                      "value": 0,
+                      "display": "0개",
+                      "tone": "ok"
+                    },
+                    {
+                      "label": "REPEATABLE READ",
+                      "value": 0,
+                      "display": "0개",
+                      "tone": "ok"
+                    }
+                  ]
+                },
+                {
+                  "id": "retry",
+                  "label": "다시 시도",
+                  "rows": [
+                    {
+                      "label": "그냥 읽고 쓰기",
+                      "value": 0,
+                      "display": "0번 (틀린 줄 모름)",
+                      "tone": "bad"
+                    },
+                    {
+                      "label": "조건 단 UPDATE",
+                      "value": 0,
+                      "display": "0번",
+                      "tone": "ok"
+                    },
+                    {
+                      "label": "FOR UPDATE",
+                      "value": 0,
+                      "display": "0번 (대신 기다림)",
+                      "tone": "ok"
+                    },
+                    {
+                      "label": "버전 열",
+                      "value": 1891,
+                      "display": "1,891번",
+                      "tone": "warn"
+                    },
+                    {
+                      "label": "REPEATABLE READ",
+                      "value": 1900,
+                      "display": "1,900번",
+                      "tone": "warn"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "재시도 횟수의 어림값은 19 × 100 = 1,900번입니다. 20건이 매번 같은 재고를 읽고 1건만 성공한다고 가정했습니다. 실제 횟수는 실행 순서에 따라 달라지고, 버전 열은 세 번의 실행에서 1,891~1,896번이었습니다."
+        }
+      ]
+    },
+    {
+      "title": "내 코드에 적용하기",
+      "blocks": [
+        {
+          "text": "먼저 지금 코드에 이 문제가 있는지 확인합니다. 그다음 아래 갈림길에서 해법을 고릅니다."
+        },
+        {
+          "steps": [
+            {
+              "symptom": "판매 기록과 재고를 맞춰 봅니다",
+              "look": "상품별로 `입고 합계 - 판매 합계`와 현재 재고를 비교합니다.",
+              "judge": "현재 재고가 더 많고 주문이 몰린 시간에 차이가 커졌다면 갱신이 사라진 것을 의심합니다. 중복 주문이나 재고 차감 누락도 같은 차이를 만들므로 다음 단계에서 SQL을 확인합니다."
+            },
+            {
+              "symptom": "재고를 저장하는 SQL을 찾습니다",
+              "look": "`SET stock = $1`처럼 서버가 계산한 값을 넣는 문장을 찾습니다. ORM의 저장 함수도 실행되는 SQL로 확인합니다.",
+              "judge": "앞의 읽기에 `FOR UPDATE`가 없고, 버전 조건도 40001 재시도도 없으면 원인 후보입니다."
+            },
+            {
+              "symptom": "고친 뒤에는 잠금 대기를 봅니다",
+              "look": "`pg_stat_activity`에서 `wait_event_type = 'Lock'`인 연결의 SQL을 보고, `pg_blocking_pids(pid)`로 막고 있는 연결을 찾습니다.",
+              "judge": "기다리는 SQL들의 상품 번호가 같다면 그 재고 행에 주문이 몰린 것입니다. 막고 있는 트랜잭션부터 짧게 만듭니다."
+            },
+            {
+              "symptom": "재시도 횟수를 셉니다",
+              "look": "버전 열은 0행이 바뀐 횟수를, REPEATABLE READ는 오류 `40001`의 횟수를 기록합니다.",
+              "judge": "재시도가 잦다면 `FOR UPDATE`나 조건 단 UPDATE로도 같은 부하를 넣어 봅니다. 처리량, 응답 시간, 연결 대기를 비교해 정합니다."
+            }
+          ]
+        },
+        {
+          "figure": {
+            "kind": "진단 나무",
+            "answers": "내 코드에는 어떤 해법을 골라야 할까?",
+            "note": "위에서부터 묻고 처음 맞는 곳에서 멈춥니다. 단순한 차감은 첫 질문에서 끝납니다. 마지막 두 방법은 재시도가 잦아지는지 지켜봅니다.",
+            "diagram": {
+              "type": "flow",
+              "label": "재고 갱신 해법을 고르는 갈림길",
+              "nodes": [
+                {
+                  "id": "q1",
+                  "label": "SQL 한 문장으로 계산되나?",
+                  "col": 0,
+                  "row": 0
+                },
+                {
+                  "id": "a1",
+                  "label": "조건 단 UPDATE",
+                  "sub": "바뀐 행 수 확인",
+                  "col": 1,
+                  "row": 0,
+                  "tone": "ok"
+                },
+                {
+                  "id": "q2",
+                  "label": "읽은 뒤 사람의 입력을 기다리나?",
+                  "col": 0,
+                  "row": 1
+                },
+                {
+                  "id": "a2",
+                  "label": "버전 열",
+                  "sub": "잠금을 오래 잡지 않음",
+                  "col": 1,
+                  "row": 1,
+                  "tone": "ok"
+                },
+                {
+                  "id": "q3",
+                  "label": "같은 행에 요청이 몰리나?",
+                  "col": 0,
+                  "row": 2
+                },
+                {
+                  "id": "a3",
+                  "label": "FOR UPDATE",
+                  "sub": "트랜잭션은 짧게",
+                  "col": 1,
+                  "row": 2,
+                  "tone": "ok"
+                },
+                {
+                  "id": "end",
+                  "label": "버전 열이나 REPEATABLE READ",
+                  "sub": "재시도 코드 필수",
+                  "col": 0,
+                  "row": 3,
+                  "tone": "ok"
+                }
+              ],
+              "edges": [
+                {
+                  "id": "e1",
+                  "from": "q1",
+                  "to": "a1",
+                  "label": "예",
+                  "tone": "ok"
+                },
+                {
+                  "id": "e2",
+                  "from": "q1",
+                  "to": "q2",
+                  "label": "아니요"
+                },
+                {
+                  "id": "e3",
+                  "from": "q2",
+                  "to": "a2",
+                  "label": "예",
+                  "tone": "ok"
+                },
+                {
+                  "id": "e4",
+                  "from": "q2",
+                  "to": "q3",
+                  "label": "아니요"
+                },
+                {
+                  "id": "e5",
+                  "from": "q3",
+                  "to": "a3",
+                  "label": "예",
+                  "tone": "ok"
+                },
+                {
+                  "id": "e6",
+                  "from": "q3",
+                  "to": "end",
+                  "label": "아니요"
+                }
+              ]
+            }
+          }
+        }
+      ]
     }
   ],
-  "misconceptions": [
-    {
-      "wrong": "트랜잭션으로 묶었으니 안전하다.",
-      "right": "트랜잭션은 내 쓰기를 모두 반영하거나 모두 취소합니다. 기본 격리 수준에서는 내가 읽은 뒤에 다른 주문이 같은 행을 바꾸는 일까지 막지 않습니다."
-    },
-    {
-      "wrong": "`UPDATE`가 행을 잠그니 덮어쓰기는 생기지 않는다.",
-      "right": "잠금은 저장을 차례로 세울 뿐입니다. 저장할 값을 잠금 전에 읽은 값으로 계산했다면, 기다린 뒤에도 그 낡은 값을 씁니다."
-    }
-  ],
-  "depth": {
-    "internals": [
-      "기본 격리 수준인 READ COMMITTED에서는 문장마다 그 순간까지 커밋된 값을 읽습니다. 잠금 없는 `SELECT`는 다른 주문의 쓰기를 막지도, 기다리지도 않습니다.",
-      "같은 행을 바꾸는 `UPDATE`는 앞선 트랜잭션이 끝날 때까지 기다립니다. 그 뒤 새 값으로 `WHERE`를 다시 확인합니다. `stock = stock - 1`은 새 값에서 빼지만, `stock = 9`는 서버가 옛 값으로 계산한 9를 그대로 씁니다.",
-      "버전 열도 이 재확인을 이용합니다. `WHERE version = 1`로 기다리던 문장은 버전이 2가 된 것을 보고 0행을 바꿉니다. 0행은 오류가 아니므로 코드가 바뀐 행 수를 꼭 봐야 합니다.",
-      "REPEATABLE READ는 `BEGIN` 같은 제어문을 뺀 첫 문장이 시작할 때 기준 시점(스냅샷)을 잡습니다. 그 뒤 다른 트랜잭션이 바꾸고 커밋한 행을 고치려 하면 오류 `40001`을 냅니다. 앞선 트랜잭션이 취소했다면 그대로 진행합니다."
-    ],
-    "experiment": {
-      "setup": "재고 100개인 상품에 주문 200건을 연결 20개로 동시에 넣습니다. 앱의 계산 시간을 흉내 내려고 갱신을 시도할 때마다 5ms를 기다립니다. `어긋남`은 팔림과 남음을 더한 값에서 처음 재고를 뺀 수이고, 0이어야 맞습니다. 코드는 저장소의 `labs/lost-update`에 있습니다.",
-      "command": "cd labs/lost-update\ndocker compose run --rm --build load\n\n# 정리\ndocker compose --profile load down -v --rmi local",
-      "output": "PostgreSQL 17.12, Node.js v24.22.2\n처음 재고 100, 주문 200건, 연결 20개\n\n방법\t팔림\t남음\t어긋남\t품절\t재시도\n그냥 읽고 쓰기\t200\t91\t191\t0\t0\n조건 단 UPDATE\t100\t0\t0\t100\t0\nFOR UPDATE\t100\t0\t0\t100\t0\n버전 열\t100\t0\t0\t100\t1891\nREPEATABLE READ\t100\t0\t0\t100\t1900",
-      "reading": "그냥 읽고 쓰면 200건이 팔렸는데 재고는 9개만 줄었습니다. 네 해법은 100건만 팔고 나머지는 품절로 답했습니다. 남는 재고와 재시도 횟수는 실행 순서에 따라 달라집니다. 같은 값을 읽은 주문 수와 잠금 대기 시간은 재지 않았습니다."
-    },
-    "diagnosis": [
-      {
-        "symptom": "판매 기록과 재고를 맞춰 봅니다",
-        "look": "상품별로 `입고 합계 - 판매 합계`와 현재 재고를 비교합니다.",
-        "judge": "현재 재고가 더 많고 주문이 몰린 시간에 차이가 커졌다면 갱신이 사라진 것을 의심합니다. 중복 주문이나 재고 차감 누락도 같은 차이를 만들므로 다음 단계에서 SQL을 확인합니다."
-      },
-      {
-        "symptom": "재고를 저장하는 SQL을 찾습니다",
-        "look": "`SET stock = $1`처럼 서버가 계산한 값을 넣는 문장을 찾습니다. ORM의 저장 함수도 실행되는 SQL로 확인합니다.",
-        "judge": "앞의 읽기에 `FOR UPDATE`가 없고, 버전 조건도 40001 재시도도 없으면 원인 후보입니다."
-      },
-      {
-        "symptom": "고친 뒤에는 잠금 대기를 봅니다",
-        "look": "`pg_stat_activity`에서 `wait_event_type = 'Lock'`인 연결의 SQL을 보고, `pg_blocking_pids(pid)`로 막고 있는 연결을 찾습니다.",
-        "judge": "기다리는 SQL들의 상품 번호가 같다면 그 재고 행에 주문이 몰린 것입니다. 막고 있는 트랜잭션부터 짧게 만듭니다."
-      },
-      {
-        "symptom": "재시도 횟수를 셉니다",
-        "look": "버전 열은 0행이 바뀐 횟수를, REPEATABLE READ는 오류 `40001`의 횟수를 기록합니다.",
-        "judge": "재시도가 잦다면 `FOR UPDATE`나 조건 단 UPDATE로도 같은 부하를 넣어 봅니다. 처리량, 응답 시간, 연결 대기를 비교해 정합니다."
-      }
-    ],
-    "numbers": [
-      "PostgreSQL 17의 기본 격리 수준은 `read committed`입니다. 바꾸지 않았다면 이 장의 문제가 그대로 생길 수 있습니다.",
-      "`lock_timeout`의 기본값은 0이고, 잠금 대기에 시간 제한을 두지 않는다는 뜻입니다. `SET LOCAL lock_timeout = '2s'`로 두면 잠금을 얻으려는 시도마다 2초를 따로 적용하고, 넘기면 오류 `55P03`으로 끝납니다. 2초는 예시 값입니다.",
-      "한 행은 한 번에 한 트랜잭션만 바꿉니다. 잠금을 10ms 동안 잡으면 그 상품은 1초에 최대 1000 / 10 = 100건까지 팔 수 있습니다. 외부 결제 호출은 잠금 밖으로 뺍니다.",
-      "재시도 횟수의 어림값은 19 × 100 = 1,900번입니다. 20건이 매번 같은 재고를 읽고 1건만 성공한다고 가정했습니다. 실제 횟수는 실행 순서에 따라 달라지고, 버전 열은 세 번의 실행에서 1,891~1,896번이었습니다."
-    ]
-  },
   "explain": {
     "prompt": "동료가 \"트랜잭션도 걸었는데 왜 재고가 안 맞죠?\"라고 묻습니다. 30초 안에 설명해 보세요.",
     "answer": "두 주문이 같은 재고 10을 읽고 각자 9를 저장했기 때문입니다. 기본 격리 수준의 트랜잭션은 읽은 값이 그사이 바뀌는 일을 막지 않습니다. 단순한 차감이면 `stock = stock - 1`에 `stock >= 1` 조건을 달고 바뀐 행 수를 확인합니다. 서버에서 계산해야 하면 `FOR UPDATE`로 읽거나, 버전 열이나 REPEATABLE READ로 충돌을 알아채고 다시 시도합니다."
