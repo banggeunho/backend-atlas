@@ -1,0 +1,31 @@
+x-node: &node
+  image: node:24.22.2-alpine
+  init: true
+  working_dir: /lab
+  volumes: ['.:/lab:ro']
+
+x-order: &order
+  <<: *node
+  command: node order-server.mjs
+  healthcheck:
+    test: wget -qO- http://127.0.0.1:3000/health
+    interval: 1s
+    retries: 30
+
+services:
+  open:
+    <<: *order
+  deadline:
+    <<: *order
+    environment: { CHECK_DEADLINE: '1' }
+  gated:
+    <<: *order
+    environment: { CHECK_DEADLINE: '1', MAX_QUEUE: '125' }
+  load:
+    <<: *node
+    command: node load.mjs
+    profiles: [load]
+    depends_on:
+      open: { condition: service_healthy }
+      deadline: { condition: service_healthy }
+      gated: { condition: service_healthy }
