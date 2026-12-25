@@ -1,0 +1,17 @@
+services:
+  pay:
+    build: .
+    command: node server.mjs
+    networks:
+      default:
+        aliases: [api.pay.test]
+    healthcheck:
+      test: wget -qO- http://127.0.0.1:8080/count
+      interval: 1s
+      retries: 30
+  load:
+    build: .
+    command: node load.mjs
+    depends_on:
+      pay: { condition: service_healthy }
+    profiles: [load]
