@@ -34,7 +34,7 @@
   "concepts": [
     {
       "term": "DNS 레코드",
-      "is": "이름에 붙여 둔 값입니다. A 레코드는 이름의 IPv4 주소를 담습니다.",
+      "is": "DNS(도메인 이름을 IP 주소로 바꿔 주는 시스템)에서 이름에 붙여 둔 값입니다. A 레코드는 이름의 IPv4 주소를 담습니다.",
       "here": "`api.shop.example`의 주소를 옛 서버에서 새 서버로 바꿉니다."
     },
     {
@@ -708,7 +708,7 @@
           }
         },
         {
-          "text": "`dig`로 이 길을 볼 수 있습니다. `shop.example`은 설명용 이름이니, 실제 운영하는 도메인과 그 권한 서버 이름으로 바꿔 실행하세요. `+trace`는 루트부터 묻고 `@`는 특정 서버에 바로 묻습니다."
+          "text": "DNS를 조회하는 명령인 `dig`로 이 길을 볼 수 있습니다. `shop.example`은 설명용 이름이니, 실제 운영하는 도메인과 그 권한 서버 이름으로 바꿔 실행하세요. `+trace`는 루트부터 묻고 `@`는 특정 서버에 바로 묻습니다."
         },
         {
           "code": {
@@ -1247,7 +1247,7 @@
             "summary": "Node.js는 이름을 두 가지 방법으로 찾는다",
             "body": [
               "`dns.lookup`은 운영체제의 `getaddrinfo`를 부릅니다. `/etc/hosts`와 운영체제 설정을 따릅니다. `http` 요청은 따로 지정하지 않으면 이 방법을 씁니다.",
-              "`getaddrinfo`는 동기 호출이라 libuv 스레드 풀(기본 4개)에서 실행됩니다. libuv는 Node.js의 비동기 작업을 처리하는 라이브러리입니다. DNS 응답이 느리면 같은 풀을 쓰는 파일 읽기나 비밀번호 키 생성(`pbkdf2`)도 밀릴 수 있습니다.",
+              "`getaddrinfo`는 동기 호출이라 libuv 스레드 풀(미리 만들어 둔 스레드, 기본 4개)에서 실행됩니다. libuv는 Node.js의 비동기 작업을 처리하는 라이브러리입니다. DNS 응답이 느리면 같은 풀을 쓰는 파일 읽기나 비밀번호 키 생성(`pbkdf2`)도 밀릴 수 있습니다.",
               "`dns.resolve*`는 DNS 서버에 직접 묻고 스레드 풀을 쓰지 않습니다. 대신 `/etc/hosts`를 보지 않습니다. 실험에서는 `lookup` 옵션에 `resolve4`를 끼워 실험용 리졸버를 지정했습니다."
             ],
             "figure": {
@@ -1330,7 +1330,7 @@
           "text": "서버 쪽에서도 도울 수 있습니다. 옛 서버가 응답에 `Connection: close` 헤더를 붙이면 HTTP/1.1 클라이언트는 그 응답을 읽고 연결을 닫아야 합니다. 내가 고칠 수 없는 클라이언트를 내보낼 때 씁니다."
         },
         {
-          "text": "nginx는 1.27.3 이상에서 upstream에 `zone`을 두고 `server`에 `resolve`를 붙이며 `resolver`를 지정해야 IP 변화를 따라갑니다. `keepalive_time`은 연결 하나를 재사용하는 시간을 제한할 뿐 주소를 갱신하지는 않습니다."
+          "text": "nginx는 1.27.3 이상에서 upstream(요청을 넘길 서버 묶음)에 `zone`을 두고 `server`에 `resolve`를 붙이며 `resolver`를 지정해야 IP 변화를 따라갑니다. `keepalive_time`은 연결 하나를 재사용하는 시간을 제한할 뿐 주소를 갱신하지는 않습니다."
         },
         {
           "code": {
@@ -1347,7 +1347,7 @@
             "summary": "쓰고 있는 연결도 때가 되면 새로 만들기",
             "body": [
               "idle timeout은 쉬는 연결만 닫습니다. 요청이 계속 오는 연결은 쉬지 않으므로 계속 남습니다. 최대 수명은 연결의 나이로 교체합니다. 다만 사용 중인 연결은 반납한 뒤에 닫는 풀이 많아, 오래 걸리는 작업은 수명을 넘깁니다.",
-              "기본값은 도구마다 다릅니다. HikariCP의 `maxLifetime`은 30분, nginx upstream의 `keepalive_time`은 1시간입니다. node-postgres의 `maxLifetimeSeconds`는 0이라 꺼져 있습니다.",
+              "기본값은 도구마다 다릅니다. HikariCP(Java용 커넥션 풀)의 `maxLifetime`은 30분, nginx upstream의 `keepalive_time`은 1시간입니다. node-postgres의 `maxLifetimeSeconds`는 0이라 꺼져 있습니다.",
               "한꺼번에 만든 연결이 한꺼번에 닫히면 새 연결이 몰립니다. HikariCP는 연결마다 수명을 조금씩 다르게 줄여 이를 피합니다."
             ],
             "figure": {
@@ -1840,7 +1840,7 @@
             "term": "서비스 디스커버리와 Kubernetes DNS",
             "summary": "Pod가 바뀌어도 이름으로 찾는 방법",
             "body": [
-              "서비스 디스커버리는 바뀌는 서버 주소를 이름으로 찾는 일입니다. Kubernetes의 일반 Service 이름은 고정된 가상 IP(cluster IP)를 답합니다. Pod가 바뀌어도 DNS 답은 같습니다.",
+              "서비스 디스커버리는 바뀌는 서버 주소를 이름으로 찾는 일입니다. Kubernetes의 일반 Service 이름은 고정된 가상 IP(cluster IP)를 답합니다. Pod(컨테이너를 실행하는 단위)가 바뀌어도 DNS 답은 같습니다.",
               "headless Service는 Pod IP들을 그대로 답합니다. 클라이언트가 직접 고르므로 오래 캐시하면 사라진 Pod에 접속하려 합니다. TTL은 설정마다 다르니 CoreDNS 설정 파일(Corefile)에서 확인합니다.",
               "`ndots`는 Pod의 `/etc/resolv.conf`에서 확인합니다. 값이 5면 점이 5개보다 적은 이름은 검색 도메인을 붙여 먼저 묻습니다. 끝에 점을 찍은 절대 이름으로 바꾼다면 HTTP `Host`와 TLS 처리도 확인합니다."
             ],
