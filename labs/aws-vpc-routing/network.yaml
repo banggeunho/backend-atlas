@@ -1,0 +1,55 @@
+# 5장의 고친 구성에서 새 가용 영역 하나에 필요한 부분만 적었다. 실험에서는 쓰지 않는다.
+# 퍼블릭 테이블이 이미 있으면 PublicTable과 PublicDefault를 빼고 그 테이블에 연결한다.
+AWSTemplateFormatVersion: '2010-09-09'
+Parameters:
+  VpcId: { Type: 'AWS::EC2::VPC::Id' }
+  InternetGatewayId: { Type: String }
+  ZoneC: { Type: 'AWS::EC2::AvailabilityZone::Name' }
+Resources:
+  PublicC:
+    Type: AWS::EC2::Subnet
+    Properties: { VpcId: !Ref VpcId, AvailabilityZone: !Ref ZoneC, CidrBlock: 10.0.2.0/24 }
+  PublicTable:
+    Type: AWS::EC2::RouteTable
+    Properties: { VpcId: !Ref VpcId }
+  PublicDefault:
+    Type: AWS::EC2::Route
+    Properties: { RouteTableId: !Ref PublicTable, DestinationCidrBlock: 0.0.0.0/0, GatewayId: !Ref InternetGatewayId }
+  PublicCTable:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: { SubnetId: !Ref PublicC, RouteTableId: !Ref PublicTable }
+  NatCAddress:
+    Type: AWS::EC2::EIP
+    Properties: { Domain: vpc }
+  NatC:
+    Type: AWS::EC2::NatGateway
+    DependsOn: PublicDefault
+    Properties:
+      SubnetId: !Ref PublicC
+      AllocationId: !GetAtt NatCAddress.AllocationId
+  AppC:
+    Type: AWS::EC2::Subnet
+    Properties: { VpcId: !Ref VpcId, AvailabilityZone: !Ref ZoneC, CidrBlock: 10.0.12.0/24 }
+  PrivateTableC:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref VpcId
+  PrivateDefaultC:
+    Type: AWS::EC2::Route
+    Properties:
+      RouteTableId: !Ref PrivateTableC
+      DestinationCidrBlock: 0.0.0.0/0
+      NatGatewayId: !Ref NatC
+  AppCTable:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref AppC
+      RouteTableId: !Ref PrivateTableC
+  S3Endpoint:
+    Type: AWS::EC2::VPCEndpoint
+    Properties:
+      VpcId: !Ref VpcId
+      VpcEndpointType: Gateway
+      ServiceName: !Sub com.amazonaws.${AWS::Region}.s3
+      RouteTableIds:
+      - !Ref PrivateTableC
