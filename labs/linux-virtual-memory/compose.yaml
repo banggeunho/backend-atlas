@@ -1,0 +1,25 @@
+# 잡은 주소와 실제로 쓴 메모리가 언제 달라지는지 본다. 호스트 포트는 열지 않는다.
+# 실행: docker compose run --rm node (잡고 쓰기), docker compose run --rm python python3 share.py
+#       (share.py 자리에 reserve.py, first_write.py, keep.py, map_file.py)
+# 테스트: docker compose run --rm node node --test, docker compose run --rm python python3 -m unittest
+x-limits: &limits
+  working_dir: /lab
+  volumes: ['.:/lab:ro']
+  network_mode: none
+  cpus: 2
+  mem_limit: 512m
+  # 스왑을 쓰지 못하게 메모리 한도와 같게 둔다.
+  memswap_limit: 512m
+  pids_limit: 50
+  profiles: [lab]
+services:
+  node:
+    <<: *limits
+    image: node:26.15.1-slim
+    command: node --expose-gc touch.mjs
+  python:
+    <<: *limits
+    image: python:3.12.16-slim
+    volumes: ['.:/lab:ro', '/data']
+    environment: { PYTHONDONTWRITEBYTECODE: '1' }
+    command: python3 share.py
