@@ -1,0 +1,39 @@
+# 8장의 보조 IP와 알람 설정. 문법만 검사했고 실제 AWS에 배포하지 않았다. 실험에서는 쓰지 않는다.
+# NatA를 이미 만든 스택을 고치는 예제다. 쓰고 있는 IP로 새 NAT를 만들면 실패하므로 새 스택으로 배포하지 않는다.
+# 두 번에 나눠 배포한다.
+#   1. IpRegistered=no: SecondIp만 만든다. 이 IP를 상대 회사의 허용 목록에 등록한다.
+#   2. IpRegistered=yes: 등록을 확인한 뒤 NAT 게이트웨이에 붙인다.
+AWSTemplateFormatVersion: '2010-09-09'
+Parameters:
+  PublicSubnetA: { Type: 'AWS::EC2::Subnet::Id' }
+  FirstIpId: { Type: String, Description: 이미 쓰고 있는 Elastic IP의 할당 ID }
+  AlertTopicArn: { Type: String }
+  IpRegistered: { Type: String, AllowedValues: ['yes', 'no'], Default: 'no' }
+Conditions:
+  AttachSecondIp: !Equals [!Ref IpRegistered, 'yes']
+Resources:
+  SecondIp:
+    Type: AWS::EC2::EIP
+    Properties: { Domain: vpc }
+  NatA:
+    Type: AWS::EC2::NatGateway
+    Properties:
+      SubnetId: !Ref PublicSubnetA
+      AllocationId: !Ref FirstIpId
+      SecondaryAllocationIds: !If
+        - AttachSecondIp
+        - [!GetAtt SecondIp.AllocationId]
+        - !Ref AWS::NoValue
+  NatPortAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      Namespace: AWS/NATGateway
+      MetricName: ErrorPortAllocation
+      Dimensions:
+        - { Name: NatGatewayId, Value: !Ref NatA }
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      AlarmActions: [!Ref AlertTopicArn]

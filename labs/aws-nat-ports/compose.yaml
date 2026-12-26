@@ -1,0 +1,14 @@
+# NAT 게이트웨이의 목적지별 포트 한도를 컨테이너 하나 안의 Linux NAT로 흉내 낸다. AWS를 재지 않는다.
+# 실행: docker compose run --rm --build lab node lab.mjs ports|slow
+services:
+  lab:
+    build: .
+    # 네트워크 네임스페이스를 만들 권한이다. 바깥 네트워크에 연결하지 않고 호스트의 네트워크 설정도 바꾸지 않는다.
+    network_mode: none
+    cap_add: [NET_ADMIN, SYS_ADMIN]
+    security_opt: ['apparmor=unconfined']
+    sysctls:
+      net.ipv4.ip_forward: 1
+      # 연결이 닫히면 NAT가 포트를 바로 돌려받게 한다. AWS가 얼마 뒤에 다시 쓰는지는 문서에 없다.
+      net.netfilter.nf_conntrack_tcp_timeout_time_wait: 0
+      net.netfilter.nf_conntrack_tcp_timeout_close: 0
