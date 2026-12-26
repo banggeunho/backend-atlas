@@ -51,3 +51,10 @@ test('빈 줄로 나눈 실험 출력은 표를 따로 그린다', () => {
 test('글로 된 실험 출력은 빈 줄이 있어도 한 상자에 담는다', () => {
   assert.equal(drawOutput('첫 결과\n\n둘째 결과\n'), '<pre><code>첫 결과\n\n둘째 결과</code></pre>');
 });
+
+test('본문에 실험을 따라 하는 명령이나 실습 폴더가 나오지 않는다', () => {
+  for (const { chapter, html } of pages) {
+    const body = html.split('<h2>근거</h2>')[0];
+    assert.ok(!/labs\/|docker compose run|cd labs/.test(body), chapter.slug);
+  }
+});

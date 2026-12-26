@@ -899,8 +899,8 @@
         {
           "experiment": {
             "setup": "AWS WAF가 아니라 Node.js로 만든 작은 WAF입니다. XSS 규칙은 태그 이름 두 개만 찾습니다. 평가 기록의 마지막 줄은 WAF 로그의 `terminatingRuleId`, COUNT 줄은 `nonTerminatingMatchingRules`에 해당합니다. AWS라면 설정 1의 `terminatingRuleId`에 그룹 이름 `aws-common`이 나옵니다. 5는 4에서 리뷰 밖 차단 규칙을 XSS 규칙 앞으로 옮긴 설정입니다.",
-            "output": "Node.js v24.22.2\n설정\t영상 리뷰\t글 리뷰\t프로필\t도착\n1 BLOCK\t403\t200\t403\t1/3\n2 COUNT\t200 (1)\t200\t200 (1)\t3/3\n3 재차단 COUNT\t200 (1)\t200\t200 (2)\t3/3\n4 재차단 BLOCK\t200 (1)\t200\t403\t2/3\n5 순서 바꿈\t200 (1)\t200\t200 (1)\t3/3\n\n프로필 요청의 평가 기록\n\n설정\t동작\t규칙\n1\tBLOCK\txss-body\n3\tCOUNT\txss-body\n3\tCOUNT\txss-outside-reviews\n3\tALLOW\tDefault_Action\n4\tCOUNT\txss-body\n4\tBLOCK\txss-outside-reviews",
-            "reading": "리뷰를 통과시키고 프로필을 막은 것은 설정 4뿐입니다. 5는 아직 붙지 않은 레이블을 찾다가 놓쳤습니다. 괄호는 통과한 요청이 COUNT로 맞은 규칙 수이고, `도착`은 서버에 닿은 요청 수입니다. 3의 기록은 4로 바꾸면 막힐 요청을 미리 보여 줍니다. 두 번 실행해 출력이 같았습니다."
+            "output": "설정\t영상 리뷰\t글 리뷰\t프로필\t도착\n1 BLOCK\t403\t200\t403\t1/3\n2 COUNT\t200 (1)\t200\t200 (1)\t3/3\n3 재차단 COUNT\t200 (1)\t200\t200 (2)\t3/3\n4 재차단 BLOCK\t200 (1)\t200\t403\t2/3\n5 순서 바꿈\t200 (1)\t200\t200 (1)\t3/3\n\n프로필 요청의 평가 기록\n\n설정\t동작\t규칙\n1\tBLOCK\txss-body\n3\tCOUNT\txss-body\n3\tCOUNT\txss-outside-reviews\n3\tALLOW\tDefault_Action\n4\tCOUNT\txss-body\n4\tBLOCK\txss-outside-reviews",
+            "reading": "리뷰를 통과시키고 프로필을 막은 것은 설정 4뿐입니다. 5는 아직 붙지 않은 레이블을 찾다가 놓쳤습니다. 괄호는 통과한 요청이 COUNT로 맞은 규칙 수이고, `도착`은 서버에 닿은 요청 수입니다. 3의 기록은 4로 바꾸면 막힐 요청을 미리 보여 줍니다."
           }
         },
         {
@@ -1368,7 +1368,7 @@
           "figure": {
             "kind": "비교",
             "answers": "크기 규칙을 바꾸면 어떤 본문이 통과할까?",
-            "note": "`docker compose run --rm lab node lab.mjs body`로 두 번 실행한 결과이며 AWS를 잰 값이 아닙니다. 세 열 모두 크기 규칙은 COUNT입니다. 태그를 찾았는지 보려고 XSS 규칙은 BLOCK으로 뒀습니다.",
+            "note": "작은 WAF로 확인한 결과이며 AWS를 잰 값이 아닙니다. 세 열 모두 크기 규칙은 COUNT입니다. 태그를 찾았는지 보려고 XSS 규칙은 BLOCK으로 뒀습니다.",
             "diagram": {
               "type": "table",
               "label": "본문 크기와 설정에 따른 로컬 실험 결과",
@@ -1909,8 +1909,8 @@
         {
           "experiment": {
             "setup": "앞 실험의 작은 WAF 앞에 CDN 역할의 프록시(요청을 대신 전달하는 서버)를 둡니다. 프록시는 IP 하나로 WAF에 접속하고, 받은 `x-viewer-ip`를 버린 뒤 접속한 사용자의 IP로 덮어씁니다. 세 사용자는 번갈아 요청합니다. 한도는 60초에 10건이고 정확히 셉니다.",
-            "output": "Node.js v24.22.2\n제한 60초에 10건, 칸은 \"통과 / 차단\"\n\n집계 키\tA(30건)\tB(5건)\tC(5건)\n접속 IP\t4 / 26\t3 / 2\t3 / 2\n전달된 IP\t10 / 20\t5 / 0\t5 / 0",
-            "reading": "접속 IP로 세면 셋이 한도 10건을 나눠 써서, 5건만 보낸 B와 C도 2건씩 막혔습니다. 전달된 IP로 세면 A만 막힙니다. AWS는 요청률을 추정하므로 실제 통과 수는 다릅니다. 두 번 실행해 출력이 같았습니다."
+            "output": "제한 60초에 10건, 칸은 \"통과 / 차단\"\n\n집계 키\tA(30건)\tB(5건)\tC(5건)\n접속 IP\t4 / 26\t3 / 2\t3 / 2\n전달된 IP\t10 / 20\t5 / 0\t5 / 0",
+            "reading": "접속 IP로 세면 셋이 한도 10건을 나눠 써서, 5건만 보낸 B와 C도 2건씩 막혔습니다. 전달된 IP로 세면 A만 막힙니다. AWS는 요청률을 추정하므로 실제 통과 수는 다릅니다."
           }
         },
         {

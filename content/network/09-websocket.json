@@ -684,9 +684,9 @@
         },
         {
           "experiment": {
-            "setup": "Socket.IO 4.8.4, nginx 1.30.9, Redis 8.4 컨테이너. 연결마다 재연결을 끄고, LB, 전송 방식, 어댑터를 바꿔 8가지 조합을 실행합니다. 받은 수의 분모는 유지된 연결 × 10입니다.",
+            "setup": "연결마다 재연결을 끄고, LB, 전송 방식, 어댑터를 바꿔 8가지 조합을 실행합니다. 받은 수의 분모는 유지된 연결 × 10입니다.",
             "output": "LB\t전송\t어댑터\t연결 유지\tsid 오류(회)\t받은 수\nrr\t기본\tnone\t0/40\t80\t0/0\nrr\twebsocket만\tnone\t40/40\t0\t200/400\nrr\t기본\tpubsub\t0/40\t80\t0/0\nrr\twebsocket만\tpubsub\t40/40\t0\t400/400\nsticky\t기본\tnone\t40/40\t0\t200/400\nsticky\twebsocket만\tnone\t40/40\t0\t210/400\nsticky\t기본\tpubsub\t40/40\t0\t400/400\nsticky\twebsocket만\tpubsub\t40/40\t0\t400/400",
-            "reading": "`sid 오류`는 사용자 수가 아니라 두 서버에 `Session ID unknown`이 기록된 횟수입니다. `rr` 기본 전송은 모두 끊겼습니다(2회, 80~84번). sticky나 WebSocket만으로는 유지되지만, 어댑터가 없으면 서버 1에 붙은 쪽만 받았습니다."
+            "reading": "`sid 오류`는 사용자 수가 아니라 두 서버에 `Session ID unknown`이 기록된 횟수입니다. `rr` 기본 전송은 모두 끊겼습니다. sticky나 WebSocket만으로는 유지되지만, 어댑터가 없으면 서버 1에 붙은 쪽만 받았습니다."
           }
         },
         {
@@ -966,7 +966,7 @@
           "figure": {
             "kind": "비교",
             "answers": "프록시 제한은 어느 값보다 커야 할까?",
-            "note": "프록시 제한을 3초로 줄이고 10초 지켜본 값입니다. 두 번 실행해 같았습니다. 끊긴 이유는 `transport close`였습니다.",
+            "note": "프록시 제한을 3초로 줄이고 10초 지켜본 값입니다. 끊긴 이유는 `transport close`였습니다.",
             "diagram": {
               "type": "bars",
               "label": "pingInterval에 따른 10초 동안의 끊김 횟수",
@@ -1179,7 +1179,7 @@
           "text": "다시 보내는 메시지와 새 메시지는 섞여 올 수 있습니다. 그래서 뒤 번호는 `pending`에 두고 앞 번호가 온 뒤 순서대로 적용합니다. 적용한 번호는 남기지 않고, `reload`를 받으면 최신 상태와 기준 번호를 함께 다시 읽습니다."
         },
         {
-          "text": "앞 번호가 몇 초 동안 채워지지 않거나 `pending`이 너무 커져도 `reload`처럼 다시 읽어야 합니다. 이 처리는 `labs/websocket/receiver.mjs`에 있습니다. 상태 복구에 성공해도 `lastId` 뒤를 다시 보내 빠진 것이 없는지 맞춥니다. Redis 데이터가 지워져 `lastId`가 발급된 번호보다 크면 `history.after`는 `null`을 돌려줘 다시 읽게 합니다."
+          "text": "앞 번호가 몇 초 동안 채워지지 않거나 `pending`이 너무 커져도 `reload`처럼 다시 읽어야 합니다. 상태 복구에 성공해도 `lastId` 뒤를 다시 보내 빠진 것이 없는지 맞춥니다. Redis 데이터가 지워져 `lastId`가 발급된 번호보다 크면 `history.after`는 `null`을 돌려줘 다시 읽게 합니다."
         },
         {
           "text": "반대 방향도 따로 정해야 합니다. 끊긴 동안 클라이언트가 보낸 이벤트는 기본으로 버퍼에 쌓였다가 다시 연결되면 나갑니다. `retries`와 `ackTimeout`을 쓰면 다시 보내므로, 서버는 멱등키(같은 작업임을 알리는 값)로 중복을 걸러야 합니다."
@@ -1191,7 +1191,7 @@
           "experiment": {
             "setup": "클라이언트는 서버 2에 WebSocket으로 직접 연결합니다. `복구`는 `connectionStateRecovery`를 켠 것, `lastId`는 위 코드처럼 앱이 Redis에 보관한 알림을 다시 보내는 것입니다.",
             "output": "끊긴 곳\t설정\t빠진 번호\t재연결\trecovered\n연결\tPub/Sub\t6~10(5개)\t1.5초\tfalse\n연결\tPub/Sub+복구\t6~10(5개)\t1.5초\tfalse\n연결\tStreams+복구\t없음\t1.5초\ttrue\n연결\tPub/Sub+lastId\t없음\t1.5초\tfalse\nRedis\tPub/Sub\t6~10(5개)\t없음\t-\nRedis\tStreams\t없음\t없음\t-",
-            "reading": "`연결`은 1.5초 뒤 다시 붙었습니다. Pub/Sub은 복구를 켜도 `recovered`가 `false`였고 6~10번이 빠졌습니다. Streams+복구와 `lastId`는 빠진 번호가 없습니다. `Redis`만 끊긴 경우는 Streams만 모두 받았습니다. 2회 같았습니다."
+            "reading": "`연결`은 1.5초 뒤 다시 붙었습니다. Pub/Sub은 복구를 켜도 `recovered`가 `false`였고 6~10번이 빠졌습니다. Streams+복구와 `lastId`는 빠진 번호가 없습니다. `Redis`만 끊긴 경우는 Streams만 모두 받았습니다."
           }
         },
         {
@@ -1267,7 +1267,7 @@
           "figure": {
             "kind": "비교",
             "answers": "한꺼번에 닫을 때와 나눠 닫을 때 재연결은 어떻게 다를까?",
-            "note": "연결 200개를 서버가 닫고 다시 연결된 시각을 1초씩 셌습니다(2회 중 1회). 한 서버에서 실험해 같은 서버로 돌아옵니다.",
+            "note": "연결 200개를 서버가 닫고 다시 연결된 시각을 1초씩 셌습니다. 한 서버에서 실험해 같은 서버로 돌아옵니다.",
             "diagram": {
               "type": "bars",
               "label": "초 단위 재연결 수",
@@ -1402,7 +1402,7 @@
           "figure": {
             "kind": "비교",
             "answers": "읽지 않는 클라이언트에게 2,000번 보내면 얼마나 쌓일까?",
-            "note": "10KB 메시지를 2,000번 보내며 `socket.conn.writeBuffer` 길이를 잰 값입니다(2회 중 1회). 수신은 읽기를 다시 시작한 뒤 셌습니다. 메모리 크기는 재지 않았습니다.",
+            "note": "10KB 메시지를 2,000번 보내며 `socket.conn.writeBuffer` 길이를 잰 값입니다. 수신은 읽기를 다시 시작한 뒤 셌습니다. 메모리 크기는 재지 않았습니다.",
             "diagram": {
               "type": "bars",
               "label": "보내는 방식에 따른 최대 대기 패킷 수",

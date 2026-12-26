@@ -613,13 +613,13 @@
         },
         {
           "experiment": {
-            "setup": "중간 라우터 컨테이너에 `tc netem`으로 지연, 손실, 100Mbps 제한을 넣고, 요청마다 새 연결로 3MB를 받습니다. `작게`는 `tcp_rmem`의 기본값과 최댓값을 모두 65,536바이트로 둔 것입니다. 혼잡 제어는 CUBIC으로 고정했고, 코드는 `labs/throughput`에 있습니다.",
-            "output": "Node.js v24.22.2, 혼잡 제어 cubic, 회선 100Mbps, 파일 3MB, 5번\n\nRTT\t손실\t수신 버퍼\t중앙값(ms)\t범위(ms)\tMbps\n10ms\t0%\t기본\t312\t309~490\t76.9\n50ms\t0%\t기본\t641\t616~2034\t37.4\n10ms\t1%\t기본\t1384\t321~2230\t17.3\n50ms\t1%\t기본\t9026\t5430~9928\t2.7\n\n보내는 쪽 소켓을 100ms마다 본 값의 중앙값. HyStart와 버린 패킷(버림)은 합계\n\nRTT\t손실\t버퍼\t수신 창\tcwnd\tunack\tHyStart\t버림\n10ms\t0%\t기본\t488448\t292\t292\t5\t0\n50ms\t0%\t기본\t216064\t59\t59\t5\t0\n10ms\t1%\t기본\t735232\t13\t13\t3\t91\n50ms\t1%\t기본\t978944\t13\t14\t1\t102\nNode.js v24.22.2, 혼잡 제어 cubic, 회선 100Mbps, 파일 3MB, 5번\n\nRTT\t손실\t수신 버퍼\t중앙값(ms)\t범위(ms)\tMbps\n10ms\t0%\t작게\t1127\t1120~1157\t21.3\n50ms\t0%\t작게\t5230\t5142~5309\t4.6\n\n보내는 쪽 소켓을 100ms마다 본 값의 중앙값. HyStart와 버린 패킷(버림)은 합계\n\nRTT\t손실\t버퍼\t수신 창\tcwnd\tunack\tHyStart\t버림\n10ms\t0%\t작게\t34944\t62\t24\t0\t0\n50ms\t0%\t작게\t34944\t63\t24\t0\t0",
+            "setup": "중간 라우터 컨테이너에 `tc netem`으로 지연, 손실, 100Mbps 제한을 넣고, 요청마다 새 연결로 3MB를 받습니다. `작게`는 `tcp_rmem`의 기본값과 최댓값을 모두 65,536바이트로 둔 것입니다. 혼잡 제어는 CUBIC으로 고정했습니다.",
+            "output": "RTT\t손실\t수신 버퍼\t중앙값(ms)\t범위(ms)\tMbps\n10ms\t0%\t기본\t312\t309~490\t76.9\n50ms\t0%\t기본\t641\t616~2034\t37.4\n10ms\t1%\t기본\t1384\t321~2230\t17.3\n50ms\t1%\t기본\t9026\t5430~9928\t2.7\n\n보내는 쪽 소켓을 100ms마다 본 값의 중앙값. HyStart와 버린 패킷(버림)은 합계\n\nRTT\t손실\t버퍼\t수신 창\tcwnd\tunack\tHyStart\t버림\n10ms\t0%\t기본\t488448\t292\t292\t5\t0\n50ms\t0%\t기본\t216064\t59\t59\t5\t0\n10ms\t1%\t기본\t735232\t13\t13\t3\t91\n50ms\t1%\t기본\t978944\t13\t14\t1\t102\n\nRTT\t손실\t수신 버퍼\t중앙값(ms)\t범위(ms)\tMbps\n10ms\t0%\t작게\t1127\t1120~1157\t21.3\n50ms\t0%\t작게\t5230\t5142~5309\t4.6\n\n보내는 쪽 소켓을 100ms마다 본 값의 중앙값. HyStart와 버린 패킷(버림)은 합계\n\nRTT\t손실\t버퍼\t수신 창\tcwnd\tunack\tHyStart\t버림\n10ms\t0%\t작게\t34944\t62\t24\t0\t0\n50ms\t0%\t작게\t34944\t63\t24\t0\t0",
             "reading": "회선은 같은데 처리량은 2.7~76.9Mbps로 갈렸습니다. 작은 버퍼에서는 수신 창이 34,944바이트에 머물렀고, 손실 1%에서는 수신 창이 넉넉한데 `cwnd`가 13개였습니다. 버린 패킷은 라우터가 이 구간에 버린 전체 수라서 제어 요청의 패킷도 섞일 수 있습니다."
           }
         },
         {
-          "text": "표의 `cwnd`는 혼잡 창, `unack`는 ACK를 받지 못한 세그먼트 수이고, `HyStart`는 뒤의 새 연결 절에서 설명합니다. 조건마다 5번 재서 중앙값을 구하는 실험을 아홉 번 반복했습니다. RTT 50ms에서 작은 버퍼는 4.6~4.9Mbps로 고르고, 손실 1%는 2.4~3.7Mbps로 흔들렸습니다."
+          "text": "표의 `cwnd`는 혼잡 창, `unack`는 ACK를 받지 못한 세그먼트 수이고, `HyStart`는 뒤의 새 연결 절에서 설명합니다. 여러 번 재 보면 RTT 50ms에서 작은 버퍼는 4.6~4.9Mbps로 고르고, 손실 1%는 2.4~3.7Mbps로 흔들렸습니다."
         },
         {
           "figure": {
@@ -1031,7 +1031,7 @@
         {
           "code": {
             "title": "경로 MTU 확인과 MSS clamping",
-            "source": "# 보내는 서버에서: 쪼개지 않고 크기를 바꾼다\n# 패킷 크기 = 데이터 + 헤더 28바이트\nping -M do -c 1 -s 1372 10.91.2.2 # 1400\nping -M do -c 1 -s 1472 10.91.2.2 # 1500\n\n# 좁은 구간의 라우터에서: MSS를 줄인다\n# 이대로면 지나는 모든 TCP에 적용된다\n# 실제로는 -o 등으로 대상을 좁힌다\niptables -t mangle -A FORWARD -p tcp \\\n  --tcp-flags SYN,RST SYN \\\n  -j TCPMSS --clamp-mss-to-pmtu\n\n# 재현과 tcp_mtu_probing 비교\ncd labs/throughput\ndocker compose run --rm --build mtu\ndocker compose --profile client down -v\nMTU_PROBING=1 docker compose run --rm mtu"
+            "source": "# 보내는 서버에서: 쪼개지 않고 크기를 바꾼다\n# 패킷 크기 = 데이터 + 헤더 28바이트\nping -M do -c 1 -s 1372 10.91.2.2 # 1400\nping -M do -c 1 -s 1472 10.91.2.2 # 1500\n\n# 좁은 구간의 라우터에서: MSS를 줄인다\n# 이대로면 지나는 모든 TCP에 적용된다\n# 실제로는 -o 등으로 대상을 좁힌다\niptables -t mangle -A FORWARD -p tcp \\\n  --tcp-flags SYN,RST SYN \\\n  -j TCPMSS --clamp-mss-to-pmtu"
           }
         },
         {
@@ -1175,7 +1175,7 @@
             "body": [
               "CUBIC은 리눅스, Windows, Apple 운영체제에서 널리 쓰이는 혼잡 제어입니다. 손실이 나면 창을 0.7배로 줄이고, 그 뒤 지난 시간에 따라 다시 키웁니다. 회선이 붐비지 않는데 무선 구간 등에서 패킷이 사라져도 창을 줄입니다.",
               "BBR은 데이터가 전달되는 속도와 가장 짧은 RTT를 재어 회선의 BDP를 추정하고, 그에 맞춰 보냅니다. IETF 초안은 버퍼가 얕거나 무작위 손실이 있는 구간에서 처리량이 높다고 설명합니다. 대역폭을 탐색할 때는 RTT당 손실률 2%를 기본 임곗값으로 씁니다. 2%까지 손실의 영향이 없다는 뜻은 아닙니다.",
-              "혼잡 제어는 **보내는 쪽**의 설정입니다. `sysctl net.ipv4.tcp_available_congestion_control`로 쓸 수 있는 목록을 봅니다. 실험 환경에는 `reno`와 `cubic`만 있어 BBR의 처리량은 재지 못했습니다. 버전마다 동작이 다르므로 자기 구간에서 비교해 봐야 합니다."
+              "혼잡 제어는 **보내는 쪽**의 설정입니다. `sysctl net.ipv4.tcp_available_congestion_control`로 쓸 수 있는 목록을 봅니다. 버전마다 동작이 다르므로 자기 구간에서 비교해 봐야 합니다."
             ],
             "figure": {
               "kind": "비교",
@@ -1356,16 +1356,10 @@
           "text": "그래서 응답 크기마다 필요한 왕복 수를 어림할 수 있습니다. 창이 10, 20, 40개로 커지면 누적은 10, 30, 70개입니다. 1,448바이트를 곱하면 한 번에 약 14KB, 두 번에 약 43KB, 세 번에 약 101KB입니다. HTTP 헤더도 이 안에 들어갑니다."
         },
         {
-          "code": {
-            "title": "응답 크기별 왕복 수 재기",
-            "source": "cd labs/throughput\ndocker compose run --rm --build rounds\n\n# 정리\ndocker compose --profile client down \\\n  -v --rmi local"
-          }
-        },
-        {
           "figure": {
             "kind": "비교",
             "answers": "응답이 14KB를 넘으면 왕복이 늘어날까?",
-            "note": "RTT 100ms에서 요청부터 응답 끝까지의 시간을 RTT로 나눈 중앙값입니다. `새 연결`은 그 연결의 첫 응답이고, TCP 연결에 든 1.08은 넣지 않았습니다. 세 번 실행해 같은 계단을 봤습니다.",
+            "note": "RTT 100ms에서 요청부터 응답 끝까지의 시간을 RTT로 나눈 중앙값입니다. `새 연결`은 그 연결의 첫 응답이고, TCP 연결에 든 1.08은 넣지 않았습니다.",
             "diagram": {
               "type": "bars",
               "label": "응답 크기별로 걸린 시간을 RTT로 나눈 값",
@@ -1478,7 +1472,7 @@
           "text": "손실이 없는데 느린 새 연결도 있었습니다. RTT 50ms의 기본 버퍼에서 같은 3MB가 어떤 때는 0.6초, 어떤 때는 2초 걸렸습니다. CUBIC에는 지연이나 ACK 간격을 보고 slow start를 미리 끝내는 **HyStart**가 있습니다. 표에서 이 횟수가 전송 횟수와 같은 5번이었습니다."
         },
         {
-          "text": "HyStart가 작은 창에서 일찍 작동하면 그 뒤로는 창이 천천히 커집니다. 느린 전송에서는 재전송 없이 slow start가 끝난 것을 소켓 상태로 확인했습니다. HyStart가 없는 Reno로 바꾸자 열다섯 번 모두 0.59~0.71초였습니다. 다만 이 조건만의 결과이므로 Reno가 더 낫다는 뜻은 아닙니다."
+          "text": "HyStart가 작은 창에서 일찍 작동하면 그 뒤로는 창이 천천히 커집니다. 느린 전송에서는 재전송 없이 slow start가 끝난 것을 소켓 상태로 확인했습니다. HyStart가 없는 Reno로 바꾸자 0.59~0.71초였습니다. 다만 이 조건만의 결과이므로 Reno가 더 낫다는 뜻은 아닙니다."
         },
         {
           "myth": {
@@ -1644,15 +1638,15 @@
         },
         {
           "experiment": {
-            "setup": "Node.js의 `net` 모듈로 연결 하나를 맺고, 200바이트 요청을 보낸 뒤 200바이트 응답을 받고 다음 요청을 보냅니다. 받는 서버는 200바이트가 다 모이면 바로 답합니다. 보내는 방법과 보내는 쪽의 `noDelay`만 바꿨습니다.",
-            "output": "Node.js v24.22.2, 요청 200바이트를 200번, 지연을 넣지 않은 네트워크, 시간은 ms\n\n보내는 방법\tNagle\t첫 요청\t중앙값\t최댓값\t30ms 이상\n두 번에 write\t켬\t0.4\t43.1\t50.4\t199\n두 번에 write\t끔\t0.9\t0.3\t6.8\t0\n한 번에 write\t켬\t1.1\t0.2\t4.7\t0\ncork로 묶기\t켬\t0.9\t0.2\t5.1\t0",
-            "reading": "Nagle이 켜진 채 두 번에 나눠 쓴 요청만 200번 중 199번이 30ms를 넘었습니다. 나머지 한 번은 0.4ms에 끝난 첫 요청입니다. 다른 세 방법에서는 한 번도 넘지 않았습니다. 세 번 실행해 횟수가 모두 같았습니다."
+            "setup": "Node.js의 `net` 모듈로 연결 하나를 맺고, 200바이트 요청을 보낸 뒤 200바이트 응답을 받고 다음 요청을 보냅니다. 받는 서버는 200바이트가 다 모이면 바로 답합니다. 보내는 방법과 보내는 쪽의 `noDelay`만 바꿨습니다. 요청은 200번이고 시간은 ms입니다.",
+            "output": "보내는 방법\tNagle\t첫 요청\t중앙값\t최댓값\t30ms 이상\n두 번에 write\t켬\t0.4\t43.1\t50.4\t199\n두 번에 write\t끔\t0.9\t0.3\t6.8\t0\n한 번에 write\t켬\t1.1\t0.2\t4.7\t0\ncork로 묶기\t켬\t0.9\t0.2\t5.1\t0",
+            "reading": "Nagle이 켜진 채 두 번에 나눠 쓴 요청만 200번 중 199번이 30ms를 넘었습니다. 나머지 한 번은 0.4ms에 끝난 첫 요청입니다. 다른 세 방법에서는 한 번도 넘지 않았습니다."
           }
         },
         {
           "code": {
-            "title": "느린 요청의 패킷 기록 보기",
-            "source": "docker compose run --rm --build trace\n\n# 앞 패킷과의 간격, 보낸 쪽, 내용\n# 첫 요청: ACK가 바로 온다\n#   0.1ms 주문 100바이트\n#   0.0ms 재고 ACK 101\n#   0.0ms 주문 100바이트\n# 두 번째 요청: ACK가 늦게 온다\n#   0.1ms 주문 100바이트\n#  41.7ms 재고 ACK 301\n#   0.0ms 주문 100바이트"
+            "title": "느린 요청의 패킷 기록",
+            "source": "# 앞 패킷과의 간격, 보낸 쪽, 내용\n# 첫 요청: ACK가 바로 온다\n#   0.1ms 주문 100바이트\n#   0.0ms 재고 ACK 101\n#   0.0ms 주문 100바이트\n# 두 번째 요청: ACK가 늦게 온다\n#   0.1ms 주문 100바이트\n#  41.7ms 재고 ACK 301\n#   0.0ms 주문 100바이트"
           }
         },
         {

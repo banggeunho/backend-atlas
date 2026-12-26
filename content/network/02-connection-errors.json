@@ -737,7 +737,7 @@
           "figure": {
             "kind": "타임라인",
             "answers": "답이 없으면 연결 시도는 얼마나 기다릴까?",
-            "note": "Linux 7.2에서 다섯 번씩 잰 값입니다. 기본값은 134.4~134.8초였습니다. 커널 문서의 계산값은 131초이고, tcp(7) 매뉴얼에는 약 127초로 적혀 있습니다.",
+            "note": "커널 문서의 계산값은 131초이고, tcp(7) 매뉴얼에는 약 127초로 적혀 있습니다.",
             "diagram": {
               "type": "bars",
               "label": "SYN 재전송 설정별로 ETIMEDOUT까지 걸린 시간",
@@ -763,12 +763,6 @@
                 }
               ]
             }
-          }
-        },
-        {
-          "code": {
-            "title": "기본값으로 직접 재기 (2분 넘게 걸립니다)",
-            "source": "cd labs/connection-errors\ndocker compose run --rm --build \\\n  syn-default\n\n# 정리\ndocker compose --profile client \\\n  down -v --rmi local"
           }
         },
         {
@@ -1271,13 +1265,7 @@
           }
         },
         {
-          "text": "`SYN-RECV`는 SYN+ACK를 보내고 마지막 ACK를 기다리는 상태입니다. 연결을 시도하고 1.5초 뒤에 `ss`로 보니, 응답 경로가 끊긴 때만 결제 서버에 하나 있었습니다. 다섯 번 모두 같았습니다."
-        },
-        {
-          "code": {
-            "title": "경로 실험 재현하기 (개인 PC의 Docker에서)",
-            "source": "cd labs/connection-errors\n# 네트워크를 만들려고 특권 컨테이너로 실행\n# 운영 서버에서는 실행하지 않는다\ndocker compose run --rm --build routes"
-          }
+          "text": "`SYN-RECV`는 SYN+ACK를 보내고 마지막 ACK를 기다리는 상태입니다. 연결을 시도하고 1.5초 뒤에 `ss`로 보니, 응답 경로가 끊긴 때만 결제 서버에 하나 있었습니다."
         },
         {
           "text": "경로가 맞아도 방화벽이 응답만 막을 수 있습니다. stateful 방화벽은 허용한 연결을 기억해 응답을 자동으로 통과시킵니다. stateless 방화벽은 기억하지 않으므로 응답 방향의 규칙도 따로 필요합니다. AWS에는 두 종류가 모두 있습니다."
@@ -1445,9 +1433,9 @@
         },
         {
           "experiment": {
-            "setup": "`tcpdump`로 패킷을 모았습니다. →는 보낸 것, ←는 받은 것, 괄호는 데이터 바이트 수입니다. 1분 안에 끝나도록 `tcp_syn_retries`를 2로 줄였습니다. EPIPE는 FIN을 받고도 보내는 방향을 열어 둔 채(`allowHalfOpen: true`) 쓰고, RST가 온 뒤 다시 썼습니다.",
-            "output": "Node.js v24.22.2, Linux 7.2.12\ntcp_syn_retries=2, tcp_syn_linear_timeouts=4\n\n[대기 중인 프로세스 없음]\nECONNREFUSED (connect) 0.0초\n→SYN ←RST+ACK\n\n[방화벽이 SYN을 버림]\nETIMEDOUT (connect) 7.2초\n→SYN →SYN →SYN →SYN →SYN →SYN\n\n[서버가 요청을 읽고 RST로 끊음]\nECONNRESET (read) 0.0초\n→SYN ←SYN+ACK →ACK →PSH+ACK(8B) ←ACK ←RST+ACK\n\n[상대가 닫은 연결에 두 번 씀]\nEPIPE (write) 0.0초\n→SYN ←SYN+ACK →ACK ←FIN+ACK →PSH+ACK(8B) ←RST",
-            "reading": "다섯 번 모두 같은 코드가 나왔습니다. 거절은 바로 답이 왔고, 무응답은 SYN만 여섯 번 나갔습니다. EPIPE에서는 첫 쓰기의 8바이트에 RST가 돌아왔고, 두 번째 쓰기의 패킷은 잡히지 않았습니다. FIN에 대한 ACK는 네 번은 데이터 패킷에 함께 실렸고, 한 번은 따로 나갔습니다."
+            "setup": "→는 보낸 것, ←는 받은 것, 괄호는 데이터 바이트 수입니다. 기다리는 시간을 줄이려고 `tcp_syn_retries`를 2로 낮췄습니다. EPIPE는 FIN을 받고도 보내는 방향을 열어 둔 채(`allowHalfOpen: true`) 쓰고, RST가 온 뒤 다시 썼습니다.",
+            "output": "[대기 중인 프로세스 없음]\nECONNREFUSED (connect) 0.0초\n→SYN ←RST+ACK\n\n[방화벽이 SYN을 버림]\nETIMEDOUT (connect) 7.2초\n→SYN →SYN →SYN →SYN →SYN →SYN\n\n[서버가 요청을 읽고 RST로 끊음]\nECONNRESET (read) 0.0초\n→SYN ←SYN+ACK →ACK →PSH+ACK(8B) ←ACK ←RST+ACK\n\n[상대가 닫은 연결에 두 번 씀]\nEPIPE (write) 0.0초\n→SYN ←SYN+ACK →ACK ←FIN+ACK →PSH+ACK(8B) ←RST",
+            "reading": "거절은 바로 답이 왔고, 무응답은 SYN만 여섯 번 나갔습니다. EPIPE에서는 첫 쓰기의 8바이트에 RST가 돌아왔고, 두 번째 쓰기의 패킷은 잡히지 않았습니다."
           }
         },
         {
@@ -1859,7 +1847,7 @@
             "body": [
               "`TIME_WAIT`과 달리 정해진 시간 뒤에 정리되지 않습니다. 소켓마다 파일 디스크립터(열린 파일과 소켓에 붙는 번호)를 하나씩 쓰므로, 쌓이면 새 연결이나 파일을 열지 못하고 `EMFILE` 오류가 납니다.",
               "Node.js에서는 받은 데이터를 끝까지 읽지 않고 내버려 둔 소켓에서 생길 수 있습니다. 데이터를 다 읽어야 종료(`end`)를 알아채고 닫기 때문입니다. 쓰지 않을 응답 본문도 읽어서 버리거나 `destroy()`로 닫습니다.",
-              "파일을 64개까지만 열 수 있게 하고 응답을 읽지 않은 채 연결을 늘려 봤습니다. `CLOSE_WAIT`이 45개일 때 새 연결이 `EMFILE`로 실패했습니다. 쌓인 응답을 모두 읽자 0개가 되고 다시 연결됐습니다. `labs/connection-errors`의 `close-wait`로 재현할 수 있습니다."
+              "파일을 64개까지만 열 수 있게 하고 응답을 읽지 않은 채 연결을 늘려 봤습니다. `CLOSE_WAIT`이 45개일 때 새 연결이 `EMFILE`로 실패했습니다. 쌓인 응답을 모두 읽자 0개가 되고 다시 연결됐습니다."
             ],
             "animation": {
               "type": "sequence",
@@ -2087,9 +2075,9 @@
         },
         {
           "experiment": {
-            "setup": "두 연결은 데이터를 주고받지 않습니다. 연결 1초 뒤부터 패킷을 버리고, 켠 쪽은 `setKeepAlive(true, 3000)`으로 3초 뒤에 확인을 시작합니다. 시간은 연결한 때부터 쟀습니다. 확인 패킷은 `tcpdump`로 세고, 20초 뒤의 상태는 `ss`로 봤습니다.",
-            "output": "Node.js v24.22.2\n연결 1초 뒤 패킷 차단, 3초 뒤 첫 확인, 20초 관찰\nkeepalive\t결과\t확인 패킷\t받은 답\tss의 상태\n끔\t오류 없음\t0개\t0개\tESTAB\n켬\tETIMEDOUT (read) 13.3초\t10개\t0개\t없음",
-            "reading": "다섯 번 모두 같은 결과였습니다. 끈 쪽은 20초가 지나도 오류가 없고 `ESTAB`로 남았습니다. 켠 쪽은 확인 패킷 10개에 답을 받지 못하고 13.3초에 `ETIMEDOUT`을 받았습니다. 3초 뒤부터 1초 간격으로 10번 확인하는 설정과 맞습니다. 20초 이후는 재지 않았습니다."
+            "setup": "두 연결은 데이터를 주고받지 않습니다. 연결 1초 뒤부터 패킷을 버리고, 켠 쪽은 `setKeepAlive(true, 3000)`으로 3초 뒤에 확인을 시작합니다. 시간은 연결한 때부터 쟀습니다.",
+            "output": "연결 1초 뒤 패킷 차단, 3초 뒤 첫 확인, 20초 관찰\nkeepalive\t결과\t확인 패킷\t받은 답\tss의 상태\n끔\t오류 없음\t0개\t0개\tESTAB\n켬\tETIMEDOUT (read) 13.3초\t10개\t0개\t없음",
+            "reading": "끈 쪽은 20초가 지나도 오류가 없고 `ESTAB`로 남았습니다. 켠 쪽은 확인 패킷 10개에 답을 받지 못하고 13.3초에 `ETIMEDOUT`을 받았습니다. 3초 뒤부터 1초 간격으로 10번 확인하는 설정과 맞습니다."
           }
         },
         {

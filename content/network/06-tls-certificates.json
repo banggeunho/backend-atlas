@@ -606,16 +606,16 @@
       ]
     },
     {
-      "title": "직접 만든 인증서로 재현하기",
+      "title": "중간 인증서가 빠지면",
       "blocks": [
         {
           "text": "루트, 중간, 서버 인증서를 직접 만들면 원인을 하나씩 바꿔 볼 수 있습니다. 서버 인증서에는 중간 인증서를 내려받을 AIA 주소도 적고, 그 주소로 요청이 오는지 셉니다. 실험 루트는 `NODE_EXTRA_CA_CERTS`로 등록합니다."
         },
         {
           "experiment": {
-            "setup": "HTTPS 서버가 포트마다 다른 인증서를 보냅니다. `루트 모름`은 루트 등록을 뺀 경우이고, `중간 등록`은 서버가 중간 인증서를 빠뜨린 채 클라이언트에 그 인증서를 더한 경우입니다. 코드는 `labs/tls-certificates`에 있습니다.",
-            "output": "Node.js v24.22.2, OpenSSL 3.5.9\n\n상황\t결과\n중간 빠짐\tUNABLE_TO_VERIFY_LEAF_SIGNATURE\n전체 체인\t200 ok\n이름 다름\tERR_TLS_CERT_ALTNAME_INVALID\n만료\tCERT_HAS_EXPIRED\n루트 모름\tUNABLE_TO_GET_ISSUER_CERT_LOCALLY\n중간 등록\t200 ok\n\n중간 인증서를 받으러 온 요청: 0번",
-            "reading": "서버가 중간 인증서를 함께 보내자 같은 루트로 성공했습니다. AIA 주소가 있어도 서버를 시작한 뒤 `/int.crt` 요청은 0번이었습니다. 세 번 실행해 결과가 같았습니다. 브라우저의 동작은 이 실험에서 보지 않았습니다."
+            "setup": "HTTPS 서버가 포트마다 다른 인증서를 보냅니다. `루트 모름`은 루트 등록을 뺀 경우이고, `중간 등록`은 서버가 중간 인증서를 빠뜨린 채 클라이언트에 그 인증서를 더한 경우입니다.",
+            "output": "상황\t결과\n중간 빠짐\tUNABLE_TO_VERIFY_LEAF_SIGNATURE\n전체 체인\t200 ok\n이름 다름\tERR_TLS_CERT_ALTNAME_INVALID\n만료\tCERT_HAS_EXPIRED\n루트 모름\tUNABLE_TO_GET_ISSUER_CERT_LOCALLY\n중간 등록\t200 ok\n\n중간 인증서를 받으러 온 요청: 0번",
+            "reading": "서버가 중간 인증서를 함께 보내자 같은 루트로 성공했습니다. AIA 주소가 있어도 서버를 시작한 뒤 `/int.crt` 요청은 0번이었습니다. 브라우저는 다르게 동작할 수 있습니다."
           }
         },
         {
@@ -1254,7 +1254,7 @@
           }
         },
         {
-          "text": "이 코드는 파일이 깨졌거나, 키가 맞지 않거나, 이름이나 기간이 틀리면 기존 인증서로 계속 응답합니다. 빠진 중간 인증서는 확인하지 않으므로 교체 뒤 외부에서 접속해 봅니다. 같은 코드를 `reload-check.mjs`로 시험할 수 있습니다."
+          "text": "이 코드는 파일이 깨졌거나, 키가 맞지 않거나, 이름이나 기간이 틀리면 기존 인증서로 계속 응답합니다. 빠진 중간 인증서는 확인하지 않으므로 교체 뒤 외부에서 접속해 봅니다."
         },
         {
           "text": "오류가 났을 때는 서버가 실제로 보내는 것부터 봅니다. `openssl s_client`의 `-showcerts`는 받은 인증서를 순서대로 출력합니다. `-servername`은 SNI만 정하므로 이름 검증은 `-verify_hostname`으로 켭니다."
@@ -1263,7 +1263,7 @@
           "experiment": {
             "setup": "8441은 서버 인증서만, 8442는 중간 인증서까지, 8443은 다른 이름의 인증서를 체인과 함께 보냅니다. 세 번 모두 `api.pay.test`로 이름을 검증합니다. `s:`는 인증서의 주인, `i:`는 발급자입니다.",
             "output": "== 포트 8441\n 0 s:CN=api.pay.test\n   i:CN=Lab Intermediate CA\nVerify return code: 21 (unable to verify the first certificate)\n== 포트 8442\n 0 s:CN=api.pay.test\n   i:CN=Lab Intermediate CA\n 1 s:CN=Lab Intermediate CA\n   i:CN=Lab Root CA\nVerify return code: 0 (ok)\n== 포트 8443\n 0 s:CN=old.pay.test\n   i:CN=Lab Intermediate CA\n 1 s:CN=Lab Intermediate CA\n   i:CN=Lab Root CA\nVerify return code: 62 (hostname mismatch)",
-            "reading": "8441은 중간 CA의 인증서가 목록에 없어 21입니다. 8442는 체인과 이름이 맞아 0입니다. 8443은 체인이 이어져도 이름이 달라 62입니다. 세 번 실행해 같았습니다."
+            "reading": "8441은 중간 CA의 인증서가 목록에 없어 21입니다. 8442는 체인과 이름이 맞아 0입니다. 8443은 체인이 이어져도 이름이 달라 62입니다."
           }
         },
         {
