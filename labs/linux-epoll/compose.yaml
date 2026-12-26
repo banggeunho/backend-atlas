@@ -1,0 +1,29 @@
+# 실행: sh compare.sh, docker compose run --rm tools python3 wait_cost.py, docker compose run --rm tools python3 ready.py
+# 테스트: docker compose run --rm tools python3 -m unittest. 호스트 포트는 열지 않는다.
+x-python: &python
+  image: python:3.12.16-slim
+  working_dir: /lab
+  volumes: ['.:/lab:ro']
+  environment: { PYTHONDONTWRITEBYTECODE: '1' }
+  cpus: 1
+  mem_limit: 512m
+  memswap_limit: 512m
+  ulimits: { nofile: { soft: 30000, hard: 30000 } }
+services:
+  threads:
+    <<: *python
+    command: python3 thread_server.py
+    pids_limit: 500
+  loop:
+    <<: *python
+    command: python3 loop_server.py
+    pids_limit: 500
+  client:
+    <<: *python
+    pids_limit: 50
+    profiles: [client]
+  tools:
+    <<: *python
+    pids_limit: 50
+    network_mode: none
+    profiles: [client]
