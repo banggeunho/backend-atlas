@@ -1,0 +1,24 @@
+# 런타임에 메모리 한도가 보일 때와 보이지 않을 때를 비교하고, 기본 권한에서 막히는 시스템 콜을 본다.
+# 실행: sh run.sh. 테스트: docker compose run --rm visible node --test
+# 정리: docker compose --profile lab down -v --rmi local. 호스트 포트는 열지 않는다.
+services:
+  visible: &lab
+    build: .
+    image: ${COMPOSE_PROJECT_NAME}-lab
+    working_dir: /lab
+    volumes: ['.:/lab:ro']
+    network_mode: none
+    cpus: 2
+    mem_limit: 1g
+    memswap_limit: 1g
+    pids_limit: 100
+    profiles: [lab]
+  # 한도는 1GiB 그대로 걸려 있고, 읽는 파일에만 "한도 없음"이 보인다.
+  # ECS에서 태스크에만 한도를 걸었을 때 컨테이너가 보는 모습을 흉내 낸다.
+  hidden:
+    <<: *lab
+    volumes: ['.:/lab:ro', './hidden-limit:/sys/fs/cgroup/memory.max:ro']
+  # 파일을 덮는 일 자체가 결과를 바꾸지 않는지 확인한다.
+  covered:
+    <<: *lab
+    volumes: ['.:/lab:ro', './same-limit:/sys/fs/cgroup/memory.max:ro']
