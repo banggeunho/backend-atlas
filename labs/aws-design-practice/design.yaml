@@ -1,0 +1,97 @@
+# 11장에서 고른 입구의 핵심이다. 문법만 검사했고 배포하지 않았다.
+# 도쿄의 버킷과 버킷 정책은 copies.yaml에 있다.
+# 첫 화면 /의 나라 안내는 넣지 않았다. 접속한 나라의 헤더를 전달하고 저장하지 않는 캐시 동작을 따로 만든다.
+AWSTemplateFormatVersion: '2010-09-09'
+Parameters:
+  AlbArn:
+    Type: String
+  CopyBucketDomain:
+    Description: copies.yaml의 출력 BucketDomain
+    Type: String
+Resources:
+  SeoulAlb:
+    Type: AWS::CloudFront::VpcOrigin
+    Properties:
+      VpcOriginEndpointConfig:
+        Name: seoul-alb
+        Arn: !Ref AlbArn
+        OriginProtocolPolicy: https-only
+        OriginSSLProtocols: [TLSv1.2]
+  CopyAccess:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: shop-copies
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+  PagePolicy:
+    Type: AWS::CloudFront::CachePolicy
+    Properties:
+      CachePolicyConfig:
+        Name: shop-pages
+        # 오리진의 s-maxage를 따르되 최대 600초. 헤더가 없으면 저장하지 않는다
+        MinTTL: 0
+        DefaultTTL: 0
+        MaxTTL: 600
+        ParametersInCacheKeyAndForwardedToOrigin:
+          # 나라는 /jp/처럼 경로에 있다
+          CookiesConfig: {CookieBehavior: none}
+          HeadersConfig: {HeaderBehavior: none}
+          QueryStringsConfig:
+            QueryStringBehavior: whitelist
+            QueryStrings: [category, page]
+          EnableAcceptEncodingGzip: true
+          EnableAcceptEncodingBrotli: true
+  Shop:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        # 서울의 응답에만 붙는다. S3의 복제본은 태그 없이 s-maxage=60으로 만료시킨다
+        CacheTagConfig:
+          HeaderName: cache-tag
+        Origins:
+          - Id: pages
+            DomainName: origin.example.com
+            # 기본값은 10초씩 3번
+            ConnectionTimeout: 2
+            ConnectionAttempts: 1
+            VpcOriginConfig:
+              VpcOriginId: !Ref SeoulAlb
+              OriginReadTimeout: 5
+          - Id: api
+            DomainName: origin.example.com
+            VpcOriginConfig:
+              VpcOriginId: !Ref SeoulAlb
+          - Id: copies
+            DomainName: !Ref CopyBucketDomain
+            OriginAccessControlId: !Ref CopyAccess
+            S3OriginConfig: {}
+        OriginGroups:
+          Quantity: 1
+          Items:
+            - Id: pages-or-copies
+              FailoverCriteria:
+                StatusCodes:
+                  Quantity: 4
+                  # 연결 실패는 503, 시간 초과는 504
+                  Items: [500, 502, 503, 504]
+              Members:
+                Quantity: 2
+                Items:
+                  - OriginId: pages
+                  - OriginId: copies
+        DefaultCacheBehavior:
+          TargetOriginId: pages-or-copies
+          ViewerProtocolPolicy: redirect-to-https
+          CachePolicyId: !Ref PagePolicy
+        CacheBehaviors:
+          - PathPattern: /api/*
+            TargetOriginId: api
+            ViewerProtocolPolicy: https-only
+            AllowedMethods: [GET, HEAD, OPTIONS, PUT, PATCH, POST, DELETE]
+            # 관리형 정책 CachingDisabled
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+            # 관리형 정책 AllViewer
+            OriginRequestPolicyId: 216adef6-5c7f-47e4-b989-5492eafa07d3

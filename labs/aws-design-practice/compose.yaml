@@ -1,0 +1,9 @@
+# 11장의 어림 계산을 다시 해 보고, 나라별 캐시 히트율을 가상 시간으로 확인한다. AWS를 재지 않는다.
+# 실행: docker compose run --rm lab node lab.mjs estimate [이름=값 ...] | cache
+services:
+  lab:
+    image: node:24.22.2-alpine
+    working_dir: /lab
+    volumes: ['.:/lab:ro']
+    command: node lab.mjs estimate
+    network_mode: none

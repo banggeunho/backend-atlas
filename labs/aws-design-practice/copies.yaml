@@ -1,0 +1,40 @@
+# 도쿄 리전(ap-northeast-1)에 만드는 상품 화면의 복제본 버킷이다. 문법만 검사했고 배포하지 않았다.
+# 1. DistributionId를 비우고 만든다. 2. design.yaml을 만든다. 3. 배포의 ID를 넣어 다시 배포한다.
+AWSTemplateFormatVersion: '2010-09-09'
+Parameters:
+  DistributionId:
+    Description: design.yaml이 만든 CloudFront 배포의 ID
+    Type: String
+    Default: ''
+Conditions:
+  HasDistribution: !Not [!Equals [!Ref DistributionId, '']]
+Resources:
+  Copies:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+  ReadByDistribution:
+    Type: AWS::S3::BucketPolicy
+    Condition: HasDistribution
+    Properties:
+      Bucket: !Ref Copies
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          # s3:ListBucket은 주지 않는다. 그래서 없는 파일에는 404가 아니라 403으로 답한다
+          - Effect: Allow
+            Principal: {Service: cloudfront.amazonaws.com}
+            Action: s3:GetObject
+            Resource: !Sub '${Copies.Arn}/*'
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub 'arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${DistributionId}'
+Outputs:
+  BucketDomain:
+    Value: !GetAtt Copies.RegionalDomainName
