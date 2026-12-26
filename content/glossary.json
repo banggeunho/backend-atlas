@@ -139,8 +139,8 @@
   {"term": "NXDOMAIN", "aliases": ["NXDOMAIN"], "is": "DNS가 “그런 이름은 없다”고 답할 때 쓰는 응답 코드입니다.", "chapter": "network/01-dns-and-failover"},
   {"term": "Nagle 알고리즘", "aliases": ["Nagle 알고리즘", "Nagle"], "is": "작은 데이터를 바로 보내지 않고, 앞서 보낸 데이터의 확인 응답이 올 때까지 모으는 TCP 기능입니다. 작은 패킷이 너무 많아지지 않게 합니다.", "chapter": "network/03-throughput"},
   {"term": "Nitro", "aliases": ["Nitro"], "is": "AWS가 EC2 가상 서버를 돌리려고 만든 하드웨어와 소프트웨어입니다. 최근 세대의 서버는 대부분 이것을 씁니다.", "chapter": "aws-network/06-security-groups"},
-  {"term": "OOM killer", "aliases": ["OOM killer"], "is": "메모리가 모자랄 때 프로세스를 골라 강제로 끝내는 커널 기능입니다.", "chapter": "linux/00-overview"},
-  {"term": "OOM(out of memory)", "aliases": ["OOM"], "is": "메모리가 모자라 더 내줄 수 없는 상태입니다. 이때 커널이 프로세스를 강제로 끝내기도 합니다.", "chapter": "linux/00-overview"},
+  {"term": "OOM killer", "aliases": ["OOM killer"], "is": "메모리가 모자랄 때 프로세스를 골라 강제로 끝내는 커널 기능입니다.", "chapter": "linux/09-oom"},
+  {"term": "OOM(out of memory)", "aliases": ["OOM"], "is": "메모리가 모자라 더 내줄 수 없는 상태입니다. 이때 커널이 프로세스를 강제로 끝내기도 합니다.", "chapter": "linux/09-oom"},
   {"term": "ORM", "aliases": ["ORM"], "is": "SQL을 직접 쓰지 않고 프로그램의 객체로 DB를 읽고 쓰게 해 주는 도구입니다. 실제로는 뒤에서 SQL이 실행됩니다.", "chapter": "transactions/02-lost-update"},
   {"term": "OpenAPI", "aliases": ["OpenAPI"], "is": "HTTP API의 주소, 요청, 응답 형식을 파일로 적는 표준입니다. 이 파일로 문서와 코드를 만들 수 있습니다.", "chapter": "network/08-grpc"},
   {"term": "OpenSSL", "aliases": ["OpenSSL"], "is": "암호화 통신과 인증서를 다루는 라이브러리이자 명령줄 도구입니다. 서버가 보내는 인증서를 직접 확인할 때도 씁니다.", "chapter": "network/06-tls-certificates"},
@@ -732,5 +732,14 @@
   {"term": "흐름 제어(flow control)", "aliases": ["흐름 제어", "flow control"], "is": "받는 쪽이 감당할 수 있는 만큼만 보내게 하는 기능입니다. 받는 쪽이 허락한 양을 다 보내면 기다립니다.", "chapter": "network/07-http2"},
   {"term": "히트율(cache hit ratio)", "aliases": ["히트율", "캐시 히트율"], "is": "전체 요청 가운데 캐시에서 바로 답한 비율입니다. 90%라면 열 건 중 한 건만 원본 서버로 갑니다.", "chapter": "aws-network/02-cloudfront-cache"},
   {"term": "힙 덤프(heap dump)", "aliases": ["힙 덤프"], "is": "프로그램의 메모리에 어떤 객체가 있는지 파일로 떠낸 것입니다. 메모리가 새는 곳을 찾을 때 봅니다.", "chapter": "linux/06-virtual-memory"},
-  {"term": "힙(heap)", "aliases": ["힙"], "is": "객체처럼 함수가 끝난 뒤에도 쓰는 값을 두는 메모리입니다.", "chapter": "linux/01-process-thread", "only": ["linux"]}
+  {"term": "힙(heap)", "aliases": ["힙"], "is": "객체처럼 함수가 끝난 뒤에도 쓰는 값을 두는 메모리입니다.", "chapter": "linux/01-process-thread", "only": ["linux"]},
+  {"term": "종료 코드(exit code)", "aliases": ["종료 코드"], "is": "프로세스가 끝나며 남기는 숫자입니다. 0은 정상이고, 137은 흔히 SIGKILL로 끝났을 때 남습니다.", "chapter": "linux/09-oom"},
+  {"term": "memory.events", "aliases": ["memory.events"], "is": "컨테이너가 메모리 한도에 닿은 횟수와, 메모리가 모자라 커널이 끝낸 프로세스 수를 쌓아 적는 파일입니다.", "chapter": "linux/09-oom"},
+  {"term": "memory.stat", "aliases": ["memory.stat"], "is": "컨테이너가 쓰는 메모리를 종류별로 나눠 적은 파일입니다. 객체가 든 메모리와 파일 캐시를 따로 볼 수 있습니다.", "chapter": "linux/09-oom"},
+  {"term": "memory.high", "aliases": ["memory.high"], "is": "컨테이너가 이 값을 넘으면 프로세스를 끝내지 않고 메모리를 비우게 하며 속도를 늦추는 설정입니다.", "chapter": "linux/09-oom"},
+  {"term": "oom_score_adj", "aliases": ["oom_score_adj"], "is": "메모리가 모자랄 때 커널이 어떤 프로세스를 먼저 끝낼지 조정하는 값입니다. -1000이면 고르지 않습니다.", "chapter": "linux/09-oom"},
+  {"term": "OOMKilled", "aliases": ["OOMKilled"], "is": "메모리가 모자라 커널이 컨테이너의 프로세스를 강제로 끝냈다는 표시입니다. Docker와 Kubernetes가 보여 줍니다.", "chapter": "linux/09-oom"},
+  {"term": "old space", "aliases": ["old space"], "is": "V8이 오래 남은 객체를 두는 힙의 한 부분입니다. --max-old-space-size는 이곳의 최대 크기를 정합니다.", "chapter": "linux/09-oom"},
+  {"term": "힙 스냅샷(heap snapshot)", "aliases": ["힙 스냅샷", "heap snapshot"], "is": "V8의 힙에 어떤 객체가 남아 있는지 떠낸 파일입니다. 두 번 떠서 비교하면 계속 늘어나는 객체를 찾을 수 있습니다.", "chapter": "linux/09-oom"},
+  {"term": "Buffer", "aliases": ["Buffer"], "is": "Node.js에서 파일이나 이미지 같은 바이트 묶음을 담는 객체입니다. 내용은 V8의 힙 밖에 있습니다.", "chapter": "linux/09-oom", "only": ["linux"]}
 ]

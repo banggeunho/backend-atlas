@@ -1,0 +1,1440 @@
+{
+  "number": 9,
+  "title": "힙은 남았는데 컨테이너가 왜 갑자기 죽었을까",
+  "symptom": "오류 로그 한 줄 없이 컨테이너가 다시 시작됩니다. 힙은 5MiB뿐이었습니다. 누가, 왜 끝냈을까요?",
+  "situation": {
+    "story": [
+      "한 쇼핑몰의 이미지 서버는 Node.js로 만들었습니다. 디스크의 상품 사진을 읽어 화면에 맞게 줄인 뒤 내려줍니다. 줄인 사진은 다시 쓰려고 서버의 메모리에 남겨 둡니다. 컨테이너의 메모리 한도는 256MiB입니다.",
+      "이 컨테이너가 하루에 몇 번씩 갑자기 다시 시작합니다. 죽기 몇 분 전부터는 응답도 느려집니다. 오류 로그는 없고 종료 코드 137만 남았습니다. 마지막으로 기록된 V8의 힙은 5MiB였습니다.",
+      "팀은 그래도 힙을 의심해 `--max-old-space-size`를 1024로 올렸지만 똑같이 죽었습니다. 누수일까요, 한도가 모자란 걸까요? 이 장에서는 한도가 무엇을 세고 누가 프로세스를 끝내는지 본 뒤, 무엇을 고칠지 정합니다."
+    ],
+    "facts": [
+      {
+        "label": "메모리 한도",
+        "value": "256MiB, 스왑 없음"
+      },
+      {
+        "label": "마지막 힙",
+        "value": "5MiB"
+      },
+      {
+        "label": "종료 코드",
+        "value": "137"
+      },
+      {
+        "label": "오류 로그",
+        "value": "없음"
+      }
+    ]
+  },
+  "concepts": [
+    {
+      "term": "힙 밖의 메모리",
+      "is": "언어의 런타임이 관리하는 객체의 힙이 아닌 곳에 둔 메모리입니다. Node.js의 `Buffer` 내용이나 스레드의 스택이 그렇습니다.",
+      "here": "줄인 사진이 모두 여기에 있습니다."
+    },
+    {
+      "term": "OOM(out of memory)",
+      "is": "메모리를 더 달라는데 커널이 끝내 마련하지 못한 상태입니다.",
+      "here": "서버 전체가 아니라 이 컨테이너의 한도 안에서 일어납니다."
+    },
+    {
+      "term": "OOM killer",
+      "is": "OOM일 때 프로세스를 골라 강제로 끝내고 메모리를 되찾는 커널의 기능입니다.",
+      "here": "이미지 서버를 끝낸 쪽입니다."
+    },
+    {
+      "term": "`SIGKILL`",
+      "is": "프로세스를 바로 끝내는 신호(signal)입니다. 프로그램이 받아서 처리하거나 막을 수 없습니다.",
+      "here": "그래서 로그를 남길 틈이 없었습니다."
+    },
+    {
+      "term": "종료 코드",
+      "is": "프로세스가 끝나며 남기는 숫자입니다. 셸과 Docker에서 137은 흔히 `SIGKILL`로 끝났을 때 남습니다. 숫자를 정하는 규칙은 10장에서 봅니다.",
+      "here": "이미지 서버에 남은 하나뿐인 단서입니다."
+    },
+    {
+      "term": "`memory.events`",
+      "is": "한도에 닿은 횟수와 OOM killer가 끝낸 프로세스 수를 cgroup마다 세는 파일입니다.",
+      "here": "137의 원인이 커널인지 가릴 때 봅니다."
+    }
+  ],
+  "place": [
+    "프로세스·스레드",
+    "메모리"
+  ],
+  "animation": {
+    "type": "sequence",
+    "label": "한도에 닿았을 때 비울 페이지가 있는 경우와 없는 경우, 힙 한도에 먼저 닿는 경우",
+    "actors": [
+      {
+        "id": "p",
+        "label": "서버"
+      },
+      {
+        "id": "k",
+        "label": "커널"
+      },
+      {
+        "id": "m",
+        "label": "컨테이너 메모리"
+      }
+    ],
+    "states": [
+      {
+        "id": "reclaim",
+        "label": "비울 것 있음",
+        "captions": [
+          "컨테이너가 한도만큼 쓰고 있습니다. 서버가 새 사진을 담을 메모리에 처음 씁니다.",
+          "커널은 한도를 넘기지 않으려고 파일 페이지를 버립니다. 디스크에 원본이 있습니다.",
+          "빈자리를 이어 줍니다. 서버는 잠깐 멈췄을 뿐 오류를 보지 않습니다."
+        ],
+        "events": [
+          {
+            "type": "message",
+            "from": "p",
+            "to": "k",
+            "at": 0.3,
+            "arrive": 0.7,
+            "label": "새 메모리",
+            "step": 1,
+            "tone": "normal"
+          },
+          {
+            "type": "message",
+            "from": "k",
+            "to": "m",
+            "at": 1.3,
+            "arrive": 1.7,
+            "label": "파일 버림",
+            "step": 2,
+            "tone": "warn"
+          },
+          {
+            "type": "message",
+            "from": "m",
+            "to": "k",
+            "at": 2.1,
+            "arrive": 2.5,
+            "label": "빈자리",
+            "step": 3,
+            "tone": "ok"
+          },
+          {
+            "type": "message",
+            "from": "k",
+            "to": "p",
+            "at": 2.9,
+            "arrive": 3.3,
+            "label": "이어 줌",
+            "step": 3,
+            "tone": "ok"
+          }
+        ]
+      },
+      {
+        "id": "oom",
+        "label": "비울 것 없음",
+        "captions": [
+          "같은 일을 합니다. 이번에는 서버가 놓지 않은 사진이 한도를 거의 다 채웠습니다.",
+          "버릴 파일 페이지가 없고 스왑도 없습니다. 커널은 자리를 마련하지 못합니다.",
+          "커널이 이 컨테이너에서 점수가 가장 높은 프로세스인 서버를 골라 `SIGKILL`을 보냅니다.",
+          "서버는 그 자리에서 끝납니다. 오류를 받은 적이 없어 로그도 없습니다."
+        ],
+        "events": [
+          {
+            "type": "message",
+            "from": "p",
+            "to": "k",
+            "at": 0.3,
+            "arrive": 0.7,
+            "label": "새 메모리",
+            "step": 1,
+            "tone": "normal"
+          },
+          {
+            "type": "message",
+            "from": "k",
+            "to": "m",
+            "at": 1.3,
+            "arrive": 1.7,
+            "label": "비우기",
+            "step": 2,
+            "tone": "warn"
+          },
+          {
+            "type": "mark",
+            "actor": "m",
+            "at": 2.1,
+            "label": "비울 것 없음",
+            "step": 2,
+            "tone": "bad"
+          },
+          {
+            "type": "message",
+            "from": "k",
+            "to": "p",
+            "at": 2.8,
+            "arrive": 3.2,
+            "label": "SIGKILL",
+            "step": 3,
+            "tone": "bad"
+          },
+          {
+            "type": "mark",
+            "actor": "p",
+            "at": 3.6,
+            "label": "137로 끝남",
+            "step": 4,
+            "tone": "bad"
+          }
+        ]
+      },
+      {
+        "id": "heap",
+        "label": "힙 한도에 먼저",
+        "captions": [
+          "이번에는 객체가 늘어납니다. 컨테이너 한도보다 힙 한도에 먼저 닿습니다.",
+          "V8이 가비지 컬렉션을 해도 자리가 나지 않습니다.",
+          "V8이 오류와 스택을 로그에 남기고 스스로 끝냅니다. 커널은 나서지 않습니다."
+        ],
+        "events": [
+          {
+            "type": "mark",
+            "actor": "p",
+            "at": 0.5,
+            "label": "힙 한도",
+            "step": 1,
+            "tone": "warn"
+          },
+          {
+            "type": "mark",
+            "actor": "p",
+            "at": 1.5,
+            "label": "정리 실패",
+            "step": 2,
+            "tone": "warn"
+          },
+          {
+            "type": "mark",
+            "actor": "p",
+            "at": 2.5,
+            "label": "오류 남기고 끝",
+            "step": 3,
+            "tone": "bad"
+          },
+          {
+            "type": "mark",
+            "actor": "k",
+            "at": 2.5,
+            "label": "하는 일 없음",
+            "step": 3,
+            "tone": "normal"
+          }
+        ]
+      }
+    ]
+  },
+  "conclusion": "컨테이너 한도는 힙이 아니라 모든 메모리의 합에 걸립니다. 넘칠 때 비울 것이 없으면 커널이 프로세스를 끝냅니다.",
+  "sections": [
+    {
+      "title": "한도는 힙만 세지 않습니다",
+      "blocks": [
+        {
+          "text": "컨테이너의 메모리 한도는 cgroup이 겁니다. 지금 쓰는 양은 `memory.current`, 한도는 `memory.max`에 있습니다. 익명 메모리(파일과 이어지지 않은 메모리, `anon`), 공유 메모리와 tmpfs(메모리에 두는 파일 시스템)의 파일(`shmem`), 파일 캐시, 소켓 버퍼 같은 커널의 메모리를 **모두 더해** 셉니다."
+        },
+        {
+          "figure": {
+            "kind": "내부 구조도",
+            "answers": "한도 256MiB 안에는 무엇이 들어 있을까?",
+            "note": "`memory.stat`의 `file`에는 `shmem`도 들어 있습니다. 파일 캐시만 보려면 `file`에서 `shmem`을 뺍니다. 스왑이 없을 때의 그림입니다.",
+            "diagram": {
+              "type": "flow",
+              "label": "컨테이너 한도 안에 익명 메모리, tmpfs, 파일 캐시, 커널 메모리가 함께 들어 있는 구조",
+              "nodes": [
+                {
+                  "id": "h",
+                  "label": "V8의 힙",
+                  "col": 0,
+                  "row": 0,
+                  "sub": "객체, 문자열"
+                },
+                {
+                  "id": "b",
+                  "label": "Buffer, 스택",
+                  "col": 1.3,
+                  "row": 0,
+                  "sub": "힙 밖의 메모리"
+                },
+                {
+                  "id": "a",
+                  "label": "anon",
+                  "col": 0.65,
+                  "row": 1,
+                  "sub": "비울 수 없음",
+                  "tone": "bad"
+                },
+                {
+                  "id": "s",
+                  "label": "shmem",
+                  "col": 0,
+                  "row": 2,
+                  "sub": "tmpfs, 비울 수 없음",
+                  "tone": "bad"
+                },
+                {
+                  "id": "f",
+                  "label": "파일 캐시",
+                  "col": 1.3,
+                  "row": 2,
+                  "sub": "비울 수 있음",
+                  "tone": "ok"
+                },
+                {
+                  "id": "m",
+                  "label": "memory.current",
+                  "col": 0.65,
+                  "row": 3,
+                  "sub": "한도와 견주는 합"
+                },
+                {
+                  "id": "k",
+                  "label": "커널 메모리",
+                  "col": 0.65,
+                  "row": 4,
+                  "sub": "소켓 버퍼 등"
+                }
+              ],
+              "edges": [
+                {
+                  "id": "e1",
+                  "from": "h",
+                  "to": "a"
+                },
+                {
+                  "id": "e2",
+                  "from": "b",
+                  "to": "a"
+                },
+                {
+                  "id": "e3",
+                  "from": "a",
+                  "to": "m"
+                },
+                {
+                  "id": "e4",
+                  "from": "s",
+                  "to": "m"
+                },
+                {
+                  "id": "e5",
+                  "from": "f",
+                  "to": "m"
+                },
+                {
+                  "id": "e6",
+                  "from": "k",
+                  "to": "m"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "V8의 힙은 이 가운데 한 조각입니다. 그런데 이미지 서버가 남긴 것은 힙에 거의 없었습니다. 서버의 핵심만 줄이면 이렇습니다."
+        },
+        {
+          "code": {
+            "title": "줄인 사진을 메모리에 남기는 부분",
+            "source": "const cache = new Map();\n\nfunction thumbnail(url) {\n  const found = cache.get(url);\n  if (found) return found;\n  // 512×512×4바이트 = 1MiB\n  const image = decode(url);  // Buffer\n  cache.set(url, image);      // 놓지 않는다\n  return image;\n}\n\n// 서명이 요청마다 달라 늘 새 주소다\nthumbnail('/items/7.jpg?sign=a81f');\nthumbnail('/items/7.jpg?sign=c02d');"
+          }
+        },
+        {
+          "text": "문제는 둘입니다. 주소에 요청마다 달라지는 서명이 붙어 있어 같은 사진도 찾지 못하고 새로 남깁니다. 그리고 남긴 것을 놓는 코드가 없습니다. 요청 하나에 1MiB씩 늘어나는 **누수**입니다."
+        },
+        {
+          "text": "6장에서 봤듯이 `Buffer`의 내용은 V8의 힙 밖에 있습니다. `Map`과 `Buffer` 객체만 힙에 있어 `heapUsed`는 거의 늘지 않습니다. `process.memoryUsage()`에서는 `external`(V8의 객체가 힙 밖에 둔 양)이 늘어납니다. 팀이 보던 대시보드에는 `heapUsed`만 있었습니다."
+        },
+        {
+          "myth": {
+            "wrong": "힙이 한도보다 훨씬 작으면 메모리 때문에 죽은 것이 아니다.",
+            "right": "힙은 한도 안의 한 조각입니다. 힙 밖의 `Buffer`, 네이티브 라이브러리, 스레드의 스택, tmpfs의 파일도 같은 한도를 나눠 씁니다. 전체인 `memory.current`를 먼저 보고, 무엇이 늘었는지는 `anon`과 `shmem`으로 가릅니다."
+          }
+        }
+      ]
+    },
+    {
+      "title": "비울 것이 없으면 커널이 끝냅니다",
+      "blocks": [
+        {
+          "text": "6장에서 남긴 질문이 있습니다. 메모리를 잡는 일은 성공했는데, 막상 쓸 때 이어 줄 메모리가 없으면 어떻게 될까요? 컨테이너가 한도에 닿으면 커널은 먼저 **회수**를 합니다. 버릴 수 있는 파일 페이지를 비우고 그 자리를 이어 줍니다."
+        },
+        {
+          "text": "비울 것이 없으면 OOM입니다. 페이지에 쓰는 일은 함수 호출이 아니라서 오류를 돌려줄 곳이 없습니다. 그래서 커널은 **OOM killer**로 프로세스 하나를 끝내고 그 메모리를 되찾습니다."
+        },
+        {
+          "figure": {
+            "kind": "상태도",
+            "answers": "한도에 닿은 컨테이너는 어디로 갈까?",
+            "note": "`max`, `oom`, `oom_kill`은 `memory.events`에 쌓이는 횟수입니다. 한도에 닿는 것만으로는 죽지 않습니다. 비워도 곧바로 다시 읽어야 하면 7장의 스래싱입니다.",
+            "diagram": {
+              "type": "flow",
+              "label": "한도에 닿은 뒤 회수에 성공하면 계속하고 실패하면 프로세스가 끝나는 상태",
+              "nodes": [
+                {
+                  "id": "n",
+                  "label": "새 메모리에 씀",
+                  "col": 0,
+                  "row": 0
+                },
+                {
+                  "id": "l",
+                  "label": "한도에 닿음",
+                  "col": 0,
+                  "row": 1,
+                  "sub": "max 증가"
+                },
+                {
+                  "id": "r",
+                  "label": "비워서 마련",
+                  "col": 0,
+                  "row": 2,
+                  "sub": "회수"
+                },
+                {
+                  "id": "c",
+                  "label": "계속 동작",
+                  "col": 1.3,
+                  "row": 2,
+                  "sub": "느려질 수 있음",
+                  "tone": "ok"
+                },
+                {
+                  "id": "o",
+                  "label": "OOM",
+                  "col": 0,
+                  "row": 3,
+                  "sub": "oom 증가",
+                  "tone": "warn"
+                },
+                {
+                  "id": "x",
+                  "label": "프로세스 종료",
+                  "col": 1.3,
+                  "row": 3,
+                  "sub": "oom_kill 증가",
+                  "tone": "bad"
+                }
+              ],
+              "edges": [
+                {
+                  "id": "a",
+                  "from": "n",
+                  "to": "l"
+                },
+                {
+                  "id": "b",
+                  "from": "l",
+                  "to": "r"
+                },
+                {
+                  "id": "c1",
+                  "from": "r",
+                  "to": "c",
+                  "label": "성공",
+                  "tone": "ok"
+                },
+                {
+                  "id": "d",
+                  "from": "r",
+                  "to": "o",
+                  "label": "실패",
+                  "tone": "warn"
+                },
+                {
+                  "id": "e",
+                  "from": "o",
+                  "to": "x",
+                  "label": "SIGKILL",
+                  "tone": "bad"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "정말 종류에 따라 끝이 다른지 확인했습니다. 한도가 256MiB인 컨테이너에서 한 종류만 한도 너머까지 늘리고, 끝나기 직전의 값을 적었습니다."
+        },
+        {
+          "experiment": {
+            "setup": "단위는 MiB이고 스왑은 없습니다. 힙은 `heapUsed`, 힙 밖은 `external`, 파일은 파일 캐시입니다. `anon`에는 지켜보는 프로세스도 들어 있습니다. 객체 뒤의 숫자는 `--max-old-space-size`입니다. 외부 종료는 버퍼를 64MiB까지 늘렸을 때 밖에서 `SIGKILL`을 보낸 것입니다.",
+            "output": "늘린 것\t힙\t힙 밖\tanon\tshmem\t파일\toom_kill\t종료\n객체 128\t124\t2\t155\t0\t0\t0\t134\n객체 1024\t213\t2\t249\t0\t5\t1\t137\n버퍼 쓰기\t5\t226\t251\t0\t0\t1\t137\n버퍼 잡기\t4\t514\t27\t0\t0\t0\t0\ntmpfs 쓰기\t5\t10\t35\t216\t0\t1\t137\n파일 읽기\t5\t10\t36\t0\t219\t0\t0\n외부 종료\t5\t66\t92\t0\t0\t0\t137",
+            "reading": "객체 128에서는 V8이 스스로 끝냈고, 1024에서는 V8의 한도에 닿기 전에 커널이 끝냈습니다. `oom_kill`이 1인 줄이 커널이 끝낸 경우입니다. 외부 종료는 137이지만 `oom_kill`은 0입니다."
+          }
+        },
+        {
+          "text": "버퍼는 힙이 5MiB인 채로 한도를 채우고 죽었습니다. 이미지 서버와 같은 모습입니다. 반면 0으로 초기화한 버퍼를 **잡기만** 하면 512MiB를 잡아도 `anon`은 거의 늘지 않았습니다. 6장에서 본 대로 한도는 실제로 쓸 때 세기 때문입니다."
+        },
+        {
+          "text": "tmpfs에 쓴 경우도 봅시다. 프로세스의 힙과 `anon`은 그대로인데 죽었습니다. `/dev/shm`에 쓴 파일이 `shmem`으로 한도를 채웠기 때문입니다. 반대로 파일은 한도보다 많은 320MiB를 읽어도 죽지 않았습니다. 커널이 앞의 것을 버리면 됩니다."
+        },
+        {
+          "text": "이 차이는 `memory.events`에 남습니다. `max`는 한도에 닿아 비우려 한 횟수, `oom`은 비워도 모자랐던 횟수, `oom_kill`은 끝낸 프로세스 수입니다. 그래서 **`max`가 큰 것만으로는 위험하다고 할 수 없습니다.**"
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "한도에 닿은 횟수가 크면 위험할까?",
+            "note": "끝날 때까지 늘어난 `memory.events`입니다. `max`는 실행마다 크게 다를 수 있습니다.",
+            "diagram": {
+              "type": "table",
+              "label": "메모리 종류에 따라 늘어난 memory.events",
+              "columns": [
+                "`max`",
+                "`oom`",
+                "`oom_kill`"
+              ],
+              "rows": [
+                {
+                  "label": "버퍼 쓰기",
+                  "cells": [
+                    "39",
+                    "1",
+                    {
+                      "text": "1",
+                      "tone": "bad"
+                    }
+                  ]
+                },
+                {
+                  "label": "tmpfs 쓰기",
+                  "cells": [
+                    "39",
+                    "1",
+                    {
+                      "text": "1",
+                      "tone": "bad"
+                    }
+                  ]
+                },
+                {
+                  "label": "파일 읽기",
+                  "cells": [
+                    "394",
+                    "0",
+                    {
+                      "text": "0",
+                      "tone": "ok"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "card": {
+            "term": "OOM killer가 고르는 기준",
+            "summary": "한 컨테이너에 프로세스가 여럿이면 누가 죽을까",
+            "body": [
+              "커널은 후보마다 점수를 매겨 **높은 것**을 끝냅니다. 지금 쓰는 메모리(RSS, 스왑으로 나간 양, 페이지 테이블)가 클수록 높고, `/proc/PID/oom_score_adj`에 적은 값을 더합니다. -1000이면 고르지 않습니다. 컨테이너 한도 때문이라면 **그 컨테이너 안에서만** 고릅니다.",
+              "메모리를 갑자기 늘린 쪽이 아니라 원래 큰 쪽이 죽을 수 있습니다. 워커만 죽고 첫 프로세스가 남으면 컨테이너는 계속 돕니다. `memory.oom.group`을 1로 두면 -1000인 것만 빼고 모두 함께 끝납니다. Kubernetes는 cgroup v2에서 기본으로 이렇게 합니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "프로세스 셋 가운데 무엇이 끝날까?",
+              "note": "한도 256MiB인 컨테이너를 가정한 예입니다. 점수는 한도에서 차지하는 비율을 1,000으로 나타낸 어림값입니다.",
+              "diagram": {
+                "type": "table",
+                "label": "프로세스마다 메모리와 점수를 견준 예",
+                "columns": [
+                  "메모리와 조정값",
+                  "점수"
+                ],
+                "rows": [
+                  {
+                    "label": "워커 A",
+                    "cells": [
+                      "160MiB, 0",
+                      {
+                        "text": "약 625, 끝남",
+                        "tone": "bad"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "워커 B",
+                    "cells": [
+                      "60MiB, 0",
+                      "약 234"
+                    ]
+                  },
+                  {
+                    "label": "관찰 프로세스",
+                    "cells": [
+                      "20MiB, -1000",
+                      {
+                        "text": "고르지 않음",
+                        "tone": "ok"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "card": {
+            "term": "memory.high",
+            "summary": "죽이지 않고 늦추는 한도도 있을까",
+            "body": [
+              "`memory.high`를 넘으면 커널은 프로세스를 끝내지 않습니다. 메모리를 비우게 하고, 새 메모리를 받는 속도를 늦춥니다. 문서는 바깥에서 지켜보다가 조치할 프로그램이 있을 때 쓰라고 합니다. 지켜보는 쪽이 없으면 **죽지 않고 아주 느린 서버**가 남을 수 있습니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "두 한도는 넘칠 때 무엇이 다를까?",
+              "note": "늘어나는 횟수는 `memory.events`의 값입니다. `docker run --memory`는 `memory.max`를 정합니다.",
+              "diagram": {
+                "type": "table",
+                "label": "memory.high와 memory.max의 차이",
+                "columns": [
+                  "memory.high",
+                  "memory.max"
+                ],
+                "rows": [
+                  {
+                    "label": "넘으면",
+                    "cells": [
+                      "비우고 늦춤",
+                      "비움"
+                    ]
+                  },
+                  {
+                    "label": "못 비우면",
+                    "cells": [
+                      {
+                        "text": "더 느려짐",
+                        "tone": "warn"
+                      },
+                      {
+                        "text": "프로세스 종료",
+                        "tone": "bad"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "늘어나는 횟수",
+                    "cells": [
+                      "high",
+                      "max, oom_kill"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "137만으로는 누가 끝냈는지 모릅니다",
+      "blocks": [
+        {
+          "text": "137은 흔히 `SIGKILL`로 끝났을 때 남지만, 숫자만으로는 누가 보냈는지 모릅니다. 2절의 실험에서도 밖에서 보낸 `SIGKILL`이 똑같이 137이었습니다. 배포도 그렇습니다. 끝내 달라는 신호인 `SIGTERM`을 받고도 제때 끝나지 않은 서버는 `SIGKILL`을 받습니다(10장)."
+        },
+        {
+          "text": "이번에는 서버를 컨테이너의 첫 프로세스로 실행하고, 끝난 뒤 Docker가 남긴 값을 봤습니다. `OOMKilled`는 이 컨테이너의 프로세스가 메모리가 모자라 강제로 끝난 적이 있는지 알려 줍니다."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "끝난 방법마다 Docker에 무엇이 남을까?",
+            "note": "힙 한도에 걸린 줄의 숫자는 CPU 종류와 실행 방식에 따라 다를 수 있습니다.",
+            "diagram": {
+              "type": "table",
+              "label": "끝난 방법에 따른 종료 코드와 OOMKilled",
+              "columns": [
+                "종료",
+                "OOMKilled"
+              ],
+              "rows": [
+                {
+                  "label": "컨테이너 한도",
+                  "cells": [
+                    "137",
+                    {
+                      "text": "true",
+                      "tone": "bad"
+                    }
+                  ]
+                },
+                {
+                  "label": "힙 한도",
+                  "cells": [
+                    "133",
+                    {
+                      "text": "false",
+                      "tone": "normal"
+                    }
+                  ]
+                },
+                {
+                  "label": "`docker stop`, 제때 못 끝냄",
+                  "cells": [
+                    "137",
+                    {
+                      "text": "false",
+                      "tone": "normal"
+                    }
+                  ]
+                },
+                {
+                  "label": "자식만 한도에 걸림",
+                  "cells": [
+                    "0",
+                    {
+                      "text": "true",
+                      "tone": "bad"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "셋째 줄은 `SIGTERM`을 처리하지 않는 서버를 멈춘 경우입니다. 첫 줄과 종료 코드가 같고 `OOMKilled`만 다릅니다. 마지막 줄은 더 알아채기 어렵습니다. 자식만 죽고 첫 프로세스가 정상으로 끝나자 **종료 코드는 0**이었습니다. 워커를 따로 띄운다면 부모가 자식의 종료를 살펴야 합니다."
+        },
+        {
+          "text": "힙 한도에 걸리면 V8이 스스로 끝내므로 **137이 아닌 종료 코드**가 남습니다. 숫자는 환경에 따라 달라집니다. 그래서 숫자를 외우지 말고 로그에서 `JavaScript heap out of memory`를 찾습니다."
+        },
+        {
+          "code": {
+            "title": "끝난 컨테이너에 물어보기",
+            "source": "# Docker\ndocker inspect 이미지서버 |\n  grep -E 'ExitCode|OOMKilled'\n\n# Kubernetes: Last State의 Reason\nkubectl describe pod 이미지서버\n\n# 커널 로그 (서버에서, 관리자 권한)\njournalctl -k |\n  grep -iE 'oom-kill|out of memory'"
+          }
+        },
+        {
+          "text": "Kubernetes는 `Reason: OOMKilled`로, Amazon ECS는 중지 사유의 `OutOfMemoryError`로 알려 줍니다. 다만 ECS 문서는 서버 쪽 사정으로도 이 오류가 난다고 적습니다."
+        },
+        {
+          "text": "커널 로그의 `Memory cgroup out of memory`는 **어떤 cgroup의 한도**에 걸렸다는 뜻입니다. 이 컨테이너를 묶은 상위 cgroup의 한도일 수도 있습니다. 함께 남는 `oom_memcg`(한도에 걸린 곳)와 `task_memcg`(죽은 프로세스가 있던 곳)를 견줍니다. 다르면 컨테이너의 한도만 올려서는 풀리지 않습니다."
+        },
+        {
+          "card": {
+            "term": "서버 전체의 OOM",
+            "summary": "내 컨테이너는 한도보다 한참 적게 썼는데 왜 죽었을까",
+            "body": [
+              "컨테이너 한도의 합이 서버의 메모리보다 크면, 모두 한도를 지켜도 서버가 먼저 모자랄 수 있습니다. 이때 커널은 **컨테이너의 경계를 넘어 서버 전체**에서 고릅니다. -1000인 프로세스는 여기서도 빠집니다. 메모리를 늘린 컨테이너가 아니라 옆의 컨테이너가 죽을 수 있습니다.",
+              "`oom_kill`은 어느 쪽이든 셉니다. 자기 한도에 닿지 않았는데 죽었다면 커널 로그가 `Out of memory`로 시작하는지 봅니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "어느 메모리가 모자랐는지 무엇으로 가를까?",
+              "note": "`max`는 `memory.events`의 값입니다. 커널 로그는 서버의 관리자만 볼 수 있는 경우가 많습니다. 관리형 서비스라면 서버의 메모리 지표로 대신 짐작합니다.",
+              "diagram": {
+                "type": "table",
+                "label": "컨테이너 한도의 OOM과 서버 전체의 OOM",
+                "columns": [
+                  "컨테이너 한도",
+                  "서버 전체"
+                ],
+                "rows": [
+                  {
+                    "label": "후보",
+                    "cells": [
+                      "그 컨테이너 안",
+                      "서버 전체"
+                    ]
+                  },
+                  {
+                    "label": "`max`",
+                    "cells": [
+                      "늘어남",
+                      "그대로일 수 있음"
+                    ]
+                  },
+                  {
+                    "label": "커널 로그",
+                    "cells": [
+                      "`Memory cgroup out of memory`",
+                      "`Out of memory`"
+                    ]
+                  },
+                  {
+                    "label": "고칠 곳",
+                    "cells": [
+                      "컨테이너",
+                      "배치와 한도의 합"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "힙 한도는 힙만 막습니다",
+      "blocks": [
+        {
+          "text": "팀은 `--max-old-space-size`를 1024로 올렸습니다. 이 값은 V8이 오래 산 객체를 두는 곳(old space)의 최대 크기입니다. 전체 힙 한도는 이보다 조금 큽니다. `Buffer`의 내용은 어느 쪽에도 들지 않으므로, 이미지 서버의 버퍼는 이 값으로 막지 못합니다. 6절에서 재 봅니다."
+        },
+        {
+          "text": "객체가 늘어나는 서버라면 다릅니다. 2절의 실험에서 힙 한도가 128MiB면 V8이 먼저 멈춰 로그를 남겼습니다. 1024MiB면 V8은 아직 여유가 있다고 보는데 컨테이너 한도가 먼저 찼습니다. **힙 한도가 컨테이너 한도보다 크면 V8의 오류를 못 볼 수 있습니다.**"
+        },
+        {
+          "text": "직접 정하지 않아도 이렇게 될 수 있습니다. Node.js가 스스로 정한 힙 한도를 컨테이너 한도를 바꿔 가며 물어봤습니다."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "Node.js는 힙 한도를 얼마로 정할까?",
+            "note": "`v8.getHeapStatistics()`의 `heap_size_limit`입니다. Node.js 26에서 본 값이고, 버전마다 다를 수 있으니 직접 확인합니다.",
+            "diagram": {
+              "type": "bars",
+              "label": "컨테이너 한도에 따른 Node.js의 기본 힙 한도",
+              "states": [
+                {
+                  "id": "s256",
+                  "label": "한도 256MiB",
+                  "max": 300,
+                  "rows": [
+                    {
+                      "label": "컨테이너 한도",
+                      "value": 256,
+                      "display": "256MiB"
+                    },
+                    {
+                      "label": "기본 힙 한도",
+                      "value": 262,
+                      "display": "262MiB, 더 큼",
+                      "tone": "bad"
+                    }
+                  ]
+                },
+                {
+                  "id": "s512",
+                  "label": "512MiB",
+                  "max": 600,
+                  "rows": [
+                    {
+                      "label": "컨테이너 한도",
+                      "value": 512,
+                      "display": "512MiB"
+                    },
+                    {
+                      "label": "기본 힙 한도",
+                      "value": 268,
+                      "display": "268MiB",
+                      "tone": "ok"
+                    }
+                  ]
+                },
+                {
+                  "id": "s2048",
+                  "label": "2048MiB",
+                  "max": 2400,
+                  "rows": [
+                    {
+                      "label": "컨테이너 한도",
+                      "value": 2048,
+                      "display": "2,048MiB"
+                    },
+                    {
+                      "label": "기본 힙 한도",
+                      "value": 1072,
+                      "display": "1,072MiB",
+                      "tone": "ok"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "512MiB에서 4GiB까지는 절반쯤이었고, 8GiB에서도 약 2GiB에 머물렀습니다. 256MiB에서는 힙 한도가 더 컸으므로 작은 컨테이너라면 직접 정합니다. 컨테이너 한도에서 **힙 밖에 필요한 몫과 여유를 뺀 값**으로 잡습니다. 이 몫은 부하가 몰렸을 때의 `memory.current`에서 파일 캐시와 `heapUsed`를 빼서 어림합니다."
+        },
+        {
+          "text": "힙 한도를 낮추는 것은 누수를 고치는 방법이 아닙니다. 끝나는 시점을 V8로 옮겨 **무엇이 부족했는지 기록을 남기는 방법**입니다. V8은 한도에 가까워지면 가비지 컬렉션을 더 자주 하므로, 놓아준 객체가 쌓여 있던 서버라면 버티기도 합니다. 너무 낮추면 정리하느라 CPU를 씁니다."
+        },
+        {
+          "card": {
+            "term": "힙 스냅샷(heap snapshot)",
+            "summary": "누수를 찾으려고 스냅샷을 떴는데 왜 죽을까",
+            "body": [
+              "힙 스냅샷은 V8의 힙에 어떤 객체가 남아 있는지 적은 파일입니다. Node.js 문서는 뜨는 데 **힙의 두 배쯤 되는 메모리**가 필요해 OOM killer에게 죽을 수 있고, 뜨는 동안 이벤트 루프가 멈춘다고 적습니다. 요청을 받지 않는 서버에서, 여유가 있을 때 뜹니다.",
+              "`--heapsnapshot-near-heap-limit=1`을 주면 힙 한도에 가까워질 때 파일을 남깁니다. 힙 밖에서 넘친 이미지 서버에는 이 시점이 오지 않습니다. `external`이 늘면 `arrayBuffers`도 봅니다. 함께 늘었다면 `Buffer`나 `ArrayBuffer`를 붙잡은 객체부터 찾습니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "늘어난 메모리에 따라 무엇으로 찾을까?",
+              "note": "`external`은 V8의 객체와 이어진 양만 셉니다. 네이티브 라이브러리가 따로 잡은 메모리는 여기에 없을 수 있습니다.",
+              "diagram": {
+                "type": "table",
+                "label": "늘어난 값에 따른 다음 조사",
+                "columns": [
+                  "뜻",
+                  "다음에 할 일"
+                ],
+                "rows": [
+                  {
+                    "label": "`heapUsed`",
+                    "cells": [
+                      "객체가 남음",
+                      "스냅샷 둘을 비교"
+                    ]
+                  },
+                  {
+                    "label": "`external`",
+                    "cells": [
+                      "힙 밖의 내용이 남음",
+                      "`arrayBuffers`도 확인"
+                    ]
+                  },
+                  {
+                    "label": "둘 다 그대로, `anon`만",
+                    "cells": [
+                      "네이티브, 단편화",
+                      "할당자와 라이브러리"
+                    ]
+                  },
+                  {
+                    "label": "`shmem`",
+                    "cells": [
+                      "tmpfs의 파일",
+                      "`/dev/shm`, `/tmp`"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "죽기 전에 먼저 느려질 수 있습니다",
+      "blocks": [
+        {
+          "text": "상황에는 의문이 하나 더 있습니다. 죽기 몇 분 전부터 왜 느려졌을까요? 7장에서 본 **스래싱**입니다. 놓지 않은 사진이 늘면 파일 캐시의 자리가 줄고, 되풀이해 읽는 원본 사진을 디스크에서 다시 읽게 됩니다."
+        },
+        {
+          "text": "파일 96MiB를 되풀이해 읽는 서버에서 놓지 않는 버퍼를 2초마다 16MiB씩 늘렸습니다. 실제 누수보다 훨씬 빠르게 만든 것입니다."
+        },
+        {
+          "experiment": {
+            "setup": "메모리 한도는 256MiB, 디스크 읽기 한도는 초당 200MiB, 스왑은 없습니다. 초당 처리는 요청 수이고 나머지는 MiB입니다. 디스크 읽기와 다시 읽음은 1초에 읽은 양입니다.",
+            "output": "초\tanon\t파일 캐시\t초당 처리\t디스크 읽기\t다시 읽음\n2\t28\t127\t38,939\t0\t0\n8\t79\t139\t38,902\t0\t0\n14\t127\t128\t38,783\t0\t0\n16\t143\t112\t38,811\t0\t0\n18\t159\t96\t14,860\t192\t192\n20\t175\t79\t1,588\t206\t206\n24\t206\t49\t1,020\t204\t204\n28\t238\t17\t890\t197\t196\n30\t253\t3\t810\t201\t201",
+            "reading": "파일 캐시가 되풀이해 읽는 96MiB와 비슷해진 18초쯤이 경계입니다. 79MiB로 줄어든 20초에는 디스크 읽기가 한도에 붙고 처리량이 처음의 약 25분의 1로 떨어졌습니다. 경계인 18초의 값은 실행마다 크게 달랐고, 떨어지는 폭은 디스크 속도에 따라 다릅니다."
+          }
+        },
+        {
+          "text": "처음에는 파일 캐시가 줄어도 처리량이 그대로입니다. 되풀이해 읽는 부분이 캐시에 다 들어가는 동안은 느려질 까닭이 없습니다. 그 선을 넘자 갑자기 떨어졌고, 마지막에는 버릴 파일 페이지마저 없어 죽었습니다. 이미지 서버가 죽기 전에 느려진 것도 **같은 누수의 앞부분**입니다."
+        },
+        {
+          "text": "이 구간의 길이는 누수의 속도가 정합니다. 실험에서는 10초 남짓이었지만, 1분에 10MiB씩 샌다면 파일 캐시 96MiB가 다 밀려나는 데 10분쯤 걸립니다. 이 시간에 헬스 체크가 실패해 다른 이유로 다시 시작하면, **OOM의 증거 없이** 느린 서버로만 보입니다."
+        },
+        {
+          "text": "다른 까닭은 아닌지 조건을 하나씩 뺐습니다. 버퍼만 늘리고 파일을 읽지 않으면 죽을 때까지 처리량이 그대로였습니다. 파일만 읽고 버퍼를 늘리지 않아도 느려지지 않았습니다. 이 실험에서는 둘이 **같은 한도를 나눠 쓸 때만** 느려졌습니다."
+        },
+        {
+          "card": {
+            "term": "한도에 붙어 멈춘 서버",
+            "summary": "왜 죽지도 않고 응답도 없을까",
+            "body": [
+              "7장에서 본 대로 프로그램의 코드도 파일 페이지라, 파일을 읽지 않는 서버도 느려질 수 있습니다. 커널이 코드 페이지를 버리면 프로그램은 다음 명령을 실행하려고 다시 읽습니다. 조금씩이라도 비워지는 동안은 OOM으로 넘어가지 않을 수 있습니다.",
+              "버퍼만 늘리는 프로그램이 곧바로 죽지 않고, 한도에 붙은 채 **1분 넘게 디스크만 읽은** 적이 있습니다. 이때는 종료 기록이 없으니 헬스 체크로 찾아 다시 시작합니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "한도에 닿은 서버는 어떤 모습으로 남을까?",
+              "note": "다시 읽은 양은 7장의 `workingset_refault_file`입니다.",
+              "diagram": {
+                "type": "table",
+                "label": "한도에 닿은 뒤의 세 가지 모습과 증거",
+                "columns": [
+                  "`oom_kill`",
+                  "다시 읽은 양"
+                ],
+                "rows": [
+                  {
+                    "label": "파일 캐시만 비움",
+                    "cells": [
+                      {
+                        "text": "그대로",
+                        "tone": "ok"
+                      },
+                      {
+                        "text": "적음",
+                        "tone": "ok"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "멈춘 듯 느림",
+                    "cells": [
+                      "그대로",
+                      {
+                        "text": "크게 늘어남",
+                        "tone": "warn"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "강제 종료",
+                    "cells": [
+                      {
+                        "text": "늘어남",
+                        "tone": "bad"
+                      },
+                      "죽기 전에 늘 수 있음"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "누수부터 고치고 한도를 정합니다",
+      "blocks": [
+        {
+          "text": "`SIGKILL`에는 정리할 틈이 없습니다. 처리하던 요청은 응답 없이 끊기고, 메모리에만 있던 내용은 사라집니다. 다시 시작하니 괜찮다고 넘길 수 없으므로 누수인지, 한도가 모자란 것인지부터 가립니다."
+        },
+        {
+          "text": "이미지 서버의 핵심만 옮긴 프로그램에 요청을 1,000번 보내며 조건을 바꿔 봤습니다. 요청마다 주소가 달라 1MiB씩 남깁니다."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "무엇을 바꾸면 몇 번까지 버틸까?",
+            "note": "1,000번이 전부입니다. 힙 밖은 처리하는 동안의 최댓값(MiB)입니다. 힙은 모두 7MiB 이하였습니다. 힙 한도는 `--max-old-space-size`로 준 값입니다.",
+            "diagram": {
+              "type": "table",
+              "label": "바꾼 것에 따른 처리한 요청 수와 끝난 모습",
+              "columns": [
+                "처리한 요청",
+                "힙 밖",
+                "종료"
+              ],
+              "rows": [
+                {
+                  "label": "그대로(256MiB)",
+                  "cells": [
+                    {
+                      "text": "235",
+                      "tone": "bad"
+                    },
+                    "237",
+                    "137"
+                  ]
+                },
+                {
+                  "label": "힙 한도 1024MiB",
+                  "cells": [
+                    {
+                      "text": "237",
+                      "tone": "bad"
+                    },
+                    "239",
+                    "137"
+                  ]
+                },
+                {
+                  "label": "힙 한도 64MiB",
+                  "cells": [
+                    {
+                      "text": "239",
+                      "tone": "bad"
+                    },
+                    "241",
+                    "137"
+                  ]
+                },
+                {
+                  "label": "컨테이너 한도 128MiB",
+                  "cells": [
+                    {
+                      "text": "112",
+                      "tone": "bad"
+                    },
+                    "114",
+                    "137"
+                  ]
+                },
+                {
+                  "label": "캐시 상한 64MiB",
+                  "cells": [
+                    {
+                      "text": "1,000",
+                      "tone": "ok"
+                    },
+                    "156",
+                    "0"
+                  ]
+                },
+                {
+                  "label": "상한과 힙 한도 함께",
+                  "cells": [
+                    {
+                      "text": "1,000",
+                      "tone": "ok"
+                    },
+                    "99",
+                    "0"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "힙 한도는 올려도 내려도 비슷한 때 죽었습니다. 컨테이너 한도가 128MiB면 112번, 256MiB면 235번에서 죽었습니다. 한도를 두 배로 늘려도 **죽는 시점이 두 배쯤 늦어질 뿐**입니다. 요청이 비슷한데 끝없이 늘어나니, 한도가 모자란 것이 아니라 누수입니다."
+        },
+        {
+          "text": "실험에서는 주소를 그대로 두고 상한만 걸었습니다. 팀은 실제 서버에서 하나를 더 고쳤습니다. 캐시를 찾는 주소에서 **서명만 빼고**, 크기와 형식처럼 사진이 달라지는 값은 남겼습니다. 접근 권한은 캐시를 보기 전에 확인합니다. 주소만 고쳐서는 상품이 늘 때 다시 넘칠 수 있어 상한이 꼭 필요합니다."
+        },
+        {
+          "code": {
+            "title": "서명을 빼고 상한을 둔 캐시",
+            "source": "const LIMIT = 64 * 1024 * 1024;\nconst cache = new Map();\nlet bytes = 0;\n\n// 서명만 뺀다. 크기와 형식은 남긴다\nfunction cacheKey(url) {\n  const u = new URL(url, 'http://x');\n  u.searchParams.delete('sign');\n  return u.pathname + u.search;\n}\n\n// 서명을 확인한 요청만 부른다\nfunction thumbnail(url) {\n  const key = cacheKey(url);\n  const found = cache.get(key);\n  if (found) return found;\n  const image = decode(url);\n  // 상한보다 크면 응답에만 쓴다\n  if (image.length > LIMIT) return image;\n  while (bytes + image.length > LIMIT) {\n    const [old] = cache.keys(); // 첫 주소\n    bytes -= cache.get(old).length;\n    cache.delete(old);\n  }\n  cache.set(key, image);\n  bytes += image.length;\n  return image;\n}"
+          }
+        },
+        {
+          "text": "표에서 상한은 64MiB인데 힙 밖은 그보다 컸습니다. `Map`에서 뺀 버퍼도 **가비지 컬렉션이 돌아야** 풀리기 때문입니다. 요청마다 강제로 돌리자 최대 67MiB였습니다. 그래서 상한은 한도에 딱 맞추지 않고 넉넉히 낮게 잡습니다."
+        },
+        {
+          "text": "마지막으로 힙 한도를 정합니다. 상한만 둔 프로그램의 `anon`은 최대 177MiB였고 힙은 7MiB를 넘지 않았습니다. 힙이 아닌 170MiB쯤을 256MiB에서 빼면 86MiB가 남습니다. 커널 메모리와 여유를 생각해 `--max-old-space-size`를 **64MiB**로 정했습니다. 둘을 함께 적용하자 1,000번을 모두 마쳤고, 정리가 잦아져 `anon`도 최대 112MiB에 머물렀습니다."
+        },
+        {
+          "text": "언젠가 객체가 새면 이번에는 V8의 오류가 로그에 남습니다. 컨테이너 한도는 256MiB 그대로 두고, 부하가 몰릴 때의 `memory.current`로 여유를 확인했습니다. 다만 상품이 늘어 캐시를 키우기로 한다면, 그때는 **필요한 양이 늘어난 것**이니 한도를 함께 올립니다."
+        }
+      ]
+    },
+    {
+      "title": "다시 죽었을 때 확인하는 순서",
+      "blocks": [
+        {
+          "text": "컨테이너가 다시 시작하면 cgroup도 새로 만들어집니다. 실험에서도 `oom_kill`이 1이던 컨테이너를 다시 시작하자 0부터 셌습니다. 그래서 새 컨테이너의 `oom_kill`이 0이라고 OOM이 아니었다고 하면 안 됩니다. **죽기 전의 값은 밖에 모아 두어야** 합니다."
+        },
+        {
+          "code": {
+            "title": "1분마다 로그나 지표로 내보낼 값",
+            "source": "import { readFileSync } from 'node:fs';\n\nconst cgroup = '/sys/fs/cgroup/';\nconst read = (name) =>\n  readFileSync(cgroup + name, 'utf8')\n    .trim();\nconst toPair = (line) => {\n  const [key, value] = line.split(' ');\n  return [key, Number(value)];\n};\nconst table = (name) =>\n  Object.fromEntries(read(name)\n    .split('\\n').map(toPair));\n\nsetInterval(() => {\n  const { anon, shmem, file } =\n    table('memory.stat');\n  const { max, oom_kill } =\n    table('memory.events');\n  const current =\n    Number(read('memory.current'));\n  const { heapUsed, external,\n    arrayBuffers } =\n    process.memoryUsage();\n  console.log(JSON.stringify({\n    current, anon, shmem, file, max,\n    oom_kill, heapUsed, external,\n    arrayBuffers }));\n}, 60_000);"
+          }
+        },
+        {
+          "figure": {
+            "kind": "진단 흐름도",
+            "answers": "갑자기 끝난 컨테이너는 무엇부터 가를까?",
+            "note": "화살표는 다음에 확인할 곳입니다. `OOMKilled`가 참이어도 서버 전체나 상위 cgroup이 모자랐을 수 있어, 2번에서 자기 한도인지 봅니다.",
+            "diagram": {
+              "type": "flow",
+              "label": "끝난 까닭을 종료 기록, 한도, 늘어난 종류로 가르는 순서",
+              "nodes": [
+                {
+                  "id": "q1",
+                  "label": "1. OOM으로 끝났나?",
+                  "col": 0,
+                  "row": 0,
+                  "sub": "OOMKilled"
+                },
+                {
+                  "id": "a1",
+                  "label": "다른 원인",
+                  "col": 1.3,
+                  "row": 0,
+                  "sub": "배포, 힙 한도의 로그"
+                },
+                {
+                  "id": "q2",
+                  "label": "2. 자기 한도에 닿았나?",
+                  "col": 0,
+                  "row": 1,
+                  "sub": "current, events"
+                },
+                {
+                  "id": "a2",
+                  "label": "서버나 상위 cgroup",
+                  "col": 1.3,
+                  "row": 1,
+                  "sub": "커널 로그",
+                  "tone": "warn"
+                },
+                {
+                  "id": "q3",
+                  "label": "3. 부하가 같아도 늘어나나?",
+                  "col": 0,
+                  "row": 2,
+                  "sub": "anon, shmem"
+                },
+                {
+                  "id": "a3",
+                  "label": "필요한 양이 늘었음",
+                  "col": 1.3,
+                  "row": 2,
+                  "sub": "한도 올리기",
+                  "tone": "warn"
+                },
+                {
+                  "id": "a4",
+                  "label": "4. 늘어난 종류 찾기",
+                  "col": 0,
+                  "row": 3,
+                  "sub": "heapUsed, external",
+                  "tone": "bad"
+                }
+              ],
+              "edges": [
+                {
+                  "id": "n1",
+                  "from": "q1",
+                  "to": "a1",
+                  "label": "아니요"
+                },
+                {
+                  "id": "y1",
+                  "from": "q1",
+                  "to": "q2",
+                  "label": "예"
+                },
+                {
+                  "id": "n2",
+                  "from": "q2",
+                  "to": "a2",
+                  "label": "아니요"
+                },
+                {
+                  "id": "y2",
+                  "from": "q2",
+                  "to": "q3",
+                  "label": "예"
+                },
+                {
+                  "id": "n3",
+                  "from": "q3",
+                  "to": "a3",
+                  "label": "아니요"
+                },
+                {
+                  "id": "y3",
+                  "from": "q3",
+                  "to": "a4",
+                  "label": "예"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "steps": [
+            {
+              "symptom": "1. OOM으로 끝났는지 봅니다",
+              "look": "`docker inspect`의 `OOMKilled`, Kubernetes의 `Reason`, ECS의 중지 사유를 봅니다. 앱 로그의 마지막 줄과 배포 시각도 함께 봅니다.",
+              "judge": "거짓인데 137이면 밖에서 온 `SIGKILL`을 의심합니다. 배포나 헬스 체크 실패의 시각과 맞춰 봅니다. `heap out of memory`가 있으면 힙 한도입니다."
+            },
+            {
+              "symptom": "2. 자기 한도에 닿았는지 봅니다",
+              "look": "죽기 직전의 `memory.current`를 `memory.max`와 견줍니다. 같은 때 `memory.events`의 `max`와 `oom_kill`이 늘었는지도 봅니다.",
+              "judge": "모두 맞으면 자기 한도일 가능성이 큽니다. `max`가 그대로면 커널 로그에서 서버 전체나 상위 cgroup의 OOM인지 봅니다. `memory.current`에는 비울 수 있는 파일 캐시도 있어, 한도에 가깝다는 것만으로 위험하지는 않습니다."
+            },
+            {
+              "symptom": "3. 누수인지 필요한 양인지 가릅니다",
+              "look": "요청 수가 비슷한 시간끼리 `anon`과 `shmem`의 최솟값을 며칠 견줍니다. 같은 때의 디스크 읽기도 봅니다.",
+              "judge": "부하가 같은데 계속 오르면 누수를 의심합니다. 어느 크기에서 멈추면 필요한 양입니다. 디스크 읽기가 함께 늘었다면 죽기 전에 스래싱이 있었을 수 있습니다."
+            },
+            {
+              "symptom": "4. 늘어난 종류를 찾습니다",
+              "look": "`heapUsed`, `external`, `shmem`을 `anon`과 나란히 놓습니다.",
+              "judge": "`heapUsed`면 객체, `external`과 `arrayBuffers`면 `Buffer`나 `ArrayBuffer`, `shmem`이면 tmpfs의 파일을 찾습니다. 셋 다 그대로인데 `anon`만 늘면 네이티브 메모리나 단편화(6장)를 봅니다."
+            }
+          ]
+        },
+        {
+          "text": "OOM은 `SIGKILL`이라 막을 수 없었습니다. 그런데 배포할 때 오는 `SIGTERM`은 받아서 정리할 수 있는데도 요청이 끊기는 서버가 있습니다. 왜 그럴까요? 10장에서 봅니다."
+        }
+      ]
+    }
+  ],
+  "predict": {
+    "question": "배포 직후 이전 컨테이너가 137로 끝났습니다. `OOMKilled`는 false이고, 직전의 `memory.current`는 한도의 40%였습니다. 무엇을 먼저 볼까요?",
+    "options": [
+      {
+        "text": "V8의 힙 한도",
+        "why": "V8이 스스로 끝내면 137이 아닌 종료 코드와 `heap out of memory` 로그가 남습니다."
+      },
+      {
+        "text": "`SIGTERM`을 받고 제때 끝났는지",
+        "correct": true,
+        "why": "메모리에는 여유가 있었고 배포와 때가 같습니다. 정해진 시간 안에 끝나지 않아 `SIGKILL`을 받았을 가능성이 큽니다."
+      },
+      {
+        "text": "컨테이너의 메모리 한도",
+        "why": "`OOMKilled`가 거짓이고 사용량도 한도의 40%였습니다. 137이라는 숫자만으로 한도를 올릴 근거가 되지 않습니다."
+      }
+    ]
+  },
+  "practice": {
+    "question": "세 서버가 메모리 때문에 죽습니다. 조건마다 가장 먼저 할 일을 골라 보세요.",
+    "options": [
+      {
+        "id": "fix",
+        "label": "누수를 고침"
+      },
+      {
+        "id": "heap",
+        "label": "힙 한도를 낮춤"
+      },
+      {
+        "id": "limit",
+        "label": "컨테이너 한도를 올림"
+      }
+    ],
+    "cases": [
+      {
+        "label": "업로드 서버",
+        "conditions": [
+          "업로드를 처리한 임시 파일이 tmpfs인 `/tmp`에 남습니다.",
+          "`shmem`이 날마다 100MiB씩 늘어 한도인 1GiB에 닿습니다. `heapUsed`는 그대로입니다.",
+          "요청 수는 한 달째 비슷합니다."
+        ],
+        "judge": {
+          "fix": {
+            "fit": "best",
+            "why": "처리가 끝난 파일을 지우면 `shmem`이 멈춥니다. 요청 수가 같아 필요한 양은 늘지 않았습니다."
+          },
+          "heap": {
+            "fit": "poor",
+            "why": "늘어나는 것은 `shmem`입니다. 힙 한도는 tmpfs의 파일을 막지 못합니다."
+          },
+          "limit": {
+            "fit": "ok",
+            "why": "죽는 날을 며칠 미뤄 고칠 시간을 벌 수 있습니다. 파일이 계속 남으므로 결국 다시 닿습니다."
+          }
+        }
+      },
+      {
+        "label": "정산 서버",
+        "conditions": [
+          "한도는 1GiB인데 힙 한도는 2GiB로 정해 두었습니다.",
+          "정산 중에 `heapUsed`가 오르다 로그 없이 137로 끝나고, `OOMKilled`는 true입니다.",
+          "어떤 객체인지 아직 모르고, 서버에 남은 메모리가 없습니다."
+        ],
+        "judge": {
+          "fix": {
+            "fit": "ok",
+            "why": "결국 해야 할 일입니다. 하지만 어떤 객체인지 몰라 지금은 고칠 곳을 정할 수 없습니다."
+          },
+          "heap": {
+            "fit": "best",
+            "why": "1GiB보다 넉넉히 낮추면 V8이 먼저 정리하고, 모자라면 오류를 남깁니다. 스냅샷 옵션도 쓸 수 있습니다."
+          },
+          "limit": {
+            "fit": "poor",
+            "why": "서버에 남은 메모리가 없습니다. 올리면 서버 전체의 OOM으로 옮겨 갈 수 있습니다."
+          }
+        }
+      },
+      {
+        "label": "추천 서버",
+        "conditions": [
+          "상품이 두 배가 되어, 요청마다 쓰는 표가 400MiB가 됐습니다.",
+          "`anon`은 평소 420MiB인데, 요청이 몰리면 500MiB를 넘고 `OOMKilled`로 끝납니다.",
+          "한도는 512MiB이고 서버에는 4GiB가 남아 있습니다."
+        ],
+        "judge": {
+          "fix": {
+            "fit": "ok",
+            "why": "표를 줄이면 도움이 됩니다. 다만 모두 쓰는 데이터이고 평소에는 늘 같은 값이니, 놓지 않은 것은 아닙니다."
+          },
+          "heap": {
+            "fit": "poor",
+            "why": "필요한 양이 420MiB입니다. 힙 한도를 낮추면 V8의 오류로 더 일찍 끝날 수 있습니다."
+          },
+          "limit": {
+            "fit": "best",
+            "why": "필요한 양이 늘었고 서버에 여유가 있습니다. 몰릴 때의 최댓값에 여유를 더해 정합니다."
+          }
+        }
+      }
+    ],
+    "rule": "부하가 같은데도 계속 늘어나나요? 그렇다면 어떤 종류가 늘어나는지 아나요? 늘지 않고 제자리로 돌아온다면, 몰릴 때의 최댓값이 한도 안에 들어오나요?"
+  },
+  "explain": {
+    "prompt": "동료가 \"힙은 5MiB뿐이니 메모리 때문은 아니다\"라고 합니다. 무엇을 확인해야 하는지 30초 안에 설명해 보세요.",
+    "answer": "컨테이너 한도는 힙이 아니라 `anon`, `shmem`, 파일 캐시, 커널 메모리의 합에 걸립니다. `Buffer`는 힙 밖이라 힙이 작아도 한도를 넘을 수 있습니다. 먼저 `OOMKilled`를 보고, 137이라도 거짓이면 밖에서 온 `SIGKILL`을 의심합니다. 참이면 죽기 전의 `memory.current`와 `memory.events`로 자기 한도인지 보고, 무엇이 늘었는지 가릅니다. 부하가 같은데 계속 늘었다면 누수부터 고칩니다."
+  },
+  "sources": [
+    {
+      "title": "Linux: cgroup v2의 memory.max, memory.events",
+      "url": "https://docs.kernel.org/admin-guide/cgroup-v2.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Linux 소스: OOM killer의 점수와 로그",
+      "url": "https://raw.githubusercontent.com/torvalds/linux/master/mm/oom_kill.c",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Linux 소스: oom_memcg와 task_memcg",
+      "url": "https://raw.githubusercontent.com/torvalds/linux/master/mm/memcontrol.c",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "/proc/PID/oom_score_adj",
+      "url": "https://man7.org/linux/man-pages/man5/proc_pid_oom_score_adj.5.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "signal: SIGKILL",
+      "url": "https://man7.org/linux/man-pages/man7/signal.7.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Docker: 메모리 한도",
+      "url": "https://docs.docker.com/engine/containers/resource_constraints/",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Docker Engine API: State.OOMKilled",
+      "url": "https://raw.githubusercontent.com/moby/moby/master/api/swagger.yaml",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Kubernetes: 컨테이너의 메모리 한도",
+      "url": "https://kubernetes.io/docs/tasks/configure-pod-container/assign-memory-resource/",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Kubernetes: singleProcessOOMKill",
+      "url": "https://kubernetes.io/docs/reference/config-api/kubelet-config.v1beta1/",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Amazon ECS: OutOfMemoryError",
+      "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/out-of-memory.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Node.js: 명령줄 옵션의 힙 한도",
+      "url": "https://nodejs.org/api/cli.html",
+      "version": "26"
+    },
+    {
+      "title": "Node.js: memoryUsage와 종료 코드",
+      "url": "https://nodejs.org/api/process.html",
+      "version": "26"
+    },
+    {
+      "title": "Node.js: 힙 스냅샷과 getHeapStatistics",
+      "url": "https://nodejs.org/api/v8.html",
+      "version": "26"
+    }
+  ]
+}
