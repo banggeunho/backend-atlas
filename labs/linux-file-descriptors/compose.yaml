@@ -1,0 +1,45 @@
+# 실행: sh leak.sh, sh fixed.sh, docker compose run --rm inherit. 호스트 포트는 열지 않는다.
+x-server: &server
+  image: node:26.15.1-slim
+  working_dir: /lab
+  volumes: ['.:/lab:ro']
+  command: node server.mjs
+  cpus: 1
+  mem_limit: 512m
+  memswap_limit: 512m
+  pids_limit: 60
+  # 디스크 대신 크기를 정한 메모리 파일 시스템을 쓴다.
+  tmpfs: ['/reports:size=300m']
+  # Node.js는 시작할 때 soft를 hard까지 올린다. 그래서 hard도 64로 묶는다.
+  ulimits: { nofile: { soft: 64, hard: 64 } }
+services:
+  pipe:
+    <<: *server
+    environment: { SEND: pipe, FILE_MIB: 4 }
+  pipeline:
+    <<: *server
+    environment: { SEND: pipeline, FILE_MIB: 4 }
+  fixed:
+    <<: *server
+    environment: { SEND: fixed, FILE_MIB: 4 }
+  client:
+    image: node:26.15.1-slim
+    working_dir: /lab
+    volumes: ['.:/lab:ro']
+    cpus: 1
+    mem_limit: 256m
+    memswap_limit: 256m
+    pids_limit: 60
+    profiles: [client]
+  inherit:
+    image: python:3.12.16-slim
+    working_dir: /lab
+    volumes: ['.:/lab:ro']
+    command: python3 inherit.py
+    network_mode: none
+    cpus: 1
+    mem_limit: 128m
+    memswap_limit: 128m
+    pids_limit: 30
+    init: true
+    profiles: [client]
