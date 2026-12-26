@@ -1,0 +1,80 @@
+# 6장의 고친 구성에서 규칙만 적었다. 실험에서는 쓰지 않고 배포해 보지도 않았다.
+# 점검 서버의 규칙, 서브넷 연결, 기존 리스너 규칙의 헤더 조건, 기본 동작 403은 들어 있지 않다.
+# 운영 중인 곳에는 한 번에 넣지 말고 본문의 순서대로 나눠 적용한다.
+AWSTemplateFormatVersion: '2010-09-09'
+Parameters:
+  VpcId: { Type: 'AWS::EC2::VPC::Id' }
+  ListenerArn: { Type: String }
+  WebTargetsArn: { Type: String }
+  CdnListId: { Type: String, Description: com.amazonaws.global.cloudfront.origin-facing의 ID }
+  # ALB는 *와 ?를 와일드카드로 읽고 대소문자를 구분하지 않는다
+  OriginSecret: { Type: String, NoEcho: true, AllowedPattern: '^[a-f0-9]{64}$' }
+Resources:
+  AlbGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties: { GroupDescription: alb, VpcId: !Ref VpcId }
+  AppGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties: { GroupDescription: shop app, VpcId: !Ref VpcId }
+  StockGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties: { GroupDescription: stock api, VpcId: !Ref VpcId }
+  AppFromAlb:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: !Ref AppGroup
+      IpProtocol: tcp
+      FromPort: 8080
+      ToPort: 8080
+      SourceSecurityGroupId: !Ref AlbGroup
+  StockFromApp:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: !Ref StockGroup
+      IpProtocol: tcp
+      FromPort: 8081
+      ToPort: 8081
+      SourceSecurityGroupId: !Ref AppGroup
+  AlbFromCloudFront:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: !Ref AlbGroup
+      IpProtocol: tcp
+      FromPort: 443
+      ToPort: 443
+      SourcePrefixListId: !Ref CdnListId
+  StockAcl:
+    Type: AWS::EC2::NetworkAcl
+    Properties: { VpcId: !Ref VpcId }
+  StockRequestIn:
+    Type: AWS::EC2::NetworkAclEntry
+    Properties:
+      NetworkAclId: !Ref StockAcl
+      RuleNumber: 100
+      Protocol: 6
+      RuleAction: allow
+      CidrBlock: 10.0.0.0/16
+      PortRange: { From: 8081, To: 8081 }
+  StockResponseOut:
+    Type: AWS::EC2::NetworkAclEntry
+    Properties:
+      NetworkAclId: !Ref StockAcl
+      Egress: true
+      RuleNumber: 100
+      Protocol: 6
+      RuleAction: allow
+      CidrBlock: 10.0.0.0/16
+      PortRange: { From: 1024, To: 65535 }
+  OnlyWithSecret:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      ListenerArn: !Ref ListenerArn
+      Priority: 100
+      Conditions:
+      - Field: http-header
+        HttpHeaderConfig:
+          HttpHeaderName: X-Origin-Verify
+          Values: [!Ref OriginSecret]
+      Actions:
+      - Type: forward
+        TargetGroupArn: !Ref WebTargetsArn

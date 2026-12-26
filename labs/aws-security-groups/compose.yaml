@@ -1,0 +1,11 @@
+# 상태를 기억하는 필터(보안 그룹)와 기억하지 않는 필터(네트워크 ACL)를 Linux의 iptables로 흉내 낸다. AWS를 재지 않는다.
+# 실행: docker compose run --rm --build lab node lab.mjs filter|change
+services:
+  lab:
+    build: .
+    # 네트워크 네임스페이스를 만들 권한이다. 바깥 네트워크에 연결하지 않으므로 호스트의 방화벽은 바뀌지 않는다.
+    network_mode: none
+    cap_add: [NET_ADMIN, SYS_ADMIN]
+    security_opt: ['apparmor=unconfined']
+    sysctls:
+      net.ipv4.ip_forward: 1
