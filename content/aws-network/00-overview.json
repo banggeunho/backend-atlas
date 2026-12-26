@@ -1431,7 +1431,7 @@
             {
               "symptom": "2. ALB 로그에 없습니다",
               "look": "WAF 로그의 `action`과 `terminatingRuleId`, CloudFront의 `x-edge-detailed-result-type`을 봅니다.",
-              "judge": "`BLOCK`이면 WAF가 막았습니다. 규칙 그룹이 막았다면 안쪽 규칙은 `ruleGroupList[].terminatingRule.ruleId`에 있습니다(3장). `OriginConnectError`면 ALB에 연결하지 못했으니 ALB의 보안 그룹을 봅니다(6장)."
+              "judge": "`BLOCK`이면 WAF가 막았습니다. 규칙 그룹이 막았다면 안쪽 규칙은 `ruleGroupList[].terminatingRule.ruleId`에 있습니다(3장). `OriginConnectError`나 `OriginCommError`면 ALB에 연결하지 못했거나 연결하다 시간이 초과됐을 수 있으니, ALB의 보안 그룹부터 봅니다(6장)."
             },
             {
               "symptom": "3. 두 로그의 코드가 다릅니다 (예: 504와 460)",
