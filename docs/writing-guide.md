@@ -90,3 +90,12 @@
 
 ## 끝내기 전에
 `npm run check && npm test && npm run build`가 모두 통과해야 한다.
+
+## 개념 정리(`theory`)
+장애 상황 없이 이론 하나만 설명하는 짧은 글이다. `book.json`에 `"kind": "theory"`를 적은 책에 두고, 형식은 `src/schema.mjs`의 `checkTheory`가 검사한다. 본보기는 `content/theory-os/01-process-thread.json`이다.
+- 순서: 한 줄 정의(`definition`) → 왜 필요한가(`why`) → 동작(`animation`) → 본문(`sections`) → 확인 문제(`quiz`) → 실제 장애를 다룬 장(`related`) → 근거.
+- 분량은 읽는 글자 3,000~4,000자다. 이 개념을 처음 듣는 사람이 다른 글을 보지 않고 이해할 수 있어야 한다.
+- `why`는 이 개념이 없으면 생기는 문제부터 쓴다. 정의에 나온 용어는 여기에서 모두 설명한다.
+- 본문에는 비슷한 개념과 비교하는 표와 흔한 오해를 넣는다. 조각은 `text`, `figure`, `code`, `myth`만 쓰고, 실험과 진단 순서는 장에서 다룬다.
+- `related`에 적은 장에는 이 글로 오는 링크가 저절로 생긴다. `book.json`의 `terms`에는 용어 사전에서 함께 쓸 책을 적는다.
+- 사실은 공식 문서와 표준으로 확인한다. 다른 글의 문장이나 그림을 옮기지 않는다.
