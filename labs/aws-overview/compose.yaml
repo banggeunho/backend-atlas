@@ -1,0 +1,28 @@
+services:
+  dns:
+    image: coredns/coredns:1.13.1
+    command: -conf /lab/Corefile
+    volumes: ['.:/lab:ro']
+  edge:
+    image: nginx:1.28.0-alpine
+    volumes: ['./edge.conf:/etc/nginx/nginx.conf:ro', 'logs:/logs']
+    depends_on: [lb]
+  lb:
+    image: nginx:1.28.0-alpine
+    volumes: ['./lb.conf:/etc/nginx/nginx.conf:ro', 'logs:/logs']
+    depends_on: [app]
+  app:
+    image: node:24.22.2-alpine
+    command: node /lab/app.mjs
+    volumes: ['.:/lab:ro', 'logs:/logs']
+  client:
+    image: node:24.22.2-alpine
+    command: node /lab/client.mjs
+    volumes: ['.:/lab:ro', 'logs:/logs:ro']
+    depends_on: [dns, edge]
+    profiles: [client]
+volumes:
+  logs:
+networks:
+  default:
+    internal: true

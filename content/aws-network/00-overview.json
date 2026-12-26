@@ -1,0 +1,1784 @@
+{
+  "number": 0,
+  "title": "AWS에서 요청은 어디를 지나고 어디서 멈출까",
+  "symptom": "사용자는 504를 봤다는데 서버 로그에는 성공으로 남아 있습니다. 요청은 AWS의 어디에서 멈췄을까요?",
+  "situation": {
+    "story": [
+      "한 쇼핑몰을 AWS에서 운영합니다. 앞에는 Route 53, CloudFront, WAF, ALB를 두고, 서버와 DB는 VPC 안에 두었습니다.",
+      "어느 날 주문 화면에서 504를 봤다는 문의가 들어왔습니다. 서버 로그에서 그 주문은 성공이었습니다. 담당자는 서버, ALB, CloudFront의 화면을 차례로 열어 봤지만 어느 곳을 믿어야 할지 알 수 없었습니다.",
+      "이 장에서는 요청이 지나는 구간을 한 장의 지도로 그리고, 구간마다 어떤 증거가 남는지 봅니다. 각 구간의 자세한 동작은 1장부터 차례로 다룹니다."
+    ],
+    "facts": [
+      {
+        "label": "사용자가 본 것",
+        "value": "주문 화면의 504"
+      },
+      {
+        "label": "서버 로그",
+        "value": "40초 뒤 주문 성공"
+      },
+      {
+        "label": "서버",
+        "value": "가용 영역 2곳에 2대"
+      },
+      {
+        "label": "목표",
+        "value": "응답을 만든 구간 찾기"
+      }
+    ]
+  },
+  "concepts": [
+    {
+      "term": "리전과 가용 영역",
+      "is": "리전(Region)은 AWS 자원을 두는 지역이고, 가용 영역(Availability Zone, AZ)은 한 리전 안에서 서로 격리한 위치입니다.",
+      "here": "ALB와 서버를 한 리전의 가용 영역 두 곳에 나눠 두었습니다."
+    },
+    {
+      "term": "Route 53",
+      "is": "도메인 이름을 물으면 접속할 주소를 알려 주는 AWS의 DNS 서비스입니다.",
+      "here": "쇼핑몰 도메인에 CloudFront의 주소로 답합니다. HTTP 요청은 지나가지 않습니다."
+    },
+    {
+      "term": "CloudFront",
+      "is": "세계 여러 곳의 엣지 로케이션(edge location)에서 요청을 받고, 캐시한 응답을 대신 보내는 AWS의 CDN입니다.",
+      "here": "이미지는 오브젝트 스토리지인 S3, 주문은 ALB에서 받아 옵니다. 이런 원본 서버를 오리진(origin)이라고 합니다."
+    },
+    {
+      "term": "WAF",
+      "is": "HTTP 요청을 규칙과 비교해 허용하거나 차단하는 웹 방화벽입니다. 규칙의 묶음을 웹 ACL이라고 합니다.",
+      "here": "CloudFront에 연결했습니다. 차단하면 기본으로 403이 나갑니다."
+    },
+    {
+      "term": "ALB",
+      "is": "HTTP 요청을 여러 서버에 나누는 AWS의 L7 로드 밸런서입니다. 요청을 받을 서버를 대상(target)이라고 합니다.",
+      "here": "정상 서버를 골라 요청을 보냅니다. 응답을 받지 못하면 직접 502나 504를 만듭니다."
+    },
+    {
+      "term": "VPC",
+      "is": "AWS 안에 따로 만드는 가상 네트워크입니다. 주소 범위를 서브넷으로 나누고 라우팅과 접근 규칙을 정합니다.",
+      "here": "ALB, 서버, DB가 있습니다. 서버가 인터넷으로 나갈 때는 출구인 NAT 게이트웨이를 거칩니다."
+    }
+  ],
+  "place": [
+    "사용자",
+    "Route 53",
+    "CloudFront·WAF",
+    "ALB",
+    "VPC의 서버",
+    "DB·외부 API"
+  ],
+  "predict": {
+    "question": "사용자가 504를 받았습니다. ALB는 요청을 서버로 전달했고, ALB 로그의 상태 코드는 504, 대상은 `-`입니다. 이 504를 만든 곳은 어디일까요?",
+    "options": [
+      {
+        "text": "서버",
+        "why": "서버가 504로 응답했다면 대상의 상태 코드에도 504가 남습니다. `-`는 ALB가 서버에서 응답을 받지 못했다는 뜻입니다."
+      },
+      {
+        "text": "ALB",
+        "correct": true,
+        "why": "서버의 응답을 받지 못한 ALB가 직접 504를 만들었습니다. 서버가 일을 끝냈는지는 이 로그만으로 알 수 없어 서버 로그도 봅니다."
+      },
+      {
+        "text": "CloudFront",
+        "why": "CloudFront가 먼저 연결을 끊었다면 ALB 로그에는 460 같은 다른 코드가 남을 수 있습니다. 여기서는 ALB가 504를 보냈습니다."
+      }
+    ]
+  },
+  "animation": {
+    "type": "flow",
+    "label": "쇼핑몰 요청이 사용자에서 Route 53, CloudFront, ALB, VPC의 서버까지 가는 길",
+    "groups": [
+      {
+        "label": "VPC",
+        "nodes": [
+          "alb",
+          "s1",
+          "s2",
+          "nat",
+          "db"
+        ]
+      }
+    ],
+    "nodes": [
+      {
+        "id": "u",
+        "label": "사용자",
+        "col": 0.5,
+        "row": 0,
+        "round": true
+      },
+      {
+        "id": "r53",
+        "label": "Route 53",
+        "sub": "주소를 알려 줌",
+        "col": 0,
+        "row": 1
+      },
+      {
+        "id": "cf",
+        "label": "CloudFront·WAF",
+        "sub": "엣지 로케이션",
+        "col": 1,
+        "row": 1
+      },
+      {
+        "id": "s3",
+        "label": "S3",
+        "sub": "이미지 원본",
+        "col": 0,
+        "row": 2
+      },
+      {
+        "id": "alb",
+        "label": "ALB",
+        "sub": "요청 분산",
+        "col": 1,
+        "row": 3
+      },
+      {
+        "id": "s1",
+        "label": "서버 1",
+        "sub": "가용 영역 a",
+        "col": 0,
+        "row": 4
+      },
+      {
+        "id": "s2",
+        "label": "서버 2",
+        "sub": "가용 영역 b",
+        "col": 1,
+        "row": 4
+      },
+      {
+        "id": "nat",
+        "label": "NAT 게이트웨이",
+        "sub": "밖으로 나가는 길",
+        "col": 0,
+        "row": 5
+      },
+      {
+        "id": "db",
+        "label": "DB",
+        "col": 1,
+        "row": 5
+      },
+      {
+        "id": "pay",
+        "label": "외부 결제 API",
+        "col": 0,
+        "row": 6
+      }
+    ],
+    "edges": [
+      {
+        "id": "q",
+        "from": "u",
+        "to": "r53",
+        "labelShift": -22,
+        "hidden": true
+      },
+      {
+        "id": "req",
+        "from": "u",
+        "to": "cf",
+        "labelShift": -4,
+        "hidden": true
+      },
+      {
+        "id": "back",
+        "from": "cf",
+        "to": "u",
+        "shift": 46,
+        "labelShift": 26,
+        "hidden": true
+      },
+      {
+        "id": "img",
+        "from": "cf",
+        "to": "s3",
+        "hidden": true
+      },
+      {
+        "id": "fwd",
+        "from": "cf",
+        "to": "alb",
+        "shift": -22,
+        "labelShift": -22,
+        "hidden": true
+      },
+      {
+        "id": "app",
+        "from": "alb",
+        "to": "s2",
+        "shift": -22,
+        "labelShift": -22,
+        "hidden": true
+      },
+      {
+        "id": "sql",
+        "from": "s2",
+        "to": "db",
+        "hidden": true
+      },
+      {
+        "id": "out",
+        "from": "s2",
+        "to": "nat",
+        "labelShift": -14,
+        "hidden": true
+      },
+      {
+        "id": "api",
+        "from": "nat",
+        "to": "pay",
+        "hidden": true
+      },
+      {
+        "id": "dbk",
+        "from": "db",
+        "to": "s2",
+        "shift": 46,
+        "labelShift": 10,
+        "hidden": true
+      }
+    ],
+    "states": [
+      {
+        "id": "ok",
+        "label": "정상 주문",
+        "captions": [
+          "브라우저가 리졸버(대신 조회해 주는 DNS 서버)에 주소를 묻습니다. Route 53이 CloudFront의 주소를 알려 줍니다.",
+          "브라우저가 그 주소로 주문 요청을 보냅니다. WAF가 규칙으로 검사해 통과시킵니다.",
+          "주문은 캐시로 답할 수 없습니다. CloudFront가 요청을 ALB로 보냅니다.",
+          "ALB가 서버 2를 골라 요청을 보냅니다.",
+          "서버가 NAT 게이트웨이를 거쳐 외부 결제 API를 호출합니다. 들어온 길과 다른 길입니다.",
+          "결제 결과를 받은 서버가 주문을 DB에 저장합니다. 응답은 ALB와 CloudFront를 거쳐 돌아갑니다."
+        ],
+        "nodes": {
+          "s3": {
+            "tone": "muted"
+          },
+          "s1": {
+            "tone": "muted"
+          }
+        },
+        "edges": {
+          "q": {
+            "step": 1,
+            "hidden": false,
+            "label": "DNS 조회"
+          },
+          "req": {
+            "step": 2,
+            "hidden": false,
+            "label": "주문 요청"
+          },
+          "fwd": {
+            "step": 3,
+            "hidden": false,
+            "label": "전달"
+          },
+          "app": {
+            "step": 4,
+            "hidden": false,
+            "label": "전달"
+          },
+          "out": {
+            "step": 5,
+            "hidden": false,
+            "label": "결제 호출"
+          },
+          "api": {
+            "step": 5,
+            "hidden": false
+          },
+          "sql": {
+            "step": 6,
+            "hidden": false,
+            "label": "주문 저장"
+          },
+          "back": {
+            "step": 6,
+            "hidden": false,
+            "label": "200",
+            "tone": "ok"
+          }
+        }
+      },
+      {
+        "id": "hit",
+        "label": "캐시 히트",
+        "captions": [
+          "앞서 조회한 주소가 아직 유효하면 Route 53에 다시 묻지 않습니다.",
+          "CloudFront에 상품 이미지를 요청합니다. WAF의 차단 규칙에는 걸리지 않습니다.",
+          "엣지 로케이션에 이미지가 있어 바로 응답합니다. S3와 ALB의 로그에는 이 요청이 남지 않습니다."
+        ],
+        "nodes": {
+          "cf": {
+            "tone": "ok",
+            "sub": "캐시에서 응답"
+          },
+          "s3": {
+            "tone": "muted"
+          },
+          "alb": {
+            "tone": "muted"
+          },
+          "s1": {
+            "tone": "muted"
+          },
+          "s2": {
+            "tone": "muted"
+          },
+          "nat": {
+            "tone": "muted"
+          },
+          "db": {
+            "tone": "muted"
+          },
+          "pay": {
+            "tone": "muted"
+          }
+        },
+        "edges": {
+          "q": {
+            "step": 1,
+            "hidden": false,
+            "label": "필요할 때만",
+            "dash": true
+          },
+          "req": {
+            "step": 2,
+            "hidden": false,
+            "label": "이미지 요청"
+          },
+          "back": {
+            "step": 3,
+            "hidden": false,
+            "label": "캐시 히트",
+            "tone": "ok"
+          }
+        }
+      },
+      {
+        "id": "waf",
+        "label": "WAF가 차단",
+        "captions": [
+          "브라우저가 주소를 알아냅니다. 여기까지는 정상입니다.",
+          "검색 요청이 CloudFront에 도착합니다. WAF의 차단 규칙에 걸립니다.",
+          "사용자는 403을 받습니다. ALB와 서버의 로그에는 아무것도 없고, WAF 로그에 차단 기록이 남습니다."
+        ],
+        "nodes": {
+          "cf": {
+            "tone": "bad",
+            "sub": "규칙에 걸려 차단"
+          },
+          "s3": {
+            "tone": "muted"
+          },
+          "alb": {
+            "tone": "muted"
+          },
+          "s1": {
+            "tone": "muted"
+          },
+          "s2": {
+            "tone": "muted"
+          },
+          "nat": {
+            "tone": "muted"
+          },
+          "db": {
+            "tone": "muted"
+          },
+          "pay": {
+            "tone": "muted"
+          }
+        },
+        "edges": {
+          "q": {
+            "step": 1,
+            "hidden": false,
+            "label": "DNS 조회"
+          },
+          "req": {
+            "step": 2,
+            "hidden": false,
+            "label": "검색 요청"
+          },
+          "back": {
+            "step": 3,
+            "hidden": false,
+            "label": "403",
+            "tone": "bad"
+          }
+        }
+      },
+      {
+        "id": "slow",
+        "label": "DB가 늦을 때",
+        "captions": [
+          "주문 요청이 CloudFront와 ALB를 지나 서버 2에 도착합니다.",
+          "서버가 DB에 주문을 저장하려 하지만 다른 트랜잭션의 락을 기다립니다.",
+          "기본값인 30초 동안 응답 데이터가 없어 CloudFront가 504를 보냅니다. ALB 로그에는 460이 남을 수 있습니다.",
+          "뒤늦게 락이 풀려 주문이 저장됩니다. 사용자는 504를 봤지만 주문은 남아 있을 수 있습니다."
+        ],
+        "nodes": {
+          "r53": {
+            "tone": "muted"
+          },
+          "s3": {
+            "tone": "muted"
+          },
+          "s1": {
+            "tone": "muted"
+          },
+          "nat": {
+            "tone": "muted"
+          },
+          "pay": {
+            "tone": "muted"
+          },
+          "cf": {
+            "tone": "bad",
+            "sub": "30초 뒤 포기"
+          },
+          "alb": {
+            "tone": "warn",
+            "sub": "로그에 460(추정)"
+          },
+          "s2": {
+            "tone": "warn",
+            "sub": "DB 응답 대기"
+          },
+          "db": {
+            "tone": "bad",
+            "sub": "락 대기"
+          }
+        },
+        "edges": {
+          "req": {
+            "step": 1,
+            "hidden": false,
+            "label": "주문 요청"
+          },
+          "fwd": {
+            "step": 1,
+            "hidden": false,
+            "label": "전달"
+          },
+          "app": {
+            "step": 1,
+            "hidden": false,
+            "label": "전달"
+          },
+          "sql": {
+            "step": 2,
+            "hidden": false,
+            "label": "저장",
+            "tone": "warn"
+          },
+          "back": {
+            "step": 3,
+            "hidden": false,
+            "label": "504",
+            "tone": "bad"
+          },
+          "dbk": {
+            "step": 4,
+            "hidden": false,
+            "label": "늦은 완료",
+            "tone": "warn"
+          }
+        }
+      }
+    ]
+  },
+  "conclusion": "구간별 로그의 상태 코드를 맞춰 보면, 응답을 만든 구간과 요청이 도착하지 못한 구간을 좁힐 수 있습니다.",
+  "sections": [
+    {
+      "title": "자원은 엣지, 리전, 가용 영역에 놓입니다",
+      "blocks": [
+        {
+          "text": "504를 만든 곳을 찾기 전에, 구간이 어디에 놓여 있는지부터 봅니다. 놓인 곳에 따라 함께 멈추는 범위가 다르기 때문입니다. CloudFront는 사용자와 가까운 엣지 로케이션에서 요청을 받습니다. ALB와 VPC는 리전 하나에 만들고, 서브넷과 서버는 그 리전의 가용 영역 하나에 속합니다."
+        },
+        {
+          "text": "ALB는 서로 다른 가용 영역의 서브넷이 두 개 이상 필요하고, 영역마다 요청을 받는 노드를 둡니다. 서버도 두 영역에 나눠 두면 한 영역이 멈춰도 나머지가 요청을 받습니다."
+        },
+        {
+          "text": "그런데 들어오는 길만 나눠 두면 놓치는 것이 있습니다. 서버가 결제 API를 호출할 때 지나는 NAT 게이트웨이입니다. 이 자원이 한 영역에만 있을 때를 바꿔 가며 보세요."
+        },
+        {
+          "figure": {
+            "kind": "구성도",
+            "answers": "가용 영역 하나가 멈추면 어디까지 영향을 받을까?",
+            "note": "NAT 게이트웨이는 가용 영역 한 곳에 속하는 영역형(zonal)을 그렸습니다. 여러 영역에 걸치는 리전형도 있습니다. DB와 CloudFront는 생략했습니다. 요청을 받는 길과 밖으로 나가는 길을 따로 확인해야 합니다.",
+            "diagram": {
+              "type": "flow",
+              "label": "두 가용 영역에 둔 ALB, 서버, NAT 게이트웨이와 장애 상황",
+              "groups": [
+                {
+                  "label": "가용 영역 a",
+                  "nodes": [
+                    "la",
+                    "sa",
+                    "na"
+                  ]
+                },
+                {
+                  "label": "가용 영역 b",
+                  "nodes": [
+                    "lb",
+                    "sb",
+                    "nb"
+                  ]
+                }
+              ],
+              "nodes": [
+                {
+                  "id": "la",
+                  "label": "ALB 노드",
+                  "col": 0,
+                  "row": 0
+                },
+                {
+                  "id": "lb",
+                  "label": "ALB 노드",
+                  "col": 1,
+                  "row": 0
+                },
+                {
+                  "id": "sa",
+                  "label": "서버 1",
+                  "col": 0,
+                  "row": 1
+                },
+                {
+                  "id": "sb",
+                  "label": "서버 2",
+                  "col": 1,
+                  "row": 1
+                },
+                {
+                  "id": "na",
+                  "label": "NAT 게이트웨이",
+                  "col": 0,
+                  "row": 2
+                },
+                {
+                  "id": "nb",
+                  "label": "NAT 게이트웨이",
+                  "col": 1,
+                  "row": 2
+                },
+                {
+                  "id": "api",
+                  "label": "외부 결제 API",
+                  "col": 0.5,
+                  "row": 3
+                }
+              ],
+              "edges": [
+                {
+                  "id": "a1",
+                  "from": "la",
+                  "to": "sa"
+                },
+                {
+                  "id": "b1",
+                  "from": "lb",
+                  "to": "sb"
+                },
+                {
+                  "id": "a2",
+                  "from": "sa",
+                  "to": "na"
+                },
+                {
+                  "id": "bx",
+                  "from": "sb",
+                  "to": "na",
+                  "hidden": true
+                },
+                {
+                  "id": "b2",
+                  "from": "sb",
+                  "to": "nb",
+                  "hidden": true
+                },
+                {
+                  "id": "a3",
+                  "from": "na",
+                  "to": "api",
+                  "labelShift": -10
+                },
+                {
+                  "id": "b3",
+                  "from": "nb",
+                  "to": "api",
+                  "shift": 38,
+                  "hidden": true
+                }
+              ],
+              "states": [
+                {
+                  "id": "ok",
+                  "label": "NAT가 하나",
+                  "note": "평소에는 문제가 없습니다. 서버 2도 영역 a의 NAT 게이트웨이로 나갑니다.",
+                  "nodes": {
+                    "nb": {
+                      "tone": "muted",
+                      "sub": "만들지 않음"
+                    }
+                  },
+                  "edges": {
+                    "bx": {
+                      "hidden": false
+                    }
+                  }
+                },
+                {
+                  "id": "down",
+                  "label": "영역 a 장애",
+                  "note": "서버 2는 요청을 받지만 결제 API를 호출하지 못합니다. 서버를 나눠 둔 것만으로는 부족합니다.",
+                  "nodes": {
+                    "la": {
+                      "tone": "bad",
+                      "sub": "멈춤"
+                    },
+                    "sa": {
+                      "tone": "bad",
+                      "sub": "멈춤"
+                    },
+                    "na": {
+                      "tone": "bad",
+                      "sub": "멈춤"
+                    },
+                    "sb": {
+                      "tone": "warn",
+                      "sub": "결제 실패"
+                    },
+                    "nb": {
+                      "tone": "muted",
+                      "sub": "만들지 않음"
+                    }
+                  },
+                  "edges": {
+                    "a1": {
+                      "tone": "muted",
+                      "dash": true
+                    },
+                    "a2": {
+                      "tone": "muted",
+                      "dash": true
+                    },
+                    "a3": {
+                      "tone": "muted",
+                      "dash": true
+                    },
+                    "bx": {
+                      "hidden": false,
+                      "tone": "bad",
+                      "blocked": true
+                    }
+                  }
+                },
+                {
+                  "id": "two",
+                  "label": "장애, NAT 둘",
+                  "note": "영역 a가 멈춰도 서버 2는 같은 영역의 NAT 게이트웨이로 나갑니다.",
+                  "nodes": {
+                    "la": {
+                      "tone": "bad",
+                      "sub": "멈춤"
+                    },
+                    "sa": {
+                      "tone": "bad",
+                      "sub": "멈춤"
+                    },
+                    "na": {
+                      "tone": "bad",
+                      "sub": "멈춤"
+                    },
+                    "sb": {
+                      "tone": "ok"
+                    },
+                    "nb": {
+                      "tone": "ok"
+                    }
+                  },
+                  "edges": {
+                    "a1": {
+                      "tone": "muted",
+                      "dash": true
+                    },
+                    "a2": {
+                      "tone": "muted",
+                      "dash": true
+                    },
+                    "a3": {
+                      "tone": "muted",
+                      "dash": true
+                    },
+                    "b2": {
+                      "hidden": false,
+                      "tone": "ok"
+                    },
+                    "b3": {
+                      "hidden": false,
+                      "tone": "ok"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "서버 2의 헬스 체크가 계속 성공하면 ALB는 요청을 보냅니다. 화면은 열리는데 결제만 실패하는 모습이 됩니다. 라우팅은 5장, NAT의 연결 한도는 8장에서 다룹니다."
+        },
+        {
+          "card": {
+            "term": "NAT 게이트웨이",
+            "summary": "공인 IP가 없는 서버는 어떻게 결제 API를 호출할까",
+            "body": [
+              "NAT 게이트웨이는 사설 IP만 가진 서버의 주소를 바꿔 인터넷으로 내보냅니다. 응답은 원래 서버로 돌려보내지만, 인터넷에서 먼저 서버로 연결할 수는 없습니다.",
+              "서버에 공인 IP가 있고 서브넷이 인터넷 게이트웨이로 바로 나간다면 필요하지 않습니다. 이 장의 서버는 프라이빗 서브넷에 있어 NAT 게이트웨이를 거칩니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "서버를 둔 서브넷에 따라 나가는 길은 어떻게 다를까?",
+              "note": "IPv4 기준입니다. 인터넷 게이트웨이로 가는 경로가 있으면 퍼블릭 서브넷입니다.",
+              "diagram": {
+                "type": "table",
+                "label": "퍼블릭 서브넷과 프라이빗 서브넷의 서버",
+                "columns": [
+                  "퍼블릭",
+                  "프라이빗"
+                ],
+                "rows": [
+                  {
+                    "label": "서버의 주소",
+                    "cells": [
+                      "공인 IP도 있음",
+                      "사설 IP만"
+                    ]
+                  },
+                  {
+                    "label": "나가는 길",
+                    "cells": [
+                      "인터넷 게이트웨이",
+                      "NAT 게이트웨이를 거침"
+                    ]
+                  },
+                  {
+                    "label": "밖에서 먼저 연결",
+                    "cells": [
+                      {
+                        "text": "규칙이 허용하면 됨",
+                        "tone": "warn"
+                      },
+                      {
+                        "text": "안 됨",
+                        "tone": "ok"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "card": {
+            "term": "control plane과 data plane",
+            "summary": "설정을 못 바꿔도 요청은 계속 처리될까",
+            "body": [
+              "control plane은 자원을 만들고 고치는 부분이고, data plane은 이미 만든 설정으로 요청을 처리하는 부분입니다. 둘을 나눠 두었기 때문에 한쪽의 장애가 다른 쪽으로 바로 번지지 않습니다.",
+              "Route 53과 CloudFront의 control plane은 버지니아 북부(us-east-1)에 있습니다. 이곳에 장애가 나면 DNS 응답과 콘텐츠 전송은 계속되어도, 레코드나 배포 설정을 바꾸지 못할 수 있습니다.",
+              "그래서 장애가 난 뒤 레코드를 고쳐야만 복구되는 절차는 위험합니다. 헬스 체크와 장애 조치 레코드를 미리 만들어 두면 data plane만으로 전환됩니다. Route 53은 2025년 12월부터 us-west-2에 대기용 control plane도 지원합니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "설정을 바꾸는 곳과 요청을 처리하는 곳은 각각 어디일까?",
+              "note": "2026년 12월에 확인한 위치입니다. 새 자원을 만드는 자동 복구도 control plane을 사용합니다.",
+              "diagram": {
+                "type": "table",
+                "label": "서비스별 control plane과 data plane의 위치",
+                "columns": [
+                  "control plane",
+                  "data plane"
+                ],
+                "rows": [
+                  {
+                    "label": "Route 53",
+                    "cells": [
+                      "us-east-1",
+                      "엣지와 리전"
+                    ]
+                  },
+                  {
+                    "label": "CloudFront",
+                    "cells": [
+                      "us-east-1",
+                      "엣지와 리전"
+                    ]
+                  },
+                  {
+                    "label": "CloudFront용 WAF",
+                    "cells": [
+                      "us-east-1",
+                      "엣지"
+                    ]
+                  },
+                  {
+                    "label": "ALB",
+                    "cells": [
+                      "만든 리전",
+                      "만든 리전"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "DNS 조회와 요청은 다른 길로 갑니다",
+      "blocks": [
+        {
+          "text": "구성도에서 Route 53이 맨 앞에 있으면 모든 요청이 지나간다고 생각하기 쉽습니다. 실제로는 주소만 알려 줍니다. 브라우저는 받은 주소로 CloudFront에 직접 연결합니다."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "DNS 조회와 실제 요청은 무엇이 다를까?",
+            "note": "DNS 조회에 성공했다는 것은 주소를 받았다는 뜻일 뿐입니다. 그 주소의 서비스가 정상인지는 요청을 보내 봐야 압니다.",
+            "diagram": {
+              "type": "table",
+              "label": "DNS 조회와 실제 요청의 차이",
+              "columns": [
+                "DNS 조회",
+                "실제 요청"
+              ],
+              "rows": [
+                {
+                  "label": "받는 곳",
+                  "cells": [
+                    "리졸버, Route 53",
+                    "CloudFront부터 차례로"
+                  ]
+                },
+                {
+                  "label": "오가는 것",
+                  "cells": [
+                    "도메인 이름, IP 주소",
+                    "HTTP 요청, 응답"
+                  ]
+                },
+                {
+                  "label": "일어나는 때",
+                  "cells": [
+                    "캐시한 주소가 없을 때",
+                    "요청마다"
+                  ]
+                },
+                {
+                  "label": "남는 로그",
+                  "cells": [
+                    "Route 53 쿼리 로그",
+                    "CloudFront, ALB 로그"
+                  ]
+                },
+                {
+                  "label": "실패한 모습",
+                  "cells": [
+                    {
+                      "text": "상태 코드가 없음",
+                      "tone": "warn"
+                    },
+                    "4xx, 5xx, 시간 초과"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "그래서 확인도 두 번에 나눠 합니다. 먼저 이름이 주소로 바뀌는지 보고, 그다음 받은 주소에 직접 연결합니다. `www.example.com`은 실제 도메인으로 바꿉니다."
+        },
+        {
+          "code": {
+            "title": "DNS 조회와 요청을 따로 확인하기",
+            "source": "name=www.example.com\n\n# 1. 이름이 주소로 바뀌는가\nip=$(dig +short \"$name\" A |\n  grep -E '^[0-9.]+$' | head -n 1)\necho \"주소: ${ip:-없음}\"\n\n# 2. 받은 주소가 응답하는가\n[ -n \"$ip\" ] &&\n  curl -sS -o /dev/null --max-time 100 \\\n    --resolve \"$name:443:$ip\" \\\n    -w '%{http_code} %{time_total}s\\n' \\\n    \"https://$name/\""
+          }
+        },
+        {
+          "text": "주소가 없으면 `dig \"$name\" A`의 `status`에서 이유를 봅니다. `http_code`가 `000`이면 HTTP 응답을 받지 못한 것이므로 `curl`의 오류 문구를 봅니다. CloudFront는 `GET`에 30초씩 세 번까지 기다릴 수 있어, 504를 보려고 제한 시간을 100초로 잡았습니다."
+        },
+        {
+          "myth": {
+            "wrong": "Route 53 쿼리 로그를 세면 요청 수를 알 수 있다.",
+            "right": "쿼리 로그에는 리졸버가 Route 53까지 물어본 조회만 남습니다. 리졸버가 캐시로 답한 조회와 그 뒤의 HTTP 요청은 남지 않습니다."
+          }
+        },
+        {
+          "card": {
+            "term": "VPC Resolver",
+            "summary": "서버가 DB와 외부 API의 주소를 찾을 때는 어디에 물을까",
+            "body": [
+              "서버도 DB나 결제 API에 연결하기 전에 DNS를 조회합니다. VPC 안에서는 기본으로 AWS가 제공하는 VPC Resolver가 이 조회에 답합니다. CIDR이 `10.0.0.0/16`인 VPC라면 시작 주소에 2를 더한 `10.0.0.2`로 물을 수 있습니다.",
+              "VPC Resolver는 공개 도메인과 함께, 그 VPC에 연결한 프라이빗 호스팅 영역(private hosted zone)의 이름도 찾아 줍니다. 그래서 같은 이름이 사용자의 PC와 서버에서 다른 주소로 나올 수 있습니다.",
+              "Resolver 쿼리 로그에는 캐시로 답한 조회가 남지 않습니다. 로그에 없다는 것만으로 서버가 조회하지 않았다고 단정할 수 없습니다. 프라이빗 호스팅 영역은 1장에서 다룹니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "사용자와 서버의 DNS 조회는 무엇이 다를까?",
+              "note": "둘 다 캐시로 답한 조회는 로그에 남지 않습니다. 로그는 미리 켜야 합니다.",
+              "diagram": {
+                "type": "table",
+                "label": "사용자의 DNS 조회와 VPC 안 서버의 DNS 조회",
+                "columns": [
+                  "사용자",
+                  "VPC 안의 서버"
+                ],
+                "rows": [
+                  {
+                    "label": "묻는 곳",
+                    "cells": [
+                      "통신사 등의 리졸버",
+                      "VPC Resolver"
+                    ]
+                  },
+                  {
+                    "label": "찾는 이름",
+                    "cells": [
+                      "공개 도메인",
+                      "공개, 프라이빗 모두"
+                    ]
+                  },
+                  {
+                    "label": "켤 수 있는 로그",
+                    "cells": [
+                      "Route 53 쿼리 로그",
+                      "Resolver 쿼리 로그"
+                    ]
+                  },
+                  {
+                    "label": "실패의 영향",
+                    "cells": [
+                      "접속하지 못함",
+                      "DB, 외부 호출 실패"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "CloudFront에서 끝나는 요청이 있습니다",
+      "blocks": [
+        {
+          "text": "주소를 알아낸 브라우저는 CloudFront로 요청을 보냅니다. 요청이 여기서 끝나는 경우는 크게 셋입니다. WAF가 차단하거나, 캐시에 응답이 있거나, CloudFront가 오리진의 응답을 받지 못할 때입니다. 앞의 두 경우에는 ALB와 서버의 로그에 요청이 없습니다."
+        },
+        {
+          "text": "사용자 쪽에서는 응답 헤더가 첫 증거입니다. 아래의 값은 형식을 보여 주는 예시입니다."
+        },
+        {
+          "code": {
+            "title": "CloudFront를 거친 오류 응답의 헤더 (예시)",
+            "source": "url=https://www.example.com/products\ncurl -sS -D - -o /dev/null \"$url\"\n\n# HTTP/2 502\n# x-cache: Error from cloudfront\n# via: 1.1 abc.cloudfront.net (CloudFront)\n# x-amz-cf-id: EXAMPLE-request-id==\n# (다른 헤더는 생략)"
+          }
+        },
+        {
+          "text": "`Error from cloudfront`라고 해서 CloudFront의 잘못은 아닙니다. ALB의 응답에 문제가 있어 502를 만들 때도 이 값이 붙습니다. 이유는 CloudFront 표준 로그(접근 로그)의 `x-edge-detailed-result-type`에 `OriginConnectError`처럼 남습니다."
+        },
+        {
+          "text": "처음의 504가 바로 CloudFront가 응답을 받지 못한 경우입니다. 서버는 주문을 처리하는 40초 동안 응답 데이터를 보내지 않았습니다. CloudFront는 30초에 기다리기를 그만두고 504를 보냈고, 서버는 그 뒤 저장을 마쳐 성공으로 기록했습니다."
+        },
+        {
+          "text": "30초는 CloudFront가 오리진의 다음 응답 데이터를 기다리는 기본 시간이며, 전체 처리 시간의 한도가 아닙니다. ALB가 데이터 없는 연결을 닫는 시간(idle timeout, 네트워크 권 4장)은 기본 60초라 CloudFront가 먼저 포기합니다. 이때 ALB 로그에는 460이 남을 수 있습니다."
+        },
+        {
+          "text": "ALB가 먼저 504를 만들 때도 있습니다. 서버와 10초 안에 연결하지 못했거나, CloudFront의 대기 시간을 ALB의 idle timeout보다 길게 늘린 경우입니다. 자세한 조건은 4장에서 봅니다."
+        },
+        {
+          "text": "504를 받은 주문을 실패로 단정하면 안 됩니다. CloudFront는 `GET`은 오리진에 다시 시도할 수 있지만 `POST`는 다시 보내지 않습니다. 사용자가 다시 주문하기 전에 같은 멱등키로 결과를 확인하는 방법은 네트워크 권 5장에서 다뤘습니다."
+        },
+        {
+          "text": "캐시를 켠 상품 조회 같은 `GET`에서는 CloudFront가 504 같은 오류 응답도 기본 10초 이상 캐시합니다. 그래서 복구한 뒤에도 잠시 오류가 보일 수 있습니다. 엣지의 캐시 구조와 함께 2장에서 다룹니다."
+        }
+      ]
+    },
+    {
+      "title": "구간마다 남는 증거가 다릅니다",
+      "blocks": [
+        {
+          "text": "CloudFront를 통과한 요청은 ALB, 서버로 이어지며 구간마다 다른 증거를 남깁니다. 문제가 생겼을 때 어느 화면부터 열지 정하려면, 무엇이 어디에 남는지 먼저 알아야 합니다."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "구간마다 어떤 로그와 지표가 남을까?",
+            "note": "VPC Flow Logs는 HTTP가 아니라 IP 트래픽의 허용(ACCEPT)과 거부(REJECT)를 기록합니다. NAT의 포트 오류는 연결에 쓸 포트를 할당하지 못한 횟수입니다. 지표 이름은 해당 장에서 다룹니다.",
+            "diagram": {
+              "type": "table",
+              "label": "구간별 로그, 지표, 자세히 다루는 장",
+              "columns": [
+                "로그",
+                "먼저 볼 지표",
+                "장"
+              ],
+              "rows": [
+                {
+                  "label": "Route 53",
+                  "cells": [
+                    "쿼리 로그",
+                    "조회 수",
+                    "1"
+                  ]
+                },
+                {
+                  "label": "WAF",
+                  "cells": [
+                    "WAF 로그",
+                    "차단 건수",
+                    "3"
+                  ]
+                },
+                {
+                  "label": "CloudFront",
+                  "cells": [
+                    "표준 로그",
+                    "5xx 비율",
+                    "2"
+                  ]
+                },
+                {
+                  "label": "ALB",
+                  "cells": [
+                    "접근 로그",
+                    "5xx 건수",
+                    "4·7"
+                  ]
+                },
+                {
+                  "label": "VPC",
+                  "cells": [
+                    "Flow Logs",
+                    "없음",
+                    "5·6"
+                  ]
+                },
+                {
+                  "label": "NAT",
+                  "cells": [
+                    "Flow Logs",
+                    "포트 오류",
+                    "8"
+                  ]
+                },
+                {
+                  "label": "서버",
+                  "cells": [
+                    "직접 기록",
+                    "처리 시간",
+                    "4"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "표의 AWS 로그는 켜 두어야 남습니다. ALB 접근 로그는 기본으로 꺼져 있습니다. 장애가 난 뒤에 켜면 그전의 요청은 볼 수 없으므로, 미리 켜고 보관 기간과 저장 비용을 정합니다."
+        },
+        {
+          "text": "ALB의 지표는 누가 오류를 만들었는지 나눠 셉니다. `HTTPCode_ELB_5XX_Count`는 ALB가 만든 오류이고, `HTTPCode_Target_5XX_Count`는 서버가 보낸 오류입니다. 둘 중 무엇이 늘었는지만 봐도 다음에 볼 곳이 달라집니다."
+        },
+        {
+          "text": "요청 하나를 여러 로그에서 찾으려면 ID가 필요합니다. CloudFront는 `x-amz-cf-id`, ALB는 `X-Amzn-Trace-Id` 헤더에 ID를 넣어 서버로 보냅니다. 서버 로그에 둘을 함께 남깁니다. 다음은 Node.js의 예입니다."
+        },
+        {
+          "code": {
+            "title": "두 구간의 요청 ID를 함께 남기기",
+            "source": "const logAccess = (req, res, write) => {\n  const begin = performance.now();\n  const h = req.headers;\n  res.once('close', () => {\n    const ms = performance.now() - begin;\n    write(JSON.stringify({\n      cf_id: h['x-amz-cf-id'],\n      trace_id: h['x-amzn-trace-id'],\n      path: req.url.split('?')[0],\n      status: res.statusCode,\n      sent: res.writableFinished,\n      ms: Math.round(ms),\n    }));\n  });\n};"
+          }
+        },
+        {
+          "text": "`finish` 대신 `close`를 쓰면 앞 구간이 먼저 끊은 요청도 남습니다. 이때 `sent`는 `false`이고, `status`는 사용자가 받은 값이 아닙니다. `ms`도 연결이 끊길 때까지의 시간이므로, 처리를 마친 시각은 작업이 끝나는 곳에서 따로 남깁니다."
+        },
+        {
+          "text": "쿼리 문자열은 개인정보가 섞일 수 있어 뺐습니다. `X-Amzn-Trace-Id`에는 클라이언트가 보낸 값이 섞일 수 있고, ALB에 직접 접근할 수 있으면 `X-Amz-Cf-Id`도 꾸밀 수 있습니다. 두 헤더는 추적에만 쓰고 인증에는 쓰지 않습니다."
+        },
+        {
+          "card": {
+            "term": "요청 ID",
+            "summary": "CloudFront 로그와 ALB 로그에서 같은 요청을 어떻게 찾을까",
+            "body": [
+              "`x-amz-cf-id`는 사용자의 응답 헤더에도 있고, 표준 로그의 `x-edge-request-id`와 같은 값입니다. 그래서 사용자가 알려 준 값으로 로그를 찾을 수 있습니다.",
+              "`X-Amzn-Trace-Id`는 ALB 접근 로그의 `trace_id`에 남습니다. 하지만 ALB 접근 로그에는 `x-amz-cf-id` 필드가 없습니다.",
+              "서버가 두 ID를 한 줄에 남기면 양쪽 로그가 이어집니다. 서버까지 오지 못한 요청은 시각, 경로, 상태 코드로 맞춰 봅니다. 같은 때에 비슷한 요청이 많으면 하나로 정해지지 않을 수 있습니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "어느 로그에 어떤 ID가 남을까?",
+              "note": "CloudFront의 ID는 x-amz-cf-id, ALB의 ID는 X-Amzn-Trace-Id입니다. 서버의 줄은 두 헤더를 직접 기록했을 때입니다. WAF 로그는 CloudFront에 붙인 웹 ACL을 기준으로 했습니다.",
+              "diagram": {
+                "type": "table",
+                "label": "로그마다 남는 요청 ID",
+                "columns": [
+                  "CloudFront의 ID",
+                  "ALB의 ID"
+                ],
+                "rows": [
+                  {
+                    "label": "사용자의 응답 헤더",
+                    "cells": [
+                      {
+                        "text": "있음",
+                        "tone": "ok"
+                      },
+                      "없을 수 있음"
+                    ]
+                  },
+                  {
+                    "label": "CloudFront 로그",
+                    "cells": [
+                      {
+                        "text": "있음",
+                        "tone": "ok"
+                      },
+                      "필드 없음"
+                    ]
+                  },
+                  {
+                    "label": "WAF 로그",
+                    "cells": [
+                      {
+                        "text": "requestId",
+                        "tone": "ok"
+                      },
+                      "필드 없음"
+                    ]
+                  },
+                  {
+                    "label": "ALB 접근 로그",
+                    "cells": [
+                      {
+                        "text": "필드 없음",
+                        "tone": "warn"
+                      },
+                      {
+                        "text": "trace_id",
+                        "tone": "ok"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "서버 로그",
+                    "cells": [
+                      {
+                        "text": "있음",
+                        "tone": "ok"
+                      },
+                      {
+                        "text": "있음",
+                        "tone": "ok"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "text": "증거가 보이기까지 걸리는 시간도 다릅니다. 장애 중에는 빨리 나오는 지표로 구간을 좁히고, 나중에 로그로 요청 하나하나를 확인합니다."
+        },
+        {
+          "figure": {
+            "kind": "타임라인",
+            "answers": "로그와 지표는 언제쯤 볼 수 있을까?",
+            "note": "문서에 적힌 값이며 직접 잰 값이 아닙니다. Flow Logs는 기본 집계 최대 10분에 CloudWatch Logs 전달 약 5분을 더했습니다. 표준 로그는 최대 24시간 늦을 수 있습니다.",
+            "diagram": {
+              "type": "bars",
+              "label": "증거별로 기록되거나 전달되는 주기",
+              "max": 62,
+              "rows": [
+                {
+                  "label": "ALB 지표",
+                  "value": 1,
+                  "display": "1분 간격",
+                  "tone": "ok"
+                },
+                {
+                  "label": "ALB 접근 로그",
+                  "value": 5,
+                  "display": "5분 간격",
+                  "tone": "normal"
+                },
+                {
+                  "label": "VPC Flow Logs(기본 설정)",
+                  "value": 15,
+                  "display": "최대 10분 + 약 5분",
+                  "tone": "normal"
+                },
+                {
+                  "label": "CloudFront 표준 로그",
+                  "value": 60,
+                  "display": "보통 1시간 안",
+                  "tone": "warn"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "로그에 모든 요청이 빠짐없이 남는다고 믿으면 안 됩니다. ALB 문서도 접근 로그가 누락될 수 있다고 안내합니다. 요청의 성격을 파악하는 데 쓰고, 전체 요청 수를 정확히 세는 데는 쓰지 않습니다."
+        }
+      ]
+    },
+    {
+      "title": "같은 504도 만든 곳이 다릅니다",
+      "blocks": [
+        {
+          "text": "이제 상태 코드가 같을 때 증거로 구분할 수 있는지 직접 확인합니다. 엣지, 로드 밸런서(LB), 서버를 컨테이너로 만들고, 403과 502와 504를 각각 두 구간에서 만들어 봤습니다."
+        },
+        {
+          "experiment": {
+            "setup": "nginx 두 대로 CloudFront·WAF와 ALB를, CoreDNS로 Route 53을 흉내 냈습니다. AWS를 잰 값이 아닙니다. 엣지는 2초를 기다립니다. LB는 `1.5초 처리`에서 1초, `3초 처리`에서 10초를 기다려, 앞은 LB가 뒤는 엣지가 먼저 포기합니다. `엣지` 열은 nginx의 캐시 상태이고 `-`는 캐시를 보기 전에 막은 것입니다. `LB` 열은 LB와 대상의 상태 코드이며, 응답 헤더를 못 받으면 `-`입니다.",
+            "command": "cd labs/aws-overview\ndocker compose up -d\ndocker compose run --rm client\n\n# 정리\ndocker compose --profile client down -v --rmi local",
+            "output": "요청\t사용자\t엣지\tLB\t서버\t만든 곳\n상품(처음)\t200\tMISS\t200/200\t200\t서버\n상품(다시)\t200\tHIT\t없음\t없음\t엣지 캐시\n차단 규칙\t403\t-\t없음\t없음\t엣지\n권한 없음\t403\tMISS\t403/403\t403\t서버\n서버가 끊음\t502\tMISS\t502/-\t연결 끊음\tLB\n서버의 502\t502\tMISS\t502/502\t502\t서버\n1.5초 처리\t504\tMISS\t504/-\t200\tLB\n3초 처리\t504\tMISS\t499/-\t200\t엣지\n이름 오타\t없음\t없음\t없음\t없음\tDNS 실패\n닫힌 포트\t없음\t없음\t없음\t없음\t연결 실패\n\n경우마다 5번, 결과가 갈린 경우 0개\n이름 오타: ENOTFOUND\n닫힌 포트: ECONNREFUSED\n요청 50번, DNS 조회 2번, 엣지 로그 40줄",
+            "reading": "다섯 번 모두 같은 결과였습니다. 사용자가 본 504는 같지만 LB 로그는 `504/-`와 `499/-`로 갈렸습니다. 499는 앞 구간이 먼저 끊었을 때 nginx가 적는 코드입니다. 두 경우 모두 서버는 뒤늦게 작업을 끝내고 200 응답을 시도했습니다. DNS 조회는 정상 이름과 오타 이름이 한 번씩입니다."
+          }
+        },
+        {
+          "text": "`만든 곳`은 이 실험의 구성에서만 맞는 규칙으로 판정했습니다. AWS에는 상태 코드를 바꾸거나 대신 답하는 설정이 있어 확인할 것이 더 있습니다. 엣지의 기록도 달라서, CloudFront에서는 4xx와 5xx가 보통 `Miss`가 아니라 `Error`로 남습니다."
+        },
+        {
+          "text": "로그에 없는 것도 단서가 됩니다. 차단된 요청은 LB 로그에 없고, 이름을 못 찾거나 연결하지 못한 요청은 엣지 로그에도 없습니다. 마지막 두 경우는 클라이언트의 오류 이름으로만 구분됩니다."
+        },
+        {
+          "text": "ALB 접근 로그에서도 두 상태 코드를 나란히 봅니다. 공백으로 나눈 9번째 값이 ALB, 10번째가 대상의 상태 코드입니다. S3에서 내려받은 로그 파일이 있는 폴더에서 실행합니다."
+        },
+        {
+          "code": {
+            "title": "ALB 로그에서 응답을 만든 곳 보기 (값은 예시)",
+            "source": "gunzip -c *.log.gz | awk '$9 >= 460 {\n  print \"처리=\" $7, \"ALB=\" $9, \"서버=\" $10\n}'\n\n# 처리=0.210 ALB=502 서버=502\n# 처리=-1 ALB=504 서버=-\n# 처리=-1 ALB=460 서버=-"
+          }
+        },
+        {
+          "text": "첫 줄은 서버가 502를 보냈고, 둘째 줄은 ALB가 504로 답했습니다. 처리 시간 `-1`은 서버의 응답을 받지 못했다는 표시입니다. 셋째 줄의 460은 클라이언트가 먼저 끊었다는 뜻인데, 앞에 CloudFront가 있으면 CloudFront가 ALB의 클라이언트입니다."
+        },
+        {
+          "myth": {
+            "wrong": "504가 났다면 서버는 그 요청을 처리하지 못했다.",
+            "right": "504는 대개 앞 구간이 기다리기를 그만뒀다는 뜻입니다. 실험에서도 사용자가 504를 받은 뒤 서버는 작업을 끝냈습니다. 서버 로그와 저장된 데이터를 따로 확인합니다."
+          }
+        }
+      ]
+    },
+    {
+      "title": "멈춘 구간을 찾는 순서",
+      "blocks": [
+        {
+          "text": "실험의 증거에 AWS의 설정까지 더해 순서대로 묻습니다. 사용자 쪽에서 시작해 한 구간씩 뒤로 갑니다. 상태 코드로 구간을 좁히고, 상세 필드로 이유를 확인합니다."
+        },
+        {
+          "figure": {
+            "kind": "진단 흐름도",
+            "answers": "오류 응답을 만든 곳은 어떤 순서로 좁힐까?",
+            "note": "로그를 미리 켜 둔 경우입니다. 로그는 늦게 오거나 드물게 빠지므로, 로그가 없다는 것만으로 확정하지 말고 지표도 함께 봅니다.",
+            "diagram": {
+              "type": "flow",
+              "label": "응답을 만든 구간을 찾는 갈림길",
+              "nodes": [
+                {
+                  "id": "q1",
+                  "label": "1. 상태 코드를 받았나?",
+                  "col": 0,
+                  "row": 0
+                },
+                {
+                  "id": "a1",
+                  "label": "DNS 조회와 연결",
+                  "sub": "dig와 curl로 확인",
+                  "col": 1,
+                  "row": 0,
+                  "tone": "warn"
+                },
+                {
+                  "id": "q2",
+                  "label": "2. ALB 로그에 있나?",
+                  "col": 0,
+                  "row": 1
+                },
+                {
+                  "id": "a2",
+                  "label": "CloudFront·WAF",
+                  "sub": "차단, 캐시, 연결 실패",
+                  "col": 1,
+                  "row": 1,
+                  "tone": "warn"
+                },
+                {
+                  "id": "q3",
+                  "label": "3. CloudFront와 ALB의 코드가 같나?",
+                  "col": 0,
+                  "row": 2
+                },
+                {
+                  "id": "a3",
+                  "label": "CloudFront의 상세 결과",
+                  "sub": "먼저 포기했나, 코드를 바꿨나",
+                  "col": 1,
+                  "row": 2,
+                  "tone": "warn"
+                },
+                {
+                  "id": "q4",
+                  "label": "4. 대상의 상태 코드가 있나?",
+                  "col": 0,
+                  "row": 3
+                },
+                {
+                  "id": "a4",
+                  "label": "ALB가 한 일",
+                  "sub": "대신 답했나, 응답을 못 받았나",
+                  "col": 1,
+                  "row": 3,
+                  "tone": "warn"
+                },
+                {
+                  "id": "end",
+                  "label": "5. 서버",
+                  "sub": "DB, 외부 API까지 확인",
+                  "col": 0,
+                  "row": 4,
+                  "tone": "warn"
+                }
+              ],
+              "edges": [
+                {
+                  "id": "n1",
+                  "from": "q1",
+                  "to": "a1",
+                  "label": "아니요"
+                },
+                {
+                  "id": "y1",
+                  "from": "q1",
+                  "to": "q2",
+                  "label": "예"
+                },
+                {
+                  "id": "n2",
+                  "from": "q2",
+                  "to": "a2",
+                  "label": "아니요"
+                },
+                {
+                  "id": "y2",
+                  "from": "q2",
+                  "to": "q3",
+                  "label": "예"
+                },
+                {
+                  "id": "n3",
+                  "from": "q3",
+                  "to": "a3",
+                  "label": "아니요"
+                },
+                {
+                  "id": "y3",
+                  "from": "q3",
+                  "to": "q4",
+                  "label": "예"
+                },
+                {
+                  "id": "n4",
+                  "from": "q4",
+                  "to": "a4",
+                  "label": "아니요"
+                },
+                {
+                  "id": "y4",
+                  "from": "q4",
+                  "to": "end",
+                  "label": "예"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "그림의 번호마다 볼 로그와 판별 기준은 다음과 같습니다. 먼저 사용자에게 시각과 주소, 가능하면 `x-amz-cf-id` 값을 받아 둡니다."
+        },
+        {
+          "steps": [
+            {
+              "symptom": "1. 상태 코드가 없습니다",
+              "look": "사용자와 같은 네트워크에서 앞의 `dig`와 `curl` 명령을 실행합니다.",
+              "judge": "주소가 없으면 DNS 설정을 봅니다. 주소는 있는데 연결하지 못하면 그 주소가 CloudFront의 것인지, 사용자의 네트워크가 막는지 확인합니다."
+            },
+            {
+              "symptom": "2. ALB 로그에 없습니다",
+              "look": "WAF 로그의 `action`과 `terminatingRuleId`, CloudFront의 `x-edge-detailed-result-type`을 봅니다.",
+              "judge": "`BLOCK`이면 WAF가 막았습니다. 규칙 그룹이 막았다면 안쪽 규칙은 `ruleGroupList[].terminatingRule.ruleId`에 있습니다(3장). `OriginConnectError`면 ALB에 연결하지 못했으니 ALB의 보안 그룹을 봅니다(6장)."
+            },
+            {
+              "symptom": "3. 두 로그의 코드가 다릅니다 (예: 504와 460)",
+              "look": "`x-edge-detailed-result-type`과 CloudFront의 오류 응답 변환 설정을 봅니다.",
+              "judge": "`OriginCommError`이고 ALB가 460이면 CloudFront가 먼저 포기한 것이 유력합니다. 주문이 저장됐는지 확인합니다. 변환을 설정했다면 `sc-status`에는 바꾼 코드가 남습니다."
+            },
+            {
+              "symptom": "4. 대상의 상태 코드가 `-`입니다",
+              "look": "ALB 로그의 `actions_executed`를 보고, 같은 시각의 서버 로그를 찾습니다.",
+              "judge": "`fixed-response`나 마지막이 `waf`면 ALB 쪽 설정이 답했습니다. `forward`면 서버의 응답을 못 받은 것입니다. 서버 로그에도 없으면 연결 오류 지표(4장)와 보안 그룹(6장)을 봅니다."
+            },
+            {
+              "symptom": "5. 대상의 상태 코드가 5xx입니다",
+              "look": "서버 로그에서 `trace_id`로 요청을 찾고 DB와 외부 API 호출을 봅니다.",
+              "judge": "응답을 만든 곳은 서버이지만 원인은 그 뒤에 있을 수 있습니다. 외부 호출만 실패하면 NAT 게이트웨이의 지표도 봅니다(8장)."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "서비스마다 필요한 구간이 다릅니다",
+      "blocks": [
+        {
+          "text": "지금까지 본 지도는 쇼핑몰의 예입니다. 모든 서비스에 이 구간이 다 필요하지는 않습니다. 구성도를 그대로 베끼지 말고, 조건이 있을 때 구간을 하나씩 더합니다. 예를 들어 파일만 보내는 사이트는 S3를 공개하지 않고 CloudFront만 읽게 하면 서버가 필요 없습니다."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "어떤 조건이 있을 때 어느 구간을 더할까?",
+            "note": "필요한 조건이 없으면 그 구간은 빼도 됩니다. 구간이 늘면 설정과 장애가 날 곳도 함께 늘어납니다.",
+            "diagram": {
+              "type": "table",
+              "label": "조건별로 더할 구간과 자세히 다루는 장",
+              "columns": [
+                "더할 구간",
+                "장"
+              ],
+              "rows": [
+                {
+                  "label": "미리 만든 파일만 보냄",
+                  "cells": [
+                    "CloudFront, 비공개 S3",
+                    "2"
+                  ]
+                },
+                {
+                  "label": "공격 요청을 걸러야 함",
+                  "cells": [
+                    "WAF",
+                    "3"
+                  ]
+                },
+                {
+                  "label": "URL 경로로 서버를 나눔",
+                  "cells": [
+                    "ALB",
+                    "4"
+                  ]
+                },
+                {
+                  "label": "HTTP가 아닌 TCP 통신",
+                  "cells": [
+                    "NLB",
+                    "7"
+                  ]
+                },
+                {
+                  "label": "사설 IP 서버가 외부 호출",
+                  "cells": [
+                    "NAT 게이트웨이",
+                    "5·8"
+                  ]
+                },
+                {
+                  "label": "인터넷에 공개하지 않음",
+                  "cells": [
+                    "내부 로드 밸런서",
+                    "6·9"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "프로토콜부터 확인합니다. CloudFront와 ALB는 HTTP를 처리하며, 브라우저가 쓰는 WebSocket도 지원합니다. 직접 만든 TCP 프로토콜이라면 연결 단위로 나누는 NLB(Network Load Balancer)를 봅니다. NLB는 가용 영역마다 고정 IP를 둘 수 있습니다."
+        },
+        {
+          "text": "인터넷에 공개하지 않을 서비스라면 내부(internal) ALB를 씁니다. 노드에 사설 IP만 있어 VPC에 연결된 네트워크에서만 접속할 수 있습니다. 직원의 PC는 VPN으로 그 네트워크에 연결합니다."
+        }
+      ]
+    }
+  ],
+  "practice": {
+    "question": "조건이 다른 네 서비스가 있습니다. 상황마다 가장 알맞은 구성을 골라 보세요.",
+    "options": [
+      {
+        "id": "static",
+        "label": "CloudFront + 비공개 S3"
+      },
+      {
+        "id": "web",
+        "label": "CloudFront·WAF + ALB + 서버"
+      },
+      {
+        "id": "internal",
+        "label": "VPN + 내부 ALB + 서버"
+      },
+      {
+        "id": "tcp",
+        "label": "공개 NLB + 서버"
+      }
+    ],
+    "cases": [
+      {
+        "label": "상품 안내 사이트",
+        "conditions": [
+          "미리 만들어 둔 HTML과 이미지 파일만 보냅니다.",
+          "전 세계 누구나 HTTPS로 봅니다.",
+          "운영할 서버를 두지 않으려고 합니다."
+        ],
+        "judge": {
+          "static": {
+            "fit": "best",
+            "why": "파일을 엣지에서 캐시해 보내고, S3는 공개하지 않은 채 CloudFront만 읽게 합니다. 운영할 서버가 없습니다."
+          },
+          "web": {
+            "fit": "ok",
+            "why": "파일은 보낼 수 있지만 필요 없는 서버와 ALB를 운영해야 합니다."
+          },
+          "internal": {
+            "fit": "poor",
+            "why": "VPN에 연결한 사람만 볼 수 있어 공개 사이트에 맞지 않습니다."
+          },
+          "tcp": {
+            "fit": "poor",
+            "why": "서버를 운영해야 하고, 먼 사용자도 리전까지 와야 파일을 받습니다."
+          }
+        }
+      },
+      {
+        "label": "회원용 주문 API",
+        "conditions": [
+          "회원마다 응답이 다르고 서버가 계산합니다.",
+          "인터넷의 브라우저가 HTTPS로 호출합니다.",
+          "SQL 삽입 같은 공격을 서버 앞에서 막아야 합니다.",
+          "URL 경로에 따라 다른 서버 그룹으로 보냅니다."
+        ],
+        "judge": {
+          "static": {
+            "fit": "poor",
+            "why": "파일을 보내는 구성이라 회원마다 다른 주문을 처리할 수 없습니다."
+          },
+          "web": {
+            "fit": "best",
+            "why": "WAF가 요청을 검사하고 ALB가 경로별로 나눕니다. 응답은 캐시하지 않도록 설정합니다."
+          },
+          "internal": {
+            "fit": "poor",
+            "why": "인터넷의 회원이 접속할 수 없습니다."
+          },
+          "tcp": {
+            "fit": "poor",
+            "why": "NLB는 연결 단위로 나누므로 URL 경로를 보지 못하고, WAF도 연결할 수 없습니다."
+          }
+        }
+      },
+      {
+        "label": "사내 재고 도구",
+        "conditions": [
+          "VPC 안의 서버가 화면을 만들고 직원만 씁니다.",
+          "인터넷에서 접속할 수 있는 입구를 두면 안 됩니다.",
+          "직원의 PC에는 VPN 프로그램을 설치할 수 있습니다."
+        ],
+        "judge": {
+          "static": {
+            "fit": "poor",
+            "why": "서버가 화면을 만들어야 하고, CloudFront의 주소도 인터넷에 공개됩니다."
+          },
+          "web": {
+            "fit": "poor",
+            "why": "WAF로 IP를 제한해도 입구가 인터넷에 남아 조건에 어긋납니다."
+          },
+          "internal": {
+            "fit": "best",
+            "why": "ALB에 사설 IP만 있어 VPN으로 연결한 직원만 접속합니다. 대신 VPN 계정과 접근 규칙을 관리해야 합니다."
+          },
+          "tcp": {
+            "fit": "poor",
+            "why": "공개 NLB는 인터넷에서 접속할 수 있는 입구입니다."
+          }
+        }
+      },
+      {
+        "label": "매장 단말 실시간 통신",
+        "conditions": [
+          "HTTP가 아닌 직접 만든 TCP 프로토콜을 씁니다.",
+          "단말은 인터넷으로 접속하며 VPN을 설치할 수 없습니다.",
+          "매장 방화벽에 등록할 고정 IP가 필요합니다."
+        ],
+        "judge": {
+          "static": {
+            "fit": "poor",
+            "why": "파일을 HTTP로 보내는 구성이라 직접 만든 프로토콜을 처리하지 못합니다."
+          },
+          "web": {
+            "fit": "poor",
+            "why": "CloudFront와 ALB는 HTTP를 해석하므로 이 프로토콜을 받지 못합니다."
+          },
+          "internal": {
+            "fit": "poor",
+            "why": "VPN을 설치할 수 없고, ALB도 이 프로토콜을 받지 못합니다."
+          },
+          "tcp": {
+            "fit": "best",
+            "why": "TCP 연결을 그대로 서버에 나누고, 가용 영역마다 고정 IP를 둘 수 있습니다. HTTP 단위의 검사는 할 수 없습니다."
+          }
+        }
+      }
+    ],
+    "rule": "먼저 HTTP인지 묻습니다. 그다음 누가 접속하는지, 서버가 계산해야 하는지 묻고, 캐시와 요청 검사가 필요한 만큼 구간을 더합니다."
+  },
+  "explain": {
+    "prompt": "동료가 \"504가 났는데 서버 로그는 200이니 사용자 쪽 문제예요\"라고 말합니다. 무엇을 확인하자고 할지 30초 안에 설명해 보세요.",
+    "answer": "504는 대개 앞 구간이 기다리기를 그만뒀다는 뜻이라, 서버가 나중에 성공했을 수 있습니다. 먼저 CloudFront와 ALB의 로그에서 같은 요청을 찾습니다. CloudFront가 504이고 ALB가 460이면 CloudFront가 먼저 포기한 것이 유력합니다. 둘 다 504이고 대상이 `-`면 `actions_executed`로 ALB가 서버에 보냈는지 봅니다. 그다음 작업이 끝난 시각을 두 구간의 대기 시간과 비교하고, 주문이 저장됐는지 확인합니다."
+  },
+  "sources": [
+    {
+      "title": "CloudFront: 응답 코드 변환",
+      "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/custom-error-pages-response-code.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "CloudFront: 표준 로그의 필드와 전달",
+      "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/standard-logs-reference.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "curl: --resolve, --max-time",
+      "url": "https://curl.se/docs/manpage.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "CloudFront: 502와 X-Cache 헤더",
+      "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/http-502-bad-gateway.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "CloudFront: 오리진 연결과 응답 대기 시간",
+      "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/DownloadDistValuesOrigin.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "CloudFront: 오류 응답 캐시",
+      "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/HTTPStatusCodes.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "CloudFront: 오리진에 보내는 헤더",
+      "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/RequestAndResponseBehaviorCustomOrigin.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "ALB: 오류 코드별 원인",
+      "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-troubleshooting.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "ALB: 접근 로그",
+      "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-access-logs.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "ALB: CloudWatch 지표",
+      "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-cloudwatch-metrics.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "ALB: X-Amzn-Trace-Id",
+      "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-request-tracing.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "ALB: 서브넷과 가용 영역",
+      "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/application-load-balancers.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "ALB: idle timeout",
+      "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-load-balancer-attributes.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "VPC: NAT 게이트웨이의 역할",
+      "url": "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "CloudFront: 비공개 S3 버킷(OAC)",
+      "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "NLB: 고정 IP와 TCP",
+      "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/network/introduction.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Route 53: 공개 DNS 쿼리 로그",
+      "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/query-logs.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Route 53: Resolver 쿼리 로그",
+      "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resolver-query-logs.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "VPC: Amazon DNS 서버",
+      "url": "https://docs.aws.amazon.com/vpc/latest/userguide/AmazonDNS-concepts.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "VPC: Flow Logs의 필드와 집계 간격",
+      "url": "https://docs.aws.amazon.com/vpc/latest/userguide/flow-log-records.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "VPC: NAT 게이트웨이와 가용 영역",
+      "url": "https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-basics.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "WAF: 보호할 수 있는 자원",
+      "url": "https://docs.aws.amazon.com/waf/latest/developerguide/how-aws-waf-works-resources.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "WAF: 로그 필드",
+      "url": "https://docs.aws.amazon.com/waf/latest/developerguide/logging-fields.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "AWS: 글로벌 서비스의 control plane",
+      "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-fault-isolation-boundaries/global-services.html",
+      "version": "2026-12 확인"
+    }
+  ]
+}

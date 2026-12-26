@@ -1,0 +1,11 @@
+.:53 {
+  prometheus 0.0.0.0:9153
+  template IN A typo.shop.test {
+    rcode NXDOMAIN
+  }
+  rewrite stop {
+    name exact www.shop.test edge.
+    answer name edge. www.shop.test.
+  }
+  forward . 127.0.0.11
+}

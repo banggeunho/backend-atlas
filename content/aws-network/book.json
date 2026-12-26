@@ -1,0 +1,12 @@
+{
+  "order": 2,
+  "title": "AWS 네트워크와 트래픽",
+  "path": [
+    "사용자",
+    "Route 53",
+    "CloudFront·WAF",
+    "ALB",
+    "VPC의 서버",
+    "DB·외부 API"
+  ]
+}
