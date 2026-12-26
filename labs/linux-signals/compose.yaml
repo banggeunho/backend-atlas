@@ -1,0 +1,25 @@
+# docker stop을 받는 서버를 여러 방법으로 실행한다. SIGTERM은 이 실습의 컨테이너에만 보낸다.
+# 실행: sh launch.sh, sh reuse.sh, sh grace.sh, sh shells.sh, sh children.sh, sh diagnose.sh
+# 테스트: docker compose run --rm lab node --test --test-timeout=30000
+# 정리: docker compose --profile lab down -v. 호스트 포트는 열지 않는다.
+services:
+  lab: &lab
+    image: node:26.15.1-slim
+    working_dir: /lab
+    volumes: ['.:/lab:ro']
+    environment: { WORK_MS, LIMIT_MS, ON_TERM, NPM_CONFIG_UPDATE_NOTIFIER: 'false' }
+    cpus: 1
+    mem_limit: 256m
+    memswap_limit: 256m
+    pids_limit: 60
+    profiles: [lab]
+  # 같은 컨테이너에 init만 더해 PID 1로 둔다.
+  lab-init:
+    <<: *lab
+    init: true
+  lab-alpine:
+    <<: *lab
+    image: node:26.15.1-alpine
+networks:
+  # 밖으로 나갈 일이 없다.
+  default: { internal: true }

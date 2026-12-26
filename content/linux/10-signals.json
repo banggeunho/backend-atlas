@@ -1,0 +1,1555 @@
+{
+  "number": 10,
+  "title": "SIGTERM을 보냈는데 왜 요청이 끊길까",
+  "symptom": "2초면 끝나는 주문이 배포 때마다 끊깁니다. 끝내라고 알린 뒤 10초를 기다렸는데 왜 모자랐을까요?",
+  "situation": {
+    "story": [
+      "한 쇼핑몰의 주문 서버는 Node.js로 만들어 컨테이너로 실행합니다. 배포할 때는 새 컨테이너를 띄운 뒤 옛 컨테이너를 `docker stop`으로 멈춥니다. 로드 밸런서는 한 서버가 연결을 거절하면 요청을 다른 서버로 보냅니다.",
+      "배포할 때마다 주문 스무 건쯤이 도중에 끊겼습니다. 주문은 2초면 끝나고, Docker는 멈추라고 알린 뒤 10초를 기다려 줍니다. 서버에는 하던 일을 마치고 끝내는 코드도 있습니다. 그런데 그 코드가 남기는 로그가 없습니다.",
+      "가장 오래 걸리는 것은 정산 파일을 만드는 요청입니다. 15초가 걸리고 하루에 서너 번 옵니다.",
+      "컨테이너는 늘 10초를 꽉 채운 뒤 종료 코드 137로 끝납니다. 요청은 짧은데 왜 끊기고, 코드는 왜 실행되지 않았을까요?"
+    ],
+    "facts": [
+      {
+        "label": "주문 요청",
+        "value": "2초"
+      },
+      {
+        "label": "가장 긴 요청",
+        "value": "15초 (정산 파일)"
+      },
+      {
+        "label": "멈출 때 기다려 주는 시간",
+        "value": "10초 (Docker 기본값)"
+      },
+      {
+        "label": "종료 코드",
+        "value": "137"
+      }
+    ]
+  },
+  "concepts": [
+    {
+      "term": "신호(signal)",
+      "is": "프로세스에 어떤 일이 생겼다고 알리는 방법입니다. 종류마다 번호가 있습니다. 다른 프로세스나 커널이 보내고, 커널이 전달합니다.",
+      "here": "Docker가 컨테이너를 멈출 때 씁니다."
+    },
+    {
+      "term": "SIGTERM과 SIGKILL",
+      "is": "SIGTERM(15)은 끝내 달라고 요청하는 신호입니다. 프로그램이 받아서 처리할 수 있습니다. SIGKILL(9)은 바로 끝내는 신호이고 막거나 미룰 수 없습니다.",
+      "here": "Docker는 SIGTERM을 먼저 보내고 10초가 지나면 SIGKILL을 보냅니다."
+    },
+    {
+      "term": "핸들러(handler)",
+      "is": "신호를 받았을 때 실행하도록 프로그램이 등록해 둔 함수입니다.",
+      "here": "주문 서버에는 SIGTERM의 핸들러가 있습니다."
+    },
+    {
+      "term": "PID 1",
+      "is": "컨테이너에서 처음 실행한 프로세스입니다. 이것이 끝나면 커널이 컨테이너의 나머지 프로세스도 강제로 끝냅니다(1장).",
+      "here": "무엇이 PID 1인지에 따라 결과가 달라집니다."
+    },
+    {
+      "term": "init",
+      "is": "PID 1로 두는 작은 프로그램입니다. 끝난 자식을 거두고, 받은 신호를 자식에게 전합니다(1장).",
+      "here": "서버와 Docker 사이에 둘 수 있습니다. `--init`으로 켭니다."
+    },
+    {
+      "term": "유예 시간(grace period)",
+      "is": "멈추기 시작한 뒤 강제로 끝내기 전까지 기다리는 시간입니다.",
+      "here": "`docker stop`의 기본값인 10초입니다."
+    }
+  ],
+  "place": [
+    "요청",
+    "프로세스·스레드"
+  ],
+  "animation": {
+    "type": "sequence",
+    "label": "셸을 거쳐 실행한 서버, 직접 실행한 서버, 유예 시간이 모자란 서버를 멈출 때",
+    "actors": [
+      {
+        "id": "lb",
+        "label": "로드 밸런서"
+      },
+      {
+        "id": "app",
+        "label": "서버"
+      },
+      {
+        "id": "sh",
+        "label": "셸"
+      },
+      {
+        "id": "dk",
+        "label": "Docker"
+      }
+    ],
+    "states": [
+      {
+        "id": "shell",
+        "label": "셸을 거침",
+        "captions": [
+          "Docker가 PID 1인 셸에 SIGTERM을 보냅니다. 셸은 끝나지도, 서버에 전하지도 않습니다.",
+          "서버는 멈추라는 말을 듣지 못했습니다. 새 요청을 계속 받습니다.",
+          "10초가 지나 Docker가 SIGKILL을 보냅니다. 셸이 끝나자 커널이 서버도 바로 끝냅니다.",
+          "그 순간 처리하던 요청의 연결이 끊깁니다."
+        ],
+        "events": [
+          {
+            "type": "message",
+            "from": "dk",
+            "to": "sh",
+            "at": 0.3,
+            "arrive": 0.7,
+            "label": "SIGTERM",
+            "step": 1,
+            "tone": "warn"
+          },
+          {
+            "type": "mark",
+            "actor": "sh",
+            "at": 1.1,
+            "label": "변화 없음",
+            "step": 1,
+            "tone": "warn"
+          },
+          {
+            "type": "message",
+            "from": "lb",
+            "to": "app",
+            "at": 2.2,
+            "arrive": 2.6,
+            "label": "새 요청",
+            "step": 2,
+            "tone": "normal"
+          },
+          {
+            "type": "band",
+            "actor": "app",
+            "at": 2.7,
+            "until": 5.4,
+            "label": "처리 중",
+            "step": 2,
+            "tone": "normal",
+            "max": 60
+          },
+          {
+            "type": "message",
+            "from": "dk",
+            "to": "sh",
+            "at": 4.1,
+            "arrive": 4.5,
+            "label": "SIGKILL",
+            "step": 3,
+            "tone": "bad"
+          },
+          {
+            "type": "mark",
+            "actor": "sh",
+            "at": 4.9,
+            "label": "끝남",
+            "step": 3,
+            "tone": "bad"
+          },
+          {
+            "type": "mark",
+            "actor": "app",
+            "at": 5.8,
+            "label": "커널이 끝냄",
+            "step": 3,
+            "tone": "bad"
+          },
+          {
+            "type": "message",
+            "from": "app",
+            "to": "lb",
+            "at": 6.6,
+            "arrive": 7.0,
+            "label": "끊김",
+            "step": 4,
+            "tone": "bad"
+          }
+        ]
+      },
+      {
+        "id": "direct",
+        "label": "직접 실행",
+        "captions": [
+          "셸 없이 실행해 서버가 PID 1입니다. SIGTERM을 받아 핸들러를 실행합니다.",
+          "서버가 새 연결을 거절합니다. 로드 밸런서는 그 요청을 다른 서버로 보냅니다.",
+          "처리하던 요청에는 끝까지 답하면서, 이 연결은 그만 쓰라고 알립니다.",
+          "할 일이 없어진 서버가 스스로 끝납니다. SIGKILL은 필요 없습니다."
+        ],
+        "events": [
+          {
+            "type": "mark",
+            "actor": "sh",
+            "at": 0.1,
+            "label": "없음",
+            "step": 1,
+            "tone": "muted"
+          },
+          {
+            "type": "band",
+            "actor": "app",
+            "at": 0.1,
+            "until": 3.7,
+            "label": "처리 중",
+            "step": 1,
+            "tone": "normal",
+            "max": 60
+          },
+          {
+            "type": "message",
+            "from": "dk",
+            "to": "app",
+            "at": 0.9,
+            "arrive": 1.3,
+            "label": "SIGTERM",
+            "step": 1,
+            "tone": "warn",
+            "labelAt": 0.28
+          },
+          {
+            "type": "message",
+            "from": "lb",
+            "to": "app",
+            "at": 2.3,
+            "arrive": 2.7,
+            "label": "새 연결",
+            "step": 2,
+            "tone": "warn",
+            "dash": true
+          },
+          {
+            "type": "message",
+            "from": "app",
+            "to": "lb",
+            "at": 2.9,
+            "arrive": 3.3,
+            "label": "거절",
+            "step": 2,
+            "tone": "warn"
+          },
+          {
+            "type": "message",
+            "from": "app",
+            "to": "lb",
+            "at": 3.8,
+            "arrive": 4.2,
+            "label": "마지막 응답",
+            "step": 3,
+            "tone": "ok"
+          },
+          {
+            "type": "mark",
+            "actor": "app",
+            "at": 4.9,
+            "label": "스스로 끝남",
+            "step": 4,
+            "tone": "ok"
+          }
+        ]
+      },
+      {
+        "id": "short",
+        "label": "유예가 모자람",
+        "captions": [
+          "직접 실행한 서버가 15초짜리 요청을 막 시작했을 때 SIGTERM을 받습니다.",
+          "새 연결은 거절하고 하던 일을 계속합니다. 여기까지는 잘 동작합니다.",
+          "10초가 지나 Docker가 SIGKILL을 보냅니다. 요청은 아직 5초가 남았습니다.",
+          "서버가 바로 끝나고 요청이 끊깁니다. 이번에는 시간이 모자랐습니다."
+        ],
+        "events": [
+          {
+            "type": "mark",
+            "actor": "sh",
+            "at": 0.1,
+            "label": "없음",
+            "step": 1,
+            "tone": "muted"
+          },
+          {
+            "type": "band",
+            "actor": "app",
+            "at": 0.1,
+            "until": 4.7,
+            "label": "15초 요청",
+            "step": 1,
+            "tone": "normal",
+            "max": 60
+          },
+          {
+            "type": "message",
+            "from": "dk",
+            "to": "app",
+            "at": 0.9,
+            "arrive": 1.3,
+            "label": "SIGTERM",
+            "step": 1,
+            "tone": "warn",
+            "labelAt": 0.28
+          },
+          {
+            "type": "message",
+            "from": "lb",
+            "to": "app",
+            "at": 2.3,
+            "arrive": 2.7,
+            "label": "새 연결",
+            "step": 2,
+            "tone": "warn",
+            "dash": true
+          },
+          {
+            "type": "message",
+            "from": "app",
+            "to": "lb",
+            "at": 2.9,
+            "arrive": 3.3,
+            "label": "거절",
+            "step": 2,
+            "tone": "warn"
+          },
+          {
+            "type": "message",
+            "from": "dk",
+            "to": "app",
+            "at": 4.3,
+            "arrive": 4.7,
+            "label": "SIGKILL",
+            "step": 3,
+            "tone": "bad",
+            "labelAt": 0.28
+          },
+          {
+            "type": "message",
+            "from": "app",
+            "to": "lb",
+            "at": 5.3,
+            "arrive": 5.7,
+            "label": "끊김",
+            "step": 4,
+            "tone": "bad"
+          }
+        ]
+      }
+    ]
+  },
+  "conclusion": "서버가 SIGTERM을 직접 받아 새 요청을 막고, 가장 긴 요청을 유예 시간 안에 끝내야 배포 때 끊기지 않습니다.",
+  "predict": {
+    "question": "셸이 PID 1이라 서버가 SIGTERM을 받지 못합니다. 2초짜리 새 요청은 계속 옵니다. 유예 시간을 10초에서 30초로 늘리면 어떻게 될까요?",
+    "options": [
+      {
+        "text": "2초짜리 요청은 모두 끝나 끊기지 않는다",
+        "why": "SIGTERM 때 하던 요청은 끝납니다. 하지만 서버는 그 뒤에도 새 요청을 받으므로 마지막 2초에 받은 요청이 남습니다."
+      },
+      {
+        "text": "비슷한 수의 요청이 20초 늦게 끊긴다",
+        "correct": true,
+        "why": "서버는 멈출 때가 된 줄 모르고 30초 동안 새 요청을 받습니다. SIGKILL을 받는 순간 처리하던 요청이 끊기는 것은 같습니다."
+      },
+      {
+        "text": "SIGTERM을 받자마자 모두 끊긴다",
+        "why": "셸이 SIGTERM으로 끝나지 않으므로 서버도 바로 끝나지 않습니다. 유예 시간이 다 지나야 끊깁니다."
+      }
+    ]
+  },
+  "sections": [
+    {
+      "title": "SIGTERM은 처리할 수 있는 신호입니다",
+      "blocks": [
+        {
+          "text": "1장에서 시간이 초과된 변환을 끝낼 때 **신호**(signal)를 보냈습니다. 프로그램은 신호마다 실행할 함수를 등록할 수 있는데, 이것을 **핸들러**(handler)라고 합니다. 등록하지 않으면 커널이 정해 둔 기본 동작을 합니다. SIGTERM과 SIGINT의 기본 동작은 프로세스를 끝내는 것입니다."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "끝내는 신호는 무엇이 다를까?",
+            "note": "번호는 x86과 ARM 리눅스의 값입니다. SIGKILL만 프로그램이 처리할 수 없습니다.",
+            "diagram": {
+              "type": "table",
+              "label": "서버를 끝낼 때 쓰는 신호의 비교",
+              "columns": [
+                "누가 보내나",
+                "핸들러"
+              ],
+              "rows": [
+                {
+                  "label": "SIGTERM (15)",
+                  "cells": [
+                    "`kill`, `docker stop`",
+                    {
+                      "text": "등록할 수 있음",
+                      "tone": "ok"
+                    }
+                  ]
+                },
+                {
+                  "label": "SIGINT (2)",
+                  "cells": [
+                    "터미널의 Ctrl+C",
+                    {
+                      "text": "등록할 수 있음",
+                      "tone": "ok"
+                    }
+                  ]
+                },
+                {
+                  "label": "SIGKILL (9)",
+                  "cells": [
+                    "`kill -9`, 유예 시간 초과",
+                    {
+                      "text": "등록할 수 없음",
+                      "tone": "bad"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "`docker stop`은 SIGTERM과 SIGKILL을 차례로 씁니다. 먼저 SIGTERM을 보내고, 10초 안에 컨테이너가 끝나지 않으면 SIGKILL을 보냅니다. 이 10초가 **유예 시간**(grace period)입니다. 서버는 그 안에 새 요청을 막고, 하던 요청을 마치고, 스스로 끝나야 합니다. 이런 종료를 graceful shutdown이라고 합니다."
+        },
+        {
+          "code": {
+            "title": "SIGTERM을 받으면 할 일",
+            "source": "export const finishOnTerm = (\n  server, limitMs) => {\n  let closing = false;\n  process.on('SIGTERM', () => {\n    if (closing) return;\n    closing = true;\n    console.log('SIGTERM 받음');\n    // 새 연결은 거절, 하던 요청은 기다림\n    server.close(() => process.exit(0));\n    // 응답을 마친 연결을 닫음\n    setInterval(() =>\n      server.closeIdleConnections(), 200);\n    // 오래 걸리면 로그를 쓰고 끝냄\n    setTimeout(() => {\n      process.stderr.write(\n        '제한 시간 초과\\n',\n        () => process.exit(1));\n    }, limitMs);\n  });\n};"
+          }
+        },
+        {
+          "text": "`server.close`는 새 연결을 받지 않고, 열린 연결이 모두 닫히면 넘겨준 함수를 부릅니다. `closing`은 SIGTERM이 두 번 와도 로그와 타이머를 한 번만 만들게 합니다. 0.2초마다 연결을 닫는 까닭과 `limitMs`의 값은 뒤에서 봅니다."
+        },
+        {
+          "text": "제한 시간이 지나면 로그를 **다 쓴 뒤에** 끝내게 합니다. 로그를 쓰라고 하고 바로 `process.exit`을 부르면, 컨테이너의 로그처럼 파이프로 나가는 출력은 남지 않을 수 있습니다."
+        },
+        {
+          "text": "팀은 개발 PC에서 서버를 띄우고 서버의 PID에 `kill`을 보내 이 코드를 시험했습니다. 하던 요청이 끝나고 서버도 끝났습니다. 그런데 배포 때는 `SIGTERM 받음`이라는 로그가 한 번도 남지 않았습니다. 신호가 **서버까지 오지 않았을** 수 있습니다."
+        }
+      ]
+    },
+    {
+      "title": "SIGTERM은 PID 1에만 갑니다",
+      "blocks": [
+        {
+          "text": "팀의 Dockerfile에는 `CMD node server.mjs`라고 적혀 있었습니다. 이렇게 문장으로 적는 것이 셸 형식(shell form)입니다. Docker는 이 문장을 `/bin/sh -c`에 넘겨 실행합니다. 컨테이너 안을 보면 프로세스가 둘입니다."
+        },
+        {
+          "code": {
+            "title": "셸 형식으로 띄운 컨테이너의 프로세스",
+            "source": "PID 부모 명령\n  1    0 sh -c node server.mjs\n  7    1 node server.mjs"
+          }
+        },
+        {
+          "text": "Docker는 SIGTERM을 **PID 1에만** 보냅니다. 여기서 PID 1은 서버가 아니라 셸입니다. 셸은 서버가 끝나기를 기다릴 뿐, 받은 신호를 자식에게 전하지 않습니다. 그래서 서버는 아무것도 받지 못했습니다."
+        },
+        {
+          "text": "그런데 셸은 왜 끝나지도 않았을까요? 셸에 SIGTERM의 핸들러가 없다면 기본 동작대로 끝나야 합니다. 하지만 **PID 1은 예외**입니다. 커널은 PID 1에 온 신호 가운데 핸들러가 없는 것을 버립니다. 컨테이너 안의 다른 프로세스가 실수로 PID 1을 끝내지 못하게 하려는 규칙이고, 밖에서 Docker가 보낸 SIGTERM에도 적용됩니다."
+        },
+        {
+          "text": "셸 대신 핸들러를 뺀 주문 서버로 이 규칙을 확인했습니다. 한 번은 서버를 PID 1로, 한 번은 init을 PID 1에 두고 서버를 그 자식으로 띄워 `docker stop`으로 멈췄습니다."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "핸들러가 없는 서버는 SIGTERM에 끝날까?",
+            "note": "Node.js는 핸들러가 없어도 SIGTERM을 한 번 받은 뒤 기본 동작으로 넘깁니다. PID 1에서는 그 기본 동작이 버려집니다.",
+            "diagram": {
+              "type": "table",
+              "label": "핸들러가 없는 프로그램이 SIGTERM을 받을 때",
+              "columns": [
+                "SIGTERM을 받으면",
+                "멈추기까지"
+              ],
+              "rows": [
+                {
+                  "label": "PID 1",
+                  "cells": [
+                    {
+                      "text": "버려짐",
+                      "tone": "bad"
+                    },
+                    "10.1초, 코드 137"
+                  ]
+                },
+                {
+                  "label": "PID 1의 자식",
+                  "cells": [
+                    {
+                      "text": "바로 끝남",
+                      "tone": "warn"
+                    },
+                    "0.1초, 코드 143"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "밖에서 보낸 SIGKILL은 이 규칙에서 빠집니다. 10초 뒤 셸이 SIGKILL로 끝나고, PID 1이 끝났으므로 커널이 서버도 끝냅니다."
+        },
+        {
+          "text": "신호로 끝난 프로세스의 **종료 코드**는 128에 신호 번호를 더한 값으로 적습니다. 상황의 137은 128 + 9로 SIGKILL, 위 표의 143은 128 + 15로 SIGTERM입니다. 프로그램이 직접 같은 숫자로 끝낼 수도 있으므로 숫자만으로 확정하지는 않습니다."
+        },
+        {
+          "text": "SIGTERM을 보낼 때 처리하던 주문은 10초 안에 모두 끝났습니다. 끊긴 것은 **그 뒤에 새로 받은 주문**입니다. 서버는 멈출 때가 된 줄 모르고 마지막 순간까지 요청을 받았고, 끝나기 전 2초 동안 받은 것이 끊겼습니다."
+        }
+      ]
+    },
+    {
+      "title": "서버가 신호를 직접 받게 합니다",
+      "blocks": [
+        {
+          "text": "원인이 맞다면 서버 코드는 그대로 두고 **실행 방법만** 바꿔도 결과가 달라져야 합니다. 1장에서 본 `exec`도 써 봅니다. 셸이 `exec node server.mjs`를 실행하면 자식을 만들지 않고 자기 자리를 서버로 갈아 끼웁니다. PID는 그대로 1이고 셸은 남지 않습니다."
+        },
+        {
+          "text": "1장에서 본 **init**도 PID 1에 두어 봅니다. 끝난 자식을 거두고 받은 신호를 자식에게 전하는 작은 프로그램이며, Docker에서는 `--init`으로 켭니다."
+        },
+        {
+          "experiment": {
+            "setup": "2초 걸리는 주문을 0.1초마다 보내, 늘 20건쯤 처리하는 중에 `docker stop`을 불렀습니다. 요청마다 연결을 새로 맺고, 거절되면 그만 보냅니다. 시간은 SIGTERM을 보낸 때부터 끝난 때까지입니다. “뒤에 보낸 요청”은 SIGTERM 뒤에 보내 서버에 연결된 것만 셌습니다.",
+            "output": "실행 방법\t서버의 SIGTERM 로그\t멈추기까지\t종료 코드\t뒤에 보낸 요청\t끊긴 요청\n셸을 거침\t없음\t10.1초\t137\t95건\t19건\n직접 실행\t있음\t2.2초\t0\t0건\t0건\n스크립트 뒤 exec\t있음\t2.2초\t0\t0건\t0건\ninit과 직접 실행\t있음\t2.1초\t0\t0건\t0건\ninit과 셸\t없음\t0.1초\t143\t0건\t19건\nnpm start\t없음\t0.6초\t1\t5건\t19건",
+            "reading": "서버가 SIGTERM을 받은 셋은 끊긴 요청이 없습니다. 셸을 거치면 SIGTERM 뒤에 보낸 요청도 100건 가까이 연결되고, 마지막 2초의 요청이 끊겼습니다. 건수는 한두 건씩 달라질 수 있습니다."
+          }
+        },
+        {
+          "text": "셸을 거친 채 유예 시간만 3초로 줄여도 끊긴 요청은 똑같이 19~20건이었습니다. SIGTERM 뒤에 보내 연결된 요청이 100건쯤에서 30건쯤으로 줄었을 뿐입니다. 요청이 같은 속도로 계속 온다면, 끊기는 수를 정하는 것은 유예 시간이 아니라 **마지막에 처리하던 요청의 수**입니다."
+        },
+        {
+          "text": "init을 둔 채 셸을 거치면 오히려 **바로** 끊깁니다. init은 SIGTERM을 자식인 셸에 전합니다. 셸은 더는 PID 1이 아니므로 기본 동작대로 끝납니다. init은 자식이 끝나자 따라 끝나고, PID 1을 잃은 컨테이너에서 서버는 SIGKILL을 받습니다."
+        },
+        {
+          "figure": {
+            "kind": "구성도",
+            "answers": "Docker가 보낸 SIGTERM은 어디까지 갈까?",
+            "note": "로드 밸런서의 요청은 PID 1을 거치지 않고 서버로 바로 갑니다.",
+            "diagram": {
+              "type": "flow",
+              "label": "실행 방법에 따라 SIGTERM이 닿는 프로세스",
+              "groups": [
+                {
+                  "label": "컨테이너",
+                  "nodes": [
+                    "p1",
+                    "app"
+                  ]
+                }
+              ],
+              "nodes": [
+                {
+                  "id": "dk",
+                  "label": "docker stop",
+                  "col": 0,
+                  "row": 0,
+                  "round": true
+                },
+                {
+                  "id": "lb",
+                  "label": "로드 밸런서",
+                  "col": 1,
+                  "row": 0
+                },
+                {
+                  "id": "p1",
+                  "label": "셸 (PID 1)",
+                  "col": 0,
+                  "row": 1
+                },
+                {
+                  "id": "app",
+                  "label": "주문 서버",
+                  "col": 1,
+                  "row": 1,
+                  "sub": "핸들러 있음"
+                }
+              ],
+              "edges": [
+                {
+                  "id": "a",
+                  "from": "dk",
+                  "to": "p1",
+                  "label": "SIGTERM",
+                  "tone": "warn"
+                },
+                {
+                  "id": "b",
+                  "from": "p1",
+                  "to": "app"
+                },
+                {
+                  "id": "r",
+                  "from": "lb",
+                  "to": "app",
+                  "label": "요청"
+                }
+              ],
+              "states": [
+                {
+                  "id": "shell",
+                  "label": "셸을 거침",
+                  "nodes": {
+                    "p1": {
+                      "sub": "전하지 않음",
+                      "tone": "bad"
+                    },
+                    "app": {
+                      "sub": "모름, 계속 받음",
+                      "tone": "bad"
+                    }
+                  },
+                  "edges": {
+                    "b": {
+                      "tone": "muted",
+                      "dash": true
+                    }
+                  },
+                  "note": "신호는 셸에서 멈추고 회색 선으로는 가지 않습니다. 서버는 새 요청을 계속 받습니다."
+                },
+                {
+                  "id": "init",
+                  "label": "init과 직접 실행",
+                  "nodes": {
+                    "p1": {
+                      "label": "init (PID 1)",
+                      "sub": "자식에게 전함",
+                      "tone": "ok"
+                    },
+                    "app": {
+                      "sub": "핸들러 실행",
+                      "tone": "ok"
+                    }
+                  },
+                  "edges": {
+                    "a": {
+                      "tone": "ok"
+                    },
+                    "b": {
+                      "tone": "ok"
+                    },
+                    "r": {
+                      "label": "거절 → 다른 서버",
+                      "tone": "warn"
+                    }
+                  },
+                  "note": "init은 받은 신호를 바로 아래의 서버에 전합니다."
+                },
+                {
+                  "id": "initsh",
+                  "label": "init과 셸",
+                  "nodes": {
+                    "p1": {
+                      "label": "init (PID 1)",
+                      "sub": "셸에 전함"
+                    },
+                    "app": {
+                      "label": "셸 → 주문 서버",
+                      "sub": "둘 다 바로 끝남",
+                      "tone": "bad"
+                    }
+                  },
+                  "edges": {
+                    "a": {
+                      "tone": "ok"
+                    },
+                    "b": {
+                      "tone": "warn"
+                    },
+                    "r": {
+                      "tone": "bad",
+                      "label": "끊김"
+                    }
+                  },
+                  "note": "셸은 이제 PID 1이 아니라 SIGTERM으로 끝납니다. 서버까지 바로 끝납니다."
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "`npm start`도 비슷합니다. npm은 SIGTERM을 자식에게 전하지만, 그 자식이 서버가 아니라 `sh -c`입니다. 셸이 끝나면 npm은 자신에게도 SIGTERM을 보내 끝나려 합니다. PID 1에서는 이 신호가 버려져 0.5초를 더 기다린 뒤 1로 끝납니다. npm의 버전에 따라 다를 수 있습니다."
+        },
+        {
+          "code": {
+            "title": "서버를 PID 1로 실행하는 두 방법",
+            "source": "# Dockerfile: 배열로 적으면 셸이 없다\nCMD [\"node\", \"server.mjs\"]\n\n# 시작 전에 준비할 일이 있으면 스크립트\nENTRYPOINT [\"/app/start.sh\"]\n\n# start.sh\n#!/bin/sh\nset -e\n/app/make-config.sh\n# 셸의 자리를 서버로 바꾼다\nexec node server.mjs"
+          }
+        },
+        {
+          "text": "배열로 적는 것을 exec 형식(exec form)이라고 합니다. 셸이 없어 `$PORT` 같은 변수는 풀리지 않으므로 서버가 `process.env`에서 읽습니다. 스크립트의 마지막 줄에서 `exec`를 빠뜨리면 처음의 문제로 돌아갑니다. Docker Compose의 `command`는 문장으로 적어도 셸을 거치지 않습니다."
+        },
+        {
+          "card": {
+            "term": "셸이 사라지는 셸 형식",
+            "summary": "똑같이 CMD를 문장으로 적었는데 왜 어떤 이미지는 괜찮을까",
+            "body": [
+              "실행할 명령이 하나뿐이면 자식을 만들지 않고 스스로 `exec`하는 셸이 있습니다. 시험한 이미지 가운데 Alpine의 `sh`와 Debian의 `bash`가 그랬고, Debian의 `sh`는 그러지 않았습니다.",
+              "이 동작에 기대면 이미지를 바꾸거나 명령을 하나 더 붙이는 날 신호가 끊깁니다. `node server.mjs; echo end`처럼 명령이 둘이면 Alpine의 `sh`와 `bash`도 PID 1에 남았습니다. 배열로 적거나 `exec`를 직접 적습니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "셸마다 PID 1에는 무엇이 남을까?",
+              "note": "Node.js 공식 이미지의 Debian판과 Alpine판에서 `/proc/1/cmdline`을 읽었습니다.",
+              "diagram": {
+                "type": "table",
+                "label": "셸과 명령의 수에 따른 PID 1",
+                "columns": [
+                  "명령 하나",
+                  "명령 둘"
+                ],
+                "rows": [
+                  {
+                    "label": "Debian의 `sh`",
+                    "cells": [
+                      {
+                        "text": "셸",
+                        "tone": "bad"
+                      },
+                      {
+                        "text": "셸",
+                        "tone": "bad"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "Debian의 `bash`",
+                    "cells": [
+                      {
+                        "text": "서버",
+                        "tone": "ok"
+                      },
+                      {
+                        "text": "셸",
+                        "tone": "bad"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "Alpine의 `sh`",
+                    "cells": [
+                      {
+                        "text": "서버",
+                        "tone": "ok"
+                      },
+                      {
+                        "text": "셸",
+                        "tone": "bad"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "card": {
+            "term": "터미널의 Ctrl+C",
+            "summary": "개발 PC에서는 잘 끝났는데 왜 배포에서는 안 될까",
+            "body": [
+              "신호를 보내는 범위가 다릅니다. Ctrl+C를 누르면 커널은 그 터미널에서 지금 실행 중인 **프로세스 그룹**, 곧 함께 신호를 받도록 묶인 프로세스 전체에 SIGINT를 보냅니다. `docker stop`은 PID 1 하나에만 보냅니다. 팀의 `kill`은 서버의 PID에 직접 보냈으므로 중간의 셸이 드러나지 않았습니다.",
+              "셸을 거쳐 띄우고 비교하자 Ctrl+C에는 서버가 SIGINT를 받았습니다. 셸의 PID로 SIGTERM을 보내자 셸만 끝나고 서버는 아무것도 받지 못했습니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "Ctrl+C와 docker stop은 누구에게 갈까?",
+              "note": "셸을 거쳐 서버를 띄웠을 때입니다.",
+              "diagram": {
+                "type": "table",
+                "label": "두 방법이 보내는 신호와 받는 프로세스",
+                "columns": [
+                  "Ctrl+C",
+                  "docker stop"
+                ],
+                "rows": [
+                  {
+                    "label": "신호",
+                    "cells": [
+                      "SIGINT",
+                      "SIGTERM"
+                    ]
+                  },
+                  {
+                    "label": "받는 곳",
+                    "cells": [
+                      "실행 중인 그룹 전체",
+                      "PID 1 하나"
+                    ]
+                  },
+                  {
+                    "label": "셸을 거친 서버",
+                    "cells": [
+                      {
+                        "text": "받음",
+                        "tone": "ok"
+                      },
+                      {
+                        "text": "못 받음",
+                        "tone": "bad"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "myth": {
+            "wrong": "셸 스크립트에 `trap`을 걸면 서버까지 신호가 간다.",
+            "right": "`trap`은 셸의 핸들러일 뿐입니다. 셸은 기다리는 명령(여기서는 서버)이 끝날 때까지 그 핸들러도 미룹니다. 재 보니 10초 뒤 똑같이 끊겼습니다. 마지막 명령을 `exec`로 실행합니다."
+          }
+        }
+      ]
+    },
+    {
+      "title": "열린 연결로도 새 요청이 옵니다",
+      "blocks": [
+        {
+          "text": "팀은 `CMD`를 배열로 바꿨습니다. `SIGTERM 받음`이 남기 시작했는데도 주문은 가끔 끊겼고, 종료 코드도 여전히 137이었습니다. 앞의 실험은 요청마다 연결을 새로 맺었지만 로드 밸런서는 다릅니다. 응답을 받은 연결을 닫지 않고 다음 요청에 다시 씁니다(keep-alive)."
+        },
+        {
+          "text": "`server.close`가 막는 것은 **새 연결**뿐입니다. 이미 열린 연결로 오는 새 요청은 계속 받습니다. 응답하자마자 다음 요청이 오는 연결은 0.2초마다 쉬는 연결을 닫아도 거의 걸리지 않습니다. 그래서 응답에 `Connection: close` 헤더를 붙여 이 연결은 그만 쓰라고 알립니다."
+        },
+        {
+          "code": {
+            "title": "마지막 응답이라고 알리기",
+            "source": "const active = new Set();\nlet last = false;\nconst markLast = (response) => {\n  if (response.headersSent) return;\n  response.setHeader(\n    'Connection', 'close');\n};\n// 서버를 만든 뒤 등록한다\nserver.prependListener('request',\n  (request, response) => {\n    if (last) markLast(response);\n    active.add(response);\n    response.once('close', () =>\n      active.delete(response));\n  });\n\n// 핸들러의 server.close() 바로 앞에 넣는다\nlast = true;\nactive.forEach(markLast);"
+          }
+        },
+        {
+          "text": "SIGTERM을 받으면 아직 답하지 않은 응답(`active`)에 모두 헤더를 붙이고, 그 뒤에 온 요청의 응답에도 붙입니다. 헤더를 이미 보낸 응답에는 붙일 수 없으므로 쉬는 연결을 닫는 타이머도 그대로 둡니다."
+        },
+        {
+          "text": "연결 20개로 응답을 받는 대로 다음 주문을 보내며 멈춰 봤습니다. 실제 로드 밸런서가 아니라 이를 흉내 낸 프로그램입니다."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "연결을 다시 쓰면 서버는 제때 끝날까?",
+            "note": "두 서버 모두 SIGTERM을 직접 받았습니다. 왼쪽부터 멈추기까지 걸린 시간과 종료 코드, SIGTERM 뒤에 보낸 요청, 끊긴 요청입니다. 첫 줄의 건수는 연결을 다시 쓰는 속도에 따라 달라집니다.",
+            "diagram": {
+              "type": "table",
+              "label": "열린 연결로 요청이 이어질 때 두 종료 코드의 결과",
+              "columns": [
+                "멈춤",
+                "뒤에 보냄",
+                "끊김"
+              ],
+              "rows": [
+                {
+                  "label": "새 연결만 막음",
+                  "cells": [
+                    {
+                      "text": "10.2초, 137",
+                      "tone": "bad"
+                    },
+                    "71~87건",
+                    {
+                      "text": "11~16건",
+                      "tone": "bad"
+                    }
+                  ]
+                },
+                {
+                  "label": "마지막 응답도 알림",
+                  "cells": [
+                    {
+                      "text": "2.1초, 0",
+                      "tone": "ok"
+                    },
+                    "0건",
+                    {
+                      "text": "0건",
+                      "tone": "ok"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "로드 밸런서의 **대상에서 먼저 빼는 일**은 막는 것이 다릅니다. 새 요청이 더는 오지 않으므로, `server.close`가 쉬는 연결을 닫는 순간 요청이 들어와 끊기는 일을 막습니다. 이 코드는 아직 대상에서 빠지지 않았거나 로드 밸런서를 거치지 않는 요청이 이어져도 서버가 끝나게 합니다. 둘을 함께 씁니다."
+        },
+        {
+          "card": {
+            "term": "요청은 끝났는데 남는 연결",
+            "summary": "마지막 응답을 보냈는데 서버가 왜 바로 끝나지 않을까",
+            "body": [
+              "다시 쓰려고 열어 둔 연결 때문입니다. Node.js의 `close`는 부른 순간 쉬고 있던 연결은 닫지만, 그때 요청을 처리하던 연결은 응답한 뒤에도 열어 둡니다. 다음 요청이 오지 않아도 약 6초를 더 기다렸습니다. 기본 `keepAliveTimeout` 5초에 여유 1초를 더한 시간입니다.",
+              "9초 걸리는 요청이라면 응답은 제때 했는데도 유예 10초를 넘겨 137이 남습니다. `Connection: close`를 붙인 연결은 응답과 함께 닫히고, 붙이지 못한 연결은 타이머가 0.2초마다 보고 쉬고 있으면 닫습니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "쉬는 연결을 닫으면 얼마나 빨리 끝날까?",
+              "note": "1초 걸리는 요청을 처리하는 중에 SIGTERM을 보냈습니다. `Connection: close`는 붙이지 않았습니다.",
+              "diagram": {
+                "type": "bars",
+                "label": "SIGTERM을 받은 뒤 서버가 끝나기까지",
+                "max": 7,
+                "rows": [
+                  {
+                    "label": "응답이 끝남 (두 경우 모두)",
+                    "value": 0.7,
+                    "display": "0.7초",
+                    "tone": "ok"
+                  },
+                  {
+                    "label": "close만 부른 서버가 끝남",
+                    "value": 6.7,
+                    "display": "6.7초",
+                    "tone": "warn"
+                  },
+                  {
+                    "label": "쉬는 연결도 닫은 서버가 끝남",
+                    "value": 0.8,
+                    "display": "0.8초",
+                    "tone": "ok"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "서버가 띄운 자식도 챙깁니다",
+      "blocks": [
+        {
+          "text": "주문 서버는 자식을 띄우지 않지만, 1장의 이미지 서버처럼 자식을 띄우는 서버라면 챙길 일이 둘 더 있습니다. 첫째는 자기가 띄운 자식을 끝내는 일입니다. 셸이 서버에 신호를 전하지 않은 것처럼, 서버도 저절로 자식에게 전하지 않습니다. SIGTERM을 받으면 정리에 1초가 걸리는 자식을 띄워 확인했습니다."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "서버의 자식은 정리할 시간을 얻을까?",
+            "note": "“그냥 둠”은 서버가 SIGTERM을 받고 자식을 둔 채 끝난 경우입니다.",
+            "diagram": {
+              "type": "table",
+              "label": "서버가 자식에게 신호를 전하는지에 따른 결과",
+              "columns": [
+                "자식의 SIGTERM",
+                "자식의 정리"
+              ],
+              "rows": [
+                {
+                  "label": "그냥 둠",
+                  "cells": [
+                    {
+                      "text": "못 받음",
+                      "tone": "bad"
+                    },
+                    {
+                      "text": "못 함",
+                      "tone": "bad"
+                    }
+                  ]
+                },
+                {
+                  "label": "그냥 둠, init 있음",
+                  "cells": [
+                    {
+                      "text": "못 받음",
+                      "tone": "bad"
+                    },
+                    {
+                      "text": "못 함",
+                      "tone": "bad"
+                    }
+                  ]
+                },
+                {
+                  "label": "전하고 기다림",
+                  "cells": [
+                    {
+                      "text": "받음",
+                      "tone": "ok"
+                    },
+                    {
+                      "text": "끝냄",
+                      "tone": "ok"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "init을 두어도 자식은 받지 못했습니다. init은 **바로 아래의 자식**, 곧 서버에만 전합니다. 서버의 자식까지 내려보내는 일은 서버가 해야 합니다. 서버가 먼저 끝나면 커널이 자식을 SIGKILL로 끝냅니다."
+        },
+        {
+          "code": {
+            "title": "자식에게 전하고 기다리기",
+            "source": "import { once } from 'node:events';\n\n// child는 서버가 spawn으로 띄운 자식\nconst passOn = async () => {\n  // 이미 끝난 자식은 기다리지 않는다\n  if (child.exitCode !== null ||\n    child.signalCode !== null) return;\n  const ended = once(child, 'exit');\n  child.kill('SIGTERM');\n  await ended;\n};\n\n// 앞의 핸들러에서 server.close를 바꾼다\nserver.close(async () => {\n  await passOn();\n  process.exit(0);\n});"
+          }
+        },
+        {
+          "text": "요청이 모두 끝나면 자식에게 전하고, **정리를 기다린 뒤** 끝냅니다. 기다리지 않으면 자식의 정리가 끊기는데도 종료 코드는 0이라 눈에 띄지 않습니다. 이미 끝난 자식의 `exit` 이벤트는 다시 오지 않으므로 먼저 확인합니다."
+        },
+        {
+          "text": "둘째는 고아를 거두는 일입니다. 1장에서 본 것처럼 부모를 잃은 프로세스는 보통 PID 1이 넘겨받는데, Node.js는 넘겨받은 자식을 거두지 않습니다. 자식이 또 자식을 만드는 서버라면 init에 맡깁니다."
+        }
+      ]
+    },
+    {
+      "title": "가장 긴 요청이 유예 시간을 정합니다",
+      "blocks": [
+        {
+          "text": "마지막 응답이라고 알리자 주문은 더 끊기지 않았습니다. 그런데 정산 파일을 만드는 요청은 여전히 끊겼습니다. 이 요청은 15초가 걸립니다. 신호는 받았지만 유예 시간이 모자랍니다."
+        },
+        {
+          "text": "요청의 처리 시간, 유예 시간, 앞의 코드에서 `limitMs`로 정한 **서버의 제한 시간**을 바꿔 봅니다."
+        },
+        {
+          "experiment": {
+            "setup": "요청을 하나 보내고 0.5초쯤 뒤에 `docker stop`을 불렀으므로, 멈추기까지의 시간은 처리 시간보다 조금 짧습니다. 위 세 줄의 제한 25초는 유예 시간만 보려고 일부러 길게 둔 값입니다.",
+            "output": "처리 시간\t유예 시간\t서버의 제한\t요청\t멈추기까지\t종료 코드\n3초\t10초\t25초\t끝남\t2.6초\t0\n8초\t10초\t25초\t끝남\t7.6초\t0\n15초\t10초\t25초\t끊김\t10.2초\t137\n15초\t10초\t8초\t끊김\t8.1초\t1\n15초\t20초\t18초\t끝남\t14.5초\t0",
+            "reading": "10초 안에 끝나는 요청은 유예 시간을 다 쓰지 않고 끝났습니다. 15초 요청은 유예 10초에서 SIGKILL로 끊겼고, 20초로 늘리자 끝났습니다. 넷째 줄은 서버가 8초에 스스로 포기한 경우입니다. 요청은 똑같이 끊기지만 종료 코드가 1이고 로그가 남습니다."
+          }
+        },
+        {
+          "text": "유예 시간을 늘려도 빨리 끝나는 서버의 배포는 그대로입니다. 끝나지 않는 서버가 있을 때만 그만큼 늦어집니다. 그래서 가장 긴 요청에서 시작해 정합니다. 서버의 제한 시간은 그보다 길게, 유예 시간은 서버의 제한 시간보다 길게 둡니다."
+        },
+        {
+          "figure": {
+            "kind": "타임라인",
+            "answers": "유예 시간 20초는 어떻게 나눠 쓸까?",
+            "note": "여유 3초와 2초는 팀이 정한 값이며 문서의 권장값이 아닙니다.",
+            "diagram": {
+              "type": "bars",
+              "label": "SIGTERM 뒤 20초의 유예 시간을 나눈 것",
+              "max": 20,
+              "rows": [
+                {
+                  "label": "가장 긴 요청",
+                  "start": 0,
+                  "value": 15,
+                  "display": "15초",
+                  "tone": "ok"
+                },
+                {
+                  "label": "DB 연결 닫기와 여유",
+                  "start": 15,
+                  "value": 3,
+                  "display": "3초",
+                  "tone": "normal"
+                },
+                {
+                  "label": "제한 시간 18초 뒤 로그를 남기고 끝낼 틈",
+                  "start": 18,
+                  "value": 2,
+                  "display": "2초",
+                  "tone": "warn"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "서버의 제한 시간이 유예 시간보다 짧아야 하는 까닭은 증거입니다. SIGKILL을 받으면 로그 한 줄도 남길 수 없습니다. 스스로 끝내면 무엇이 남았는지 적은 뒤 0이 아닌 코드로 끝낼 수 있습니다. 앞의 코드에서 `limitMs`를 18,000으로, Compose에서는 `stop_grace_period`를 `20s`로 정합니다."
+        },
+        {
+          "text": "15초짜리 일을 큐에 넣고, 저장됐다는 확인을 받은 뒤 접수했다고 답해 다른 프로세스에 맡기는 방법도 있습니다. 정산은 하루에 서너 번뿐이라 팀은 이 방법을 미루고 유예 시간부터 늘렸습니다."
+        },
+        {
+          "text": "끊긴 요청은 실패했다고 단정하지 않습니다. DB에 저장하거나 결제를 부른 **뒤에** 끊겼을 수 있습니다. 네트워크 권 5장에서 본 멱등키를 써서 다시 보내도 한 번만 처리되게 합니다."
+        },
+        {
+          "card": {
+            "term": "실행 환경마다 다른 약속",
+            "summary": "ECS나 Kubernetes에서도 10초일까",
+            "body": [
+              "순서는 같고 기다리는 시간의 기본값이 다릅니다. Fargate에서는 120초까지 늘릴 수 있습니다. Kubernetes에서 멈추기 전에 `preStop` 훅을 실행하면 그 시간도 유예 시간에 포함됩니다.",
+              "첫 신호도 바뀔 수 있습니다. 이미지의 `STOPSIGNAL`이 정합니다. nginx의 공식 이미지는 SIGQUIT, PostgreSQL의 공식 이미지는 SIGINT입니다. 이런 이미지를 바탕으로 자기 서버를 실행하면 SIGTERM의 핸들러는 불리지 않으므로 `docker inspect`로 확인합니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "유예 시간은 어디에서 정할까?",
+              "note": "Docker의 10초는 리눅스 컨테이너의 기본값입니다.",
+              "diagram": {
+                "type": "table",
+                "label": "실행 환경의 유예 시간 기본값과 설정 이름",
+                "columns": [
+                  "기본값",
+                  "설정"
+                ],
+                "rows": [
+                  {
+                    "label": "Docker",
+                    "cells": [
+                      "10초",
+                      "`docker stop -t`"
+                    ]
+                  },
+                  {
+                    "label": "Docker Compose",
+                    "cells": [
+                      "10초",
+                      "`stop_grace_period`"
+                    ]
+                  },
+                  {
+                    "label": "ECS",
+                    "cells": [
+                      "30초",
+                      "`stopTimeout`"
+                    ]
+                  },
+                  {
+                    "label": "Kubernetes",
+                    "cells": [
+                      "30초",
+                      "`terminationGracePeriodSeconds`"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "종료 코드와 걸린 시간으로 찾습니다",
+      "blocks": [
+        {
+          "text": "컨테이너가 끝나면 PID 1의 종료 코드가 남습니다. 핸들러가 일을 마쳤다면 0입니다. 137만으로는 **누가 SIGKILL을 보냈는지** 모릅니다. 메모리가 모자라 커널이 보낸 경우는 9장에서 봤습니다. 유예 시간이 지나 보낸 것이라면 Docker의 기록에 SIGTERM과 SIGKILL이 그 시간만큼 떨어져 나란히 남습니다. 앞선 신호 없이 SIGKILL만 있으면 기록이 빠졌는지, 다른 곳에서 보냈는지 봅니다."
+        },
+        {
+          "code": {
+            "title": "멈춘 까닭 보기 (order는 컨테이너 이름)",
+            "source": "docker inspect order | grep -E \\\n  '\"(ExitCode|OOMKilled)\"'\n\n# 이 컨테이너의 신호와 종료 시각\nid=$(docker inspect -f '{{.Id}}' order)\nf='{{.Time}} {{.Action}}'\nf=\"$f {{.Actor.Attributes.signal}}\"\ndocker events --since 10m \\\n  --until \"$(($(date +%s) + 1))\" \\\n  --filter \"container=$id\" \\\n  --filter event=kill --filter event=die \\\n  --format \"$f\"\n\n# PID 1은 무엇인가 (실행 중일 때)\ndocker exec order \\\n  cat /proc/1/cmdline | tr '\\0' ' '"
+          }
+        },
+        {
+          "text": "셸을 거친 서버를 멈춘 뒤에는 종료 코드 137, `OOMKilled`는 `false`, 그리고 `kill 15`, `kill 9`, `die`가 차례로 남았습니다. 앞의 둘이 10초 떨어져 있으니 유예 시간을 다 쓴 것입니다. `docker events`는 오래된 기록을 버리므로 배포 직후에 보거나 미리 수집합니다. 멈춘 뒤에는 `docker exec`를 쓸 수 없으니 PID 1은 같은 이미지로 실행 중인 컨테이너에서 봅니다."
+        },
+        {
+          "figure": {
+            "kind": "진단 흐름도",
+            "answers": "배포 때 요청이 끊기면 무엇부터 가를까?",
+            "note": "화살표는 다음에 확인할 곳이지 확정된 원인이 아닙니다. 번호는 아래 단계와 같습니다.",
+            "diagram": {
+              "type": "flow",
+              "label": "종료 기록과 로그로 원인을 좁히는 순서",
+              "nodes": [
+                {
+                  "id": "q1",
+                  "label": "1. SIGTERM 뒤 유예 시간을 다 썼나?",
+                  "col": 0,
+                  "row": 0,
+                  "sub": "docker events"
+                },
+                {
+                  "id": "a1",
+                  "label": "143이나 1로 끝남",
+                  "col": 1.3,
+                  "row": 0,
+                  "sub": "제한 시간 로그 확인",
+                  "tone": "warn"
+                },
+                {
+                  "id": "q2",
+                  "label": "2. 서버에 SIGTERM 로그가 있나?",
+                  "col": 0,
+                  "row": 1
+                },
+                {
+                  "id": "a2",
+                  "label": "핸들러가 안 불림",
+                  "col": 1.3,
+                  "row": 1,
+                  "sub": "PID 1 확인",
+                  "tone": "warn"
+                },
+                {
+                  "id": "q3",
+                  "label": "3. 무엇이 끝나지 않았나?",
+                  "col": 0,
+                  "row": 2,
+                  "sub": "긴 요청, 남은 연결, 자식",
+                  "tone": "warn"
+                }
+              ],
+              "edges": [
+                {
+                  "id": "n1",
+                  "from": "q1",
+                  "to": "a1",
+                  "label": "아니요"
+                },
+                {
+                  "id": "y1",
+                  "from": "q1",
+                  "to": "q2",
+                  "label": "예"
+                },
+                {
+                  "id": "n2",
+                  "from": "q2",
+                  "to": "a2",
+                  "label": "아니요"
+                },
+                {
+                  "id": "y2",
+                  "from": "q2",
+                  "to": "q3",
+                  "label": "예"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "steps": [
+            {
+              "symptom": "1. 멈추기까지 걸린 시간을 봅니다",
+              "look": "앞의 명령에서 `kill 15`와 `die`의 시각, 그 사이의 `kill 9`, 종료 코드를 봅니다. `kill 15` 대신 다른 번호가 있으면 `STOPSIGNAL`이나 멈추는 명령의 `--signal`을 봅니다.",
+              "judge": "유예 시간을 채우고 `kill 9`가 있으면 2번으로 갑니다. 그 전에 1로 끝나고 `제한 시간 초과` 로그가 있으면 3번으로 갑니다. 그 로그 없이 143이나 1이면 핸들러가 없거나 중간의 셸이나 npm이 끝난 것을 의심합니다."
+            },
+            {
+              "symptom": "2. 서버가 SIGTERM을 받았는지 봅니다",
+              "look": "서버의 로그에서 핸들러가 남긴 줄을 찾습니다. 없으면 같은 이미지로 실행 중인 컨테이너에서 `/proc/1/cmdline`을 봅니다.",
+              "judge": "PID 1이 `sh -c`나 `npm`이면 실행 방법을 고칩니다. PID 1이 서버인데 로그가 없으면 핸들러를 등록했는지, `STOPSIGNAL`이 다른지, 긴 계산이 이벤트 루프를 막았는지 봅니다."
+            },
+            {
+              "symptom": "3. 무엇이 남았는지 봅니다",
+              "look": "SIGTERM 뒤에 끝난 요청과 걸린 시간, 응답을 마친 뒤 남은 연결, 서버가 띄운 자식을 봅니다.",
+              "judge": "SIGTERM 뒤에도 새 요청이 왔으면 열린 연결에 `Connection: close`를 붙이는지 봅니다. 요청이 유예 시간보다 길면 유예 시간을 늘리거나 일을 나눕니다. 요청이 다 끝났는데 남아 있으면 keep-alive 연결과 자식을 의심합니다."
+            }
+          ]
+        },
+        {
+          "card": {
+            "term": "핸들러가 실행되는 때",
+            "summary": "SIGTERM을 받았는데 왜 로그가 없을까",
+            "body": [
+              "Node.js의 핸들러는 이벤트 루프(4장)가 차례를 줄 때 실행됩니다. 3초짜리 계산을 시작하고 0.5초 뒤 SIGTERM을 보내자, 핸들러는 계산이 끝난 3.0초에 실행됐습니다. 계산이 유예 시간보다 길면 로그도 남기지 못하고 SIGKILL을 만납니다."
+            ],
+            "animation": {
+              "type": "sequence",
+              "label": "긴 계산 중에 온 SIGTERM의 핸들러가 늦게 실행되는 과정",
+              "actors": [
+                {
+                  "id": "k",
+                  "label": "커널"
+                },
+                {
+                  "id": "p",
+                  "label": "이벤트 루프"
+                }
+              ],
+              "states": [
+                {
+                  "id": "busy",
+                  "label": "계산 중",
+                  "captions": [
+                    "이벤트 루프가 3초짜리 계산을 시작합니다.",
+                    "0.5초에 SIGTERM이 옵니다. 기록만 하고 계산을 계속합니다.",
+                    "3초에 계산이 끝나고 나서 핸들러를 실행합니다."
+                  ],
+                  "events": [
+                    {
+                      "type": "band",
+                      "actor": "p",
+                      "at": 0.2,
+                      "until": 3.2,
+                      "label": "계산 3초",
+                      "step": 1,
+                      "tone": "warn",
+                      "max": 70
+                    },
+                    {
+                      "type": "message",
+                      "from": "k",
+                      "to": "p",
+                      "at": 0.9,
+                      "arrive": 1.3,
+                      "label": "SIGTERM",
+                      "step": 2,
+                      "tone": "warn"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "p",
+                      "at": 3.7,
+                      "label": "핸들러 실행",
+                      "step": 3,
+                      "tone": "ok"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "직접 실행, 셸, init을 고릅니다",
+      "blocks": [
+        {
+          "text": "셸은 시작하기 전의 준비를, init은 고아를 거두는 일을 맡습니다. 필요 없으면 넣지 않습니다."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "실행 방법마다 무엇을 얻고 무엇을 챙겨야 할까?",
+            "note": "셸 스크립트와 init은 함께 쓸 수도 있습니다. 그때도 스크립트의 마지막은 `exec`입니다.",
+            "diagram": {
+              "type": "table",
+              "label": "컨테이너에서 서버를 실행하는 방법의 비교",
+              "columns": [
+                "알맞은 때",
+                "챙길 것"
+              ],
+              "rows": [
+                {
+                  "label": "직접 실행",
+                  "cells": [
+                    "준비할 일이 없음",
+                    "핸들러가 꼭 있어야 함"
+                  ]
+                },
+                {
+                  "label": "스크립트 뒤 `exec`",
+                  "cells": [
+                    "시작 전에 준비할 일",
+                    "`exec`를 빠뜨리지 않기"
+                  ]
+                },
+                {
+                  "label": "init과 직접 실행",
+                  "cells": [
+                    "고아가 생기거나 핸들러를 못 넣음",
+                    "중간에 셸을 두지 않기"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "핸들러를 넣을 수 없는 프로그램은 PID 1이면 SIGTERM을 버리고 유예 시간을 다 씁니다. init을 두면 바로 끝납니다. 다만 **그때 하던 요청은 끊깁니다**. PID 1일 때도 유예 시간이 끝나면 남은 요청이 끊깁니다. 그래서 대상에서 먼저 빼고 남은 요청이 끝나기를 기다린 뒤 멈춥니다."
+        },
+        {
+          "text": "주문 서버는 시작 전에 준비할 일도, 띄우는 자식도 없었습니다. 팀은 **직접 실행**을 골랐습니다. init은 받는 신호를 전하기만 할 테니 넣지 않았습니다. 유예 시간은 정산 파일의 15초에 맞춰 20초로, 서버의 제한 시간은 18초로 정했습니다. 앞의 실험에서 15초 요청이 14.5초에 끝난 조건입니다."
+        },
+        {
+          "text": "멈추는 순서도 바꿨습니다. 로드 밸런서의 대상에서 먼저 빼고, 새 요청이 오지 않게 된 뒤 `docker stop`을 부릅니다. 대상에서 빼고 기다리는 시간은 AWS 네트워크 권 4장에서 봤습니다. 그 뒤의 배포에서는 주문도 정산도 끊기지 않았고, 옛 컨테이너는 종료 코드 0으로 끝났습니다."
+        },
+        {
+          "text": "배포 점검에는 종료 코드를 넣었습니다. 0이 아니면 앞의 순서대로 봅니다. 그런데 서버를 재부팅하면 멈춘 프로그램을 누가 다시 띄울까요? 11장에서 봅니다."
+        }
+      ]
+    }
+  ],
+  "practice": {
+    "question": "세 서버를 컨테이너에서 어떻게 실행할지 정합니다. 조건마다 가장 알맞은 방법을 골라 보세요.",
+    "options": [
+      {
+        "id": "direct",
+        "label": "직접 실행"
+      },
+      {
+        "id": "exec",
+        "label": "스크립트 뒤 exec"
+      },
+      {
+        "id": "init",
+        "label": "init과 직접 실행"
+      }
+    ],
+    "cases": [
+      {
+        "label": "쿠폰 서버",
+        "conditions": [
+          "사 온 프로그램이라 코드를 고칠 수 없고 SIGTERM 핸들러가 없습니다.",
+          "요청은 0.1초 안에 끝나고, 자식 프로세스는 만들지 않습니다.",
+          "대상에서 먼저 빼고 남은 요청이 끝나기를 기다린 뒤 멈춥니다.",
+          "배포가 컨테이너마다 10초씩 늦어지면 안 됩니다."
+        ],
+        "judge": {
+          "direct": {
+            "fit": "poor",
+            "why": "핸들러가 없는 PID 1이라 SIGTERM이 버려집니다. 멈출 때마다 유예 시간 10초를 다 씁니다."
+          },
+          "exec": {
+            "fit": "poor",
+            "why": "`exec` 뒤에는 서버가 PID 1입니다. 직접 실행과 똑같이 10초를 다 씁니다."
+          },
+          "init": {
+            "fit": "best",
+            "why": "init이 SIGTERM을 전하고, PID 1이 아닌 서버는 바로 끝납니다. 남은 요청이 없어 끊기는 것도 없습니다."
+          }
+        }
+      },
+      {
+        "label": "검색 서버",
+        "conditions": [
+          "시작할 때마다 환경 변수로 설정 파일을 만들어야 합니다.",
+          "설정 파일을 만드는 일은 셸 명령 세 줄입니다.",
+          "서버 코드는 고칠 수 없습니다. SIGTERM은 처리합니다.",
+          "자식 프로세스는 만들지 않습니다."
+        ],
+        "judge": {
+          "direct": {
+            "fit": "poor",
+            "why": "설정 파일을 만들 곳이 없습니다. 서버 코드도 고칠 수 없습니다."
+          },
+          "exec": {
+            "fit": "best",
+            "why": "셸이 파일을 만든 뒤 서버로 바뀝니다. 서버가 PID 1이 되어 SIGTERM을 직접 받습니다."
+          },
+          "init": {
+            "fit": "poor",
+            "why": "신호는 전해지지만 설정 파일을 만드는 일은 해결되지 않습니다."
+          }
+        }
+      },
+      {
+        "label": "이미지 서버",
+        "conditions": [
+          "사진마다 변환 도구를 띄우고, 그 도구가 또 자식을 만듭니다.",
+          "도구가 자식보다 먼저 끝나는 일이 자주 있습니다.",
+          "서버는 SIGTERM을 처리하고, 넘겨받은 고아는 거두지 않습니다."
+        ],
+        "judge": {
+          "direct": {
+            "fit": "poor",
+            "why": "신호는 받지만 고아가 PID 1인 서버로 넘어와 좀비로 쌓입니다."
+          },
+          "exec": {
+            "fit": "poor",
+            "why": "`exec` 뒤에는 서버가 PID 1입니다. 직접 실행과 똑같이 좀비가 쌓입니다."
+          },
+          "init": {
+            "fit": "best",
+            "why": "init이 고아를 거두고 SIGTERM은 서버에 전합니다. 실행 중인 변환을 마무리하는 일은 서버가 맡습니다."
+          }
+        }
+      }
+    ],
+    "rule": "시작 전에 준비할 일이 있으면 스크립트를 쓰고 `exec`로 끝냅니다. 고아가 생기거나 핸들러를 넣을 수 없으면 init을 둡니다. 둘 다 아니면 직접 실행합니다. 어느 쪽이든 `docker stop`으로 멈춰 보고 로그와 종료 코드를 확인합니다."
+  },
+  "explain": {
+    "prompt": "동료가 \"배포 때 요청이 끊기니 유예 시간을 60초로 늘리자\"고 합니다. 무엇을 먼저 확인해야 하는지 30초 안에 설명해 보세요.",
+    "answer": "서버가 SIGTERM을 받았는지 먼저 봅니다. 로그가 없고 늘 유예 시간을 다 쓴 뒤 137로 끝나면, PID 1이 셸이라 신호가 서버에 닿지 않았을 수 있습니다. 그러면 서버는 60초 동안 새 요청을 받다가 똑같이 끊습니다. 먼저 서버를 직접 실행하거나 스크립트의 마지막을 `exec`로 바꿉니다. 신호를 받는데도 137이면 열린 연결로 새 요청이 오는지 봅니다. 긴 요청이 남아 끊길 때, 그 요청보다 길게 유예 시간을 늘립니다."
+  },
+  "sources": [
+    {
+      "title": "Linux: 신호의 종류와 기본 동작",
+      "url": "https://man7.org/linux/man-pages/man7/signal.7.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Linux: PID 네임스페이스의 PID 1과 신호",
+      "url": "https://man7.org/linux/man-pages/man7/pid_namespaces.7.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Linux 소스: PID 1에 보낸 신호를 버리는 곳",
+      "url": "https://raw.githubusercontent.com/torvalds/linux/master/kernel/signal.c",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Linux: 터미널의 Ctrl+C",
+      "url": "https://man7.org/linux/man-pages/man3/termios.3.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "bash: 종료 코드 128+n과 trap",
+      "url": "https://man7.org/linux/man-pages/man1/bash.1.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Docker: docker stop",
+      "url": "https://docs.docker.com/reference/cli/docker/container/stop/",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Docker: 셸 형식과 exec 형식",
+      "url": "https://docs.docker.com/reference/dockerfile/",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Docker: docker run --init",
+      "url": "https://docs.docker.com/reference/cli/docker/container/run/",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Compose: command와 stop_grace_period",
+      "url": "https://raw.githubusercontent.com/compose-spec/compose-spec/main/spec.md",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "tini: 신호 전달과 자식 거두기",
+      "url": "https://raw.githubusercontent.com/krallin/tini/master/README.md",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Node.js: 신호 이벤트",
+      "url": "https://nodejs.org/docs/latest-v26.x/api/process.html",
+      "version": "26"
+    },
+    {
+      "title": "Node.js: server.close와 keepAliveTimeout",
+      "url": "https://nodejs.org/docs/latest-v26.x/api/http.html",
+      "version": "26"
+    },
+    {
+      "title": "Node.js 소스: 핸들러가 없을 때의 SIGTERM",
+      "url": "https://raw.githubusercontent.com/nodejs/node/v26.15.1/src/node.cc",
+      "version": "26"
+    },
+    {
+      "title": "HTTP/1.1: Connection: close",
+      "url": "https://www.rfc-editor.org/rfc/rfc9112.html#section-9.6",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "npm 소스: 자식이 신호로 끝난 뒤",
+      "url": "https://raw.githubusercontent.com/npm/run-script/main/lib/run-script-pkg.js",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "npm 소스: 자식에게 신호를 전하는 곳",
+      "url": "https://raw.githubusercontent.com/npm/run-script/main/lib/signal-manager.js",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "ECS: 태스크의 수명 주기",
+      "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task-lifecycle-explanation.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "ECS: stopTimeout",
+      "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_definition_parameters.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Kubernetes: Pod의 종료",
+      "url": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Kubernetes: preStop과 유예 시간",
+      "url": "https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "nginx 공식 이미지: STOPSIGNAL",
+      "url": "https://raw.githubusercontent.com/nginx/docker-nginx/master/Dockerfile-debian.template",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "PostgreSQL 공식 이미지: STOPSIGNAL",
+      "url": "https://raw.githubusercontent.com/docker-library/postgres/master/Dockerfile-debian.template",
+      "version": "2026-12 확인"
+    }
+  ]
+}
