@@ -614,7 +614,6 @@
         {
           "experiment": {
             "setup": "중간 라우터 컨테이너에 `tc netem`으로 지연, 손실, 100Mbps 제한을 넣고, 요청마다 새 연결로 3MB를 받습니다. `작게`는 `tcp_rmem`의 기본값과 최댓값을 모두 65,536바이트로 둔 것입니다. 혼잡 제어는 CUBIC으로 고정했고, 코드는 `labs/throughput`에 있습니다.",
-            "command": "cd labs/throughput\ndocker compose run --rm --build transfer\ndocker compose run --rm --build transfer-small\n\n# Reno와 비교할 때는 정리한 뒤 실행\nCONGESTION=reno docker compose run --rm --build transfer\n\n# 정리\ndocker compose --profile client down -v --rmi local",
             "output": "Node.js v24.22.2, 혼잡 제어 cubic, 회선 100Mbps, 파일 3MB, 5번\n\nRTT\t손실\t수신 버퍼\t중앙값(ms)\t범위(ms)\tMbps\n10ms\t0%\t기본\t312\t309~490\t76.9\n50ms\t0%\t기본\t641\t616~2034\t37.4\n10ms\t1%\t기본\t1384\t321~2230\t17.3\n50ms\t1%\t기본\t9026\t5430~9928\t2.7\n\n보내는 쪽 소켓을 100ms마다 본 값의 중앙값. HyStart와 버린 패킷(버림)은 합계\n\nRTT\t손실\t버퍼\t수신 창\tcwnd\tunack\tHyStart\t버림\n10ms\t0%\t기본\t488448\t292\t292\t5\t0\n50ms\t0%\t기본\t216064\t59\t59\t5\t0\n10ms\t1%\t기본\t735232\t13\t13\t3\t91\n50ms\t1%\t기본\t978944\t13\t14\t1\t102\nNode.js v24.22.2, 혼잡 제어 cubic, 회선 100Mbps, 파일 3MB, 5번\n\nRTT\t손실\t수신 버퍼\t중앙값(ms)\t범위(ms)\tMbps\n10ms\t0%\t작게\t1127\t1120~1157\t21.3\n50ms\t0%\t작게\t5230\t5142~5309\t4.6\n\n보내는 쪽 소켓을 100ms마다 본 값의 중앙값. HyStart와 버린 패킷(버림)은 합계\n\nRTT\t손실\t버퍼\t수신 창\tcwnd\tunack\tHyStart\t버림\n10ms\t0%\t작게\t34944\t62\t24\t0\t0\n50ms\t0%\t작게\t34944\t63\t24\t0\t0",
             "reading": "회선은 같은데 처리량은 2.7~76.9Mbps로 갈렸습니다. 작은 버퍼에서는 수신 창이 34,944바이트에 머물렀고, 손실 1%에서는 수신 창이 넉넉한데 `cwnd`가 13개였습니다. 버린 패킷은 라우터가 이 구간에 버린 전체 수라서 제어 요청의 패킷도 섞일 수 있습니다."
           }
@@ -1646,7 +1645,6 @@
         {
           "experiment": {
             "setup": "Node.js의 `net` 모듈로 연결 하나를 맺고, 200바이트 요청을 보낸 뒤 200바이트 응답을 받고 다음 요청을 보냅니다. 받는 서버는 200바이트가 다 모이면 바로 답합니다. 보내는 방법과 보내는 쪽의 `noDelay`만 바꿨습니다.",
-            "command": "cd labs/throughput\ndocker compose run --rm --build nagle\n\n# 정리\ndocker compose --profile client down -v --rmi local",
             "output": "Node.js v24.22.2, 요청 200바이트를 200번, 지연을 넣지 않은 네트워크, 시간은 ms\n\n보내는 방법\tNagle\t첫 요청\t중앙값\t최댓값\t30ms 이상\n두 번에 write\t켬\t0.4\t43.1\t50.4\t199\n두 번에 write\t끔\t0.9\t0.3\t6.8\t0\n한 번에 write\t켬\t1.1\t0.2\t4.7\t0\ncork로 묶기\t켬\t0.9\t0.2\t5.1\t0",
             "reading": "Nagle이 켜진 채 두 번에 나눠 쓴 요청만 200번 중 199번이 30ms를 넘었습니다. 나머지 한 번은 0.4ms에 끝난 첫 요청입니다. 다른 세 방법에서는 한 번도 넘지 않았습니다. 세 번 실행해 횟수가 모두 같았습니다."
           }

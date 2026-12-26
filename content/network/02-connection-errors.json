@@ -1446,7 +1446,6 @@
         {
           "experiment": {
             "setup": "`tcpdump`로 패킷을 모았습니다. →는 보낸 것, ←는 받은 것, 괄호는 데이터 바이트 수입니다. 1분 안에 끝나도록 `tcp_syn_retries`를 2로 줄였습니다. EPIPE는 FIN을 받고도 보내는 방향을 열어 둔 채(`allowHalfOpen: true`) 쓰고, RST가 온 뒤 다시 썼습니다.",
-            "command": "cd labs/connection-errors\ndocker compose run --rm --build errors\n\n# 정리\ndocker compose --profile client down -v --rmi local",
             "output": "Node.js v24.22.2, Linux 7.2.12\ntcp_syn_retries=2, tcp_syn_linear_timeouts=4\n\n[대기 중인 프로세스 없음]\nECONNREFUSED (connect) 0.0초\n→SYN ←RST+ACK\n\n[방화벽이 SYN을 버림]\nETIMEDOUT (connect) 7.2초\n→SYN →SYN →SYN →SYN →SYN →SYN\n\n[서버가 요청을 읽고 RST로 끊음]\nECONNRESET (read) 0.0초\n→SYN ←SYN+ACK →ACK →PSH+ACK(8B) ←ACK ←RST+ACK\n\n[상대가 닫은 연결에 두 번 씀]\nEPIPE (write) 0.0초\n→SYN ←SYN+ACK →ACK ←FIN+ACK →PSH+ACK(8B) ←RST",
             "reading": "다섯 번 모두 같은 코드가 나왔습니다. 거절은 바로 답이 왔고, 무응답은 SYN만 여섯 번 나갔습니다. EPIPE에서는 첫 쓰기의 8바이트에 RST가 돌아왔고, 두 번째 쓰기의 패킷은 잡히지 않았습니다. FIN에 대한 ACK는 네 번은 데이터 패킷에 함께 실렸고, 한 번은 따로 나갔습니다."
           }
@@ -2089,7 +2088,6 @@
         {
           "experiment": {
             "setup": "두 연결은 데이터를 주고받지 않습니다. 연결 1초 뒤부터 패킷을 버리고, 켠 쪽은 `setKeepAlive(true, 3000)`으로 3초 뒤에 확인을 시작합니다. 시간은 연결한 때부터 쟀습니다. 확인 패킷은 `tcpdump`로 세고, 20초 뒤의 상태는 `ss`로 봤습니다.",
-            "command": "cd labs/connection-errors\ndocker compose run --rm --build half-open\n\n# 정리\ndocker compose --profile client down -v --rmi local",
             "output": "Node.js v24.22.2\n연결 1초 뒤 패킷 차단, 3초 뒤 첫 확인, 20초 관찰\nkeepalive\t결과\t확인 패킷\t받은 답\tss의 상태\n끔\t오류 없음\t0개\t0개\tESTAB\n켬\tETIMEDOUT (read) 13.3초\t10개\t0개\t없음",
             "reading": "다섯 번 모두 같은 결과였습니다. 끈 쪽은 20초가 지나도 오류가 없고 `ESTAB`로 남았습니다. 켠 쪽은 확인 패킷 10개에 답을 받지 못하고 13.3초에 `ETIMEDOUT`을 받았습니다. 3초 뒤부터 1초 간격으로 10번 확인하는 설정과 맞습니다. 20초 이후는 재지 않았습니다."
           }

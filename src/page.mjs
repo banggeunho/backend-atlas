@@ -84,8 +84,8 @@ export const drawOutput = (output) =>
     .map((group) => (isRow(group[0]) ? drawTable(group) : drawPlain(group)))
     .join('');
 
-const experiment = ({ setup, command, output, reading }) =>
-  `<div class="experiment"><p>${inline(setup)}</p>${drawOutput(output)}<p>${inline(reading)}</p>${fold('실행 명령 보기', `<pre><code>${escapeHtml(command)}</code></pre>`)}</div>`;
+const experiment = ({ setup, output, reading }) =>
+  `<div class="experiment"><p>${inline(setup)}</p>${drawOutput(output)}<p>${inline(reading)}</p></div>`;
 
 const steps = (list) =>
   `<ol class="steps">${list.map((d) => `<li><strong>${inline(d.symptom)}</strong><span>${inline(d.look)}</span><span>${inline(d.judge)}</span></li>`).join('')}</ol>`;

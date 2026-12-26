@@ -564,7 +564,6 @@
         {
           "experiment": {
             "setup": "Node.js 26.15.1 서버가 상품 파일을 읽고, 할인을 계산하고, 주문을 저장한 뒤 결제 API를 호출합니다. 결제 API는 0.5초 뒤에 답하는 다른 컨테이너입니다. `메인`은 JavaScript를 실행하는 스레드, `작업`은 나머지입니다. 두 파일과 두 연결을 열고, 읽고, 쓰고, 닫은 호출만 남겼고, 아직 읽을 것이 없다는 답(`EAGAIN`)은 뺐습니다.",
-            "command": "cd labs/linux-overview\n# 디스크가 /dev/vdb가 아니면 먼저 실행\n# export DISK=/dev/sda\ndocker compose up -d --build\ndocker compose run --rm trace\n\n# 정리\ndocker compose --profile client down -v --rmi local",
             "output": "스레드\t시스템 콜\t대상\n메인\taccept4\t사용자 연결\n메인\tread\t사용자 연결\n작업\topenat\t상품 파일\n작업\tread\t상품 파일\n작업\tread\t상품 파일\n작업\tclose\t상품 파일\n작업\topenat\t주문 파일\n작업\twrite\t주문 파일\n작업\tfsync\t주문 파일\n작업\tclose\t주문 파일\n메인\twrite\t결제 연결\n메인\tread\t결제 연결\n메인\twrite\t사용자 연결\n메인\tshutdown\t사용자 연결\n메인\tclose\t사용자 연결\n\n주문 5번, 순서가 같은 것 5번",
             "reading": "`accept4`는 새 연결을 받고 `openat`은 파일을 엽니다. 두 번째 `read`는 파일이 끝났는지 확인한 것입니다. `fsync`는 저장이 끝나기를 기다리고, `shutdown`은 더 보낼 것이 없다고 알립니다. 할인 계산은 표에 없습니다. 계산 자체에는 시스템 콜이 필요 없기 때문입니다."
           }
@@ -1354,7 +1353,6 @@
         {
           "experiment": {
             "setup": "한도는 CPU 2개, 메모리 512MiB이고, 괄호는 줄인 한도입니다. 계산은 CPU 시간 0.1초와 0.5초를 씁니다. 상품 파일은 200MiB, 디스크 읽기는 초당 400MiB까지입니다. 둘째 표는 모든 스레드를 50ms마다 100번 봤습니다. 하나라도 `R`이면 `R`, 아니고 하나라도 `D`면 `D`로 셌습니다. `실행 시간`은 모든 스레드의 CPU 시간을 더해 관찰한 시간으로 나눈 값입니다.",
-            "command": "cd labs/linux-overview\n# 디스크가 /dev/vdb가 아니면 먼저 실행\n# export DISK=/dev/sda\ndocker compose up -d --build\ndocker compose run --rm client\nsh observe.sh\n\n# 정리\ndocker compose --profile client down -v --rmi local",
             "output": "요청\t응답\tCPU\t막힘\t다시 읽음\t쓰기\n짧은 계산\t101ms\t102ms\t0ms\t0MiB\t0번\n긴 계산\t500ms\t501ms\t0ms\t0MiB\t0번\n짧은 계산(0.2)\t500ms\t104ms\t396ms\t0MiB\t0번\n파일\t13ms\t12ms\t0ms\t0MiB\t0번\n파일(96MiB)\t492ms\t69ms\t0ms\t200MiB\t0번\n주문 저장\t342ms\t70ms\t0ms\t0MiB\t600번\n결제 API\t508ms\t4ms\t0ms\t0MiB\t0번\n\n요청마다 5번, 중앙값\n\n요청\t실행 시간\tR\tD\tS\n긴 계산\t100%\t100%\t0%\t0%\n짧은 계산(0.2)\t20%\t100%\t0%\t0%\n파일(96MiB)\t17%\t21%\t79%\t0%\n주문 저장\t21%\t28%\t71%\t1%\n결제 API\t0%\t0%\t0%\t100%",
             "reading": "한도를 줄인 두 요청은 0.5초로 느려졌지만 증거가 다릅니다. CPU는 한도에 막힌 시간이, 메모리는 다시 읽은 양이 늘었습니다. 결제 API를 기다린 요청은 셋 다 0입니다. 열일곱 번 실행해도 어느 칸이 늘어나는지는 같았습니다. 주문 저장의 응답은 0.3초에서 1.7초까지 달랐습니다."
           }

@@ -511,7 +511,6 @@
         {
           "experiment": {
             "setup": "상품 서버가 같은 nginx 주소로 추천 서버(1초)와 장바구니 서버(5ms)를 부르며, 연결 20개짜리 풀을 함께 씁니다. 상품 화면과 장바구니 요청을 초당 50건씩 10초 동안 보냅니다. p50은 중간값이고, p99는 100건 중 99건이 이 시간 안에 끝났다는 뜻입니다.",
-            "command": "cd labs/timeouts-retries\ndocker compose up -d\ndocker compose run --rm load\n\n# 추천 호출에만 200ms를 걸고 다시\nRECOMMEND_TIMEOUT_MS=200 \\\n  docker compose up -d shop\ndocker compose run --rm --no-deps load",
             "output": "타임아웃 없음\t건수\tp50(ms)\tp99(ms)\t1초 안\tHTTP 오류\t요청 실패\n상품 화면\t500\t8343\t15702\t0\t0\t0\n장바구니\t500\t7359\t14721\t39\t0\t0\n\n추천을 못 받은 원인\t타임아웃\t연결 실패\tHTTP 오류\n상품 화면\t0\t0\t0\n\n타임아웃 200ms\t건수\tp50(ms)\tp99(ms)\t1초 안\tHTTP 오류\t요청 실패\n상품 화면\t500\t203\t210\t500\t0\t0\n장바구니\t500\t12\t20\t500\t0\t0\n\n추천을 못 받은 원인\t타임아웃\t연결 실패\tHTTP 오류\n상품 화면\t500\t0\t0",
             "reading": "타임아웃이 없을 때 장바구니는 500건 중 39건만 1초 안에 답을 받았고, 200ms를 걸자 500건 모두 1초 안에 끝났습니다. 다섯 번씩 실행해도 39~40건과 500건이었습니다. 200ms 설정에서는 추천 호출 500건이 모두 타임아웃으로 끝나 추천 없이 답했습니다."
           }
@@ -1527,7 +1526,6 @@
         {
           "experiment": {
             "setup": "같은 구조에서 맨 아래 서버가 모든 요청에 503으로 답하게 했습니다. 사용자 요청 100건을 차례로 보내고 맨 아래에 도착한 요청을 셉니다. 맨 아래를 직접 부르는 층은 늘 최대 3번 시도합니다. 바꾼 것은 그 위 두 층의 시도 횟수입니다.",
-            "command": "cd labs/timeouts-retries\ndocker compose run --rm retry-load\n\n# 위 두 층은 한 번만 시도하게 바꿔 다시\nUPPER_ATTEMPTS=1 \\\n  docker compose run --rm retry-load\n\n# 두 실험 정리\ndocker compose --profile load \\\n  --profile retry down -v --rmi local",
             "output": "위 두 층의 시도 횟수\t사용자 요청\t고장 난 서버에 도착\t배수\n3\t100\t2700\t27\n\n위 두 층의 시도 횟수\t사용자 요청\t고장 난 서버에 도착\t배수\n1\t100\t300\t3",
             "reading": "세 층이 모두 재시도하면 요청 100건이 2,700건이 됩니다. 한 층에서만 재시도하면 300건입니다. 세 번씩 실행해도 같았습니다. 모든 요청이 실패하는 최악의 경우에 요청 수가 얼마나 늘어나는지만 쟀습니다. 과부하가 심해지는 정도나 회복 시간은 재지 않았습니다."
           }

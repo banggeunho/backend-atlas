@@ -873,7 +873,6 @@
         {
           "experiment": {
             "setup": "리눅스 7.2.12, CPU 12개인 서버에서 8초씩 쟀습니다. 한도는 2개이고 마지막 두 줄만 4개입니다. `겹침`은 CPU 네 개에서만 실행해 조회가 비켜 갈 CPU가 없는 경우입니다. `쓴 CPU`는 평균 개수, `막힌 주기`는 막힌 주기 / 진행한 주기, `재계산`은 중앙값(크기순으로 가운데 값)입니다.",
-            "command": "cd labs/linux-cpu-throttling\ndocker compose up -d\ndocker compose run --rm client\n\n# 정리\ndocker compose --profile client down -v",
             "output": "워커\t쓴 CPU\t막힌 주기\t조회 p99\t재계산\n12개\t0.72개\t15/80\t67ms\t97ms\n4개\t0.71개\t14/80\t6ms\t131ms\n4개, 겹침\t0.70개\t14/80\t33ms\t134ms\n2개\t0.70개\t7/80\t4ms\t181ms\n12개, 한도 4\t0.72개\t0/80\t5ms\t48ms\n4개, 한도 4\t0.72개\t0/78\t4ms\t93ms",
             "reading": "다섯 번 가운데 첫 결과입니다. 쓴 CPU는 모두 0.7개쯤인데 막힌 주기와 조회의 p99가 달라졌습니다. 다섯 번의 p99는 워커 12개가 62~67ms, 4개가 5~12ms, 겹침이 33~41ms, 2개가 2~4ms였습니다."
           }
@@ -1126,7 +1125,6 @@
         {
           "experiment": {
             "setup": "`R인 스레드`는 load average의 재료인 `/proc/stat`의 `procs_running`을 7ms마다 읽어 평균 낸 값입니다. 서버 전체의 수라, 관찰하는 프로그램과 다른 컨테이너의 스레드가 `쉴 때`만큼 섞여 있습니다.",
-            "command": "cd labs/linux-cpu-throttling\ndocker compose up -d\ndocker compose run --rm observe\n\n# 정리\ndocker compose --profile client down -v",
             "output": "조건\t쓴 CPU\t막힌 주기\tR인 스레드\n쉴 때\t-\t-\t2.2개\n한도 2개\t2.0개\t71/75\t4.8개\nCPU 2개에 고정\t2.0개\t0/0\t13.8개",
             "reading": "쓴 CPU는 2.0개로 같습니다. 쉴 때의 값을 빼면 다섯 번 동안 고정한 쪽은 9.2~11.7개, 한도 쪽은 2.3~2.7개였습니다. 한도 쪽은 12개가 주기마다 17ms쯤만 줄에 있으므로 평균하면 12 × 17% ≈ 2개입니다."
           }

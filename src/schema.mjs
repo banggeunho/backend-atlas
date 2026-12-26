@@ -91,7 +91,6 @@ const checkPredict = (predict) => [
 
 const checkExperiment = (e, path) => [
   ...text(e.setup, `${path}.setup`, 260),
-  ...text(e.command, `${path}.command`),
   ...text(e.output, `${path}.output`),
   ...text(e.reading, `${path}.reading`, 260),
 ];

@@ -666,7 +666,6 @@
         {
           "experiment": {
             "setup": "가운데 둔 라우터가 서버에서 오는 방향에 지연 40ms를 더합니다(왕복 40ms 남짓). HTTP/1.1은 연결 6개, HTTP/2는 1개를 미리 맺습니다. 응답은 1,000바이트이고 값은 10회의 중앙값입니다. 암호화는 하지 않습니다. 코드는 `labs/http2`에 있습니다.",
-            "command": "cd labs/http2\ndocker compose run --rm --build load \\\n  node one-loss.mjs\n\n# 정리\ndocker compose --profile '*' down \\\n  -v --rmi local",
             "output": "요청\t1.1 정상\t1.1 손실\t2 정상\t2 손실\n1번\t55ms\t56ms\t58ms\t59ms\n2번\t65ms\t316ms\t65ms\t119ms\n3번\t76ms\t79ms\t76ms\t119ms\n4번\t84ms\t85ms\t87ms\t119ms\n5번\t97ms\t97ms\t96ms\t120ms\n6번\t105ms\t106ms\t106ms\t120ms\n\n버린 패킷(10회 합계): 0, 10, 0, 10",
             "reading": "HTTP/1.1에서는 2번만 늦었습니다. HTTP/2에서는 2번부터 6번까지 거의 같은 때에 끝났습니다. 버리지 않은 3번부터 6번의 완료가 2번과 겹친 것은 TCP의 순서 대기와 맞는 결과입니다. TCP 안의 대기열을 직접 재지는 않았습니다. 세 번 실행했고 차이는 5ms 안쪽입니다."
           }
@@ -895,7 +894,6 @@
         {
           "experiment": {
             "setup": "같은 라우터에서 서버가 보내는 방향에 지연 40ms와 무작위 손실 0%, 2%를 넣습니다. `1.1×6`은 HTTP/1.1 연결 6개입니다. 예열 뒤 9회(`1.1×1`은 3회) 쟀습니다. `손실`은 그동안 라우터가 실제로 버린 비율입니다. 흐름 제어 창은 4MB입니다.",
-            "command": "cd labs/http2\ndocker compose run --rm --build load\n\n# 정리\ndocker compose --profile '*' down \\\n  -v --rmi local",
             "output": "조건\t중앙값\t범위\t손실\t실패\n2KB 0% 1.1×1\t1090ms\t1072~1103ms\t0.0%\t0\n2KB 0% 1.1×6\t182ms\t175~193ms\t0.0%\t0\n2KB 0% 2×1\t51ms\t47~55ms\t0.0%\t0\n2KB 2% 1.1×1\t1123ms\t1079~1441ms\t0.7%\t0\n2KB 2% 1.1×6\t238ms\t180~483ms\t2.3%\t0\n2KB 2% 2×1\t233ms\t90~437ms\t2.2%\t0\n20KB 0% 1.1×1\t1124ms\t1065~1126ms\t0.0%\t0\n20KB 0% 1.1×6\t184ms\t178~190ms\t0.0%\t0\n20KB 0% 2×1\t51ms\t49~149ms\t0.0%\t0\n20KB 2% 1.1×1\t2536ms\t2103~3721ms\t1.9%\t0\n20KB 2% 1.1×6\t579ms\t276~819ms\t1.8%\t0\n20KB 2% 2×1\t1989ms\t1018~2526ms\t2.2%\t0\n\n예열 중 실패한 요청: 0개",
             "reading": "손실이 없으면 HTTP/2가 가장 빨랐습니다. 20KB에 손실 2%면 뒤집혀, 다섯 번 실행한 중앙값이 연결 6개는 457~579ms, HTTP/2는 1,582~2,074ms였습니다. 2KB에 손실 2%면 186~434ms와 90~233ms로 범위가 겹쳤습니다. 실패는 없었습니다."
           }

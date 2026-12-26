@@ -1171,7 +1171,6 @@
         {
           "experiment": {
             "setup": "권한 서버, 재귀 리졸버, 옛 서버와 새 서버를 띄우고 응답을 확인한 뒤 시작합니다. 2초마다 세 클라이언트가 요청하고, 4초에 `api` 레코드(TTL 10초)를 바꾸며 없던 이름 `new`를 만듭니다. 코드는 `labs/dns-and-failover`에 있습니다.",
-            "command": "cd labs/dns-and-failover\ndocker compose run --rm load\n\n# 정리\ndocker compose --profile load down -v --rmi local",
             "output": "Node.js v24.22.2, api의 TTL 10초, 4초에 레코드 변경 예정\n준비 확인: 두 서버 응답, 리졸버의 api old(10), new ENOTFOUND\n\n클라이언트\t새 서버 첫 관찰\t변경 뒤 옛 서버 응답\n매번 새 연결\t11초 회차(경과 11.0초)\t3 / 18\n연결 재사용\t39초까지 없음\t18 / 18\n수명 19초\t23초 회차(경과 23.0초)\t9 / 18\nnew.shop.example 첫 관찰: 31초 회차(경과 31.0초)",
             "reading": "11·23·31초는 2초마다 요청해 새 값을 처음 본 회차이며 정확한 전환 시각은 아닙니다. 재사용 연결은 39초까지 옛 서버였습니다. 수명 방식은 21초 요청 뒤 19초 이상 된 연결을 닫아 23초부터 옮겼습니다. 세 번 실행해 회차가 같았습니다."
           }

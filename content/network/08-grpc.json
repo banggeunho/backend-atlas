@@ -962,7 +962,6 @@
         {
           "experiment": {
             "setup": "grpc-js 1.14.7과 nginx 1.28.0입니다. 첫 두 표는 동시 10건, 처리 20ms이고 종료 표는 처리 200ms입니다. 서버 묶음 두 개는 최대 연결 수명 3초만 다릅니다. 이미지를 받은 뒤 약 1분 걸립니다. 코드는 `labs/grpc`에 있습니다.",
-            "command": "cd labs/grpc\n./run.sh\n\n# 정리\ndocker compose --profile load down \\\n  -v --rmi local",
             "output": "구성\t서버별 호출\t실패\t보낸 쪽 연결\t받은 쪽 연결\nL4, pick_first\t300 0 0\t0\t1\t1\nL4, round_robin\t300 0 0\t0\t1\t1\nL4, Client 3개\t300 0 0\t0\t1\t1\nL4, 3개·풀 분리\t100 100 100\t0\t3\t3\nDNS, pick_first\t300 0 0\t0\t1\t1\nDNS, round_robin\t100 100 100\t0\t3\t3\nL7, 재사용 없음\t100 100 100\t0\t1\t300\nL7, 연결 재사용\t100 100 100\t0\t1\t13\n\n시점\t기존 3대\t새 서버\t실패\n3대, 제한 없음\t134 133 133\t0\t0\n3대, 수명 3초\t134 133 133\t0\t0\n4대 직후, 제한 없음\t134 133 133\t0\t0\n36초 뒤, 제한 없음\t134 133 133\t0\t0\n36초 뒤, 수명 3초\t101 100 99\t100\t0\n\n종료 방식\t직전 처리 중\t신호 전 응답\t신호 후 응답\t실패\nSIGTERM\t2\t11\t5\t0\nSIGKILL\t3\t13\t3\tUNAVAILABLE 3",
             "reading": "세 번 실행해 새 서버는 수명 3초 쪽에서만 99~100건을 받았습니다. 강제 종료(SIGKILL) 실패는 2~3건, 정상 종료(SIGTERM)는 0건이었습니다. ‘신호 후 응답’에는 신호가 닿기 전에 끝난 호출도 들어갑니다. 보낸 쪽은 클라이언트의 연결, 받은 쪽은 서버가 본 상대 주소의 수입니다."
           }
@@ -1134,7 +1133,6 @@
         {
           "experiment": {
             "setup": "컨테이너 안의 grpc-js 서버와 클라이언트로 실행합니다. `calls.mjs`의 기본 데드라인은 1초이고, `propagate.mjs`는 전파를, `schema.mjs`는 수량 3인 옛 메시지 읽기를 봅니다.",
-            "command": "cd labs/grpc\ndocker compose run --rm --build \\\n  --no-deps load sh -c \\\n  'node calls.mjs &&\n   node propagate.mjs &&\n   node schema.mjs'",
             "output": "상황\t호출 결과\t서버의 주문 기록\n정상\tOK\t1\n제한 100ms, 처리 300ms\tDEADLINE_EXCEEDED\t1\n위와 같고 취소 확인\tDEADLINE_EXCEEDED\t0\n100ms에 호출 취소\tCANCELLED\t1\n요청 5MiB\tRESOURCE_EXHAUSTED\t0\n응답 5MiB\tRESOURCE_EXHAUSTED\t1\n첫 실패, 재시도 없음\tUNAVAILABLE\t1\n첫 실패, 재시도 설정\tOK\t2\n서버 없음\tUNAVAILABLE\t0\n서버 없음, waitForReady\tDEADLINE_EXCEEDED\t0\n\n채널 상태 변화\npick_first\nIDLE → CONNECTING → TRANSIENT_FAILURE → READY → (서버 종료) → IDLE → CONNECTING → TRANSIENT_FAILURE → READY\nround_robin\nIDLE → CONNECTING → TRANSIENT_FAILURE → READY → (서버 종료) → IDLE → CONNECTING → TRANSIENT_FAILURE → READY\n\n데드라인 500ms\t상위 결과\t하위가 받은 남은 시간\nparent 지정\tDEADLINE_EXCEEDED\t493ms\n지정 안 함\tDEADLINE_EXCEEDED\t없음\n\n100ms에 상위 취소\t상위 결과\t300ms 뒤 하위 취소\nparent 지정\tCANCELLED\t됨\n지정 안 함\tCANCELLED\t안 됨\n\n새 스키마\t옛 메시지를 읽은 결과\n필드 추가\t{\"id\":\"sku-1\",\"quantity\":3,\"note\":\"\"}\n삭제하고 reserved\t{\"id\":\"sku-1\"}\n2번을 가격으로 재사용\t{\"id\":\"sku-1\",\"price\":3}\n번호를 4로 변경\t{\"id\":\"sku-1\",\"quantity\":0}",
             "reading": "세 번 실행해 코드와 기록 수가 같았습니다. 남은 시간은 480~493ms였습니다. 실패 코드를 받고도 기록된 줄이 있고, 재시도한 줄은 기록이 2번입니다. 이 서버에는 멱등키(같은 요청임을 알리는 값) 중복 방지가 없고, 기록 뒤 `UNAVAILABLE`을 돌려주게 만들었습니다."
           }

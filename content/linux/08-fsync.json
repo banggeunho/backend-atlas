@@ -471,7 +471,6 @@
         {
           "experiment": {
             "setup": "Python 3.12.16, 리눅스 7.2.12, 파일 시스템(파일을 디스크에 나눠 두고 관리하는 부분)은 Btrfs입니다. 기록 하나는 512바이트입니다. 커널 멈춤과 전원 꺼짐은 재현하지 않았습니다.",
-            "command": "cd labs/linux-fsync\ndocker compose run --rm lab \\\n  python3 kill_writer.py",
             "output": "쓴 방법\t성공으로 끝난 쓰기\t강제 종료 뒤 파일에\tdirty·writeback 페이지\n프로그램 버퍼\t1,000건\t992건\t496KiB\nwrite\t1,000건\t1,000건\t500KiB\nwrite 뒤 fsync\t1,000건\t1,000건\t0KiB",
             "reading": "`write`로 쓴 1,000건은 강제 종료 뒤에도 모두 남았습니다. 하지만 그때 500KiB는 아직 dirty 페이지였습니다. `fsync`까지 부른 쪽만 0입니다(0이 전원이 꺼져도 남는다는 증거는 아닙니다). 프로그램 버퍼에 쓴 쪽은 마지막 8건을 잃었습니다. Python이 4KiB를 채워야 `write`를 부르기 때문입니다. 다섯 번 모두 같았습니다."
           }
@@ -1344,7 +1343,6 @@
         {
           "experiment": {
             "setup": "Python 3.12.16, 리눅스 7.2.12, Btrfs, CPU 2개입니다. 방법마다 5초 동안 512바이트씩 썼습니다. 늘 64개가 답을 기다리고, 답을 받으면 바로 다음 통지를 보냅니다. 서버의 디스크에 가깝게 `fsync`마다 5ms를 더 기다리게 했습니다(실제로는 6.6~6.7ms). 나머지 두 열은 뺐습니다.",
-            "command": "cd labs/linux-fsync\nEXTRA_SYNC_MS=5 docker compose run \\\n  --rm lab python3 sync_policy.py",
             "output": "저장 방법\t초당 접수\t응답 중앙값\t초당 fsync\t답했지만 저장을 확인하지 못한 기록(최대)\n한 건마다\t97건\t668.5ms\t97번\t0건\n모아서\t2,458건\t26.2ms\t77번\t0건\n1초마다\t110,699건\t0.6ms\t1번\t119,961건\n커널에 맡김\t112,864건\t0.6ms\t0번\t전부",
             "reading": "모아서 저장하는 쪽이 약 26배를 받았고 응답도 짧았습니다. 저장 한 번은 10~12ms입니다. 한 건마다 저장하면 64개가 한 줄로 서서 64번쯤 기다리므로 응답이 0.5초를 넘습니다. 다섯 번 쟀고, 먼저 답하는 둘의 차이는 회차마다 달라 비교하지 않습니다."
           }

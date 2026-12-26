@@ -1080,7 +1080,6 @@
         {
           "experiment": {
             "setup": "Node.js 서버와, Route 53 역할의 권한 서버(레코드를 가진 DNS 서버), 리졸버(CoreDNS)를 띄웁니다. 7초에 앞의 세 설정은 서울 서버를 끄고, 뒤의 두 설정은 DB만 고장 냅니다. 뒤의 둘은 확인 경로만 다릅니다. `/healthz`는 프로세스만, `/ready`는 DB까지 봅니다. 장애 뒤 1초마다 새 연결로 37번 요청하고, 45초에는 둘 다 비정상일 때의 답을 보려고 도쿄도 끕니다.",
-            "command": "cd labs/aws-route53\ndocker compose run --rm load\n\n# 정리 (다시 실행하기 전에도 필요)\ndocker compose --profile load down -v --rmi local",
             "output": "Node.js v24.22.2, 7초에 서울 장애, 45초에 도쿄도 종료\n-- 7.0초: 서울 /die\n-- 7.0초: 서울 /db-down\n-- 45.0초: 도쿄 /die\n기준: 간격 2초, 임계값 3, TTL 10초\n앞의 셋은 서버 종료, 뒤의 둘은 DB 고장\n\n설정\t답이 도쿄로\t요청이 도쿄로\t실패\n기준\t6초\t14초\t13/37\n간격 6초\t18초\t25초\t24/37\nTTL 40초\t6초\t33초\t32/37\nDB 고장, /healthz\t없음\t없음\t37/37\nDB 고장, /ready\t6초\t14초\t13/37\n\n실패 이유: 500, ECONNREFUSED\n둘 다 죽은 뒤 기준: 답은 서울, 요청은 ECONNREFUSED",
             "reading": "시각은 장애부터 센 초입니다. 아홉 번 실행해 답이 바뀐 시각은 같았고, 요청이 옮겨 간 시각은 아래 표의 범위였습니다. `/healthz`는 한 번도 옮겨 가지 않았습니다. 장애를 늘 같은 시점에 내서 범위가 좁습니다. 연결이 끊기는 순간에 따라 실패 이유에 `ECONNRESET`이 섞이기도 합니다."
           }

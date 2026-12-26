@@ -369,7 +369,6 @@
         {
           "experiment": {
             "setup": "본문의 식을 그대로 계산하는 프로그램이며 AWS를 재지 않습니다. `쌓임`은 8장처럼 연결을 다시 쓰지 않아 300초씩 남을 때이고, `한 대에`는 영역 하나가 멈췄을 때 남은 서버의 값입니다.",
-            "command": "cd labs/aws-design-practice\ndocker compose run --rm lab \\\n  node lab.mjs estimate\n\n# 숫자를 바꿔 다시 계산\ndocker compose run --rm lab \\\n  node lab.mjs estimate ttl=600 us=40",
             "output": "나라\t초당\t히트율\t오리진\t첫 응답\n한국\t400\t77%\t93\t76ms\n일본\t80\t54%\t37\t106ms\n미국\t20\t11%\t18\t273ms\n\n계산한 값\t결과\n오리진 요청\t초당 298건\n서버\t9대\n결제 연결, 다시 씀\t18개\n결제 연결, 한 대에\t3개\n결제 연결, 쌓임\t3,618개\n한 달 무효화\t3,000개\n무효화 요금\t10달러",
             "reading": "미국은 평균 60 + 0.89 × 240 = 273ms로 200ms를 넘습니다. 298건은 상품 화면의 미스 148건과 회원·주문 150건입니다. 결제 연결은 12 × 1.5 = 18개, 쌓이면 12 × 300 + 18 = 3,618개입니다. 무효화는 가격마다 태그 하나를 지울 때입니다. 바꿀 이름은 kr, jp, us, usCaches, ttl, api, perServer, zones(2 이상), pay, payTime, payIdle, prices입니다."
           }
@@ -612,7 +611,6 @@
         {
           "experiment": {
             "setup": "가상 시간으로 흘려보낸 실험이며 CloudFront가 아닙니다. 요청은 앞의 가정대로 무작위로 옵니다. `Shield`는 해외의 미스가 한국이 쓰는 서울의 캐시를 더 거친다는 뜻이고, 받은 화면은 처음부터 TTL만큼 저장한다고 봅니다. `공통`은 Shield를 켜고 세 나라의 본문이 모두 같은, 가장 유리한 경우입니다.",
-            "command": "docker compose run --rm lab \\\n  node lab.mjs cache\n\n# 정리\ndocker compose down -v --rmi local",
             "output": "설정\t한국\t일본\t미국\t오리진\t미국 응답\n60초\t77%\t54%\t11%\t148\t273~274ms\n60초, Shield\t77%\t54%\t11%\t145\t264ms\n600초\t94%\t83%\t50%\t49\t179~180ms\n600초, Shield\t94%\t83%\t50%\t45\t168ms\n600초, 공통\t94%\t83%\t50%\t26\t152~153ms",
             "reading": "나라의 숫자는 가까운 캐시의 히트율, `오리진`은 서버가 받는 초당 상품 요청입니다. TTL을 600초로 늘리자 오리진은 148건에서 49건이 됐습니다. Shield는 3~4건만 더 줄였고, 본문까지 같으면 26건입니다. `~`는 난수 세 묶음의 범위입니다. Shield가 없는 두 줄은 식의 값과 같았고, 두 번 실행해 같았습니다."
           }

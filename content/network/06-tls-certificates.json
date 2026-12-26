@@ -614,7 +614,6 @@
         {
           "experiment": {
             "setup": "HTTPS 서버가 포트마다 다른 인증서를 보냅니다. `루트 모름`은 루트 등록을 뺀 경우이고, `중간 등록`은 서버가 중간 인증서를 빠뜨린 채 클라이언트에 그 인증서를 더한 경우입니다. 코드는 `labs/tls-certificates`에 있습니다.",
-            "command": "cd labs/tls-certificates\ndocker compose run --rm --build load\n\n# 정리\ndocker compose --profile load down -v --rmi local",
             "output": "Node.js v24.22.2, OpenSSL 3.5.9\n\n상황\t결과\n중간 빠짐\tUNABLE_TO_VERIFY_LEAF_SIGNATURE\n전체 체인\t200 ok\n이름 다름\tERR_TLS_CERT_ALTNAME_INVALID\n만료\tCERT_HAS_EXPIRED\n루트 모름\tUNABLE_TO_GET_ISSUER_CERT_LOCALLY\n중간 등록\t200 ok\n\n중간 인증서를 받으러 온 요청: 0번",
             "reading": "서버가 중간 인증서를 함께 보내자 같은 루트로 성공했습니다. AIA 주소가 있어도 서버를 시작한 뒤 `/int.crt` 요청은 0번이었습니다. 세 번 실행해 결과가 같았습니다. 브라우저의 동작은 이 실험에서 보지 않았습니다."
           }
@@ -1263,7 +1262,6 @@
         {
           "experiment": {
             "setup": "8441은 서버 인증서만, 8442는 중간 인증서까지, 8443은 다른 이름의 인증서를 체인과 함께 보냅니다. 세 번 모두 `api.pay.test`로 이름을 검증합니다. `s:`는 인증서의 주인, `i:`는 발급자입니다.",
-            "command": "cd labs/tls-certificates\ndocker compose run --rm --build load \\\n  sh diagnose.sh\n\n# 정리\ndocker compose --profile load down -v --rmi local",
             "output": "== 포트 8441\n 0 s:CN=api.pay.test\n   i:CN=Lab Intermediate CA\nVerify return code: 21 (unable to verify the first certificate)\n== 포트 8442\n 0 s:CN=api.pay.test\n   i:CN=Lab Intermediate CA\n 1 s:CN=Lab Intermediate CA\n   i:CN=Lab Root CA\nVerify return code: 0 (ok)\n== 포트 8443\n 0 s:CN=old.pay.test\n   i:CN=Lab Intermediate CA\n 1 s:CN=Lab Intermediate CA\n   i:CN=Lab Root CA\nVerify return code: 62 (hostname mismatch)",
             "reading": "8441은 중간 CA의 인증서가 목록에 없어 21입니다. 8442는 체인과 이름이 맞아 0입니다. 8443은 체인이 이어져도 이름이 달라 62입니다. 세 번 실행해 같았습니다."
           }
