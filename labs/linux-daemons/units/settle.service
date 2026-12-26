@@ -1,0 +1,11 @@
+[Unit]
+Description=정산 프로그램
+Wants=db.service
+After=db.service
+
+[Service]
+ExecStart=/usr/local/bin/node /lab/settle.mjs
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

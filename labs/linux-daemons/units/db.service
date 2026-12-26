@@ -1,0 +1,9 @@
+[Unit]
+Description=DB
+
+[Service]
+ExecStart=/usr/local/bin/node /lab/db.mjs
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

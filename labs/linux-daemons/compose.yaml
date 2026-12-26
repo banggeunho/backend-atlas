@@ -1,0 +1,24 @@
+# systemd를 PID 1로 띄운 컨테이너로 부팅과 재시작을 본다. 개인 PC에서만 실행한다.
+# 실행(호스트에서): sh boot.sh, sh reboot.sh, sh timer.sh, sh docker.sh, sh check.sh relation(또는 types, exits, limits, closing)
+# 테스트: docker compose run --rm test. 끝나면 docker compose --profile lab down -v --rmi local
+# Docker 29에서 확인했다. --privileged 대신 이 컨테이너의 cgroup에만 쓰게 한다(writable-cgroups).
+services:
+  lab: &lab
+    build: .
+    image: linux-daemons-lab
+    working_dir: /lab
+    volumes: ['.:/lab:ro']
+    entrypoint: [sh, /lab/start.sh]
+    cgroup: private
+    security_opt: ['writable-cgroups=true']
+    tmpfs: [/run, /run/lock, /tmp]
+    network_mode: none
+    cpus: 1
+    mem_limit: 256m
+    memswap_limit: 256m
+    pids_limit: 200
+    profiles: [lab]
+  test:
+    <<: *lab
+    entrypoint: []
+    command: [node, --test]
