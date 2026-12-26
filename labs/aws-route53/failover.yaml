@@ -1,0 +1,93 @@
+# 본문에 실은 CloudFormation 조각의 전체. 문법만 검사했고 실제 AWS에 배포하지 않았다.
+AWSTemplateFormatVersion: '2010-09-09'
+Parameters:
+  ZoneId: { Type: 'AWS::Route53::HostedZone::Id' }
+  SeoulAlbDns: { Type: String }
+  SeoulAlbZoneId: { Type: String }
+  TokyoAlbDns: { Type: String }
+  TokyoAlbZoneId: { Type: String }
+  Target:
+    # 같은 이름의 레코드는 한 가지 방식으로만 만들 수 있다
+    Type: String
+    AllowedValues: [ip, alb]
+    Default: ip
+Conditions:
+  UseIp: !Equals [!Ref Target, ip]
+  UseAlb: !Equals [!Ref Target, alb]
+Resources:
+  SeoulCheck:
+    Type: AWS::Route53::HealthCheck
+    Properties:
+      HealthCheckConfig:
+        Type: HTTPS
+        IPAddress: 192.0.2.10
+        Port: 443
+        FullyQualifiedDomainName: >-
+          api.example.com
+        EnableSNI: true
+        ResourcePath: /ready
+        RequestInterval: 10
+        FailureThreshold: 3
+  TokyoCheck:
+    Type: AWS::Route53::HealthCheck
+    Properties:
+      HealthCheckConfig:
+        Type: HTTPS
+        IPAddress: 198.51.100.10
+        Port: 443
+        FullyQualifiedDomainName: >-
+          api.example.com
+        EnableSNI: true
+        ResourcePath: /ready
+        RequestInterval: 10
+        FailureThreshold: 3
+  ApiSeoul:
+    Type: AWS::Route53::RecordSet
+    Condition: UseIp
+    Properties:
+      HostedZoneId: !Ref ZoneId
+      Name: api.example.com
+      Type: A
+      TTL: '60'
+      SetIdentifier: seoul
+      Failover: PRIMARY
+      HealthCheckId: !Ref SeoulCheck
+      ResourceRecords: [192.0.2.10]
+  ApiTokyo:
+    Type: AWS::Route53::RecordSet
+    Condition: UseIp
+    Properties:
+      HostedZoneId: !Ref ZoneId
+      Name: api.example.com
+      Type: A
+      TTL: '60'
+      SetIdentifier: tokyo
+      Failover: SECONDARY
+      HealthCheckId: !Ref TokyoCheck
+      ResourceRecords: [198.51.100.10]
+  ApiSeoulAlb:
+    Type: AWS::Route53::RecordSet
+    Condition: UseAlb
+    Properties:
+      HostedZoneId: !Ref ZoneId
+      Name: api.example.com
+      Type: A
+      SetIdentifier: seoul
+      Failover: PRIMARY
+      AliasTarget:
+        DNSName: !Ref SeoulAlbDns
+        HostedZoneId: !Ref SeoulAlbZoneId
+        EvaluateTargetHealth: true
+  ApiTokyoAlb:
+    Type: AWS::Route53::RecordSet
+    Condition: UseAlb
+    Properties:
+      HostedZoneId: !Ref ZoneId
+      Name: api.example.com
+      Type: A
+      SetIdentifier: tokyo
+      Failover: SECONDARY
+      AliasTarget:
+        DNSName: !Ref TokyoAlbDns
+        HostedZoneId: !Ref TokyoAlbZoneId
+        EvaluateTargetHealth: true

@@ -1,0 +1,48 @@
+x-node: &node
+  image: node:24.22.2-alpine
+  volumes: ['.:/lab:ro', 'zone:/zone']
+
+services:
+  primary:
+    <<: *node
+    command: node /lab/server.mjs primary
+    networks: { lab: { ipv4_address: 10.231.54.11 } }
+  secondary:
+    <<: *node
+    command: node /lab/server.mjs secondary
+    networks: { lab: { ipv4_address: 10.231.54.12 } }
+  degraded:
+    <<: *node
+    command: node /lab/server.mjs degraded
+    networks: { lab: { ipv4_address: 10.231.54.13 } }
+  checker:
+    <<: *node
+    command: node /lab/checker.mjs
+    networks: [lab]
+  auth:
+    image: coredns/coredns:1.13.1
+    command: -conf /lab/auth.Corefile
+    volumes: ['./auth.Corefile:/lab/auth.Corefile:ro', 'zone:/zone:ro']
+    depends_on: [checker]
+    restart: on-failure
+    networks: { lab: { ipv4_address: 10.231.54.53 } }
+  resolver:
+    image: coredns/coredns:1.13.1
+    command: -conf /lab/resolver.Corefile
+    volumes: ['./resolver.Corefile:/lab/resolver.Corefile:ro']
+    depends_on: [auth]
+    networks: { lab: { ipv4_address: 10.231.54.54 } }
+  load:
+    <<: *node
+    command: node /lab/load.mjs
+    depends_on: [primary, secondary, degraded, checker, auth, resolver]
+    networks: [lab]
+    profiles: [load]
+
+volumes:
+  zone:
+
+networks:
+  lab:
+    ipam:
+      config: [{ subnet: 10.231.54.0/24 }]
