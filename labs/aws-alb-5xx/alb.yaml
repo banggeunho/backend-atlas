@@ -1,0 +1,72 @@
+# 본문에 실은 CloudFormation 조각의 전체. 문법만 검사했고 실제 AWS에 배포하지 않았다.
+# 요청을 받으려면 보안 그룹에서 ALB의 443과 대상의 3000을 허용하고, 대상 그룹에 서버를 등록해야 한다.
+AWSTemplateFormatVersion: '2010-09-09'
+Parameters:
+  VpcId: { Type: 'AWS::EC2::VPC::Id' }
+  SubnetIds: { Type: 'List<AWS::EC2::Subnet::Id>' }
+  CertificateArn: { Type: String }
+Resources:
+  Alb:
+    Type: AWS::ElasticLoadBalancingV2::LoadBalancer
+    Properties:
+      Type: application
+      Subnets: !Ref SubnetIds
+  HttpsListener:
+    Type: AWS::ElasticLoadBalancingV2::Listener
+    Properties:
+      LoadBalancerArn: !Ref Alb
+      Port: 443
+      Protocol: HTTPS
+      Certificates: [{ CertificateArn: !Ref CertificateArn }]
+      DefaultActions:
+        - Type: forward
+          TargetGroupArn: !Ref WebTargets
+  EventRule:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      ListenerArn: !Ref HttpsListener
+      Priority: 10
+      Conditions:
+        - Field: path-pattern
+          PathPatternConfig:
+            Values: ['/event/*']
+      Actions:
+        - Type: forward
+          TargetGroupArn: !Ref EventTargets
+  WebTargets:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      VpcId: !Ref VpcId
+      TargetType: ip
+      Protocol: HTTP
+      Port: 3000
+      HealthCheckPath: /health
+      TargetGroupAttributes:
+        # 가장 긴 요청 20초에 여유를 둔 값
+        - Key: >-
+            deregistration_delay.timeout_seconds
+          Value: '40'
+  EventTargets:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      VpcId: !Ref VpcId
+      TargetType: ip
+      Protocol: HTTP
+      Port: 3000
+      HealthCheckPath: /health
+  Alb5xxAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      Namespace: AWS/ApplicationELB
+      MetricName: HTTPCode_ELB_5XX_Count
+      Dimensions:
+        - Name: LoadBalancer
+          Value: !GetAtt Alb.LoadBalancerFullName
+      Statistic: Sum
+      Period: 60
+      EvaluationPeriods: 3
+      DatapointsToAlarm: 2
+      Threshold: 10 # 요청량에 맞게 정한다
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      # 알림을 받으려면 AlarmActions에 SNS 주제를 넣는다.
