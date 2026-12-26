@@ -1,0 +1,9 @@
+# 캐시 태그로 지우기와 대상별 동시 요청 상한을 흉내 내 비교한다. AWS를 재지 않는다.
+# 실행: docker compose run --rm lab node lab.mjs tags|limit
+services:
+  lab:
+    image: node:24.22.2-alpine
+    working_dir: /lab
+    volumes: ['.:/lab:ro']
+    command: node lab.mjs tags
+    network_mode: none

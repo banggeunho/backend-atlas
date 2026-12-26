@@ -1,0 +1,64 @@
+# 10장의 설정을 한곳에 모은 CloudFormation이다. 문법만 검사했고 배포하지 않았다.
+AWSTemplateFormatVersion: '2010-09-09'
+Parameters:
+  VpcId:
+    Type: AWS::EC2::VPC::Id
+Resources:
+  Shop:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        # 오리진이 태그를 적어 보낼 헤더
+        CacheTagConfig:
+          HeaderName: cache-tag
+        DefaultCacheBehavior:
+          TargetOriginId: app
+          ViewerProtocolPolicy: redirect-to-https
+          # CachingDisabled: 회원별 화면과 주문은 저장하지 않는다.
+          # 인증 쿠키를 넘길 오리진 요청 정책과 POST를 받을
+          # AllowedMethods는 여기서 생략했다. 따로 설정한다
+          CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+        CacheBehaviors:
+          # 모두에게 같은 공개 화면만 저장한다. 목록, 기획전 경로도 같은 방법으로 더한다
+          - PathPattern: /products/*
+            TargetOriginId: app
+            ViewerProtocolPolicy: redirect-to-https
+            # CachingOptimized
+            CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+        Origins:
+          - Id: app
+            DomainName: origin.example.com
+            CustomOriginConfig:
+              OriginProtocolPolicy: https-only
+              # TLSv1.1 이하가 있으면 HTTP/1.1
+              OriginSSLProtocols: [TLSv1.2]
+              OriginHttpVersion: http2
+  ImageTargets:
+    Type: >-
+      AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      VpcId: !Ref VpcId
+      TargetType: ip
+      Protocol: HTTP
+      # 에이전트가 요청을 받는 포트
+      Port: 8080
+      # 에이전트와 ALB가 신호를 주고받는 포트
+      TargetControlPort: 3000
+      # 에이전트를 지나 앱까지 확인
+      HealthCheckPort: '8080'
+      HealthCheckPath: /health
+  ShopZone:
+    # 이 영역을 만든 스택에서 수정한다
+    # 새 스택으로 만들면 영역이 겹쳐 실패
+    Type: AWS::Route53::HostedZone
+    Properties:
+      Name: example.com
+      VPCs:
+        - VPCId: !Ref VpcId
+          VPCRegion: !Ref AWS::Region
+      HostedZoneConfig:
+        # 유료 등급
+        HostedZoneTier: ADVANCED
+      HostedZoneFeatures:
+        EnablePublicDNSFallback: true
