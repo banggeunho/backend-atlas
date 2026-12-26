@@ -50,9 +50,17 @@ const tableRefs = (diagram, path) =>
 
 const REFS = { flow: flowRefs, sequence: sequenceRefs, bars: () => [], table: tableRefs };
 
+// 상태 id는 화살표 marker의 url(#id)에 들어가므로 공백이 있으면 화살표 머리가 사라진다.
+const checkStateId = (state, path) =>
+  /^\S+$/.test(state.id ?? '') ? [] : [`${path}: 상태 id가 비었거나 공백이 있음 "${state.id ?? ''}"`];
+
 const checkDiagram = (diagram, path) => {
   if (!DIAGRAM_TYPES.includes(diagram?.type)) return [`${path}: 알 수 없는 도식 형식 ${diagram?.type}`];
-  return [...text(diagram.label, `${path}.label`), ...REFS[diagram.type](diagram, path)];
+  return [
+    ...text(diagram.label, `${path}.label`),
+    ...statesOf(diagram).flatMap((s) => checkStateId(s, path)),
+    ...REFS[diagram.type](diagram, path),
+  ];
 };
 
 const checkAnimation = (animation, path = 'animation', minStates = 2) => [

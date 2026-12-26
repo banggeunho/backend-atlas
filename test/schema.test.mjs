@@ -23,6 +23,11 @@ test('없는 노드를 잇는 선과 없는 참여자를 찾아낸다', () => {
   assert.match(broken((c) => { c.animation.states[0].events[0].to = 'ghost'; }), /없는 참여자 ghost/);
 });
 
+test('화살표가 사라지는 상태 id를 거절한다', () => {
+  assert.match(broken((c) => { c.animation.states[0].id = '502 배포'; }), /공백이 있음 "502 배포"/);
+  assert.match(broken((c) => { delete c.animation.states[0].id; }), /상태 id가 비었거나/);
+});
+
 test('같은 질문에 답하는 그림을 거절한다', () => {
   assert.match(broken((c) => { c.sections[2].blocks[1].figure.answers = c.sections[0].blocks[1].figure.answers; }), /같은 질문/);
 });
