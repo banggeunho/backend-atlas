@@ -1,0 +1,17 @@
+# 실행: docker compose run --rm lab python3 kill_writer.py(또는 sync_policy.py, replace_file.py, disk_requests.py, watch_dirty.py)
+# 저장 시간과 더한 기다림을 나눠 보기: docker compose run --rm -e DETAIL=1 -e EXTRA_SYNC_MS=5 lab python3 sync_policy.py
+# 테스트: docker compose run --rm lab python3 -m unittest. 끝나면 docker compose --profile lab down -v로 실습 파일까지 지운다.
+services:
+  lab:
+    image: python:3.12.16-slim
+    working_dir: /lab
+    volumes: ['.:/lab:ro', 'data:/data']
+    environment: { PYTHONDONTWRITEBYTECODE: '1', EXTRA_SYNC_MS: '${EXTRA_SYNC_MS:-0}' }
+    network_mode: none
+    cpus: 2
+    mem_limit: 512m
+    memswap_limit: 512m
+    pids_limit: 200
+    profiles: [lab]
+volumes:
+  data:
