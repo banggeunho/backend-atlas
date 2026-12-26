@@ -1,0 +1,31 @@
+# 실행: docker compose run --rm lab python3 cold_warm.py(또는 thrash.py, counted.py, mapped.py), sh choose.sh
+# 요청마다 한 군데만 읽기: docker compose run --rm -e BLOCKS=1 lab python3 thrash.py 64 256
+# 테스트: docker compose run --rm lab python3 -m unittest. 끝나면 docker compose --profile lab down -v로 실습 파일까지 지운다.
+services:
+  lab: &lab
+    image: python:3.12.16-slim
+    working_dir: /lab
+    volumes: ['.:/lab:ro', 'data:/data']
+    environment: { PYTHONDONTWRITEBYTECODE: '1' }
+    network_mode: none
+    cpus: 2
+    mem_limit: 512m
+    memswap_limit: 512m
+    pids_limit: 50
+    # 다른 컨테이너가 느려지지 않게 읽기 속도를 묶는다. 이 컨테이너에만 걸린다.
+    # Docker가 쓰는 디스크 이름이 다르면 먼저 export DISK=/dev/sda처럼 정한다.
+    blkio_config:
+      device_read_bps:
+      - { path: '${DISK:-/dev/vdb}', rate: 200mb }
+    profiles: [lab]
+  more-memory:
+    <<: *lab
+    mem_limit: 768m
+    memswap_limit: 768m
+  faster-disk:
+    <<: *lab
+    blkio_config:
+      device_read_bps:
+      - { path: '${DISK:-/dev/vdb}', rate: 400mb }
+volumes:
+  data:
