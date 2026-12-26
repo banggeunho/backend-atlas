@@ -1,0 +1,38 @@
+# 콜백이 실행되는 순서를 세고, 긴 일을 나누는 방법마다 다른 요청이 얼마나 기다리는지 잰다.
+# 호스트 포트는 열지 않는다. 폴더는 읽기 전용으로만 붙인다.
+# 실행: docker compose run --rm order && docker compose run --rm client
+x-node: &node
+  image: node:26.15.1-slim
+  init: true
+  working_dir: /lab
+  volumes: ['.:/lab:ro']
+  cpus: 2
+  mem_limit: 512m
+  memswap_limit: 512m
+  pids_limit: 100
+services:
+  server:
+    <<: *node
+    container_name: node-event-loop-server
+    command: timeout 120 node server.mjs
+  client:
+    <<: *node
+    container_name: node-event-loop-client
+    command: timeout 60 node client.mjs
+    depends_on: [server]
+    profiles: [client]
+  order:
+    <<: *node
+    container_name: node-event-loop-order
+    command: timeout 60 node count-order.mjs
+    profiles: [client]
+  profile:
+    <<: *node
+    container_name: node-event-loop-profile
+    command: timeout 60 node profile.mjs
+    profiles: [client]
+  test:
+    <<: *node
+    container_name: node-event-loop-test
+    command: timeout 60 node --test lab.test.mjs
+    profiles: [client]
