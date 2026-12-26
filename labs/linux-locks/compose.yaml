@@ -1,0 +1,26 @@
+# 조회 기록을 집계하는 워커 스레드를, 값을 함께 고치는 방법만 바꿔 비교한다. 호스트 포트는 열지 않는다.
+# 실행: docker compose run --rm lab node before.mjs (after.mjs, sharing.mjs, await-race.mjs, deadlock.mjs)
+# 조회가 고르게 퍼질 때: docker compose run --rm -e HOT_EVERY=1000 lab node after.mjs
+# Go의 뮤텍스로 비교: docker compose run --rm go
+# 기다리는 곳 보기: sh observe.sh   테스트: docker compose run --rm lab node --test
+x-limits: &limits
+  working_dir: /lab
+  volumes: ['.:/lab:ro']
+  init: true
+  network_mode: none
+  # 워커 8개와 메인 스레드가 한도에 걸려 멈추지 않게 한다.
+  cpus: 9
+  mem_limit: 768m
+  memswap_limit: 768m
+  profiles: [lab]
+services:
+  lab:
+    <<: *limits
+    image: node:26.15.1-slim
+    pids_limit: 100
+  go:
+    <<: *limits
+    image: golang:1.27.5-alpine
+    pids_limit: 200
+    environment: { GOCACHE: /tmp/go-cache }
+    command: go run mutex.go
