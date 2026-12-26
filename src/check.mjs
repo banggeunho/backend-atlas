@@ -1,6 +1,6 @@
 import { readBooks, readGlossary, readPrivateWords } from './content.mjs';
 import { checkGlossary } from './glossary.mjs';
-import { checkChapter, findPrivateWords } from './schema.mjs';
+import { checkPage, checkRelated, findPrivateWords } from './schema.mjs';
 import { findLiteralTerms } from './terms.mjs';
 
 const words = readPrivateWords('.private-words');
@@ -10,11 +10,11 @@ const glossary = readGlossary('content');
 const glossaryRaw = JSON.stringify(glossary);
 const chapterProblems = books.flatMap((book) =>
   book.chapters.flatMap((chapter) =>
-    [...checkChapter(chapter, book), ...findPrivateWords(chapter.raw, words), ...findLiteralTerms(chapter.raw)].map((p) => `${book.slug}/${chapter.slug} ${p}`),
+    [...checkPage(chapter, book), ...findPrivateWords(chapter.raw, words), ...findLiteralTerms(chapter.raw)].map((p) => `${book.slug}/${chapter.slug} ${p}`),
   ),
 );
 const glossaryProblems = [...checkGlossary(glossary, books), ...findPrivateWords(glossaryRaw, words), ...findLiteralTerms(glossaryRaw)];
-const problems = [...chapterProblems, ...glossaryProblems.map((p) => `용어 사전 ${p}`)];
+const problems = [...chapterProblems, ...checkRelated(books), ...glossaryProblems.map((p) => `용어 사전 ${p}`)];
 
 console.log(problems.length ? problems.join('\n') : '모든 장이 형식을 지킴');
 process.exitCode = problems.length ? 1 : 0;

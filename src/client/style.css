@@ -107,3 +107,6 @@ text[class*=t-]{font-weight:650}
 .term-box strong{font-size:18px}.term-box p{margin:6px 0 14px}
 .term-box div{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}.term-box button{margin-left:auto}
 .glossary div{scroll-margin-top:16px}.glossary div:target{border-left:3px solid var(--normal);padding-left:12px}
+.theory-links{margin:16px 0 0;font-size:15px;color:var(--soft)}
+.predict+.predict{margin-top:28px}
+.related{padding-left:18px;max-width:44em}.related li{margin:0 0 10px}.related span{display:block;font-size:15px;color:var(--soft)}

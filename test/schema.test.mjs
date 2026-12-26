@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { checkChapter, findPrivateWords } from '../src/schema.mjs';
+import { checkChapter, checkRelated, checkTheory, findPrivateWords } from '../src/schema.mjs';
+import { theory } from './theory-sample.mjs';
 
 const chapter = () => JSON.parse(readFileSync('content/network/04-idle-timeout-502.json', 'utf8'));
 const broken = (change) => {
@@ -48,4 +49,27 @@ test('선택 연습은 상황마다 모든 선택지를 판정하고 가장 알�
 
 test('장의 위치는 책의 경로 안에 있어야 한다', () => {
   assert.match(checkChapter({ ...chapter(), place: ['달'] }, { path: ['서버'] }).join('\n'), /경로에 없는 위치 달/);
+});
+
+const brokenTheory = (change) => {
+  const value = theory();
+  change(value);
+  return checkTheory(value).join('\n');
+};
+
+test('개념 정리는 상황과 실험 없이도 형식을 지킨다', () => assert.deepEqual(checkTheory(theory()), []));
+
+test('개념 정리의 빠진 항목과 쓰지 않는 조각을 찾아낸다', () => {
+  assert.match(brokenTheory((p) => { p.definition = ''; }), /definition: 비어 있음/);
+  assert.match(brokenTheory((p) => { p.quiz[1].options[0].correct = false; }), /quiz\[1\]: 정답은 하나/);
+  assert.match(brokenTheory((p) => { p.sections[2].blocks.push({ experiment: { setup: '가', output: '나', reading: '다' } }); }), /쓰지 않는 조각 experiment/);
+  assert.match(brokenTheory((p) => { p.sections[1].blocks[1].figure.answers = '첫 질문?'; }), /같은 질문/);
+});
+
+test('개념 정리가 가리키는 장은 있어야 한다', () => {
+  const chapters = { slug: 'linux', chapters: [{ slug: '01-process-thread' }] };
+  const shelf = (page) => ({ slug: 'theory-os', kind: 'theory', chapters: [{ ...page, slug: '01-sample' }] });
+  const gone = { ...theory(), related: [{ chapter: 'linux/99-gone', why: '없음' }] };
+  assert.deepEqual(checkRelated([chapters, shelf(theory())]), []);
+  assert.match(checkRelated([chapters, shelf(gone)]).join('\n'), /없는 장 linux\/99-gone/);
 });

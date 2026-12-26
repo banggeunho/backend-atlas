@@ -82,11 +82,11 @@ const checkFigure = (figure, path) => {
   ];
 };
 
-const checkPredict = (predict) => [
-  ...text(predict?.question, 'predict.question', 120),
-  ...count(predict?.options, 'predict.options', 2, 4),
-  ...(predict?.options?.filter((o) => o.correct).length === 1 ? [] : ['predict: 정답은 하나여야 함']),
-  ...each(predict?.options, (o, i) => text(o.why, `predict.options[${i}].why`, 140)),
+const checkPredict = (predict, path = 'predict') => [
+  ...text(predict?.question, `${path}.question`, 120),
+  ...count(predict?.options, `${path}.options`, 2, 4),
+  ...(predict?.options?.filter((o) => o.correct).length === 1 ? [] : [`${path}: 정답은 하나여야 함`]),
+  ...each(predict?.options, (o, i) => text(o.why, `${path}.options[${i}].why`, 140)),
 ];
 
 const checkExperiment = (e, path) => [
@@ -134,8 +134,8 @@ const checkBlock = (block, path) => {
   return BLOCKS[type](block[type], `${path}.${type}`);
 };
 
-const checkSections = (sections) => [
-  ...count(sections, 'sections', 4, 8),
+const checkSections = (sections, min = 4, max = 8) => [
+  ...count(sections, 'sections', min, max),
   ...each(sections, (s, i) => [
     ...text(s.title, `sections[${i}].title`, 30),
     ...count(s.blocks, `sections[${i}].blocks`, 2, 14),
@@ -215,7 +215,6 @@ const checkSource = (source, i) => [
 ];
 
 export const checkChapter = (chapter, book = {}) => {
-  const questions = blocksOf(chapter, 'figure').map((f) => f.answers);
   return [
     ...text(chapter.title, 'title', 40),
     ...text(chapter.symptom, 'symptom', LIMITS.symptom),
@@ -227,13 +226,58 @@ export const checkChapter = (chapter, book = {}) => {
     ...text(chapter.conclusion, 'conclusion', LIMITS.conclusion),
     ...checkSections(chapter.sections),
     ...checkAmounts(chapter),
-    ...(new Set(questions).size === questions.length ? [] : ['figures: 같은 질문에 답하는 그림이 있음']),
+    ...checkQuestions(chapter),
     ...checkPractice(chapter.practice),
     ...text(chapter.explain?.prompt, 'explain.prompt', 120),
     ...text(chapter.explain?.answer, 'explain.answer', 320),
     ...count(chapter.sources, 'sources', 3, 24),
     ...each(chapter.sources, checkSource),
   ];
+};
+
+const checkQuestions = (page) => {
+  const questions = blocksOf(page, 'figure').map((f) => f.answers);
+  return new Set(questions).size === questions.length ? [] : ['figures: 같은 질문에 답하는 그림이 있음'];
+};
+
+const THEORY_BLOCKS = ['text', 'figure', 'code', 'myth'];
+
+const checkTheoryBlocks = (page) =>
+  Object.keys(BLOCKS)
+    .filter((type) => !THEORY_BLOCKS.includes(type) && blocksOf(page, type).length)
+    .map((type) => `개념 정리에 쓰지 않는 조각 ${type}`);
+
+// 개념 정리는 장애 상황 없이 이론만 다루므로 상황, 실험, 진단 순서가 없다.
+export const checkTheory = (page) => [
+  ...text(page.title, 'title', 30),
+  ...text(page.definition, 'definition', LIMITS.conclusion),
+  ...count(page.why, 'why', 2, 4),
+  ...each(page.why, (p, i) => text(p, `why[${i}]`, LIMITS.text)),
+  ...checkAnimation(page.animation),
+  ...checkSections(page.sections, 3, 6),
+  ...checkTheoryBlocks(page),
+  ...count(blocksOf(page, 'figure'), '그림', 2, 5),
+  ...count(blocksOf(page, 'myth'), '오해', 1, 3),
+  ...checkQuestions(page),
+  ...count(page.quiz, 'quiz', 2, 4),
+  ...each(page.quiz, (q, i) => checkPredict(q, `quiz[${i}]`)),
+  ...count(page.related, 'related', 1, 4),
+  ...each(page.related, (r, i) => text(r.why, `related[${i}].why`, 60)),
+  ...count(page.sources, 'sources', 3, 16),
+  ...each(page.sources, checkSource),
+];
+
+export const isTheory = (book) => book.kind === 'theory';
+
+export const checkPage = (page, book) => (isTheory(book) ? checkTheory(page) : checkChapter(page, book));
+
+export const checkRelated = (books) => {
+  const chapters = new Set(books.filter((b) => !isTheory(b)).flatMap((b) => b.chapters.map((c) => `${b.slug}/${c.slug}`)));
+  return books.filter(isTheory).flatMap((b) =>
+    b.chapters.flatMap((c) =>
+      each(c.related, (r) => (chapters.has(r.chapter) ? [] : [`${b.slug}/${c.slug} related: 없는 장 ${r.chapter}`])),
+    ),
+  );
 };
 
 export const findPrivateWords = (raw, words) =>

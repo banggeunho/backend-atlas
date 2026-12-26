@@ -1,9 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readBooks } from '../src/content.mjs';
-import { chapterPage, drawOutput } from '../src/page.mjs';
+import { drawOutput, drawPage, indexPage } from '../src/page.mjs';
+import { isTheory } from '../src/schema.mjs';
+import { theory } from './theory-sample.mjs';
 
-const pages = readBooks('content').flatMap((b) => b.chapters.map((c) => ({ chapter: c, html: chapterPage(b, c) })));
+const books = readBooks('content');
+const drawAll = (list) => list.flatMap((b) => b.chapters.map((c) => ({ chapter: c, html: drawPage(b, c, { books }) })));
+const pages = drawAll(books);
+const chapters = drawAll(books.filter((b) => !isTheory(b)));
 
 test('모든 장의 애니메이션 단계에는 설명과 움직임이 함께 있다', () => {
   for (const { chapter } of pages) {
@@ -22,14 +27,14 @@ test('그림 좌표가 계산되지 않은 채로 나가지 않는다', () => {
 });
 
 test('상황과 개념을 먼저 설명한 뒤에 문제를 낸다', () => {
-  for (const { chapter, html } of pages) {
+  for (const { chapter, html } of chapters) {
     const order = ['<h2>상황</h2>', '<h2>먼저 알아둘 것</h2>', 'data-player', 'class="conclusion"', 'data-predict', 'data-practice'].map((m) => html.indexOf(m));
     assert.ok(order.every((at, i) => at > (order[i - 1] ?? -1)), chapter.slug);
   }
 });
 
 test('실험 출력의 열 수는 모든 줄이 같다', () => {
-  for (const { chapter, html } of pages) {
+  for (const { chapter, html } of chapters) {
     const table = html.match(/<table class="output">.*?<\/table>/s)?.[0] ?? '';
     const widths = new Set(table.split('<tr>').slice(1).map((r) => r.match(/<t[hd]>/g).length));
     assert.equal(widths.size, 1, chapter.slug);
@@ -57,4 +62,28 @@ test('본문에 실험을 따라 하는 명령이나 실습 폴더가 나오지 
     const body = html.split('<h2>근거</h2>')[0];
     assert.ok(!/labs\/|docker compose run|cd labs/.test(body), chapter.slug);
   }
+});
+
+const theoryBook = (chapter) => ({
+  slug: 'theory-os',
+  title: '운영체제 개념',
+  kind: 'theory',
+  chapters: [{ ...theory(), slug: '01-sample', related: [{ chapter, why: '여기서 만납니다.' }] }],
+});
+
+test('개념 정리와 장은 서로를 가리킨다', () => {
+  const linux = books.find((b) => b.slug === 'linux');
+  const chapter = linux.chapters[1];
+  const shelf = theoryBook(`linux/${chapter.slug}`);
+  const all = [linux, shelf];
+  assert.match(drawPage(shelf, shelf.chapters[0], { books: all }), new RegExp(`href="../linux/${chapter.slug}.html"`));
+  assert.match(drawPage(linux, chapter, { books: all }), /href="..\/theory-os\/01-sample.html"/);
+  assert.doesNotMatch(drawPage(linux, linux.chapters[2], { books: all }), /theory-os/);
+});
+
+test('책 목록은 개념 정리를 장과 나눠 보여 준다', () => {
+  const linux = books.find((b) => b.slug === 'linux');
+  const html = indexPage([theoryBook('linux/01-process-thread'), linux]);
+  assert.ok(html.indexOf('<h2>개념 정리</h2>') > html.indexOf('운영체제와 리눅스'));
+  assert.doesNotMatch(indexPage([linux]), /개념 정리/);
 });

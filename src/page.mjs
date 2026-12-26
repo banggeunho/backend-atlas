@@ -1,5 +1,6 @@
 import { renderState, statesOf } from './diagrams/index.mjs';
 import { createMatcher, entriesFor, linkTerms, termId } from './glossary.mjs';
+import { isTheory } from './schema.mjs';
 import { escapeHtml, inline } from './text.mjs';
 
 const shell = ({ title, root, nav, body, script }) => `<!doctype html>
@@ -20,10 +21,12 @@ const player = (animation, id = 'anim') => {
   return `<section class="player sheet" data-player data-captions="${escapeHtml(JSON.stringify(captions))}"><div>${views}</div><div>${picks(animation.states)}<p class="position" data-position></p><p class="caption" data-caption aria-live="polite"></p><div class="controls"><button type="button" data-action="prev">이전</button><button type="button" data-action="toggle">재생</button><button type="button" data-action="next">다음</button></div></div></section>`;
 };
 
-const predict = ({ question, options }) =>
-  `<section class="predict" data-predict><h2>이해했는지 확인하기</h2><p>${inline(question)}</p><ul>${options
+const question = ({ question: asked, options }, heading = '') =>
+  `<section class="predict" data-predict>${heading}<p>${inline(asked)}</p><ul>${options
     .map((o) => `<li data-option${o.correct ? ' data-correct' : ''}><button type="button">${inline(o.text)}</button><p class="why" hidden>${inline(o.why)}</p></li>`)
     .join('')}</ul></section>`;
+
+const predict = (item) => question(item, '<h2>이해했는지 확인하기</h2>');
 
 const situation = ({ story, facts }) =>
   `<h2>상황</h2><div class="prose">${story.map((p) => `<p>${inline(p)}</p>`).join('')}</div><dl class="facts">${facts.map((f) => `<div><dt>${inline(f.label)}</dt><dd>${inline(f.value)}</dd></div>`).join('')}</dl>`;
@@ -116,9 +119,19 @@ const chapterLink = (books, path, root) => {
 const termBox = (entry, { books, here }) =>
   `<div class="term-box" id="${termId(entry)}" popover role="dialog" aria-label="${escapeHtml(entry.term)}"><strong>${inline(entry.term)}</strong><p>${inline(entry.is)}</p><div>${entry.chapter === here ? '' : chapterLink(books, entry.chapter, '../')}<button type="button" popovertarget="${termId(entry)}" popovertargetaction="hide">닫기</button></div></div>`;
 
-const withTerms = (body, { glossary, books, here }) => {
-  const { html, used } = linkTerms(body, createMatcher(entriesFor(glossary, here.split('/')[0])));
+const withTerms = (body, { glossary, books, here, shelf = here.split('/')[0] }) => {
+  const { html, used } = linkTerms(body, createMatcher(entriesFor(glossary, shelf)));
   return html + used.map((e) => termBox(e, { books, here })).join('');
+};
+
+const sources = (list) =>
+  `<h2>근거</h2><ul class="sources">${list.map((s) => `<li><a href="${escapeHtml(s.url)}">${inline(s.title)}</a> <small>${inline(s.version)}</small></li>`).join('')}</ul>`;
+
+const theoryLinks = (books, here) => {
+  const links = books
+    .filter(isTheory)
+    .flatMap((b) => b.chapters.filter((c) => c.related.some((r) => r.chapter === here)).map((c) => `<a href="../${b.slug}/${c.slug}.html">${escapeHtml(c.title)}</a>`));
+  return links.length ? `<p class="theory-links">이론부터 보려면: ${links.join(', ')}</p>` : '';
 };
 
 export const chapterPage = (book, chapter, { glossary = [], books = [book] } = {}) =>
@@ -131,15 +144,44 @@ export const chapterPage = (book, chapter, { glossary = [], books = [book] } = {
       `<h1>${inline(chapter.title)}</h1><p class="lead">${inline(chapter.symptom)}</p>`,
       situation(chapter.situation),
       concepts(chapter.concepts),
+      theoryLinks(books, `${book.slug}/${chapter.slug}`),
       `<h2>무슨 일이 일어나는지 보기</h2>${player(chapter.animation)}`,
       `<p class="conclusion">${inline(chapter.conclusion)}</p>`,
       chapter.sections.map(section).join(''),
       predict(chapter.predict),
       `<h2>상황에 맞게 고르기</h2>${practice(chapter.practice)}`,
       `<h2>말로 설명하기</h2><p>${inline(chapter.explain.prompt)}</p>${fold('모범 답 보기', `<p>${inline(chapter.explain.answer)}</p>`)}`,
-      `<h2>근거</h2><ul class="sources">${chapter.sources.map((s) => `<li><a href="${escapeHtml(s.url)}">${inline(s.title)}</a> <small>${inline(s.version)}</small></li>`).join('')}</ul>`,
+      sources(chapter.sources),
     ].join(''), { glossary, books, here: `${book.slug}/${chapter.slug}` }),
   });
+
+const relatedChapters = (list, books) =>
+  `<h2>실제 장애에서 만나기</h2><ul class="related">${list
+    .map((r) => {
+      const book = books.find((b) => r.chapter.startsWith(`${b.slug}/`));
+      const chapter = book.chapters.find((c) => r.chapter === `${book.slug}/${c.slug}`);
+      return `<li><a href="../${r.chapter}.html">${inline(chapter.title)}</a><span>${inline(r.why)}</span></li>`;
+    })
+    .join('')}</ul>`;
+
+export const theoryPage = (book, page, { glossary = [], books = [book] } = {}) =>
+  shell({
+    title: `${page.title} | ${book.title}`,
+    root: '../',
+    script: true,
+    nav: `<a href="../index.html">책 목록</a><span>${escapeHtml(book.title)}</span>`,
+    body: withTerms([
+      `<h1>${inline(page.title)}</h1><p class="conclusion">${inline(page.definition)}</p>`,
+      `<h2>왜 필요한가요?</h2><div class="prose">${page.why.map((p) => `<p>${inline(p)}</p>`).join('')}</div>`,
+      `<h2>어떻게 움직이나요?</h2>${player(page.animation)}`,
+      page.sections.map(section).join(''),
+      `<h2>이해했는지 확인하기</h2>${page.quiz.map((q) => question(q)).join('')}`,
+      relatedChapters(page.related, books),
+      sources(page.sources),
+    ].join(''), { glossary, books, here: `${book.slug}/${page.slug}`, shelf: book.terms }),
+  });
+
+export const drawPage = (book, page, options) => (isTheory(book) ? theoryPage : chapterPage)(book, page, options);
 
 const byName = (a, b) => a.term.localeCompare(b.term, 'ko');
 
@@ -154,12 +196,18 @@ export const glossaryPage = (glossary, books) =>
       .join('')}</dl>`,
   });
 
+const shelf = (books) =>
+  `<ul class="books">${books
+    .map((b) => `<li class="sheet"><h3>${inline(b.title)}</h3><ol>${b.chapters.map((c) => `<li value="${c.number}"><a href="${b.slug}/${c.slug}.html">${inline(c.title)}</a></li>`).join('')}</ol></li>`)
+    .join('')}</ul>`;
+
+const theoryShelf = (books) =>
+  books.length ? `<h2>개념 정리</h2><p>장애 상황 없이 이론만 짧게 읽는 글입니다.</p>${shelf(books)}` : '';
+
 export const indexPage = (books) =>
   shell({
     title: '백엔드와 시스템 아키텍처',
     root: '',
     nav: '<span>책 목록</span>',
-    body: `<h1>백엔드와 시스템 아키텍처</h1><p class="lead">실무에서 만나는 증상에서 출발해, 그림으로 원리를 익히는 책입니다.</p><p><a href="glossary.html">용어 사전</a></p><ul class="books">${books
-      .map((b) => `<li class="sheet"><h3>${inline(b.title)}</h3><ol>${b.chapters.map((c) => `<li value="${c.number}"><a href="${b.slug}/${c.slug}.html">${inline(c.title)}</a></li>`).join('')}</ol></li>`)
-      .join('')}</ul>`,
+    body: `<h1>백엔드와 시스템 아키텍처</h1><p class="lead">실무에서 만나는 증상에서 출발해, 그림으로 원리를 익히는 책입니다.</p><p><a href="glossary.html">용어 사전</a></p>${shelf(books.filter((b) => !isTheory(b)))}${theoryShelf(books.filter(isTheory))}`,
   });
