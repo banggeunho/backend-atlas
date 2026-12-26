@@ -1666,7 +1666,7 @@
             "figure": {
               "kind": "비교",
               "answers": "속도 규칙, Bot Control, ATP는 무엇을 보고 막을까?",
-              "note": "관리형인 Bot Control과 ATP에는 따로 요금이 붙습니다. 2026년 12월에 확인했습니다.",
+              "note": "관리형인 Bot Control과 ATP에는 따로 요금이 붙습니다. 2026년 12월에 확인했습니다. AWS WAF의 요금 방식은 2027년 2월 1일부터 바뀝니다(10장).",
               "diagram": {
                 "type": "table",
                 "label": "세 가지 방법의 판단 기준",
