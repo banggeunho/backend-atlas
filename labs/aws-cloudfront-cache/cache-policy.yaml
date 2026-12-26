@@ -1,0 +1,34 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: 상품 목록의 캐시 정책과 오리진 요청 정책 예시. 실제 계정에는 배포하지 않았다.
+Resources:
+  ProductListCachePolicy:
+    Type: AWS::CloudFront::CachePolicy
+    Properties:
+      CachePolicyConfig:
+        Name: product-list
+        MinTTL: 0
+        DefaultTTL: 0
+        MaxTTL: 3600
+        ParametersInCacheKeyAndForwardedToOrigin:
+          QueryStringsConfig:
+            QueryStringBehavior: whitelist
+            QueryStrings: [category, page]
+          CookiesConfig:
+            CookieBehavior: whitelist
+            Cookies: [currency]
+          HeadersConfig:
+            HeaderBehavior: none
+          EnableAcceptEncodingGzip: true
+          EnableAcceptEncodingBrotli: true
+  ProductListOriginRequestPolicy:
+    Type: AWS::CloudFront::OriginRequestPolicy
+    Properties:
+      OriginRequestPolicyConfig:
+        Name: product-list-analytics
+        QueryStringsConfig:
+          QueryStringBehavior: whitelist
+          QueryStrings: [utm_source]
+        CookiesConfig:
+          CookieBehavior: none
+        HeadersConfig:
+          HeaderBehavior: none

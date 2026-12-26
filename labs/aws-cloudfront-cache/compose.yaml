@@ -1,0 +1,16 @@
+services:
+  origin:
+    image: node:24.22.2-alpine
+    command: node /lab/origin.mjs
+    init: true
+    volumes: ['.:/lab:ro']
+  cache:
+    image: nginx:1.28.0-alpine
+    volumes: ['./nginx.conf:/etc/nginx/nginx.conf:ro']
+    depends_on: [origin]
+  load:
+    image: node:24.22.2-alpine
+    command: node /lab/keys.mjs
+    volumes: ['.:/lab:ro']
+    depends_on: [cache]
+    profiles: [load]
