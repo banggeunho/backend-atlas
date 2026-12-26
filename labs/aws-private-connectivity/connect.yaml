@@ -1,0 +1,74 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: 9장의 피어링, PrivateLink, 인터페이스 엔드포인트. 실제로는 쇼핑몰 쪽과 포인트 쪽을 계정마다 나눠 배포한다.
+Parameters:
+  ShopVpc:
+    Type: AWS::EC2::VPC::Id
+  StockVpc:
+    Type: AWS::EC2::VPC::Id
+  ShopTable:
+    Type: String
+  StockTable:
+    Type: String
+  ShopSubnets:
+    Type: List<AWS::EC2::Subnet::Id>
+  EndpointSg:
+    Type: AWS::EC2::SecurityGroup::Id
+  PointNlbArn:
+    Type: String
+  ShopAccountArn:
+    Type: String
+  PointServiceName:
+    Type: String
+Resources:
+  StockPeering:
+    Type: AWS::EC2::VPCPeeringConnection
+    Properties:
+      VpcId: !Ref ShopVpc
+      PeerVpcId: !Ref StockVpc
+  ShopToStock:
+    Type: AWS::EC2::Route
+    Properties:
+      RouteTableId: !Ref ShopTable
+      DestinationCidrBlock: 10.1.0.0/16
+      VpcPeeringConnectionId:
+        !Ref StockPeering
+  StockToShop:
+    Type: AWS::EC2::Route
+    Properties:
+      RouteTableId: !Ref StockTable
+      DestinationCidrBlock: 10.0.0.0/16
+      VpcPeeringConnectionId:
+        !Ref StockPeering
+  PointService:
+    Type: AWS::EC2::VPCEndpointService
+    Properties:
+      NetworkLoadBalancerArns:
+      - !Ref PointNlbArn
+      AcceptanceRequired: true
+  PointAllow:
+    Type: # 길어서 값을 다음 줄에 쓴다
+     AWS::EC2::VPCEndpointServicePermissions
+    Properties:
+      ServiceId: !Ref PointService
+      AllowedPrincipals:
+      - !Ref ShopAccountArn
+  PointEndpoint:
+    Type: AWS::EC2::VPCEndpoint
+    Properties:
+      VpcEndpointType: Interface
+      VpcId: !Ref ShopVpc
+      # 포인트 쪽이 알려 준 서비스 이름
+      ServiceName: !Ref PointServiceName
+      SubnetIds: !Ref ShopSubnets
+      SecurityGroupIds: [!Ref EndpointSg]
+  SecretEndpoint:
+    Type: AWS::EC2::VPCEndpoint
+    Properties:
+      VpcEndpointType: Interface
+      VpcId: !Ref ShopVpc
+      ServiceName: !Sub "com.amazonaws.\
+        ${AWS::Region}.secretsmanager"
+      SubnetIds: !Ref ShopSubnets
+      SecurityGroupIds: [!Ref EndpointSg]
+      # 다음 절에서 확인한 뒤 true로 바꾼다
+      PrivateDnsEnabled: false
