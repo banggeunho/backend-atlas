@@ -1,0 +1,16 @@
+# 연결이 안 되는 까닭 가르기: docker compose run --rm lab node connect.mjs 5
+# 설계 계산: docker compose run --rm lab node design.mjs
+# 테스트: docker compose run --rm lab node --test. 정리: docker compose --profile lab down
+services:
+  lab:
+    image: node:26.15.1-slim
+    working_dir: /lab
+    volumes: ['.:/lab:ro', '../../content/linux/14-diagnosis.json:/book/14-diagnosis.json:ro']
+    tmpfs: [/evidence]
+    network_mode: none
+    init: true
+    cpus: 2
+    mem_limit: 256m
+    memswap_limit: 256m
+    pids_limit: 100
+    profiles: [lab]
