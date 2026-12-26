@@ -1,0 +1,55 @@
+# 가벼운 조회와 가격 재계산을 함께 처리하는 서버를 워커 수와 한도만 바꿔 띄운다. 호스트 포트는 열지 않는다.
+# 실행: docker compose up -d 뒤에 docker compose run --rm client(표), observe(R인 스레드), client node loadavg.mjs(load average), sh ratio-load.sh workers-12
+# 테스트: docker compose run --rm client node --test
+x-server: &server
+  image: node:26.15.1-slim
+  working_dir: /lab
+  volumes: ['.:/lab:ro']
+  command: node server.mjs
+  init: true
+  cpus: 2
+  mem_limit: 512m
+  memswap_limit: 512m
+  pids_limit: 100
+  # 재계산 한 번은 14ms짜리 조각 24개, CPU 시간 336ms다.
+  environment: &env { WORKERS: 12, PIECES: 24, PIECE_CPU_MS: 14 }
+services:
+  workers-12:
+    <<: *server
+  workers-4:
+    <<: *server
+    environment: { <<: *env, WORKERS: 4 }
+  # CPU 네 개만 쓰게 해서, 워커 네 개와 조회 스레드가 CPU를 나눠 쓰게 한다.
+  workers-4-shared:
+    <<: *server
+    cpuset: '0-3'
+    environment: { <<: *env, WORKERS: 4 }
+  workers-2:
+    <<: *server
+    environment: { <<: *env, WORKERS: 2 }
+  cpus-4:
+    <<: *server
+    cpus: 4
+  cpus-4-workers-4:
+    <<: *server
+    cpus: 4
+    environment: { <<: *env, WORKERS: 4 }
+  # 워커 12개가 쉬지 않고 계산한다. 하나는 시간의 한도로, 하나는 쓸 수 있는 CPU로 묶는다.
+  busy-quota:
+    <<: *server
+    environment: &busy { WORKERS: 12, PIECES: 12, PIECE_CPU_MS: 1200 }
+  busy-pinned:
+    <<: *server
+    cpus: 0
+    cpuset: '0,1'
+    environment: *busy
+  client:
+    <<: *server
+    command: node client.mjs
+    environment: {}
+    profiles: [client]
+  observe:
+    <<: *server
+    command: node observe.mjs
+    environment: {}
+    profiles: [client]
