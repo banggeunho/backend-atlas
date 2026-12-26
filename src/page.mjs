@@ -1,5 +1,5 @@
 import { renderState, statesOf } from './diagrams/index.mjs';
-import { createMatcher, linkTerms, termId } from './glossary.mjs';
+import { createMatcher, entriesFor, linkTerms, termId } from './glossary.mjs';
 import { escapeHtml, inline } from './text.mjs';
 
 const shell = ({ title, root, nav, body, script }) => `<!doctype html>
@@ -117,7 +117,7 @@ const termBox = (entry, { books, here }) =>
   `<div class="term-box" id="${termId(entry)}" popover role="dialog" aria-label="${escapeHtml(entry.term)}"><strong>${inline(entry.term)}</strong><p>${inline(entry.is)}</p><div>${entry.chapter === here ? '' : chapterLink(books, entry.chapter, '../')}<button type="button" popovertarget="${termId(entry)}" popovertargetaction="hide">닫기</button></div></div>`;
 
 const withTerms = (body, { glossary, books, here }) => {
-  const { html, used } = linkTerms(body, createMatcher(glossary));
+  const { html, used } = linkTerms(body, createMatcher(entriesFor(glossary, here.split('/')[0])));
   return html + used.map((e) => termBox(e, { books, here })).join('');
 };
 

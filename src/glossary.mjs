@@ -11,6 +11,9 @@ const endOf = (alias) => (/[가-힣]$/.test(alias) ? `(?=$|[^가-힣]|${PARTICLE
 
 export const termId = ({ term }) => `term-${term.replace(/[^가-힣A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '')}`;
 
+// "페이지"처럼 권마다 뜻이 다른 표기는 only에 적은 권에서만 잇는다.
+export const entriesFor = (entries, book) => entries.filter((e) => !e.only || e.only.includes(book));
+
 export const createMatcher = (entries) => {
   const byAlias = new Map(entries.flatMap((e) => e.aliases.map((a) => [escapeHtml(a), e])));
   const longestFirst = [...byAlias.keys()].sort((a, b) => b.length - a.length);
@@ -66,7 +69,8 @@ const text = (value, path, max) => {
 
 const repeated = (values) => [...new Set(values.filter((v, i) => values.indexOf(v) !== i))];
 
-const checkEntry = (entry, chapters) => [
+const checkEntry = (entry, chapters, slugs) => [
+  ...(entry.only ?? []).filter((s) => !slugs.has(s)).map((s) => `${entry.term}: 없는 권 ${s}`),
   ...text(entry.term, `${entry.term}.term`, 40),
   ...text(entry.is, `${entry.term}.is`, 160),
   ...(entry.aliases?.length ? [] : [`${entry.term}: 본문에서 찾을 표기가 없음`]),
@@ -75,9 +79,11 @@ const checkEntry = (entry, chapters) => [
 
 export const checkGlossary = (entries, books) => {
   const chapters = new Set(books.flatMap((b) => b.chapters.map((c) => `${b.slug}/${c.slug}`)));
+  const slugs = new Set(books.map((b) => b.slug));
+  const sameAlias = [...slugs].flatMap((s) => repeated(entriesFor(entries, s).flatMap((e) => e.aliases ?? [])));
   return [
-    ...entries.flatMap((e) => checkEntry(e, chapters)),
-    ...repeated(entries.flatMap((e) => e.aliases ?? [])).map((a) => `두 항목이 같은 표기를 씀: ${a}`),
+    ...entries.flatMap((e) => checkEntry(e, chapters, slugs)),
+    ...[...new Set(sameAlias)].map((a) => `두 항목이 같은 표기를 씀: ${a}`),
     ...repeated(entries.map(termId)).map((id) => `두 항목의 주소가 같음: ${id}`),
   ];
 };

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { checkGlossary, createMatcher, linkTerms } from '../src/glossary.mjs';
+import { checkGlossary, createMatcher, entriesFor, linkTerms } from '../src/glossary.mjs';
 import { chapterPage, glossaryPage } from '../src/page.mjs';
 import { readBooks } from '../src/content.mjs';
 
@@ -42,6 +42,15 @@ test('겹치는 표기와 없는 장을 찾아낸다', () => {
   assert.deepEqual(checkGlossary([entry('캐시')], books), []);
   const problems = checkGlossary([entry('캐시'), { ...entry('cache', ['캐시']), chapter: 'linux/99' }], books);
   assert.equal(problems.length, 2);
+});
+
+test('권마다 뜻이 다른 표기는 정한 권에서만 쓰고, 권이 겹치지 않으면 같은 표기를 허용한다', () => {
+  const books = ['linux', 'network'].map((slug) => ({ slug, chapters: [{ slug: '00-overview' }] }));
+  const memory = { ...entry('메모리 스트림', ['스트림']), only: ['linux'] };
+  const http = { ...entry('HTTP/2 스트림', ['스트림']), only: ['network'] };
+  assert.deepEqual(entriesFor([memory, http], 'network'), [http]);
+  assert.deepEqual(checkGlossary([memory, http], books), []);
+  assert.equal(checkGlossary([{ ...memory, only: ['없는권'] }], books).length, 1);
 });
 
 test('이어진 용어마다 뜻 상자와 사전 항목이 있다', () => {
