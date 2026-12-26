@@ -1,0 +1,22 @@
+# 실행: sh zombies.sh, docker compose run --rm share, sh models.sh, sh threads.sh, sh errors.sh, sh diagnose.sh. 호스트 포트는 열지 않는다.
+x-node: &node
+  image: node:26.15.1-slim
+  working_dir: /lab
+  volumes: ['.:/lab:ro']
+  network_mode: none
+  cpus: 2
+  mem_limit: 512m
+  memswap_limit: 512m
+  # 스레드도 이 수에 들어간다. 좀비가 쌓이면 새 프로세스를 만들지 못한다.
+  pids_limit: 60
+services:
+  node:
+    <<: *node
+  # 같은 컨테이너에 init만 더해 PID 1로 둔다.
+  node-init:
+    <<: *node
+    init: true
+  share:
+    <<: *node
+    image: python:3.12.16-slim
+    command: python3 share.py
