@@ -96,3 +96,12 @@ document.querySelectorAll('[data-practice]').forEach(mountPractice);
 document.querySelectorAll('[data-player]').forEach(mountPlayer);
 document.querySelectorAll('[data-figure]').forEach(mountFigure);
 document.querySelectorAll('[data-predict]').forEach(mountPredict);
+
+// 팝오버가 없는 브라우저와 새 탭 열기는 링크를 그대로 따라가 용어 사전으로 간다.
+const openTerm = (event) => {
+  const box = document.getElementById(event.currentTarget.dataset.term);
+  if (event.metaKey || event.ctrlKey || !box?.showPopover) return;
+  event.preventDefault();
+  box.showPopover();
+};
+document.querySelectorAll('a[data-term]').forEach((a) => a.addEventListener('click', openTerm));

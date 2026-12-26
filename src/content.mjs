@@ -17,5 +17,10 @@ export const readBooks = (root) =>
     })
     .sort((a, b) => a.order - b.order);
 
+export const readGlossary = (root) => {
+  const path = join(root, 'glossary.json');
+  return existsSync(path) ? readJson(path) : [];
+};
+
 export const readPrivateWords = (path) =>
   existsSync(path) ? readFileSync(path, 'utf8').split('\n').map((l) => l.trim()).filter(Boolean) : [];
