@@ -1,0 +1,63 @@
+# 같은 서버를 한도만 바꿔 띄우고, 요청마다 어떤 증거가 남는지 센다. 호스트 포트는 열지 않는다.
+# 실행: docker compose up -d --build && docker compose run --rm client
+x-server: &server
+  build: .
+  image: linux-overview-lab
+  init: true
+  cpus: 2
+  mem_limit: 512m
+  memswap_limit: 512m
+  pids_limit: 100
+  # 이 PC의 디스크가 서버보다 빨라 읽기 속도를 묶는다. 이 컨테이너에만 걸린다.
+  # Docker가 쓰는 디스크 이름이 다르면 먼저 export DISK=/dev/sda처럼 정한다.
+  blkio_config:
+    device_read_bps:
+    - { path: '${DISK:-/dev/vdb}', rate: 400mb }
+  environment: &env
+    SAVES: 200
+    CATALOG_MB: 200
+    PAY_URL: http://pay:3000
+services:
+  roomy:
+    <<: *server
+  low-cpu:
+    <<: *server
+    cpus: 0.2
+  low-memory:
+    <<: *server
+    mem_limit: 96m
+    memswap_limit: 96m
+  pay:
+    <<: *server
+    command: node pay.mjs
+    environment: { DELAY_MS: 500 }
+  client:
+    <<: *server
+    command: node client.mjs
+    profiles: [client]
+  # 자기가 띄운 서버만 추적하므로 권한을 더 주지 않는다.
+  trace:
+    <<: *server
+    command: node trace.mjs
+    environment: { <<: *env, CATALOG_MB: 1 }
+    profiles: [client]
+  observe-calculate: &observe
+    <<: *server
+    command: node observe.mjs
+    pid: service:roomy
+    environment: { TARGET: roomy, REQUEST_PATH: /calculate/long, NAME: '긴 계산' }
+    profiles: [client]
+  observe-low-cpu:
+    <<: *observe
+    pid: service:low-cpu
+    environment: { TARGET: low-cpu, REQUEST_PATH: /calculate/short, NAME: '짧은 계산(0.2)' }
+  observe-low-memory:
+    <<: *observe
+    pid: service:low-memory
+    environment: { TARGET: low-memory, REQUEST_PATH: /catalog, NAME: '파일(96MiB)' }
+  observe-save:
+    <<: *observe
+    environment: { TARGET: roomy, REQUEST_PATH: /save, NAME: '주문 저장' }
+  observe-pay:
+    <<: *observe
+    environment: { TARGET: roomy, REQUEST_PATH: /pay, NAME: '결제 API' }
