@@ -792,5 +792,8 @@
   {"term": "gVisor", "aliases": ["gVisor"], "is": "앱의 시스템 콜을 가로채 별도의 커널 프로그램이 처리하게 하는 샌드박스입니다.", "chapter": "linux/13-trends"},
   {"term": "microVM", "aliases": ["microVM"], "is": "꼭 필요한 장치만 남겨 빨리 뜨게 한 작은 가상 머신입니다. 자기 커널을 따로 갖습니다.", "chapter": "linux/13-trends"},
   {"term": "Firecracker", "aliases": ["Firecracker"], "is": "AWS가 만든, microVM을 띄우고 관리하는 공개 프로그램입니다. Lambda가 이것을 씁니다.", "chapter": "linux/13-trends"},
-  {"term": "Lambda MicroVMs", "aliases": ["Lambda MicroVMs"], "is": "사용자나 AI가 만든 코드를 세션마다 별도의 microVM에서 실행하는 AWS의 서비스입니다.", "chapter": "linux/13-trends"}
+  {"term": "Lambda MicroVMs", "aliases": ["Lambda MicroVMs"], "is": "사용자나 AI가 만든 코드를 세션마다 별도의 microVM에서 실행하는 AWS의 서비스입니다.", "chapter": "linux/13-trends"},
+  {"term": "반증", "aliases": ["반증"], "is": "어떤 짐작이 맞다면 반드시 남을 증거를, 장애가 난 때와 그 서버에서 빠짐없이 봤는데도 없을 때 그 짐작을 빼는 일입니다.", "chapter": "linux/14-diagnosis"},
+  {"term": "nstat", "aliases": ["nstat"], "is": "커널이 센 네트워크 통계를 보여 주는 명령입니다. 버린 연결 요청의 횟수처럼 쌓이는 값을 볼 때 씁니다. 모든 포트를 합친 값입니다.", "chapter": "linux/14-diagnosis", "only": ["linux"]},
+  {"term": "docker events", "aliases": ["docker events"], "is": "컨테이너가 시작하고, 신호를 받고, 끝난 일을 시각과 함께 보여 주는 Docker 명령입니다.", "chapter": "linux/14-diagnosis", "only": ["linux"]}
 ]
