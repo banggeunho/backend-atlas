@@ -1,0 +1,113 @@
+# 본문에 실은 CloudFormation 조각의 전체. 문법만 검사했고 실제 AWS에 배포하지 않았다.
+AWSTemplateFormatVersion: '2010-09-09'
+Parameters:
+  XssBodyLabel:
+    Type: String
+    Default: awswaf:managed:aws:core-rule-set:CrossSiteScripting_Body
+  SizeBodyLabel:
+    Type: String
+    Default: awswaf:managed:aws:core-rule-set:SizeRestrictions_Body
+Resources:
+  ShopWebAcl:
+    Type: AWS::WAFv2::WebACL
+    Properties:
+      Name: shop
+      Scope: CLOUDFRONT # us-east-1에서 만든다
+      DefaultAction: { Allow: {} }
+      VisibilityConfig: { SampledRequestsEnabled: true, CloudWatchMetricsEnabled: true, MetricName: shop }
+      Rules:
+        - Name: login-rate
+          Priority: 1
+          Action: { Block: {} }
+          Statement:
+            RateBasedStatement:
+              Limit: 100
+              EvaluationWindowSec: 300
+              AggregateKeyType: IP
+              ScopeDownStatement:
+                RegexMatchStatement:
+                  FieldToMatch: { UriPath: {} }
+                  RegexString: ^/api/login$
+                  TextTransformations:
+                    - { Priority: 0, Type: NONE }
+          VisibilityConfig: { SampledRequestsEnabled: true, CloudWatchMetricsEnabled: true, MetricName: login-rate }
+        - Name: body-over-limit
+          Priority: 5
+          Action: { Block: {} }
+          Statement:
+            SizeConstraintStatement:
+              FieldToMatch:
+                Body: { OversizeHandling: MATCH }
+              ComparisonOperator: GT
+              Size: 16384 # 검사 한도를 늘리면 같은 값으로 바꾼다
+              TextTransformations:
+                - { Priority: 0, Type: NONE }
+          VisibilityConfig: { SampledRequestsEnabled: true, CloudWatchMetricsEnabled: true, MetricName: body-over-limit }
+        - Name: aws-common
+          Priority: 10
+          OverrideAction: { None: {} }
+          Statement:
+            ManagedRuleGroupStatement:
+              VendorName: AWS
+              Name: AWSManagedRulesCommonRuleSet
+              RuleActionOverrides:
+                - Name: CrossSiteScripting_BODY
+                  ActionToUse: { Count: {} }
+                - Name: SizeRestrictions_BODY
+                  ActionToUse: { Count: {} }
+          VisibilityConfig: { SampledRequestsEnabled: true, CloudWatchMetricsEnabled: true, MetricName: aws-common }
+        - Name: xss-outside-reviews
+          Priority: 20
+          Action: { Block: {} }
+          Statement:
+            AndStatement:
+              Statements:
+                - LabelMatchStatement:
+                    Scope: LABEL
+                    Key: !Ref XssBodyLabel
+                - NotStatement:
+                    Statement:
+                      RegexMatchStatement:
+                        FieldToMatch: { UriPath: {} }
+                        RegexString: ^/api/reviews$
+                        TextTransformations:
+                          - { Priority: 0, Type: NONE }
+          VisibilityConfig: { SampledRequestsEnabled: true, CloudWatchMetricsEnabled: true, MetricName: xss-outside-reviews }
+        - Name: size-outside-reviews
+          Priority: 21
+          Action: { Block: {} }
+          Statement:
+            AndStatement:
+              Statements:
+                - LabelMatchStatement:
+                    Scope: LABEL
+                    Key: !Ref SizeBodyLabel
+                - NotStatement:
+                    Statement:
+                      RegexMatchStatement:
+                        FieldToMatch: { UriPath: {} }
+                        RegexString: ^/api/reviews$
+                        TextTransformations:
+                          - { Priority: 0, Type: NONE }
+          VisibilityConfig: { SampledRequestsEnabled: true, CloudWatchMetricsEnabled: true, MetricName: size-outside-reviews }
+  # WAF를 ALB에 붙이고 CloudFront 뒤에 둘 때: 전달된 IP로 센다
+  AlbWebAcl:
+    Type: AWS::WAFv2::WebACL
+    Properties:
+      Name: shop-alb
+      Scope: REGIONAL
+      DefaultAction: { Allow: {} }
+      VisibilityConfig: { SampledRequestsEnabled: true, CloudWatchMetricsEnabled: true, MetricName: shop-alb }
+      Rules:
+        - Name: rate-per-viewer
+          Priority: 1
+          Action: { Block: {} }
+          Statement:
+            RateBasedStatement:
+              Limit: 100
+              EvaluationWindowSec: 300
+              AggregateKeyType: FORWARDED_IP
+              ForwardedIPConfig:
+                HeaderName: x-viewer-ip
+                FallbackBehavior: MATCH
+          VisibilityConfig: { SampledRequestsEnabled: true, CloudWatchMetricsEnabled: true, MetricName: rate-per-viewer }

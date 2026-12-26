@@ -1,0 +1,8 @@
+services:
+  lab:
+    image: node:24.22.2-alpine
+    working_dir: /lab
+    command: node lab.mjs rules
+    volumes: ['.:/lab:ro']
+    # 모든 서버가 컨테이너 안 루프백에서 돌아 바깥 네트워크가 필요 없다.
+    network_mode: none
