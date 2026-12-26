@@ -1,0 +1,9 @@
+# 요청을 나누는 방식을 가상 시간으로 계산해 비교한다. AWS를 재지 않는다.
+# 실행: docker compose run --rm lab node lab.mjs algorithms|scaleout
+services:
+  lab:
+    image: node:24.22.2-alpine
+    working_dir: /lab
+    volumes: ['.:/lab:ro']
+    command: node lab.mjs algorithms
+    network_mode: none

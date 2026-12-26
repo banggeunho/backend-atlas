@@ -1,0 +1,19 @@
+# 7장의 대상 그룹 설정. 문법만 검사했고 실제 AWS에 배포하지 않았다. 실험에서는 쓰지 않는다.
+AWSTemplateFormatVersion: '2010-09-09'
+Parameters:
+  VpcId: { Type: 'AWS::EC2::VPC::Id' }
+Resources:
+  WebTargets:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      VpcId: !Ref VpcId
+      TargetType: ip
+      Protocol: HTTP
+      Port: 3000
+      HealthCheckPath: /health
+      TargetGroupAttributes:
+        - Key: stickiness.enabled
+          Value: 'false'
+        # least_outstanding_requests, weighted_random으로 바꿀 수 있다
+        - Key: load_balancing.algorithm.type
+          Value: round_robin
