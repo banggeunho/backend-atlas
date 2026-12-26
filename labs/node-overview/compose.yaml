@@ -1,0 +1,40 @@
+# 서버 하나에 네 가지 상황을 만들고, 어떤 요청이 함께 느려지는지와 서버에 남는 증거를 잰다.
+# 호스트 포트는 열지 않는다. 폴더는 읽기 전용으로만 붙인다.
+# 실행: docker compose run --rm client && docker compose run --rm memory
+x-node: &node
+  image: node:26.15.1-slim
+  init: true
+  working_dir: /lab
+  volumes: ['.:/lab:ro']
+  cpus: 2
+  mem_limit: 512m
+  memswap_limit: 512m
+  pids_limit: 100
+services:
+  # 스레드 풀이 쓰는 CPU 때문에 메인 스레드가 한도에 막히지 않게 넉넉히 준다.
+  server:
+    <<: *node
+    container_name: node-overview-server
+    command: timeout 120 node server.mjs
+    cpus: 6
+    environment: { RECOMMEND_URL: 'http://recommend:3000' }
+  recommend:
+    <<: *node
+    container_name: node-overview-recommend
+    command: timeout 120 node recommend.mjs
+  client:
+    <<: *node
+    container_name: node-overview-client
+    command: timeout 60 node client.mjs
+    depends_on: [server, recommend]
+    profiles: [client]
+  memory:
+    <<: *node
+    container_name: node-overview-memory
+    command: timeout 60 node memory.mjs
+    profiles: [client]
+  test:
+    <<: *node
+    container_name: node-overview-test
+    command: timeout 60 node --test lab.test.mjs
+    profiles: [client]

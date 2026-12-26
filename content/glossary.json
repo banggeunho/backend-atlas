@@ -550,7 +550,7 @@
   {"term": "스테이징 배포(staging distribution)", "aliases": ["스테이징 배포"], "is": "바꾼 CloudFront 설정을 실제 요청의 일부에만 적용해 보는 시험용 설정입니다. 문제가 없으면 전체에 적용합니다.", "chapter": "aws-network/11-design-practice"},
   {"term": "스트리밍(streaming)", "aliases": ["스트리밍"], "is": "데이터를 한 번에 다 보내지 않고, 준비되는 대로 여러 번에 나눠 이어 보내는 방식입니다.", "chapter": "network/08-grpc"},
   {"term": "스트림(stream)", "aliases": ["스트림(stream)", "HTTP/2 스트림", "QUIC 스트림", "스트림"], "is": "연결 하나 안에서 요청과 응답 한 쌍이 오가는 통로입니다. 여러 스트림이 연결 하나를 나눠 씁니다.", "chapter": "network/07-http2", "only": ["network", "aws-network"]},
-  {"term": "스트림(파일과 데이터)", "aliases": ["스트림"], "is": "데이터를 한꺼번에 메모리에 올리지 않고 조금씩 읽고 쓰는 방식입니다.", "chapter": "linux/03-file-descriptors", "only": ["linux"]},
+  {"term": "스트림(파일과 데이터)", "aliases": ["스트림"], "is": "데이터를 한꺼번에 메모리에 올리지 않고 조금씩 읽고 쓰는 방식입니다.", "chapter": "linux/03-file-descriptors", "only": ["linux", "node"]},
   {"term": "스핀락(spinlock)", "aliases": ["스핀락", "spinlock"], "is": "잠들지 않고 락이 풀렸는지 계속 확인하며 기다리는 락입니다. 기다리는 동안에도 CPU를 씁니다.", "chapter": "linux/05-locks"},
   {"term": "슬로 쿼리(slow query)", "aliases": ["슬로 쿼리"], "is": "정한 시간보다 오래 걸린 데이터베이스 쿼리입니다. 로그로 남겨 느린 원인을 찾습니다.", "chapter": "network/00-request-path"},
   {"term": "시드(seed)", "aliases": ["시드"], "is": "무작위 수를 만들 때 넣는 시작값입니다. 같은 값을 넣으면 같은 순서의 수가 나와 실험을 되풀이할 수 있습니다.", "chapter": "aws-network/07-load-balancing", "only": ["aws-network"]},
@@ -731,7 +731,7 @@
   {"term": "흐름 제어(flow control)", "aliases": ["흐름 제어", "flow control"], "is": "받는 쪽이 감당할 수 있는 만큼만 보내게 하는 기능입니다. 받는 쪽이 허락한 양을 다 보내면 기다립니다.", "chapter": "network/07-http2"},
   {"term": "히트율(cache hit ratio)", "aliases": ["히트율", "캐시 히트율"], "is": "전체 요청 가운데 캐시에서 바로 답한 비율입니다. 90%라면 열 건 중 한 건만 원본 서버로 갑니다.", "chapter": "aws-network/02-cloudfront-cache"},
   {"term": "힙 덤프(heap dump)", "aliases": ["힙 덤프"], "is": "프로그램의 메모리에 어떤 객체가 있는지 파일로 떠낸 것입니다. 메모리가 새는 곳을 찾을 때 봅니다.", "chapter": "linux/06-virtual-memory"},
-  {"term": "힙(heap)", "aliases": ["힙"], "is": "객체처럼 함수가 끝난 뒤에도 쓰는 값을 두는 메모리입니다.", "chapter": "linux/01-process-thread", "only": ["linux"]},
+  {"term": "힙(heap)", "aliases": ["힙"], "is": "객체처럼 함수가 끝난 뒤에도 쓰는 값을 두는 메모리입니다.", "chapter": "linux/01-process-thread", "only": ["linux", "node"]},
   {"term": "종료 코드(exit code)", "aliases": ["종료 코드"], "is": "프로세스가 끝나며 남기는 숫자입니다. 0은 정상이고, 137은 흔히 SIGKILL로 끝났을 때 남습니다.", "chapter": "linux/10-signals"},
   {"term": "memory.events", "aliases": ["memory.events"], "is": "컨테이너가 메모리 한도에 닿은 횟수와, 메모리가 모자라 커널이 끝낸 프로세스 수를 쌓아 적는 파일입니다.", "chapter": "linux/09-oom"},
   {"term": "memory.stat", "aliases": ["memory.stat"], "is": "컨테이너가 쓰는 메모리를 종류별로 나눠 적은 파일입니다. 객체가 든 메모리와 파일 캐시를 따로 볼 수 있습니다.", "chapter": "linux/09-oom"},
@@ -740,7 +740,7 @@
   {"term": "OOMKilled", "aliases": ["OOMKilled"], "is": "메모리가 모자라 커널이 컨테이너의 프로세스를 강제로 끝냈다는 표시입니다. Docker와 Kubernetes가 보여 줍니다.", "chapter": "linux/09-oom"},
   {"term": "old space", "aliases": ["old space"], "is": "V8이 오래 남은 객체를 두는 힙의 한 부분입니다. --max-old-space-size는 이곳의 최대 크기를 정합니다.", "chapter": "linux/09-oom"},
   {"term": "힙 스냅샷(heap snapshot)", "aliases": ["힙 스냅샷", "heap snapshot"], "is": "V8의 힙에 어떤 객체가 남아 있는지 떠낸 파일입니다. 두 번 떠서 비교하면 계속 늘어나는 객체를 찾을 수 있습니다.", "chapter": "linux/09-oom"},
-  {"term": "Buffer", "aliases": ["Buffer"], "is": "Node.js에서 파일이나 이미지 같은 바이트 묶음을 담는 객체입니다. 내용은 V8의 힙 밖에 있습니다.", "chapter": "linux/09-oom", "only": ["linux"]},
+  {"term": "Buffer", "aliases": ["Buffer"], "is": "Node.js에서 파일이나 이미지 같은 바이트 묶음을 담는 객체입니다. 내용은 V8의 힙 밖에 있습니다.", "chapter": "linux/09-oom", "only": ["linux", "node"]},
   {"term": "신호(signal)", "aliases": ["신호"], "is": "프로세스에 어떤 일이 생겼다고 알리는 방법입니다. 종류마다 번호가 있고, 프로그램이 받아서 처리하지 않으면 정해진 기본 동작을 합니다.", "chapter": "linux/10-signals", "only": ["linux"]},
   {"term": "SIGINT", "aliases": ["SIGINT"], "is": "터미널에서 Ctrl+C를 누르면 실행 중인 프로세스에 가는 신호입니다. 번호는 2이고 프로그램이 받아서 처리할 수 있습니다.", "chapter": "linux/10-signals"},
   {"term": "핸들러(handler)", "aliases": ["핸들러"], "is": "어떤 일이 생겼을 때 실행하도록 미리 등록해 둔 함수입니다. 신호의 핸들러는 그 신호를 받았을 때 실행됩니다.", "chapter": "linux/10-signals", "only": ["linux"]},
@@ -796,5 +796,9 @@
   {"term": "반증", "aliases": ["반증"], "is": "어떤 짐작이 맞다면 반드시 남을 증거를, 장애가 난 때와 그 서버에서 빠짐없이 봤는데도 없을 때 그 짐작을 빼는 일입니다.", "chapter": "linux/14-diagnosis"},
   {"term": "nstat", "aliases": ["nstat"], "is": "커널이 센 네트워크 통계를 보여 주는 명령입니다. 버린 연결 요청의 횟수처럼 쌓이는 값을 볼 때 씁니다. 모든 포트를 합친 값입니다.", "chapter": "linux/14-diagnosis", "only": ["linux"]},
   {"term": "docker events", "aliases": ["docker events"], "is": "컨테이너가 시작하고, 신호를 받고, 끝난 일을 시각과 함께 보여 주는 Docker 명령입니다.", "chapter": "linux/14-diagnosis", "only": ["linux"]},
-  {"term": "동시 처리 상한", "aliases": ["동시 처리 상한"], "is": "한 서버가 한꺼번에 처리하는 요청의 최대 수입니다. 넘는 요청은 기다리게 하거나 거절해, 처리 중인 요청이 쓰는 메모리와 fd를 묶어 둡니다.", "chapter": "linux/15-design-practice", "only": ["linux"]}
+  {"term": "동시 처리 상한", "aliases": ["동시 처리 상한"], "is": "한 서버가 한꺼번에 처리하는 요청의 최대 수입니다. 넘는 요청은 기다리게 하거나 거절해, 처리 중인 요청이 쓰는 메모리와 fd를 묶어 둡니다.", "chapter": "linux/15-design-practice", "only": ["linux"]},
+  {"term": "메인 스레드(main thread)", "aliases": ["메인 스레드"], "is": "프로그램이 시작될 때 처음 만들어지는 스레드입니다. Node.js에서는 우리가 쓴 JavaScript를 이 스레드가 실행합니다.", "chapter": "node/00-overview"},
+  {"term": "동시성(concurrency)", "aliases": ["동시성"], "is": "여러 일을 번갈아 진행해 함께 처리하는 것입니다. 같은 순간에 실행하는 병렬성과 다릅니다.", "chapter": "node/00-overview", "only": ["node"]},
+  {"term": "루프 이용률(event loop utilization)", "aliases": ["루프 이용률", "이벤트 루프 이용률"], "is": "이벤트 루프가 새 일을 기다리지 않고 움직인 시간의 비율입니다. 1에 가까우면 메인 스레드가 쉴 틈이 없습니다.", "chapter": "node/00-overview"},
+  {"term": "루프 지연(event loop delay)", "aliases": ["루프 지연", "이벤트 루프 지연"], "is": "일정한 간격으로 걸어 둔 타이머가 실제로 실행된 간격입니다. 메인 스레드가 막히면 길어집니다.", "chapter": "node/00-overview"}
 ]
