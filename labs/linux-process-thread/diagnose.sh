@@ -1,7 +1,7 @@
 #!/bin/sh
 # 자리가 남은 컨테이너와 다 찬 컨테이너를 만들고, 안에서 볼 때와 옆에 붙여 볼 때를 비교한다.
 set -eu
-NAME=linux-process-thread-target
+NAME="linux-process-thread-target-$$"
 IMAGE=node:26.15.1-slim
 clean() { docker rm -f "$NAME" >/dev/null 2>&1 || true; }
 trap clean EXIT
