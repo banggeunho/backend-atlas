@@ -815,5 +815,10 @@
   {"term": "플레임 그래프(flame graph)", "aliases": ["플레임 그래프", "flame graph"], "is": "같은 호출끼리 모아 쌓고, CPU를 쓴 시간을 폭으로 나타낸 그림입니다.", "chapter": "node/02-loop-blocking"},
   {"term": "flame chart", "aliases": ["flame chart"], "is": "함수 호출을 시간 순서대로 늘어놓고 층으로 쌓은 그림입니다.", "chapter": "node/02-loop-blocking"},
   {"term": "인라이닝(inlining)", "aliases": ["인라이닝"], "is": "자주 부르는 작은 함수의 내용을 부른 쪽에 합쳐 실행하는 최적화입니다.", "chapter": "node/02-loop-blocking"},
-  {"term": "구조화된 복제(structured clone)", "aliases": ["구조화된 복제"], "is": "객체를 바이트로 바꿨다가 받는 쪽에서 다시 만드는 복사 방식입니다.", "chapter": "node/02-loop-blocking"}
+  {"term": "구조화된 복제(structured clone)", "aliases": ["구조화된 복제"], "is": "객체를 바이트로 바꿨다가 받는 쪽에서 다시 만드는 복사 방식입니다.", "chapter": "node/02-loop-blocking"},
+  {"term": "비밀번호 해시", "aliases": ["비밀번호 해시", "해시"], "is": "비밀번호를 되돌릴 수 없는 값으로 바꾸는 계산입니다. 원래 비밀번호를 맞히기 어렵게 일부러 느리게 만듭니다.", "chapter": "node/03-thread-pool", "only": ["node"]},
+  {"term": "UV_THREADPOOL_SIZE", "aliases": ["UV_THREADPOOL_SIZE"], "is": "Node.js의 스레드 풀 크기를 정하는 환경 변수입니다. 기본은 네 개입니다.", "chapter": "node/03-thread-pool"},
+  {"term": "getaddrinfo", "aliases": ["getaddrinfo"], "is": "이름을 IP 주소로 바꾸는 운영체제의 함수입니다. 답이 올 때까지 부른 스레드를 붙잡습니다.", "chapter": "node/03-thread-pool", "only": ["node"]},
+  {"term": "scrypt", "aliases": ["scrypt"], "is": "CPU와 함께 메모리도 많이 쓰게 만든 비밀번호 해시입니다.", "chapter": "node/03-thread-pool"},
+  {"term": "추적 기록(trace events)", "aliases": ["추적 기록"], "is": "Node.js 안에서 일이 시작하고 끝난 때를 시각과 함께 남긴 기록입니다.", "chapter": "node/03-thread-pool"}
 ]
