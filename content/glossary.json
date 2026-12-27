@@ -824,5 +824,9 @@
   {"term": "동시 실행 수 제한", "aliases": ["동시 실행 수 제한"], "is": "한꺼번에 실행하는 작업의 수를 정하고 나머지는 기다리게 하는 것입니다.", "chapter": "node/04-async-concurrency"},
   {"term": "AbortSignal", "aliases": ["AbortSignal", "AbortController"], "is": "진행 중인 일에 취소를 알리는 객체입니다. fetch 같은 함수에 넘기면 취소할 때 호출을 멈춥니다.", "chapter": "node/04-async-concurrency"},
   {"term": "처리되지 않은 거부", "aliases": ["처리되지 않은 거부", "unhandled rejection"], "is": "실패로 끝난 프로미스에 그 실패를 받을 코드가 없는 상태입니다. Node.js는 기본으로 프로세스를 끝냅니다.", "chapter": "node/04-async-concurrency"},
-  {"term": "N+1 문제", "aliases": ["N+1 문제"], "is": "목록을 읽는 쿼리 하나 뒤에 항목마다 쿼리를 하나씩 더 보내는 문제입니다.", "chapter": "node/04-async-concurrency"}
+  {"term": "N+1 문제", "aliases": ["N+1 문제"], "is": "목록을 읽는 쿼리 하나 뒤에 항목마다 쿼리를 하나씩 더 보내는 문제입니다.", "chapter": "node/04-async-concurrency"},
+  {"term": "transfer", "aliases": ["transfer"], "is": "바이트를 담은 메모리를 복사하지 않고 소유권만 다른 스레드로 넘기는 것입니다. 넘긴 쪽은 더 쓸 수 없습니다.", "chapter": "node/05-workers", "only": ["node"]},
+  {"term": "cluster(Node.js)", "aliases": ["cluster"], "is": "같은 서버 프로그램을 여러 프로세스로 띄우고, 한 포트로 들어온 연결을 나눠 주는 Node.js의 모듈입니다.", "chapter": "node/05-workers", "only": ["node"]},
+  {"term": "resourceLimits", "aliases": ["resourceLimits"], "is": "워커 스레드가 쓸 수 있는 힙의 크기를 정하는 설정입니다.", "chapter": "node/05-workers"},
+  {"term": "DataCloneError", "aliases": ["DataCloneError"], "is": "함수처럼 복사할 수 없는 값을 다른 스레드로 보낼 때 나는 오류입니다.", "chapter": "node/05-workers"}
 ]

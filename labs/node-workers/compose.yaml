@@ -1,0 +1,69 @@
+# CPU를 쓰는 요청을 메인 스레드, 워커 스레드, cluster, 컨테이너 여러 개로 처리할 때의 처리량, 대기, 메모리를 잰다.
+# 호스트 포트는 열지 않는다. 폴더는 읽기 전용으로만 붙인다.
+# 실행: ./run.sh (서버 구성마다 띄우고 재고 내린다), 나머지는 docker compose run --rm compute|passing|spawn|limits|test
+x-node: &node
+  image: node:26.15.1-slim
+  init: true
+  working_dir: /lab
+  volumes: ['.:/lab:ro']
+  cpus: 4
+  mem_limit: 512m
+  memswap_limit: 512m
+  pids_limit: 150
+x-small: &small
+  <<: *node
+  cpus: 1
+  mem_limit: 256m
+  memswap_limit: 256m
+  command: timeout 100 node serve.mjs
+  environment: { MODE: main }
+  profiles: [containers]
+services:
+  server:
+    <<: *node
+    container_name: node-workers-server
+    command: timeout 100 node serve.mjs
+    cpus: ${CPUS:-4}
+    environment: { MODE: '${MODE:-main}', SIZE: '${SIZE:-4}' }
+    profiles: [server]
+  small-1: { <<: *small, container_name: node-workers-small-1 }
+  small-2: { <<: *small, container_name: node-workers-small-2 }
+  small-3: { <<: *small, container_name: node-workers-small-3 }
+  small-4: { <<: *small, container_name: node-workers-small-4 }
+  load:
+    <<: *node
+    container_name: node-workers-load
+    command: timeout 60 node client.mjs load ${NAME:-server}
+    environment: { TARGETS: '${TARGETS:-server}', PICK: '${PICK:-turn}' }
+    profiles: [client]
+  connections:
+    <<: *node
+    container_name: node-workers-connections
+    command: timeout 60 node client.mjs connections
+    environment: { TARGETS: server }
+    profiles: [client]
+  compute:
+    <<: *node
+    container_name: node-workers-compute
+    command: timeout 60 node compute.mjs
+    profiles: [client]
+  passing:
+    <<: *node
+    container_name: node-workers-passing
+    command: timeout 90 node --expose-gc passing.mjs
+    profiles: [client]
+  spawn:
+    <<: *node
+    container_name: node-workers-spawn
+    command: timeout 60 node spawn.mjs
+    profiles: [client]
+  limits:
+    <<: *node
+    container_name: node-workers-limits
+    command: timeout 60 node limits.mjs
+    profiles: [client]
+  test:
+    <<: *node
+    container_name: node-workers-test
+    command: timeout 60 node --test lab.test.mjs
+    profiles: [client]

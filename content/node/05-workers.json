@@ -1,0 +1,1454 @@
+{
+  "number": 5,
+  "title": "CPU 하나로 모자라면 무엇을 늘릴까",
+  "symptom": "CPU 한도를 두 배로 늘렸는데도 1초에 처리하는 요청이 80건 남짓에서 늘지 않습니다.",
+  "situation": {
+    "story": [
+      "한 쇼핑몰에는 비슷한 상품을 골라 주는 추천 서버가 있고, Node.js로 만들었습니다. 상품마다 특징을 숫자 128개로 적은 표를 메모리에 두고, 요청이 오면 표 전체를 훑어 가장 비슷한 상품 열 개를 고릅니다.",
+      "하나를 찾는 데 12ms쯤 걸리는 계산입니다. 평소에는 충분했지만 상품 화면마다 이 기능을 붙이자 요청이 처리량의 한계인 1초에 80건 남짓을 넘었고, 응답이 200ms 가까이 느려졌습니다.",
+      "팀은 컨테이너의 CPU 한도를 2개에서 4개로 올렸습니다. 처리량은 그대로였습니다. 대시보드의 CPU 사용률은 50%에서 25%로 내려갔을 뿐입니다.",
+      "이 장에서는 늘어난 CPU가 왜 놀고 있는지 보고, 워커 스레드와 프로세스와 컨테이너 가운데 무엇을 늘릴지, 큰 데이터를 어떻게 나눠 쓸지 비교합니다."
+    ],
+    "facts": [
+      {
+        "label": "계산 하나",
+        "value": "약 12ms"
+      },
+      {
+        "label": "상품 표",
+        "value": "13만 개, 64MiB"
+      },
+      {
+        "label": "처리량의 한계",
+        "value": "1초에 80건 남짓"
+      },
+      {
+        "label": "컨테이너 한도",
+        "value": "CPU 4개, 메모리 512MiB"
+      }
+    ]
+  },
+  "concepts": [
+    {
+      "term": "워커 스레드",
+      "is": "우리가 쓴 JavaScript를 메인 스레드와 동시에 실행하는 스레드입니다. 같은 프로세스 안에 있지만 힙은 따로입니다.",
+      "here": "비슷한 상품을 찾는 계산을 맡깁니다."
+    },
+    {
+      "term": "transfer",
+      "is": "바이트를 담은 메모리를 복사하지 않고 소유권만 다른 스레드로 넘기는 것입니다. 넘긴 쪽은 더 쓸 수 없습니다.",
+      "here": "표를 넘기는 방법 가운데 하나로 비교합니다."
+    },
+    {
+      "term": "SharedArrayBuffer",
+      "is": "여러 스레드가 복사 없이 함께 보는 메모리입니다. 숫자와 바이트만 담을 수 있습니다.",
+      "here": "64MiB짜리 표를 한 벌만 두고 함께 읽습니다."
+    },
+    {
+      "term": "cluster",
+      "is": "같은 서버 프로그램을 여러 프로세스로 띄우고, 한 포트로 들어온 연결을 나눠 주는 Node.js의 모듈입니다.",
+      "here": "워커 스레드와 비교합니다. 프로세스마다 표가 한 벌씩 듭니다."
+    },
+    {
+      "term": "워커 풀",
+      "is": "정한 수의 워커를 미리 띄워 두고 일을 차례로 나눠 주는 구조입니다. 모두 바쁘면 일이 줄에서 기다립니다.",
+      "here": "CPU 네 개에 맞춰 워커를 네 개 둡니다."
+    }
+  ],
+  "place": [
+    "스레드 풀·워커",
+    "메모리"
+  ],
+  "animation": {
+    "type": "sequence",
+    "label": "계산하는 요청과 헬스 체크가 함께 왔을 때 스레드마다 하는 일",
+    "actors": [
+      {
+        "id": "q",
+        "label": "요청"
+      },
+      {
+        "id": "m",
+        "label": "메인 스레드"
+      },
+      {
+        "id": "a",
+        "label": "워커 1"
+      },
+      {
+        "id": "b",
+        "label": "워커 2"
+      }
+    ],
+    "states": [
+      {
+        "id": "main",
+        "label": "메인에서 계산",
+        "captions": [
+          "요청 A가 오자 메인 스레드가 직접 계산합니다. 워커는 쓰지 않습니다.",
+          "요청 B와 헬스 체크가 도착합니다. 답할 스레드가 계산 중이라 기다립니다.",
+          "A에 답한 뒤 B를 계산합니다. CPU가 더 있어도 한 번에 하나입니다.",
+          "헬스 체크는 두 계산이 모두 끝난 뒤에야 답을 받습니다."
+        ],
+        "events": [
+          {
+            "type": "message",
+            "from": "q",
+            "to": "m",
+            "at": 0.3,
+            "arrive": 0.7,
+            "label": "A",
+            "step": 1,
+            "tone": "normal"
+          },
+          {
+            "type": "band",
+            "actor": "m",
+            "at": 0.7,
+            "until": 2.2,
+            "label": "A 계산",
+            "step": 1,
+            "tone": "bad",
+            "max": 62
+          },
+          {
+            "type": "message",
+            "from": "q",
+            "to": "m",
+            "at": 0.9,
+            "arrive": 1.3,
+            "label": "B, 헬스",
+            "step": 2,
+            "tone": "warn"
+          },
+          {
+            "type": "message",
+            "from": "m",
+            "to": "q",
+            "at": 2.3,
+            "arrive": 2.7,
+            "label": "A의 답",
+            "step": 3,
+            "tone": "ok"
+          },
+          {
+            "type": "band",
+            "actor": "m",
+            "at": 2.5,
+            "until": 4.0,
+            "label": "B 계산",
+            "step": 3,
+            "tone": "bad",
+            "max": 62
+          },
+          {
+            "type": "message",
+            "from": "m",
+            "to": "q",
+            "at": 4.1,
+            "arrive": 4.5,
+            "label": "B, 헬스의 답",
+            "step": 4,
+            "tone": "bad"
+          }
+        ]
+      },
+      {
+        "id": "pool",
+        "label": "워커 두 개에 맡김",
+        "captions": [
+          "메인 스레드는 A를 워커 1에 맡기고 바로 다음 일을 봅니다.",
+          "B는 워커 2에 맡깁니다. 두 계산이 CPU 두 개에서 함께 실행됩니다.",
+          "헬스 체크에는 메인 스레드가 바로 답합니다.",
+          "워커가 결과를 보내면 메인 스레드가 답을 전달합니다."
+        ],
+        "events": [
+          {
+            "type": "message",
+            "from": "q",
+            "to": "m",
+            "at": 0.3,
+            "arrive": 0.7,
+            "label": "A",
+            "step": 1,
+            "tone": "normal"
+          },
+          {
+            "type": "message",
+            "from": "m",
+            "to": "a",
+            "at": 0.8,
+            "arrive": 1.2,
+            "label": "맡김",
+            "step": 1,
+            "tone": "normal"
+          },
+          {
+            "type": "band",
+            "actor": "a",
+            "at": 1.2,
+            "until": 2.7,
+            "label": "A 계산",
+            "step": 1,
+            "tone": "ok",
+            "max": 50
+          },
+          {
+            "type": "message",
+            "from": "q",
+            "to": "m",
+            "at": 0.9,
+            "arrive": 1.3,
+            "label": "B",
+            "step": 2,
+            "tone": "normal"
+          },
+          {
+            "type": "message",
+            "from": "m",
+            "to": "b",
+            "at": 1.4,
+            "arrive": 1.8,
+            "label": "맡김",
+            "step": 2,
+            "tone": "normal",
+            "labelAt": 0.75
+          },
+          {
+            "type": "band",
+            "actor": "b",
+            "at": 1.8,
+            "until": 3.3,
+            "label": "B 계산",
+            "step": 2,
+            "tone": "ok",
+            "max": 50
+          },
+          {
+            "type": "message",
+            "from": "q",
+            "to": "m",
+            "at": 1.7,
+            "arrive": 2.1,
+            "label": "헬스",
+            "step": 3,
+            "tone": "normal"
+          },
+          {
+            "type": "message",
+            "from": "m",
+            "to": "q",
+            "at": 2.2,
+            "arrive": 2.6,
+            "label": "바로 답",
+            "step": 3,
+            "tone": "ok"
+          },
+          {
+            "type": "message",
+            "from": "a",
+            "to": "m",
+            "at": 2.8,
+            "arrive": 3.2,
+            "label": "결과",
+            "step": 4,
+            "tone": "ok"
+          },
+          {
+            "type": "message",
+            "from": "m",
+            "to": "q",
+            "at": 3.3,
+            "arrive": 3.7,
+            "label": "A의 답",
+            "step": 4,
+            "tone": "ok"
+          },
+          {
+            "type": "message",
+            "from": "b",
+            "to": "m",
+            "at": 3.5,
+            "arrive": 3.9,
+            "label": "결과",
+            "step": 4,
+            "tone": "ok",
+            "labelAt": 0.25
+          },
+          {
+            "type": "message",
+            "from": "m",
+            "to": "q",
+            "at": 4.0,
+            "arrive": 4.4,
+            "label": "B의 답",
+            "step": 4,
+            "tone": "ok"
+          }
+        ]
+      },
+      {
+        "id": "full",
+        "label": "워커보다 많은 요청",
+        "captions": [
+          "A와 B가 워커 두 개를 모두 쓰고 있습니다.",
+          "C가 도착하면 메인 스레드의 줄에서 기다립니다. 스레드를 더 만들지 않습니다.",
+          "그동안에도 헬스 체크에는 바로 답합니다.",
+          "워커 1이 A를 끝내면 답을 보내고, 줄에 있던 C를 워커 1에 맡깁니다."
+        ],
+        "events": [
+          {
+            "type": "message",
+            "from": "m",
+            "to": "a",
+            "at": 0.3,
+            "arrive": 0.7,
+            "label": "A",
+            "step": 1,
+            "tone": "normal"
+          },
+          {
+            "type": "message",
+            "from": "m",
+            "to": "b",
+            "at": 0.4,
+            "arrive": 0.8,
+            "label": "B",
+            "step": 1,
+            "tone": "normal",
+            "labelAt": 0.75
+          },
+          {
+            "type": "band",
+            "actor": "a",
+            "at": 0.7,
+            "until": 2.5,
+            "label": "A 계산",
+            "step": 1,
+            "tone": "normal",
+            "max": 50
+          },
+          {
+            "type": "band",
+            "actor": "b",
+            "at": 0.8,
+            "until": 3.6,
+            "label": "B 계산",
+            "step": 1,
+            "tone": "normal",
+            "max": 50
+          },
+          {
+            "type": "message",
+            "from": "q",
+            "to": "m",
+            "at": 0.9,
+            "arrive": 1.3,
+            "label": "C",
+            "step": 2,
+            "tone": "normal"
+          },
+          {
+            "type": "band",
+            "actor": "m",
+            "at": 1.3,
+            "until": 2.9,
+            "label": "C는 줄에",
+            "step": 2,
+            "tone": "warn",
+            "max": 62
+          },
+          {
+            "type": "message",
+            "from": "q",
+            "to": "m",
+            "at": 1.6,
+            "arrive": 2.0,
+            "label": "헬스",
+            "step": 3,
+            "tone": "normal"
+          },
+          {
+            "type": "message",
+            "from": "m",
+            "to": "q",
+            "at": 2.1,
+            "arrive": 2.5,
+            "label": "바로 답",
+            "step": 3,
+            "tone": "ok"
+          },
+          {
+            "type": "message",
+            "from": "a",
+            "to": "m",
+            "at": 2.6,
+            "arrive": 3.0,
+            "label": "결과",
+            "step": 4,
+            "tone": "ok"
+          },
+          {
+            "type": "message",
+            "from": "m",
+            "to": "a",
+            "at": 3.1,
+            "arrive": 3.5,
+            "label": "C",
+            "step": 4,
+            "tone": "normal"
+          },
+          {
+            "type": "band",
+            "actor": "a",
+            "at": 3.5,
+            "until": 4.6,
+            "label": "C 계산",
+            "step": 4,
+            "tone": "normal",
+            "max": 50
+          }
+        ]
+      }
+    ]
+  },
+  "conclusion": "무거운 계산을 함수로 떼어 낼 수 있으면 워커 스레드, 처리하는 코드 전체가 CPU를 쓰면 프로세스를 늘립니다. 큰 표는 공유합니다.",
+  "sections": [
+    {
+      "title": "CPU를 늘려도 한 개만 씁니다",
+      "blocks": [
+        {
+          "text": "비슷한 상품을 찾는 계산은 우리가 쓴 JavaScript입니다. 0장에서 본 대로 이 코드는 **메인 스레드 하나**가 실행하고, 스레드 하나는 한순간에 CPU 하나만 씁니다. 상황을 다시 만들어 CPU 한도만 바꿔 봤습니다."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "CPU 한도를 늘리면 처리량도 늘까?",
+            "note": "열여섯 명이 답을 받는 대로 다시 요청하게 하고 쟀습니다. 괄호는 서버가 실제로 쓴 CPU입니다.",
+            "diagram": {
+              "type": "bars",
+              "label": "CPU 한도마다 1초에 처리한 요청 수",
+              "rows": [
+                {
+                  "label": "한도 1개",
+                  "value": 81.8,
+                  "display": "82건 (1.0개)",
+                  "tone": "normal"
+                },
+                {
+                  "label": "한도 2개",
+                  "value": 82.6,
+                  "display": "83건 (1.0개)",
+                  "tone": "warn"
+                },
+                {
+                  "label": "한도 4개",
+                  "value": 82.0,
+                  "display": "82건 (1.0개)",
+                  "tone": "warn"
+                }
+              ],
+              "max": 130
+            }
+          }
+        },
+        {
+          "text": "한도가 네 개여도 쓴 CPU는 한 개입니다. 대시보드에는 사용률 25%로 보이니 여유가 있는 것 같지만, 메인 스레드는 계산하느라 거의 쉬지 못합니다. 하나를 계산하는 데 12ms쯤이라 1초에 80건 남짓이 한계입니다."
+        },
+        {
+          "text": "남은 CPU를 쓰려면 JavaScript를 실행하는 곳을 늘려야 합니다. 방법은 셋입니다. 한 프로세스 안에 **워커 스레드**를 더하거나, `cluster`로 **프로세스**를 더하거나, 로드 밸런서 뒤에 **컨테이너**를 더합니다."
+        },
+        {
+          "figure": {
+            "kind": "트래픽 흐름도",
+            "answers": "세 방법은 요청을 어디에서 나눌까?",
+            "note": "그림에는 둘씩만 그렸습니다. 표 하나는 64MiB입니다.",
+            "diagram": {
+              "type": "flow",
+              "label": "요청을 워커 스레드, 프로세스, 컨테이너로 나누는 세 구조",
+              "nodes": [
+                {
+                  "id": "q",
+                  "label": "요청",
+                  "col": 0.5,
+                  "row": 0,
+                  "round": true
+                },
+                {
+                  "id": "d",
+                  "label": "나누는 곳",
+                  "col": 0.5,
+                  "row": 1
+                },
+                {
+                  "id": "x",
+                  "label": "계산 1",
+                  "col": 0,
+                  "row": 2
+                },
+                {
+                  "id": "y",
+                  "label": "계산 2",
+                  "col": 1,
+                  "row": 2
+                }
+              ],
+              "edges": [
+                {
+                  "id": "a",
+                  "from": "q",
+                  "to": "d"
+                },
+                {
+                  "id": "b",
+                  "from": "d",
+                  "to": "x"
+                },
+                {
+                  "id": "c",
+                  "from": "d",
+                  "to": "y"
+                }
+              ],
+              "states": [
+                {
+                  "id": "worker",
+                  "label": "워커 스레드",
+                  "note": "한 프로세스 안에서 나눕니다. 표 하나를 함께 읽게 할 수 있습니다.",
+                  "nodes": {
+                    "d": {
+                      "label": "메인 스레드",
+                      "sub": "줄은 여기 하나",
+                      "tone": "ok"
+                    },
+                    "x": {
+                      "label": "워커 1",
+                      "sub": "힙은 따로"
+                    },
+                    "y": {
+                      "label": "워커 2",
+                      "sub": "힙은 따로"
+                    }
+                  },
+                  "edges": {
+                    "b": {
+                      "label": "메시지"
+                    },
+                    "c": {
+                      "label": "메시지"
+                    }
+                  }
+                },
+                {
+                  "id": "cluster",
+                  "label": "cluster",
+                  "note": "먼저 뜬 프라이머리 프로세스가 연결을 나눠 줍니다. 프로세스마다 표를 한 벌씩 가집니다.",
+                  "nodes": {
+                    "d": {
+                      "label": "프라이머리",
+                      "sub": "계산하지 않음"
+                    },
+                    "x": {
+                      "label": "프로세스 1",
+                      "sub": "표 한 벌",
+                      "tone": "warn"
+                    },
+                    "y": {
+                      "label": "프로세스 2",
+                      "sub": "표 한 벌",
+                      "tone": "warn"
+                    }
+                  },
+                  "edges": {
+                    "b": {
+                      "label": "연결"
+                    },
+                    "c": {
+                      "label": "연결"
+                    }
+                  }
+                },
+                {
+                  "id": "container",
+                  "label": "컨테이너",
+                  "note": "컨테이너마다 표를 한 벌씩 가집니다. 여러 서버로 나눌 수 있습니다.",
+                  "nodes": {
+                    "d": {
+                      "label": "로드 밸런서",
+                      "sub": "서버 밖"
+                    },
+                    "x": {
+                      "label": "컨테이너 1",
+                      "sub": "표 한 벌",
+                      "tone": "warn"
+                    },
+                    "y": {
+                      "label": "컨테이너 2",
+                      "sub": "표 한 벌",
+                      "tone": "warn"
+                    }
+                  },
+                  "edges": {
+                    "b": {
+                      "label": "요청"
+                    },
+                    "c": {
+                      "label": "요청"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "myth": {
+            "wrong": "CPU 한도를 두 배로 올리면 Node.js 서버도 두 배를 처리한다.",
+            "right": "JavaScript 계산이 병목이면 그대로입니다. 스레드 풀의 해시나 메모리 정리는 다른 CPU를 쓸 수 있지만, 우리 코드는 실행하는 스레드를 늘려야 빨라집니다."
+          }
+        }
+      ]
+    },
+    {
+      "title": "워커 스레드는 힙이 따로입니다",
+      "blocks": [
+        {
+          "text": "**워커 스레드**는 같은 프로세스 안에서 JavaScript를 실행하는 또 하나의 스레드입니다. 워커마다 V8의 힙과 이벤트 루프를 따로 갖습니다. 그래서 메인 스레드의 변수가 워커에는 보이지 않습니다. 코드도 워커마다 따로 읽습니다."
+        },
+        {
+          "text": "둘은 **메시지**로 일을 주고받습니다. 부르는 쪽이 `postMessage`로 값을 보내면 받는 쪽의 `message` 이벤트가 실행됩니다. `workerData`는 워커를 만들 때 한 번 넘기는 값입니다. 표를 어떻게 넘기는지는 다음 절에서 봅니다."
+        },
+        {
+          "code": {
+            "title": "similar-worker.mjs: 번호를 받아 결과를 보냄",
+            "source": "import { parentPort, workerData }\n  from 'node:worker_threads';\nimport { findSimilar }\n  from './similar.mjs';\n\n// 시작할 때 받은 메모리를 표로 읽는다\nconst table =\n  new Float32Array(workerData.table);\n\nparentPort.on('message', (id) => {\n  parentPort.postMessage(\n    findSimilar(table, id));\n});"
+          }
+        },
+        {
+          "text": "요청이 올 때마다 워커를 만들면 어떨까요? 빈 워커를 띄우고 답을 받은 뒤 끝내는 데 4.6ms, 이미 떠 있는 워커에 묻고 답을 받는 데 0.02ms가 걸렸습니다. 빈 워커 하나는 메모리도 5~6MiB 씁니다(운영체제와 리눅스 권 1장). 실제 워커는 코드와 데이터를 읽느라 더 듭니다. 그래서 **미리 띄워 두고 다시 씁니다**."
+        },
+        {
+          "card": {
+            "term": "워커가 죽을 때",
+            "summary": "워커 하나의 오류가 서버 전체를 끝낼까",
+            "body": [
+              "워커에서 잡히지 않은 예외가 나면 그 워커만 끝나고, 메인 스레드의 `Worker` 객체에 `error` 이벤트가 옵니다. 이 이벤트를 받지 않으면 메인 스레드의 예외가 되어 프로세스까지 끝납니다. 워커 안의 `process.exit()`는 그 워커만 끝냅니다.",
+              "`resourceLimits`의 `maxOldGenerationSizeMb`로 힙에서 오래된 객체를 두는 영역의 한도를 워커마다 정합니다. 실행할 때 `--max-old-space-size`를 줬다면 그 값이 우선합니다. 64MB로 정한 워커의 힙을 가득 채우자 그 워커만 `ERR_WORKER_OUT_OF_MEMORY`로 끝났고 다른 워커는 일을 계속했습니다.",
+              "이 한도는 JavaScript 엔진의 힙에만 걸립니다. `ArrayBuffer`는 세지 않으므로 컨테이너의 메모리 한도와 따로 봐야 합니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "무엇이 잘못되면 어디까지 끝날까?",
+              "note": "`error` 이벤트를 받는 코드가 있는 경우입니다. 컨테이너의 메모리가 넘칠 때는 운영체제와 리눅스 권 9장에서 봤습니다.",
+              "diagram": {
+                "type": "table",
+                "label": "워커의 오류가 번지는 범위",
+                "columns": [
+                  "끝나는 것",
+                  "다른 워커"
+                ],
+                "rows": [
+                  {
+                    "label": "잡히지 않은 예외",
+                    "cells": [
+                      "그 워커",
+                      {
+                        "text": "계속",
+                        "tone": "ok"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "워커의 힙 한도",
+                    "cells": [
+                      "그 워커",
+                      {
+                        "text": "계속",
+                        "tone": "ok"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "컨테이너 메모리",
+                    "cells": [
+                      {
+                        "text": "프로세스",
+                        "tone": "bad"
+                      },
+                      {
+                        "text": "함께 끝남",
+                        "tone": "bad"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "넘기는 방법이 비용을 정합니다",
+      "blocks": [
+        {
+          "text": "힙이 따로이므로 `postMessage`로 보낸 값은 **복사**됩니다(2장의 구조화된 복제). 객체를 바이트로 펼치는 일은 보내는 스레드가 합니다. 2장에서 상품 2만 개를 통째로 넘기자 메인 스레드가 막힌 까닭입니다."
+        },
+        {
+          "text": "복사를 피하는 방법은 둘입니다. **transfer**는 바이트를 담은 `ArrayBuffer`의 소유권을 넘깁니다. 보낸 쪽은 더 쓸 수 없습니다. **SharedArrayBuffer**는 처음부터 여러 스레드가 함께 보는 메모리입니다. 숫자 16MiB를 여러 방법으로 넘겨 비교했습니다."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "같은 숫자를 넘기는데 메인 스레드는 얼마나 막힐까?",
+            "note": "상품 32,768개에 숫자를 128개씩 둔 표입니다. 막대는 `postMessage`가 끝날 때까지 보내는 스레드가 막힌 시간입니다.",
+            "diagram": {
+              "type": "bars",
+              "label": "넘기는 방법마다 보내는 스레드가 막힌 시간",
+              "rows": [
+                {
+                  "label": "객체 배열",
+                  "value": 21.63,
+                  "display": "22ms",
+                  "tone": "bad"
+                },
+                {
+                  "label": "ArrayBuffer 복사",
+                  "value": 1.12,
+                  "display": "1ms 안팎",
+                  "tone": "normal"
+                },
+                {
+                  "label": "ArrayBuffer transfer",
+                  "value": 0.01,
+                  "display": "0.01ms",
+                  "tone": "ok"
+                },
+                {
+                  "label": "SharedArrayBuffer",
+                  "value": 0.02,
+                  "display": "0.02ms",
+                  "tone": "ok"
+                }
+              ],
+              "max": 30
+            }
+          }
+        },
+        {
+          "text": "객체 배열이 가장 오래 막았습니다. 상품마다 객체와 배열을 하나씩 따라가며 펼쳐야 하기 때문입니다. 객체 배열을 보내고 워커가 받았다는 답을 받기까지는 113ms가 걸렸습니다. 같은 숫자라도 `Float32Array` 하나에 담으면 한 덩어리로 복사해 훨씬 빨랐습니다."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "세 방법은 넘긴 뒤에 무엇이 다를까?",
+            "note": "직접 확인한 결과입니다. 어느 방법이든 번호 하나처럼 작은 값이면 비용을 걱정하지 않아도 됩니다.",
+            "diagram": {
+              "type": "table",
+              "label": "복사, transfer, 공유의 비교",
+              "columns": [
+                "보낸 쪽",
+                "맞는 때"
+              ],
+              "rows": [
+                {
+                  "label": "복사",
+                  "cells": [
+                    "계속 쓸 수 있음",
+                    "번호 같은 작은 값"
+                  ]
+                },
+                {
+                  "label": "transfer",
+                  "cells": [
+                    {
+                      "text": "크기가 0이 됨",
+                      "tone": "warn"
+                    },
+                    "만들어서 넘길 결과"
+                  ]
+                },
+                {
+                  "label": "공유",
+                  "cells": [
+                    "함께 봄",
+                    "여럿이 읽는 큰 표"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "상황의 표는 64MiB이고 모든 워커가 **읽기만** 합니다. 그래서 `SharedArrayBuffer`에 한 번만 올립니다. 워커를 만들 때 이 메모리를 넘기면 복사되지 않습니다."
+        },
+        {
+          "code": {
+            "title": "표를 한 번만 올려 워커와 함께 읽기",
+            "source": "const bytes =\n  await readFile('./table.bin');\nconst table =\n  new SharedArrayBuffer(bytes.length);\nnew Uint8Array(table).set(bytes);\n\nconst worker = new Worker(\n  new URL('./similar-worker.mjs',\n    import.meta.url),\n  { workerData: { table } });"
+          }
+        },
+        {
+          "card": {
+            "term": "표를 새것으로 바꾸기",
+            "summary": "함께 읽는 표를 고칠 때도 락이 필요할까",
+            "body": [
+              "읽는 도중에 다른 스레드가 같은 자리를 고치면 앞은 새 값, 뒤는 옛 값인 상품이 나올 수 있습니다. 값을 제자리에서 고치려면 `Int32Array`에 락의 상태를 따로 두고, `Atomics`(공유 메모리의 정수를 한 번에 읽고 쓰는 내장 기능)로 순서를 맞춰야 합니다. 원리는 운영체제와 리눅스 권 5장에서 다룹니다.",
+              "읽기가 대부분이면 **고치지 않고 바꾸는** 편이 간단합니다. 새 `SharedArrayBuffer`에 새 표를 다 채운 뒤 워커마다 메시지로 보냅니다. 워커는 한 요청을 끝내고 다음 메시지를 받을 때 새 표로 갈아탑니다. 계산하는 도중에는 바뀌지 않습니다.",
+              "그동안 옛 표와 새 표가 함께 있고, 앞의 코드처럼 파일을 통째로 읽으면 그 버퍼까지 **세 벌**이 됩니다. 메모리가 빠듯하면 파일을 조금씩 읽어 새 공유 메모리에 바로 채웁니다. 옛 표는 어느 스레드도 더는 가리키지 않을 때 정리됩니다."
+            ],
+            "figure": {
+              "kind": "순서도",
+              "answers": "새 표로 바꾸는 동안 무엇이 일어날까?",
+              "note": "워커마다 갈아타는 때가 달라, 잠깐 동안은 옛 표로 계산한 답과 새 표로 계산한 답이 섞여 나갑니다.",
+              "diagram": {
+                "type": "flow",
+                "label": "공유한 표를 새 표로 바꾸는 순서",
+                "nodes": [
+                  {
+                    "id": "a",
+                    "label": "새 메모리에 채움",
+                    "col": 0,
+                    "row": 0,
+                    "sub": "아직 아무도 안 읽음"
+                  },
+                  {
+                    "id": "b",
+                    "label": "워커마다 보냄",
+                    "col": 0,
+                    "row": 1,
+                    "sub": "메시지로 전달"
+                  },
+                  {
+                    "id": "c",
+                    "label": "다음 요청부터 새 표",
+                    "col": 0,
+                    "row": 2,
+                    "sub": "계산이 끝난 워커부터",
+                    "tone": "ok"
+                  },
+                  {
+                    "id": "d",
+                    "label": "옛 표가 정리됨",
+                    "col": 0,
+                    "row": 3,
+                    "sub": "모두 갈아탄 뒤"
+                  }
+                ],
+                "edges": [
+                  {
+                    "id": "x",
+                    "from": "a",
+                    "to": "b"
+                  },
+                  {
+                    "id": "y",
+                    "from": "b",
+                    "to": "c"
+                  },
+                  {
+                    "id": "z",
+                    "from": "c",
+                    "to": "d"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "card": {
+            "term": "구조화된 복제에서 빠지는 것",
+            "summary": "클래스의 인스턴스를 넘기면 메서드도 따라갈까",
+            "body": [
+              "따라가지 않습니다. 값만 복사되고 클래스와 메서드, `#`이 붙은 비공개 필드는 빠집니다. 객체에 직접 둔 getter는 `Object.keys()`에 나오는 것이면 보낼 때 실행되고 그 결과만 넘어갑니다. `Buffer`도 `Uint8Array`로 도착합니다. 함수가 들어 있으면 `DataCloneError`가 납니다.",
+              "JSON보다 넓은 것도 있습니다. `Map`, `Set`, `BigInt`, 서로를 가리키는 객체(순환 참조)는 그대로 넘어갑니다.",
+              "문자열이나 배열을 `Buffer.from()`에 넣어 만든 작은 `Buffer`들은 메모리 한 덩어리를 나눠 쓸 수 있습니다. 이런 것은 transfer하면 `DataCloneError`가 나고, 그냥 보내면 64KiB 덩어리 전체가 함께 복사됩니다. 넘길 바이트는 따로 만든 `ArrayBuffer`에 담습니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "워커에 도착하면 무엇으로 바뀔까?",
+              "note": "직접 확인한 결과입니다.",
+              "diagram": {
+                "type": "table",
+                "label": "보낸 값과 워커가 받는 값",
+                "columns": [
+                  "받는 값"
+                ],
+                "rows": [
+                  {
+                    "label": "클래스 인스턴스",
+                    "cells": [
+                      {
+                        "text": "메서드 없는 객체",
+                        "tone": "warn"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "`Buffer`",
+                    "cells": [
+                      {
+                        "text": "`Uint8Array`",
+                        "tone": "warn"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "`Map`, `Set`",
+                    "cells": [
+                      {
+                        "text": "그대로",
+                        "tone": "ok"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "함수",
+                    "cells": [
+                      {
+                        "text": "`DataCloneError`",
+                        "tone": "bad"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "정한 수만 띄우고 줄을 세웁니다",
+      "blocks": [
+        {
+          "text": "운영체제와 리눅스 권 1장에서 본 **워커 풀**(worker pool)은 워커를 정한 수만 띄우고 일을 하나씩 나눠 주는 구조입니다. 모두 바쁘면 메인 스레드의 줄에서 기다립니다. 핵심은 끝난 워커가 줄에서 다음 일을 꺼내고, 죽은 워커의 일을 실패로 알리는 것입니다. `startWorker`에는 앞에서 본 `new Worker(…)`를 돌려주는 함수를 넘깁니다."
+        },
+        {
+          "code": {
+            "title": "워커 풀의 핵심",
+            "source": "function createPool(size, startWorker) {\n  const idle = new Set();\n  const line = [];\n\n  const next = (worker) => {\n    while (line.length) {\n      worker.job = line.shift();\n      try {\n        return worker.postMessage(\n          worker.job.input);\n      } catch (error) {\n        worker.job.reject(error);\n      }\n    }\n    idle.add(worker);\n  };\n  const start = () => {\n    const worker = startWorker();\n    worker.on('message', (value) => {\n      worker.job.resolve(value);\n      next(worker);\n    });\n    worker.on('error', (error) => {\n      idle.delete(worker);\n      worker.job?.reject(error);\n      start();\n    });\n    next(worker);\n  };\n  for (let i = 0; i < size; i++) start();\n\n  return (input) =>\n    new Promise((resolve, reject) => {\n      line.push(\n        { input, resolve, reject });\n      const [free] = idle;\n      if (idle.delete(free)) next(free);\n    });\n}"
+          }
+        },
+        {
+          "text": "`next`는 줄 맨 앞의 일을 워커에 보내고, 줄이 비었으면 워커를 쉬는 목록 `idle`에 넣습니다. 워커가 답하면 그 일의 프로미스를 끝내고 다시 `next`를 부릅니다. 워커가 죽으면 맡고 있던 일만 실패로 알리고 새 워커를 띄웁니다. 돌려준 함수는 일을 줄에 넣고, 쉬는 워커가 있으면 바로 깨웁니다."
+        },
+        {
+          "text": "`postMessage`는 복사할 수 없는 값을 받으면 바로 예외를 던집니다. 이때 그 일만 실패로 알리고 같은 워커에 다음 일을 맡깁니다. 이 처리가 없으면 워커가 쉬는 목록으로 돌아오지 못하거나 서버가 종료됩니다."
+        },
+        {
+          "text": "운영에서는 더 챙길 것이 있습니다. 줄의 길이에 한도를 두고, `process.exit()`로 끝난 워커와 뜨자마자 죽는 워커를 다루고, 서버가 끝날 때 워커도 닫아야 합니다. 이 일을 해 주는 `piscina` 같은 라이브러리를 먼저 검토합니다."
+        },
+        {
+          "text": "몇 개를 띄울까요? CPU를 쓰는 일이라 **쓸 수 있는 CPU 수**에서 시작합니다. `os.availableParallelism()`은 한도가 네 개인 컨테이너에서 4를 돌려줬습니다. CPU 한도 네 개에서 워커 수를 바꿔 봤습니다."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "워커를 늘리면 어디까지 빨라질까?",
+            "note": "표는 `SharedArrayBuffer`로 함께 읽습니다. 괄호는 헬스 체크의 p95(빠른 순서로 늘어놓았을 때 95%째인 값)입니다. 뒤의 비교와는 따로 잰 값입니다.",
+            "diagram": {
+              "type": "bars",
+              "label": "워커 수마다 1초에 처리한 요청",
+              "rows": [
+                {
+                  "label": "워커 1개",
+                  "value": 81.6,
+                  "display": "82건 (0.7ms)",
+                  "tone": "normal"
+                },
+                {
+                  "label": "워커 2개",
+                  "value": 161.7,
+                  "display": "162건 (0.7ms)",
+                  "tone": "normal"
+                },
+                {
+                  "label": "워커 4개",
+                  "value": 320.8,
+                  "display": "321건 (0.5ms)",
+                  "tone": "ok"
+                },
+                {
+                  "label": "워커 8개",
+                  "value": 304.0,
+                  "display": "304건 (5ms)",
+                  "tone": "warn"
+                },
+                {
+                  "label": "워커 16개",
+                  "value": 257.5,
+                  "display": "258건 (55ms)",
+                  "tone": "warn"
+                }
+              ],
+              "max": 430
+            }
+          }
+        },
+        {
+          "text": "네 개까지는 늘린 만큼 빨라졌습니다. 여덟 개부터는 쓸 수 있는 CPU가 그대로라 더 빨라지지 않았습니다. 쓴 CPU는 똑같이 네 개인데, 요청 하나에 든 CPU 시간이 네 개일 때 12ms에서 열여섯 개일 때 16ms로 늘어 처리량이 줄었습니다."
+        },
+        {
+          "text": "헬스 체크가 늦어진 까닭은 따로 있습니다. 메인 스레드도 같은 CPU 한도를 나눠 쓰므로, 워커들이 한도를 다 쓰면 모든 스레드가 함께 멈춥니다. 운영체제와 리눅스 권 2장의 스로틀링입니다."
+        }
+      ]
+    },
+    {
+      "title": "cluster와 컨테이너는 프로세스를 늘립니다",
+      "blocks": [
+        {
+          "text": "`cluster`는 같은 서버 프로그램을 여러 **프로세스**로 띄웁니다. 처음 뜬 프라이머리(primary) 프로세스가 포트를 열고, 들어온 연결을 워커 프로세스에 차례로 나눠 줍니다. 이름은 같은 워커지만 스레드가 아니라 프로세스입니다. 요청을 처리하는 코드는 거의 바꾸지 않습니다."
+        },
+        {
+          "code": {
+            "title": "CPU 수만큼 프로세스 띄우기",
+            "source": "import cluster from 'node:cluster';\nimport { availableParallelism }\n  from 'node:os';\nimport { startServer }\n  from './server.mjs';\n\nconst startAll = () => {\n  const size = availableParallelism();\n  for (let i = 0; i < size; i += 1)\n    cluster.fork();\n  // 끝난 프로세스의 자리를 채운다\n  cluster.on('exit',\n    () => cluster.fork());\n};\n\nif (cluster.isPrimary) startAll();\nelse startServer();"
+          }
+        },
+        {
+          "text": "실제로는 서버를 끄는 중이거나 뜨자마자 죽을 때 바로 다시 띄우지 않는 조건도 넣습니다. 프로세스는 메모리를 함께 쓰지 않습니다. 표도 캐시도 프로세스마다 한 벌씩이고, 한 프로세스에 저장한 로그인 정보가 다음 요청에서는 없을 수 있습니다. 여러 프로세스가 함께 볼 값은 Redis나 DB처럼 밖에 둡니다."
+        },
+        {
+          "text": "**컨테이너를 늘리는 것**도 프로세스를 늘리는 방법입니다. 나누는 일을 서버 밖의 로드 밸런서가 합니다. 서버 한 대의 CPU를 넘어 늘릴 수 있고, 한 대가 죽어도 나머지가 답합니다. 끝난 컨테이너를 다시 띄우고 하나씩 새 버전으로 바꾸는 일도 실행 환경이 맡습니다."
+        },
+        {
+          "text": "컨테이너 하나에 CPU를 한 개만 준다면 그 안에서 `cluster`를 쓸 까닭은 거의 없습니다. 한 개를 여러 프로세스가 나눠 쓸 뿐이고, 메모리만 더 듭니다. `cluster`는 컨테이너나 로드 밸런서 없이 CPU가 여러 개인 서버 한 대를 다 쓸 때 어울립니다."
+        },
+        {
+          "card": {
+            "term": "cluster가 나누는 것은 연결입니다",
+            "summary": "프로세스가 네 개인데 왜 둘만 바쁠까",
+            "body": [
+              "Windows를 뺀 운영체제에서 `cluster`는 기본으로 새 **연결**을 차례로 나눕니다. 한번 맺은 연결로 오는 요청은 계속 같은 프로세스로 갑니다.",
+              "프로세스 네 개를 띄우고 연결 두 개를 재사용해 요청 200개를 보내자 두 프로세스가 100개씩 받았습니다. 요청마다 새로 연결하자 네 프로세스가 50개씩 받았습니다. 앞에 있는 프록시가 적은 수의 연결을 오래 재사용하면 한쪽으로 몰릴 수 있습니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "요청 200개는 프로세스마다 몇 개씩 갈까?",
+              "note": "프로세스 네 개로 직접 확인한 결과입니다.",
+              "diagram": {
+                "type": "table",
+                "label": "연결 재사용 여부에 따라 프로세스마다 받은 요청 수",
+                "columns": [
+                  "받은 프로세스",
+                  "프로세스당 요청"
+                ],
+                "rows": [
+                  {
+                    "label": "연결 2개를 재사용",
+                    "cells": [
+                      {
+                        "text": "2개",
+                        "tone": "warn"
+                      },
+                      "100개"
+                    ]
+                  },
+                  {
+                    "label": "요청마다 새 연결",
+                    "cells": [
+                      {
+                        "text": "4개",
+                        "tone": "ok"
+                      },
+                      "50개"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "같은 요청으로 비교했습니다",
+      "blocks": [
+        {
+          "text": "이제 추천 서버를 다섯 가지로 띄우고 같은 부하를 보냅니다. CPU는 모두 합쳐 네 개로 맞췄습니다. 처리량과 함께 헬스 체크와 메모리를 보세요."
+        },
+        {
+          "experiment": {
+            "setup": "열여섯 명이 답을 받는 대로 다시 요청하면서, 헬스 체크를 따로 보냈습니다. 워커, 프로세스, 컨테이너는 네 개씩입니다. 컨테이너는 CPU를 한 개씩 주고, 요청을 차례로 나눠 보냈습니다. 메모리는 컨테이너의 익명 메모리(파일에서 읽은 것이 아닌 메모리)를 합한 값으로, 표와 힙이 들어 있습니다.",
+            "output": "구성\t1초에\t요청 p95\t헬스 p95\t메모리\n메인 스레드\t82건\t204ms\t200ms\t102MiB\n워커 4개, 표 따로\t316건\t56ms\t0.6ms\t332MiB\n워커 4개, 표 공유\t319건\t54ms\t0.6ms\t140MiB\ncluster 4개\t316건\t58ms\t46ms\t434MiB\n컨테이너 4개\t313건\t88~199ms\t81~195ms\t394MiB",
+            "reading": "메인 스레드만 쓴 첫 줄을 빼면 네 구성의 처리량은 거의 같습니다. 쓸 수 있는 CPU가 같기 때문입니다. 차이는 메모리와 헬스 체크입니다. 표를 공유한 워커만 메모리가 조금 늘었고, 메인 스레드가 비어 있는 워커 구성만 헬스 체크가 1ms 아래입니다."
+          }
+        },
+        {
+          "text": "cluster와 컨테이너에서는 요청을 받는 스레드가 계산도 합니다. 헬스 체크가 계산 중인 프로세스로 가면 앞의 요청이 끝나기를 기다립니다. 계산을 나눴을 뿐, **프로세스마다 메인 스레드가 막히는 문제**는 그대로입니다."
+        },
+        {
+          "text": "컨테이너의 p95는 잴 때마다 88~199ms로 크게 달랐고, 처리량이 269건까지 떨어진 때도 있습니다. 어느 쪽이 바쁜지 보지 않고 차례로 보냈기 때문입니다. 진행 중인 요청이 가장 적은 컨테이너로 보내자 62~66ms로 줄었습니다. `cluster`의 프라이머리는 앞의 연결을 받았다고 답한 프로세스에만 다음 연결을 주므로, 계산하느라 답하지 못하는 쪽을 피합니다."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "세 방법은 무엇을 얻고 무엇을 잃을까?",
+            "note": "함께 쓸 수도 있습니다. 컨테이너를 여러 개 띄우고 그 안에서 무거운 계산만 워커에 맡깁니다.",
+            "diagram": {
+              "type": "table",
+              "label": "워커 스레드, cluster, 컨테이너 늘리기의 비교",
+              "columns": [
+                "잘하는 것",
+                "조심할 것"
+              ],
+              "rows": [
+                {
+                  "label": "워커 스레드",
+                  "cells": [
+                    "메인을 비움, 표 공유",
+                    "계산을 메시지로 분리"
+                  ]
+                },
+                {
+                  "label": "cluster",
+                  "cells": [
+                    "코드를 거의 안 바꿈",
+                    "메모리가 배로 늚"
+                  ]
+                },
+                {
+                  "label": "컨테이너",
+                  "cells": [
+                    "한 대를 넘어 늘어남",
+                    "메모리가 배로 늚"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "추천 서버의 팀은 **워커 네 개에 표 공유**를 골랐습니다. 요청마다 하는 계산이 번호 하나를 받는 함수로 떨어져 있어 워커에 맡기기 쉬웠습니다. 처리량은 네 구성이 비슷하니 메모리와 헬스 체크를 보고 정했습니다."
+        },
+        {
+          "text": "표를 여러 벌 두면 메모리가 표의 크기만큼씩 늡니다. 지금은 64MiB지만 상품이 네 배가 되면 256MiB이고, 네 벌이면 1GiB입니다. 공유하면 256MiB 한 벌로 끝납니다."
+        },
+        {
+          "text": "바꾼 뒤 처리량은 1초에 82건에서 319건으로 늘었고, 요청의 p95는 204ms에서 54ms로 줄었습니다. CPU 한도를 올린 것은 틀린 일이 아니었습니다. **늘어난 CPU를 쓸 스레드가 없었을 뿐**입니다."
+        },
+        {
+          "text": "컨테이너는 이 구성 그대로 두 개를 띄웠습니다. 처리량 때문이 아니라 하나가 죽거나 배포할 때도 답하기 위해서입니다. 한 대가 빠져도 버텨야 하므로, 요청이 1초에 300건에 가까워지면 컨테이너를 더합니다. 워커를 늘려서는 컨테이너의 CPU 네 개를 넘을 수 없습니다."
+        }
+      ]
+    },
+    {
+      "title": "늘리기 전에 확인할 순서",
+      "blocks": [
+        {
+          "text": "무엇을 늘릴지는 **지금 무엇을 다 쓰고 있는지**에서 나옵니다. 루프 이용률과 컨테이너가 쓴 CPU를 나란히 놓고 시작합니다. 메인 스레드가 한가해도 워커나 스레드 풀이 CPU 한도를 다 쓰고 있을 수 있습니다."
+        },
+        {
+          "figure": {
+            "kind": "진단 흐름도",
+            "answers": "처리량이 늘지 않으면 무엇부터 볼까?",
+            "note": "화살표는 다음에 확인할 곳이지 확정된 원인이 아닙니다.",
+            "diagram": {
+              "type": "flow",
+              "label": "처리량이 늘지 않을 때 늘릴 것을 정하는 순서",
+              "nodes": [
+                {
+                  "id": "q1",
+                  "label": "1. 루프 이용률이 높나?",
+                  "col": 0,
+                  "row": 0
+                },
+                {
+                  "id": "a1",
+                  "label": "워커와 풀의 줄",
+                  "col": 1,
+                  "row": 0,
+                  "sub": "CPU도 남으면 외부 호출"
+                },
+                {
+                  "id": "q2",
+                  "label": "2. 쓴 CPU가 한도보다 적나?",
+                  "col": 0,
+                  "row": 1,
+                  "sub": "cpu.stat"
+                },
+                {
+                  "id": "a2",
+                  "label": "컨테이너 늘리기",
+                  "col": 1,
+                  "row": 1,
+                  "sub": "한도 올리기도",
+                  "tone": "ok"
+                },
+                {
+                  "id": "q3",
+                  "label": "3. 함수로 떼어 낼 수 있나?",
+                  "col": 0,
+                  "row": 2,
+                  "sub": "CPU 프로파일"
+                },
+                {
+                  "id": "a3",
+                  "label": "프로세스 늘리기",
+                  "col": 1,
+                  "row": 2,
+                  "sub": "컨테이너, cluster",
+                  "tone": "ok"
+                },
+                {
+                  "id": "q4",
+                  "label": "4. 넘길 값이 작나?",
+                  "col": 0,
+                  "row": 3,
+                  "sub": "번호, 검색 조건"
+                },
+                {
+                  "id": "a4",
+                  "label": "담는 방법 바꾸기",
+                  "col": 1,
+                  "row": 3,
+                  "sub": "공유, transfer",
+                  "tone": "warn"
+                },
+                {
+                  "id": "end",
+                  "label": "워커 풀",
+                  "col": 0,
+                  "row": 4,
+                  "tone": "ok"
+                }
+              ],
+              "edges": [
+                {
+                  "id": "n1",
+                  "from": "q1",
+                  "to": "a1",
+                  "label": "아니요"
+                },
+                {
+                  "id": "y1",
+                  "from": "q1",
+                  "to": "q2",
+                  "label": "예"
+                },
+                {
+                  "id": "n2",
+                  "from": "q2",
+                  "to": "a2",
+                  "label": "아니요"
+                },
+                {
+                  "id": "y2",
+                  "from": "q2",
+                  "to": "q3",
+                  "label": "예"
+                },
+                {
+                  "id": "n3",
+                  "from": "q3",
+                  "to": "a3",
+                  "label": "아니요"
+                },
+                {
+                  "id": "y3",
+                  "from": "q3",
+                  "to": "q4",
+                  "label": "예"
+                },
+                {
+                  "id": "n4",
+                  "from": "q4",
+                  "to": "a4",
+                  "label": "아니요"
+                },
+                {
+                  "id": "d",
+                  "from": "q4",
+                  "to": "end",
+                  "label": "예"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "steps": [
+            {
+              "symptom": "1. 요청이 늘어도 처리량이 그대로입니다",
+              "look": "0장의 루프 이용률을 10초 구간으로 봅니다. cluster라면 프로세스마다 따로 봅니다.",
+              "judge": "100%에 가까우면 2번으로 갑니다. 낮은데 컨테이너가 CPU 한도를 다 쓰고 있으면 워커와 스레드 풀의 줄을 보고, 한도나 컨테이너를 늘립니다. CPU도 남아 있으면 외부 호출과 커넥션 풀을 봅니다(3·4장)."
+            },
+            {
+              "symptom": "2. 메인 스레드가 꽉 찼습니다",
+              "look": "`/sys/fs/cgroup/cpu.stat`의 `usage_usec`을 10초 간격으로 두 번 읽어, 늘어난 값을 1,000만으로 나눕니다. 쓴 CPU의 개수입니다. 이 파일이 없는 환경이면 컨테이너 지표의 CPU 사용량을 봅니다.",
+              "judge": "한도가 4개인데 1개쯤이면 메인 스레드의 계산이 병목일 수 있으니 3번으로 갑니다. 1개보다 훨씬 적으면 동기 입출력처럼 기다리는 코드를 봅니다(2장). 한도에 가까우면 스레드를 늘려도 나눠 쓸 뿐입니다. 한도나 컨테이너를 늘립니다."
+            },
+            {
+              "symptom": "3. CPU가 남아 있습니다",
+              "look": "2장의 방법으로 CPU 프로파일을 남겨, 폭이 넓은 함수를 찾습니다. 여럿이 읽는 큰 데이터가 있는지도 봅니다.",
+              "judge": "한두 함수가 시간을 대부분 쓰고 입력과 결과로 떼어 낼 수 있으면, 모든 요청이 그 함수를 부르더라도 4번으로 갑니다. 요청을 처리하는 코드 전체에 퍼져 있으면 프로세스 수를 늘립니다."
+            },
+            {
+              "symptom": "4. 떼어 낼 함수를 찾았습니다",
+              "look": "그 함수가 읽는 값의 크기를 봅니다. 값을 보내고 결과를 받는 데 드는 시간을 재서 원래 계산 시간과 견줍니다.",
+              "judge": "주고받는 시간이 계산보다 훨씬 짧으면 워커 풀에 맡깁니다. 비슷하면 번호나 검색 조건만 넘기거나, 숫자를 `ArrayBuffer`에 담아 transfer하거나 공유합니다. 옮긴 뒤 처리량과 헬스 체크를 다시 잽니다."
+            }
+          ]
+        },
+        {
+          "text": "이 장에서는 데이터를 통째로 메모리에 두고 여러 스레드가 함께 읽었습니다. 메모리에 다 올릴 수 없는 데이터라면 다른 방법이 필요합니다. 엑셀 파일 하나를 내려받는 요청이 왜 메모리를 다 쓰는지 6장에서 봅니다."
+        }
+      ]
+    }
+  ],
+  "predict": {
+    "question": "CPU 한도가 4개인 컨테이너에서 요청마다 JavaScript로 10ms를 계산합니다. 프로세스는 하나이고 워커 스레드는 없습니다. 1초에 최대 몇 건쯤 처리할까요?",
+    "options": [
+      {
+        "text": "약 100건",
+        "correct": true,
+        "why": "계산은 메인 스레드 하나가 합니다. 1초를 10ms로 나누면 100건이고, 나머지 CPU 세 개는 이 계산에 쓰이지 않습니다."
+      },
+      {
+        "text": "약 400건",
+        "why": "CPU 네 개를 모두 쓸 때의 값입니다. 그러려면 JavaScript를 실행하는 스레드나 프로세스가 네 개 있어야 합니다."
+      },
+      {
+        "text": "스레드 풀이 도와 약 500건",
+        "why": "스레드 풀은 파일, 해시처럼 정해진 일만 맡습니다. 우리가 쓴 JavaScript 계산은 풀에서 실행되지 않습니다."
+      }
+    ]
+  },
+  "practice": {
+    "question": "메인 스레드의 CPU 하나로 모자란 서비스가 세 가지 있습니다. 조건을 읽고 무엇을 늘릴지 골라 보세요.",
+    "options": [
+      {
+        "id": "worker",
+        "label": "워커 스레드"
+      },
+      {
+        "id": "cluster",
+        "label": "cluster"
+      },
+      {
+        "id": "container",
+        "label": "컨테이너 늘리기"
+      }
+    ],
+    "cases": [
+      {
+        "label": "가끔 만드는 견적서",
+        "conditions": [
+          "요청은 대부분 2ms이고, 100건에 한 건은 견적서를 700ms 계산합니다.",
+          "그동안 가벼운 요청은 100ms 안에 답해야 합니다.",
+          "넘길 것은 주문 번호 하나입니다.",
+          "CPU 한도 4개 가운데 1개만 쓰고 있습니다."
+        ],
+        "judge": {
+          "worker": {
+            "fit": "best",
+            "why": "견적서만 다른 스레드로 가고 메인 스레드는 비어 있습니다. 넘길 값도 작고, 놀던 CPU를 씁니다."
+          },
+          "cluster": {
+            "fit": "poor",
+            "why": "견적서를 맡은 프로세스로 온 가벼운 요청은 여전히 700ms까지 기다립니다."
+          },
+          "container": {
+            "fit": "poor",
+            "why": "막히는 비율은 줄지만, 견적서를 계산하는 컨테이너로 간 요청은 그대로 기다립니다."
+          }
+        }
+      },
+      {
+        "label": "서버 한 대의 사내 도구",
+        "conditions": [
+          "요청마다 화면을 만드느라 고르게 5ms씩 계산합니다.",
+          "CPU 8개, 메모리 16GiB인 서버 한 대에서 프로세스 하나로 실행합니다.",
+          "로드 밸런서와 컨테이너 환경은 없고 새로 들일 수 없습니다.",
+          "프로세스 하나는 메모리를 150MiB 씁니다."
+        ],
+        "judge": {
+          "worker": {
+            "fit": "ok",
+            "why": "CPU를 다 쓸 수는 있지만, 화면을 만드는 코드 전체를 워커로 옮기고 메시지로 주고받게 고쳐야 합니다."
+          },
+          "cluster": {
+            "fit": "best",
+            "why": "요청을 처리하는 코드는 그대로 두고 여덟 개로 늘립니다. 메모리는 1.2GiB라 넉넉합니다."
+          },
+          "container": {
+            "fit": "poor",
+            "why": "요청을 나눌 로드 밸런서와 컨테이너 환경이 없고, 새로 들일 수도 없습니다."
+          }
+        }
+      },
+      {
+        "label": "행사를 앞둔 주문 서버",
+        "conditions": [
+          "로드 밸런서 뒤에 CPU 한도 1개짜리 컨테이너가 두 대 있습니다.",
+          "요청마다 고르게 5ms씩 계산하고, 행사 때 요청이 다섯 배가 됩니다.",
+          "컨테이너의 CPU 한도는 1개로 고정돼 있습니다.",
+          "한 대가 죽어도 계속 답해야 합니다."
+        ],
+        "judge": {
+          "worker": {
+            "fit": "poor",
+            "why": "CPU가 한 개뿐이라 워커를 늘려도 나눠 쓸 뿐입니다. 처리량이 늘지 않습니다."
+          },
+          "cluster": {
+            "fit": "poor",
+            "why": "프로세스를 늘려도 컨테이너의 CPU 한 개를 나눠 씁니다. 메모리만 더 듭니다."
+          },
+          "container": {
+            "fit": "best",
+            "why": "컨테이너마다 CPU가 하나씩 더해집니다. 로드 밸런서가 이미 있어 수만 늘리면 되고, 한 대가 죽어도 나머지가 답합니다."
+          }
+        }
+      }
+    ],
+    "rule": "CPU 한도에 남은 것이 없으면 컨테이너를 늘립니다. 남아 있으면 무거운 계산을 함수로 떼어 낼 수 있는지 봅니다. 떼어 낼 수 있고, 가벼운 요청을 지키거나 큰 데이터를 함께 읽어야 하면 워커 스레드입니다. 그렇지 않으면 프로세스를 늘립니다."
+  },
+  "explain": {
+    "prompt": "동료가 \"CPU가 남으니 cluster로 프로세스를 네 개 띄우자\"고 합니다. 이 추천 서버에서 워커 스레드와 무엇이 다른지 30초 안에 설명해 보세요.",
+    "answer": "둘 다 JavaScript를 실행하는 곳을 네 개로 늘리므로 처리량은 비슷합니다. 차이는 메모리와 헬스 체크입니다. cluster는 프로세스마다 64MiB짜리 표를 한 벌씩 두고, 워커 스레드는 `SharedArrayBuffer`로 한 벌을 함께 읽습니다. cluster에서는 요청을 받는 스레드가 계산도 해서 헬스 체크가 기다리지만, 워커에 맡기면 메인 스레드가 비어 바로 답합니다. 이 서버는 계산이 함수 하나로 떨어져 있어 옮기기도 쉽습니다. 코드 전체가 CPU를 쓰는 서버라면 cluster나 컨테이너가 낫습니다."
+  },
+  "sources": [
+    {
+      "title": "Node.js: 워커 스레드, 메시지 전달, resourceLimits",
+      "url": "https://nodejs.org/api/worker_threads.html",
+      "version": "v26.15.1"
+    },
+    {
+      "title": "Node.js: cluster가 연결을 나누는 방법",
+      "url": "https://nodejs.org/api/cluster.html",
+      "version": "v26.15.1"
+    },
+    {
+      "title": "Node.js 소스: cluster가 다음 연결을 주는 때",
+      "url": "https://raw.githubusercontent.com/nodejs/node/v26.15.1/lib/internal/cluster/round_robin_handle.js",
+      "version": "v26.15.1"
+    },
+    {
+      "title": "Node.js: os.availableParallelism",
+      "url": "https://nodejs.org/api/os.html",
+      "version": "v26.15.1"
+    },
+    {
+      "title": "Node.js: Buffer의 공유 메모리 풀",
+      "url": "https://nodejs.org/api/buffer.html",
+      "version": "v26.15.1"
+    },
+    {
+      "title": "Node.js: 워커에서 process.exit",
+      "url": "https://nodejs.org/api/process.html",
+      "version": "v26.15.1"
+    },
+    {
+      "title": "HTML 표준: 구조화된 복제와 transfer",
+      "url": "https://html.spec.whatwg.org/multipage/structured-data.html",
+      "version": "현재 표준"
+    },
+    {
+      "title": "piscina: 워커 풀 라이브러리의 설정",
+      "url": "https://raw.githubusercontent.com/piscinajs/piscina/current/README.md",
+      "version": "current"
+    }
+  ]
+}
