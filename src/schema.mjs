@@ -126,6 +126,7 @@ const BLOCKS = {
   myth: checkMyth,
   card: checkCard,
   code: checkCode,
+  animation: (value, path) => checkAnimation(value, path, 1),
 };
 
 const checkBlock = (block, path) => {
@@ -152,6 +153,7 @@ const checkAmounts = (chapter) => [
   ...count(blocksOf(chapter, 'steps'), '진단 순서', 1, 1),
   ...count(blocksOf(chapter, 'myth'), '오해', 1, 3),
   ...count(blocksOf(chapter, 'card'), '개념 카드', 4, 8),
+  ...count(blocksOf(chapter, 'animation'), '본문의 애니메이션', 0, 0),
 ];
 
 const checkCase = (item, path, ids) => {
@@ -240,24 +242,33 @@ const checkQuestions = (page) => {
   return new Set(questions).size === questions.length ? [] : ['figures: 같은 질문에 답하는 그림이 있음'];
 };
 
-const THEORY_BLOCKS = ['text', 'figure', 'code', 'myth'];
+const THEORY_BLOCKS = ['text', 'figure', 'code', 'myth', 'animation'];
 
 const checkTheoryBlocks = (page) =>
   Object.keys(BLOCKS)
     .filter((type) => !THEORY_BLOCKS.includes(type) && blocksOf(page, type).length)
     .map((type) => `개념 정리에 쓰지 않는 조각 ${type}`);
 
+const checkParagraphs = (list, path, min, max) => [
+  ...count(list, path, min, max),
+  ...each(list, (p, i) => text(p, `${path}[${i}]`, LIMITS.text)),
+];
+
+const checkOpening = (opening) => [
+  ...checkParagraphs(opening, 'opening', 2, 5),
+  ...(each(opening, (p) => [p]).some((p) => p.includes('?')) ? [] : ['opening: 글 전체가 답할 질문이 없음']),
+];
+
 // 개념 정리는 장애 상황 없이 이론만 다루므로 상황, 실험, 진단 순서가 없다.
 export const checkTheory = (page) => [
   ...text(page.title, 'title', 30),
-  ...text(page.definition, 'definition', LIMITS.conclusion),
-  ...count(page.why, 'why', 2, 4),
-  ...each(page.why, (p, i) => text(p, `why[${i}]`, LIMITS.text)),
-  ...checkAnimation(page.animation),
-  ...checkSections(page.sections, 3, 6),
+  ...checkOpening(page.opening),
+  ...checkSections(page.sections, 3, 7),
+  ...checkParagraphs(page.summary, 'summary', 1, 3),
   ...checkTheoryBlocks(page),
-  ...count(blocksOf(page, 'figure'), '그림', 2, 5),
-  ...count(blocksOf(page, 'myth'), '오해', 1, 3),
+  ...count(blocksOf(page, 'figure'), '그림', 1, 5),
+  ...count(blocksOf(page, 'animation'), '애니메이션', 0, 1),
+  ...count(blocksOf(page, 'myth'), '오해', 0, 2),
   ...checkQuestions(page),
   ...count(page.quiz, 'quiz', 2, 4),
   ...each(page.quiz, (q, i) => checkPredict(q, `quiz[${i}]`)),

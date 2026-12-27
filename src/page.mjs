@@ -100,7 +100,7 @@ const code = ({ title, source }) => `<div class="code"><p>${inline(title)}</p><p
 const card = ({ term, summary, body, figure: picture, animation }, id) =>
   `<details class="card"><summary><strong>${inline(term)}</strong><span>${inline(summary)}</span></summary><div>${animation ? player(animation, `card${id}`) : ''}${body.map((p) => `<p>${inline(p)}</p>`).join('')}${picture ? figure(picture, `card${id}`) : ''}</div></details>`;
 
-const BLOCKS = { text: (t) => `<p>${inline(t)}</p>`, figure, experiment, steps, myth, card, code };
+const BLOCKS = { text: (t) => `<p>${inline(t)}</p>`, figure, experiment, steps, myth, card, code, animation: player };
 
 const drawBlock = (block, id) => {
   const [type] = Object.keys(block);
@@ -164,6 +164,8 @@ const relatedChapters = (list, books) =>
     })
     .join('')}</ul>`;
 
+const prose = (paragraphs) => `<div class="prose">${paragraphs.map((p) => `<p>${inline(p)}</p>`).join('')}</div>`;
+
 export const theoryPage = (book, page, { glossary = [], books = [book] } = {}) =>
   shell({
     title: `${page.title} | ${book.title}`,
@@ -171,10 +173,9 @@ export const theoryPage = (book, page, { glossary = [], books = [book] } = {}) =
     script: true,
     nav: `<a href="../index.html">책 목록</a><span>${escapeHtml(book.title)}</span>`,
     body: withTerms([
-      `<h1>${inline(page.title)}</h1><p class="conclusion">${inline(page.definition)}</p>`,
-      `<h2>왜 필요한가요?</h2><div class="prose">${page.why.map((p) => `<p>${inline(p)}</p>`).join('')}</div>`,
-      `<h2>어떻게 움직이나요?</h2>${player(page.animation)}`,
+      `<h1>${inline(page.title)}</h1><p class="theory-links"><a href="#summary">정리부터 보기</a></p>${prose(page.opening)}`,
       page.sections.map(section).join(''),
+      `<h2 id="summary">처음 질문으로 돌아가면</h2>${prose(page.summary)}`,
       `<h2>이해했는지 확인하기</h2>${page.quiz.map((q) => question(q)).join('')}`,
       relatedChapters(page.related, books),
       sources(page.sources),

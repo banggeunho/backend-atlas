@@ -110,3 +110,6 @@ text[class*=t-]{font-weight:650}
 .theory-links{margin:16px 0 0;font-size:15px;color:var(--soft)}
 .predict+.predict{margin-top:28px}
 .related{padding-left:18px;max-width:44em}.related li{margin:0 0 10px}.related span{display:block;font-size:15px;color:var(--soft)}
+
+.part > .player { margin: 1.25rem 0; }
+.theory-links + .prose { margin-top: 1rem; }

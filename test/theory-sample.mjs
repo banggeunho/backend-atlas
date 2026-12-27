@@ -8,14 +8,13 @@ const source = { title: '문서', url: 'https://example.com', version: '1' };
 export const theory = () => structuredClone({
   number: 1,
   title: '견본',
-  definition: '한 줄 정의입니다.',
-  why: ['첫 까닭입니다.', '둘째 까닭입니다.'],
-  animation: { ...diagram, states: [state('one'), state('two')] },
+  opening: ['아는 장면입니다.', '왜 그럴까요?'],
   sections: [
     { title: '하나', blocks: [{ text: '글' }, figure('첫 질문?')] },
-    { title: '둘', blocks: [{ text: '글' }, figure('둘째 질문?')] },
+    { title: '둘', blocks: [{ text: '글' }, figure('둘째 질문?'), { animation: { ...diagram, states: [state('one')] } }] },
     { title: '셋', blocks: [{ text: '글' }, { myth: { wrong: '오해', right: '사실' } }] },
   ],
+  summary: ['처음 질문의 답입니다.'],
   quiz: [quiz, quiz],
   related: [{ chapter: 'linux/01-process-thread', why: '여기서 만납니다.' }],
   sources: [source, source, source],

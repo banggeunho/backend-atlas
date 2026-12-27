@@ -60,7 +60,8 @@ const brokenTheory = (change) => {
 test('개념 정리는 상황과 실험 없이도 형식을 지킨다', () => assert.deepEqual(checkTheory(theory()), []));
 
 test('개념 정리의 빠진 항목과 쓰지 않는 조각을 찾아낸다', () => {
-  assert.match(brokenTheory((p) => { p.definition = ''; }), /definition: 비어 있음/);
+  assert.match(brokenTheory((p) => { p.summary = []; }), /summary: 0개/);
+  assert.match(brokenTheory((p) => { p.opening = ['단정합니다.', '또 단정합니다.']; }), /opening: 글 전체가 답할 질문이 없음/);
   assert.match(brokenTheory((p) => { p.quiz[1].options[0].correct = false; }), /quiz\[1\]: 정답은 하나/);
   assert.match(brokenTheory((p) => { p.sections[2].blocks.push({ experiment: { setup: '가', output: '나', reading: '다' } }); }), /쓰지 않는 조각 experiment/);
   assert.match(brokenTheory((p) => { p.sections[1].blocks[1].figure.answers = '첫 질문?'; }), /같은 질문/);

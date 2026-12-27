@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readBooks } from '../src/content.mjs';
 import { drawOutput, drawPage, indexPage } from '../src/page.mjs';
-import { isTheory } from '../src/schema.mjs';
+import { blocksOf, isTheory } from '../src/schema.mjs';
 import { theory } from './theory-sample.mjs';
 
 const books = readBooks('content');
@@ -10,9 +10,11 @@ const drawAll = (list) => list.flatMap((b) => b.chapters.map((c) => ({ chapter: 
 const pages = drawAll(books);
 const chapters = drawAll(books.filter((b) => !isTheory(b)));
 
+const animationsOf = (page) => [...(page.animation ? [page.animation] : []), ...blocksOf(page, 'animation')];
+
 test('모든 장의 애니메이션 단계에는 설명과 움직임이 함께 있다', () => {
   for (const { chapter } of pages) {
-    for (const state of chapter.animation.states) {
+    for (const state of animationsOf(chapter).flatMap((a) => a.states)) {
       const steps = new Set((state.events ?? [...Object.values(state.edges ?? {}), ...Object.values(state.nodes ?? {})]).map((e) => e.step));
       state.captions.forEach((_, i) => assert.ok(steps.has(i + 1), `${chapter.slug} ${state.id} ${i + 1}단계`));
     }
@@ -79,6 +81,14 @@ test('개념 정리와 장은 서로를 가리킨다', () => {
   assert.match(drawPage(shelf, shelf.chapters[0], { books: all }), new RegExp(`href="../linux/${chapter.slug}.html"`));
   assert.match(drawPage(linux, chapter, { books: all }), /href="..\/theory-os\/01-sample.html"/);
   assert.doesNotMatch(drawPage(linux, linux.chapters[2], { books: all }), /theory-os/);
+});
+
+test('개념 정리는 질문으로 시작하고 정리로 끝난다', () => {
+  const shelf = theoryBook('linux/01-process-thread');
+  const html = drawPage(shelf, shelf.chapters[0], { books: [books.find((b) => b.slug === 'linux'), shelf] });
+  const order = ['왜 그럴까요?', '<h2>하나</h2>', 'data-player', '처음 질문의 답입니다.', '이해했는지 확인하기'].map((t) => html.indexOf(t));
+  assert.ok(!order.includes(-1));
+  assert.deepEqual(order, [...order].sort((a, b) => a - b));
 });
 
 test('책 목록은 개념 정리를 장과 나눠 보여 준다', () => {
