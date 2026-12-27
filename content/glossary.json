@@ -452,7 +452,7 @@
   {"term": "라운드 로빈(round robin)", "aliases": ["round_robin", "round robin"], "is": "여러 서버를 차례로 돌아가며 고르는 분배 방법입니다.", "chapter": "network/08-grpc"},
   {"term": "락 스트라이핑(lock striping)", "aliases": ["락 스트라이핑", "lock striping"], "is": "데이터를 여러 묶음으로 나누고 묶음마다 락을 따로 두는 방법입니다. 서로 기다리는 일이 줄어듭니다.", "chapter": "linux/05-locks"},
   {"term": "락(lock)", "aliases": ["락"], "is": "다른 스레드가 끼어들지 못하게 막는 장치입니다. 누가 쥐고 있으면 놓을 때까지 기다립니다.", "chapter": "linux/05-locks", "only": ["linux"]},
-  {"term": "락(데이터베이스)", "aliases": ["락"], "is": "한 작업이 쓰는 데이터를 다른 작업이 동시에 바꾸지 못하게 막는 장치입니다. 다른 작업은 풀릴 때까지 기다립니다.", "chapter": "transactions/02-lost-update", "only": ["network", "aws-network", "transactions"]},
+  {"term": "락(데이터베이스)", "aliases": ["락"], "is": "한 작업이 쓰는 데이터를 다른 작업이 동시에 바꾸지 못하게 막는 장치입니다. 다른 작업은 풀릴 때까지 기다립니다.", "chapter": "transactions/02-lost-update", "only": ["network", "aws-network", "transactions", "data-structures"]},
   {"term": "런타임(runtime)", "aliases": ["런타임"], "is": "언어로 쓴 코드를 실행하고 메모리와 스레드를 관리해 주는 프로그램입니다.", "chapter": "linux/02-cpu-throttling"},
   {"term": "레이블(label)", "aliases": ["레이블"], "is": "웹 방화벽의 규칙이 조건에 맞은 요청에 붙이는 이름표입니다. 뒤에 있는 규칙이 이 이름표를 보고 막을지 정할 수 있습니다.", "chapter": "aws-network/03-waf", "only": ["aws-network"]},
   {"term": "레플리카(replica)", "aliases": ["레플리카"], "is": "원본 데이터베이스의 변경을 받아 같은 데이터를 유지하는 복제본입니다. 읽기를 나누거나 원본이 멈췄을 때 대신합니다.", "chapter": "network/00-request-path"},
@@ -953,5 +953,6 @@
   {"term": "확장 활동(scaling activity)", "aliases": ["확장 활동"], "is": "자동 확장이 태스크 수를 늘리거나 줄인 일과 그 까닭을 적은 기록입니다.", "chapter": "containers/10-diagnosis"},
   {"term": "Fargate 유지 보수(task retirement)", "aliases": ["Fargate 유지 보수"], "is": "AWS가 Fargate의 바탕 시스템을 새것으로 바꾸려고 실행 중인 태스크를 멈추고 교체하는 일입니다.", "chapter": "containers/10-diagnosis"},
   {"term": "가용 영역 재분배(Availability Zone rebalancing)", "aliases": ["가용 영역 재분배"], "is": "태스크가 한 가용 영역에 몰렸을 때, 적은 영역에 새로 띄우고 많은 영역의 것을 멈추는 ECS의 기능입니다.", "chapter": "containers/10-diagnosis"},
-  {"term": "AWS Health", "aliases": ["AWS Health"], "is": "내 AWS 자원에 영향을 주는 장애와 유지 보수를 알려 주는 AWS의 서비스입니다.", "chapter": "containers/10-diagnosis"}
+  {"term": "AWS Health", "aliases": ["AWS Health"], "is": "내 AWS 자원에 영향을 주는 장애와 유지 보수를 알려 주는 AWS의 서비스입니다.", "chapter": "containers/10-diagnosis"},
+  {"term": "자료구조(data structure)", "aliases": ["자료구조"], "is": "데이터를 담고 찾는 방식입니다. 같은 데이터라도 어떻게 담느냐에 따라 찾는 횟수와 메모리가 달라집니다.", "chapter": "data-structures/00-overview", "only": ["data-structures"]}
 ]
