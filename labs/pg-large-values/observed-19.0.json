@@ -1,0 +1,520 @@
+{
+  "version": "19.0",
+  "compression": "lz4",
+  "rows": 2000,
+  "sizes": [
+    {
+      "fill": "random",
+      "bytes": 900,
+      "logical": 939,
+      "stored": 958,
+      "method": "없음",
+      "tablePages": 286,
+      "toastPages": 0,
+      "all": {
+        "name": 286,
+        "color": 286,
+        "whole": 286
+      },
+      "list": {
+        "name": 6,
+        "color": 6,
+        "whole": 6
+      },
+      "wal": {
+        "price": 1247,
+        "color": 1244
+      }
+    },
+    {
+      "fill": "random",
+      "bytes": 1750,
+      "logical": 1789,
+      "stored": 1806,
+      "method": "없음",
+      "tablePages": 500,
+      "toastPages": 0,
+      "all": {
+        "name": 500,
+        "color": 500,
+        "whole": 500
+      },
+      "list": {
+        "name": 7,
+        "color": 7,
+        "whole": 7
+      },
+      "wal": {
+        "price": 2100,
+        "color": 2096
+      }
+    },
+    {
+      "fill": "random",
+      "bytes": 4000,
+      "logical": 4039,
+      "stored": 4052,
+      "method": "lz4",
+      "tablePages": 25,
+      "toastPages": 1334,
+      "all": {
+        "name": 25,
+        "color": 6692,
+        "whole": 6692
+      },
+      "list": {
+        "name": 3,
+        "color": 70,
+        "whole": 70
+      },
+      "wal": {
+        "price": 303,
+        "color": 4951
+      }
+    },
+    {
+      "fill": "random",
+      "bytes": 50000,
+      "logical": 50039,
+      "stored": 46921,
+      "method": "lz4",
+      "tablePages": 25,
+      "toastPages": 12000,
+      "all": {
+        "name": 25,
+        "color": 16025,
+        "whole": 16025
+      },
+      "list": {
+        "name": 3,
+        "color": 163,
+        "whole": 163
+      },
+      "wal": {
+        "price": 303,
+        "color": 51990
+      }
+    },
+    {
+      "fill": "repeated",
+      "bytes": 900,
+      "logical": 939,
+      "stored": 958,
+      "method": "없음",
+      "tablePages": 286,
+      "toastPages": 0,
+      "all": {
+        "name": 286,
+        "color": 286,
+        "whole": 286
+      },
+      "list": {
+        "name": 6,
+        "color": 6,
+        "whole": 6
+      },
+      "wal": {
+        "price": 1247,
+        "color": 1244
+      }
+    },
+    {
+      "fill": "repeated",
+      "bytes": 1750,
+      "logical": 1789,
+      "stored": 1806,
+      "method": "없음",
+      "tablePages": 500,
+      "toastPages": 0,
+      "all": {
+        "name": 500,
+        "color": 500,
+        "whole": 500
+      },
+      "list": {
+        "name": 7,
+        "color": 7,
+        "whole": 7
+      },
+      "wal": {
+        "price": 2099,
+        "color": 2096
+      }
+    },
+    {
+      "fill": "repeated",
+      "bytes": 4000,
+      "logical": 4039,
+      "stored": 121,
+      "method": "lz4",
+      "tablePages": 50,
+      "toastPages": 0,
+      "all": {
+        "name": 50,
+        "color": 50,
+        "whole": 50
+      },
+      "list": {
+        "name": 3,
+        "color": 3,
+        "whole": 3
+      },
+      "wal": {
+        "price": 408,
+        "color": 407
+      }
+    },
+    {
+      "fill": "repeated",
+      "bytes": 50000,
+      "logical": 50039,
+      "stored": 301,
+      "method": "lz4",
+      "tablePages": 96,
+      "toastPages": 0,
+      "all": {
+        "name": 96,
+        "color": 96,
+        "whole": 96
+      },
+      "list": {
+        "name": 4,
+        "color": 4,
+        "whole": 4
+      },
+      "wal": {
+        "price": 584,
+        "color": 584
+      }
+    }
+  ],
+  "layouts": [
+    {
+      "name": "jsonb",
+      "bytes": 1750,
+      "tablePages": 500,
+      "all": {
+        "name": 500,
+        "color": 500
+      },
+      "listColor": 7,
+      "wal": 2096
+    },
+    {
+      "name": "column",
+      "bytes": 1750,
+      "tablePages": 500,
+      "all": {
+        "name": 500,
+        "color": 500
+      },
+      "listColor": 7,
+      "wal": 2088
+    },
+    {
+      "name": "split",
+      "bytes": 1750,
+      "tablePages": 500,
+      "all": {
+        "name": 500,
+        "color": 500
+      },
+      "listColor": 7,
+      "wal": 2088
+    },
+    {
+      "name": "team",
+      "bytes": 1750,
+      "tablePages": 500,
+      "all": {
+        "name": 500,
+        "color": 500
+      },
+      "listColor": 7,
+      "wal": 2072
+    },
+    {
+      "name": "table",
+      "bytes": 1750,
+      "tablePages": 31,
+      "all": {
+        "name": 31,
+        "color": 31
+      },
+      "listColor": 3,
+      "wal": 327
+    },
+    {
+      "name": "jsonb",
+      "bytes": 50000,
+      "tablePages": 25,
+      "all": {
+        "name": 25,
+        "color": 16025
+      },
+      "listColor": 163,
+      "wal": 51990
+    },
+    {
+      "name": "column",
+      "bytes": 50000,
+      "tablePages": 25,
+      "all": {
+        "name": 25,
+        "color": 25
+      },
+      "listColor": 3,
+      "wal": 303
+    },
+    {
+      "name": "split",
+      "bytes": 50000,
+      "tablePages": 35,
+      "all": {
+        "name": 35,
+        "color": 35
+      },
+      "listColor": 3,
+      "wal": 343
+    },
+    {
+      "name": "team",
+      "bytes": 50000,
+      "tablePages": 31,
+      "all": {
+        "name": 31,
+        "color": 31
+      },
+      "listColor": 3,
+      "wal": 327
+    },
+    {
+      "name": "table",
+      "bytes": 50000,
+      "tablePages": 31,
+      "all": {
+        "name": 31,
+        "color": 31
+      },
+      "listColor": 3,
+      "wal": 327
+    }
+  ],
+  "wholeValue": {
+    "shown": 3,
+    "touched": {
+      "heap": 1,
+      "idx": 2,
+      "toast": 120,
+      "tidx": 40
+    },
+    "resaved": 51978,
+    "afterCheckpoint": {
+      "price": 31696,
+      "color": 155352
+    }
+  },
+  "migrated": {
+    "conflicted": [
+      "first",
+      "first"
+    ],
+    "onlyEmpty": "first",
+    "aligned": {
+      "values": [
+        "second",
+        "second"
+      ],
+      "different": 0,
+      "during": 2,
+      "lost": 0
+    },
+    "alignedLate": "second",
+    "removed": {
+      "values": [
+        "third",
+        "third"
+      ],
+      "left": 0,
+      "lost": 0
+    },
+    "listColor": 3,
+    "wal": 290
+  },
+  "filters": [
+    {
+      "index": null,
+      "found": [
+        {
+          "where": "attrs @> '{\"color\":\"c7\"}'",
+          "expected": 12121,
+          "actual": 10082,
+          "buffers": 3449,
+          "index": null
+        },
+        {
+          "where": "attrs @> '{\"model\":\"M-777\"}'",
+          "expected": 20,
+          "actual": 1,
+          "buffers": 3449,
+          "index": null
+        },
+        {
+          "where": "attrs ? 'model'",
+          "expected": 199980,
+          "actual": 200000,
+          "buffers": 3449,
+          "index": null
+        },
+        {
+          "where": "attrs ? 'none'",
+          "expected": 20,
+          "actual": 0,
+          "buffers": 3449,
+          "index": null
+        },
+        {
+          "where": "attrs->>'color' = 'c7'",
+          "expected": 1000,
+          "actual": 10082,
+          "buffers": 3449,
+          "index": null
+        },
+        {
+          "where": "attrs->>'model' = 'M-777'",
+          "expected": 1000,
+          "actual": 1,
+          "buffers": 3449,
+          "index": null
+        },
+        {
+          "where": "(attrs->>'size')::int = 7",
+          "expected": 1000,
+          "actual": 19828,
+          "buffers": 3449,
+          "index": null
+        }
+      ]
+    },
+    {
+      "index": "USING gin (attrs)",
+      "found": [
+        {
+          "where": "attrs @> '{\"color\":\"c7\"}'",
+          "expected": 8081,
+          "actual": 10082,
+          "buffers": 3356,
+          "index": "attrs_find"
+        },
+        {
+          "where": "attrs @> '{\"model\":\"M-777\"}'",
+          "expected": 20,
+          "actual": 1,
+          "buffers": 10,
+          "index": "attrs_find"
+        },
+        {
+          "where": "attrs ? 'model'",
+          "expected": 199980,
+          "actual": 200000,
+          "buffers": 3449,
+          "index": null
+        },
+        {
+          "where": "attrs ? 'none'",
+          "expected": 20,
+          "actual": 0,
+          "buffers": 4,
+          "index": "attrs_find"
+        },
+        {
+          "where": "attrs->>'color' = 'c7'",
+          "expected": 1000,
+          "actual": 10082,
+          "buffers": 3449,
+          "index": null
+        },
+        {
+          "where": "attrs->>'model' = 'M-777'",
+          "expected": 1000,
+          "actual": 1,
+          "buffers": 3449,
+          "index": null
+        },
+        {
+          "where": "(attrs->>'size')::int = 7",
+          "expected": 1000,
+          "actual": 19828,
+          "buffers": 3449,
+          "index": null
+        }
+      ]
+    },
+    {
+      "index": "((attrs->>'color'))",
+      "found": [
+        {
+          "where": "attrs @> '{\"color\":\"c7\"}'",
+          "expected": 18182,
+          "actual": 10082,
+          "buffers": 3449,
+          "index": null
+        },
+        {
+          "where": "attrs @> '{\"model\":\"M-777\"}'",
+          "expected": 20,
+          "actual": 1,
+          "buffers": 3449,
+          "index": null
+        },
+        {
+          "where": "attrs ? 'model'",
+          "expected": 199980,
+          "actual": 200000,
+          "buffers": 3449,
+          "index": null
+        },
+        {
+          "where": "attrs ? 'none'",
+          "expected": 20,
+          "actual": 0,
+          "buffers": 3449,
+          "index": null
+        },
+        {
+          "where": "attrs->>'color' = 'c7'",
+          "expected": 10160,
+          "actual": 10082,
+          "buffers": 3305,
+          "index": "attrs_find"
+        },
+        {
+          "where": "attrs->>'model' = 'M-777'",
+          "expected": 1000,
+          "actual": 1,
+          "buffers": 3449,
+          "index": null
+        },
+        {
+          "where": "(attrs->>'size')::int = 7",
+          "expected": 1000,
+          "actual": 19828,
+          "buffers": 3449,
+          "index": null
+        }
+      ]
+    }
+  ],
+  "expression": {
+    "where": "attrs->>'color' = 'c7'",
+    "expected": 9840,
+    "actual": 10082,
+    "buffers": 3449,
+    "index": null
+  },
+  "peakMiB": 470,
+  "serialized": {
+    "scan": 3,
+    "output": 160
+  }
+}
