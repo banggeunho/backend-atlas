@@ -999,5 +999,12 @@
   {"term": "안정 정렬(stable sort)", "aliases": ["안정 정렬"], "is": "견주는 값이 같으면 원래의 순서를 지키는 정렬입니다.", "chapter": "data-structures/06-external-sort"},
   {"term": "기수 정렬(radix sort)", "aliases": ["기수 정렬"], "is": "두 값을 견주지 않고, 값의 한 자리씩 보고 칸에 나눠 담아 순서를 정하는 정렬입니다.", "chapter": "data-structures/06-external-sort"},
   {"term": "병합 조인(merge join)", "aliases": ["병합 조인", "merge join"], "is": "정렬된 두 입력을 앞에서부터 나란히 읽으며 같은 값을 찾는 조인입니다.", "chapter": "data-structures/01-growth"},
-  {"term": "로케일(locale)", "aliases": ["로케일"], "is": "글자의 순서나 날짜 표시 따위를 정하는 언어와 지역 설정입니다.", "chapter": "data-structures/06-external-sort"}
+  {"term": "로케일(locale)", "aliases": ["로케일"], "is": "글자의 순서나 날짜 표시 따위를 정하는 언어와 지역 설정입니다.", "chapter": "data-structures/06-external-sort"},
+  {"term": "LSM 트리(log-structured merge-tree)", "aliases": ["LSM 트리", "LSM"], "is": "새 값을 메모리에 모아 정렬된 새 파일로 내리고, 파일은 나중에 합치는 저장 구조입니다.", "chapter": "data-structures/07-lsm-tree"},
+  {"term": "메모리 표(memtable)", "aliases": ["메모리 표", "memtable"], "is": "LSM 트리에서 새로 쓴 값을 키 순서로 모아 두는 메모리 안의 표입니다.", "chapter": "data-structures/07-lsm-tree"},
+  {"term": "SST 파일", "aliases": ["SST"], "is": "키 순서로 정렬해 디스크에 적고 그 뒤로 고치지 않는 파일입니다.", "chapter": "data-structures/07-lsm-tree"},
+  {"term": "compaction", "aliases": ["compaction"], "is": "정렬된 파일 여러 개를 읽어 같은 키는 새것만 남기고 새 파일로 다시 쓰는 일입니다.", "chapter": "data-structures/07-lsm-tree"},
+  {"term": "삭제 표시(tombstone)", "aliases": ["삭제 표시", "tombstone"], "is": "키가 지워졌다고 새로 적어 두는 표시입니다. 옛 값은 병합 때 사라집니다.", "chapter": "data-structures/07-lsm-tree"},
+  {"term": "쓰기 증폭(write amplification)", "aliases": ["쓰기 증폭"], "is": "앱이 쓴 양에 견줘 디스크에 실제로 쓴 양입니다.", "chapter": "data-structures/07-lsm-tree"},
+  {"term": "WAL(write-ahead log)", "aliases": ["WAL"], "is": "데이터 파일을 바꾸기 전에 무엇을 바꿀지 먼저 적는 로그입니다.", "chapter": "data-structures/07-lsm-tree"}
 ]
