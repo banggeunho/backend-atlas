@@ -954,5 +954,10 @@
   {"term": "Fargate 유지 보수(task retirement)", "aliases": ["Fargate 유지 보수"], "is": "AWS가 Fargate의 바탕 시스템을 새것으로 바꾸려고 실행 중인 태스크를 멈추고 교체하는 일입니다.", "chapter": "containers/10-diagnosis"},
   {"term": "가용 영역 재분배(Availability Zone rebalancing)", "aliases": ["가용 영역 재분배"], "is": "태스크가 한 가용 영역에 몰렸을 때, 적은 영역에 새로 띄우고 많은 영역의 것을 멈추는 ECS의 기능입니다.", "chapter": "containers/10-diagnosis"},
   {"term": "AWS Health", "aliases": ["AWS Health"], "is": "내 AWS 자원에 영향을 주는 장애와 유지 보수를 알려 주는 AWS의 서비스입니다.", "chapter": "containers/10-diagnosis"},
-  {"term": "자료구조(data structure)", "aliases": ["자료구조"], "is": "데이터를 담고 찾는 방식입니다. 같은 데이터라도 어떻게 담느냐에 따라 찾는 횟수와 메모리가 달라집니다.", "chapter": "data-structures/00-overview", "only": ["data-structures"]}
+  {"term": "자료구조(data structure)", "aliases": ["자료구조"], "is": "데이터를 담고 찾는 방식입니다. 같은 데이터라도 어떻게 담느냐에 따라 찾는 횟수와 메모리가 달라집니다.", "chapter": "data-structures/00-overview", "only": ["data-structures"]},
+  {"term": "시간 복잡도(time complexity)", "aliases": ["시간 복잡도", "time complexity"], "is": "입력이 커질 때 일이 어떤 모양으로 늘어나는지 나타낸 것입니다. O(n)처럼 적습니다.", "chapter": "data-structures/01-growth"},
+  {"term": "조인(join)", "aliases": ["조인"], "is": "두 표의 행을 조건에 맞춰 이어 붙이는 DB의 연산입니다.", "chapter": "data-structures/01-growth", "only": ["data-structures", "transactions"]},
+  {"term": "nested loop join", "aliases": ["nested loop join"], "is": "한쪽 표의 행마다 다른 쪽 표에서 맞는 행을 찾는 조인 방법입니다.", "chapter": "data-structures/01-growth"},
+  {"term": "hash join", "aliases": ["hash join"], "is": "한쪽 표로 해시 테이블을 만들고 다른 쪽의 행마다 찾아 맞추는 조인 방법입니다.", "chapter": "data-structures/01-growth"},
+  {"term": "병합 조인(merge join)", "aliases": ["병합 조인", "merge join"], "is": "정렬된 두 입력을 앞에서부터 나란히 읽으며 같은 값을 찾는 조인입니다.", "chapter": "data-structures/01-growth"}
 ]

@@ -1,0 +1,25 @@
+# 주문과 상품을 맞추는 세 방법이 비교하는 횟수를 센다. 시간은 재지 않는다.
+# 정렬의 비교 횟수는 엔진의 구현에 따라 달라지므로 버전을 고정한 이미지에서 센다.
+# 테스트는 원고의 표와 코드를 읽어 센 값과 대조한다.
+# 실행: docker compose run --rm test && docker compose run --rm counts
+x-node: &node
+  image: node:26.15.1-slim
+  init: true
+  working_dir: /repo/labs/ds-growth
+  volumes:
+    - .:/repo/labs/ds-growth:ro
+    - ../../content/data-structures:/repo/content/data-structures:ro
+  cpus: 2
+  mem_limit: 512m
+  memswap_limit: 512m
+  pids_limit: 100
+  network_mode: none
+services:
+  test:
+    <<: *node
+    container_name: node-ds-growth-test
+    command: timeout 60 node --test lab.test.mjs
+  counts:
+    <<: *node
+    container_name: node-ds-growth-counts
+    command: timeout 80 node run.mjs
