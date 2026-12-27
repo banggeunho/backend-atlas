@@ -915,7 +915,12 @@
   {"term": "별도 태스크(standalone task)", "aliases": ["별도 태스크", "standalone task"], "is": "서비스에 속하지 않고 한 번 실행하고 끝나는 태스크입니다.", "chapter": "containers/03-task-settings"},
   {"term": "작업 보호(task scale-in protection)", "aliases": ["작업 보호", "task scale-in protection"], "is": "정한 시간 동안 배포와 자동 축소가 태스크를 끝내지 않게 하는 ECS의 기능입니다.", "chapter": "containers/03-task-settings"},
   {"term": "git 커밋(commit)", "aliases": ["커밋"], "is": "바꾼 코드를 저장소에 남긴 기록 하나입니다. 기록마다 고유한 값이 붙어, 어느 때의 코드인지 가리킬 수 있습니다.", "chapter": "containers/00-overview", "only": ["containers"]},
+  {"term": "최대 비율", "aliases": ["최대 비율", "maximumPercent"], "is": "태스크를 바꾸는 동안 함께 떠 있어도 되는 태스크의 비율입니다. 원하는 개수에 곱해 내림합니다.", "chapter": "containers/05-rolling-update", "only": ["containers"]},
   {"term": "헬스 체크 유예", "aliases": ["헬스 체크 유예", "healthCheckGracePeriodSeconds"], "is": "태스크가 시작한 뒤 ECS가 헬스 체크 실패를 무시하는 시간입니다.", "chapter": "containers/04-health-checks"},
   {"term": "컨테이너 헬스 체크", "aliases": ["컨테이너 헬스 체크", "container health check"], "is": "태스크 정의에 적은 명령을 컨테이너 안에서 실행해 종료 코드로 정상인지 보는 확인입니다.", "chapter": "containers/04-health-checks"},
-  {"term": "startPeriod", "aliases": ["startPeriod"], "is": "컨테이너가 시작한 뒤 컨테이너 헬스 체크의 실패를 횟수에 넣지 않는 시간입니다.", "chapter": "containers/04-health-checks"}
+  {"term": "startPeriod", "aliases": ["startPeriod"], "is": "컨테이너가 시작한 뒤 컨테이너 헬스 체크의 실패를 횟수에 넣지 않는 시간입니다.", "chapter": "containers/04-health-checks"},
+  {"term": "max_connections", "aliases": ["max_connections"], "is": "PostgreSQL이 동시에 받아 주는 연결 수의 한도입니다. 일부는 관리자용으로 남겨 둡니다.", "chapter": "containers/05-rolling-update", "only": ["containers"]},
+  {"term": "earlySuccessCriteria", "aliases": ["earlySuccessCriteria", "배포 조기 완료 조건"], "is": "새 태스크가 정한 비율만큼 정상이면 ECS 배포를 끝낸 것으로 보는 설정입니다.", "chapter": "containers/05-rolling-update"},
+  {"term": "maxSurge", "aliases": ["maxSurge"], "is": "Kubernetes가 배포하는 동안 원하는 개수보다 더 띄울 수 있는 서버의 수나 비율입니다.", "chapter": "containers/05-rolling-update"},
+  {"term": "maxUnavailable", "aliases": ["maxUnavailable"], "is": "Kubernetes가 배포하는 동안 모자라도 되는 서버의 수나 비율입니다.", "chapter": "containers/05-rolling-update"}
 ]
