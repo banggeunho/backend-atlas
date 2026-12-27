@@ -820,5 +820,9 @@
   {"term": "UV_THREADPOOL_SIZE", "aliases": ["UV_THREADPOOL_SIZE"], "is": "Node.js의 스레드 풀 크기를 정하는 환경 변수입니다. 기본은 네 개입니다.", "chapter": "node/03-thread-pool"},
   {"term": "getaddrinfo", "aliases": ["getaddrinfo"], "is": "이름을 IP 주소로 바꾸는 운영체제의 함수입니다. 답이 올 때까지 부른 스레드를 붙잡습니다.", "chapter": "node/03-thread-pool", "only": ["node"]},
   {"term": "scrypt", "aliases": ["scrypt"], "is": "CPU와 함께 메모리도 많이 쓰게 만든 비밀번호 해시입니다.", "chapter": "node/03-thread-pool"},
-  {"term": "추적 기록(trace events)", "aliases": ["추적 기록"], "is": "Node.js 안에서 일이 시작하고 끝난 때를 시각과 함께 남긴 기록입니다.", "chapter": "node/03-thread-pool"}
+  {"term": "추적 기록(trace events)", "aliases": ["추적 기록"], "is": "Node.js 안에서 일이 시작하고 끝난 때를 시각과 함께 남긴 기록입니다.", "chapter": "node/03-thread-pool"},
+  {"term": "동시 실행 수 제한", "aliases": ["동시 실행 수 제한"], "is": "한꺼번에 실행하는 작업의 수를 정하고 나머지는 기다리게 하는 것입니다.", "chapter": "node/04-async-concurrency"},
+  {"term": "AbortSignal", "aliases": ["AbortSignal", "AbortController"], "is": "진행 중인 일에 취소를 알리는 객체입니다. fetch 같은 함수에 넘기면 취소할 때 호출을 멈춥니다.", "chapter": "node/04-async-concurrency"},
+  {"term": "처리되지 않은 거부", "aliases": ["처리되지 않은 거부", "unhandled rejection"], "is": "실패로 끝난 프로미스에 그 실패를 받을 코드가 없는 상태입니다. Node.js는 기본으로 프로세스를 끝냅니다.", "chapter": "node/04-async-concurrency"},
+  {"term": "N+1 문제", "aliases": ["N+1 문제"], "is": "목록을 읽는 쿼리 하나 뒤에 항목마다 쿼리를 하나씩 더 보내는 문제입니다.", "chapter": "node/04-async-concurrency"}
 ]

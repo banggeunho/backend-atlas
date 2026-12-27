@@ -1,0 +1,57 @@
+# 외부 호출 1만 개를 한꺼번에 시작할 때와 동시에 하는 수를 정했을 때의 메모리, 시간, 실패를 잰다.
+# 호스트 포트는 열지 않는다. 폴더는 읽기 전용으로만 붙인다.
+# 실행: for s in sizes methods levels failure cancel pool; do docker compose run --rm $s; done && docker compose down
+x-node: &node
+  image: node:26.15.1-slim
+  init: true
+  working_dir: /lab
+  volumes: ['.:/lab:ro']
+  cpus: 2
+  mem_limit: 512m
+  memswap_limit: 512m
+  pids_limit: 100
+  ulimits: { nofile: 65536 }
+x-client: &client
+  <<: *node
+  depends_on: [stock]
+  profiles: [client]
+services:
+  stock:
+    <<: *node
+    container_name: node-async-concurrency-stock
+    command: timeout 300 node stock.mjs
+  sizes:
+    <<: *client
+    container_name: node-async-concurrency-sizes
+    command: timeout 90 node client.mjs sizes
+    environment: { KEPT_PRODUCTS: 600000 }
+  team:
+    <<: *client
+    container_name: node-async-concurrency-team
+    command: timeout 60 node client.mjs team
+    environment: { KEPT_PRODUCTS: 600000 }
+  methods:
+    <<: *client
+    container_name: node-async-concurrency-methods
+    command: timeout 90 node client.mjs methods
+  levels:
+    <<: *client
+    container_name: node-async-concurrency-levels
+    command: timeout 90 node client.mjs levels
+  failure:
+    <<: *client
+    container_name: node-async-concurrency-failure
+    command: timeout 60 node client.mjs failure
+  cancel:
+    <<: *client
+    container_name: node-async-concurrency-cancel
+    command: timeout 60 node client.mjs cancel
+  pool:
+    <<: *client
+    container_name: node-async-concurrency-pool
+    command: timeout 90 node client.mjs pool
+  test:
+    <<: *node
+    container_name: node-async-concurrency-test
+    command: timeout 60 node --test lab.test.mjs
+    profiles: [client]
