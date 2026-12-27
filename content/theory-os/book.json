@@ -10,37 +10,42 @@
       "title": "프로그램을 실행하면 무슨 일이 생길까"
     },
     {
-      "slug": "02-cpu-execution",
+      "slug": "02-process-life",
+      "topic": "프로세스의 일생",
+      "title": "프로세스는 어떻게 생기고 끝날까"
+    },
+    {
+      "slug": "03-cpu-execution",
       "topic": "CPU의 실행",
       "title": "CPU는 우리 코드를 어떻게 실행할까"
     },
     {
-      "slug": "03-thread",
+      "slug": "04-thread",
       "topic": "스레드",
       "title": "한 프로세스에서 여러 일을 함께 하려면"
     },
     {
-      "slug": "04-scheduling",
+      "slug": "05-scheduling",
       "topic": "스케줄링",
       "title": "코어보다 스레드가 많으면 누가 먼저 실행될까"
     },
     {
-      "slug": "05-multicore",
+      "slug": "06-multicore",
       "topic": "멀티코어",
       "title": "코어가 여럿이면 왜 정말 동시에 실행될까"
     },
     {
-      "slug": "06-shared-data",
+      "slug": "07-shared-data",
       "topic": "함께 쓰는 값",
       "title": "같은 값을 함께 고치면 왜 틀릴까"
     },
     {
-      "slug": "07-ipc",
+      "slug": "08-ipc",
       "topic": "프로세스 사이의 통신",
       "title": "메모리가 나뉜 프로세스는 어떻게 값을 주고받을까"
     },
     {
-      "slug": "08-server-models",
+      "slug": "09-server-models",
       "topic": "서버의 구조",
       "title": "실제 서버는 무엇을 골랐을까"
     }
