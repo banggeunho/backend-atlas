@@ -1,0 +1,44 @@
+# 메인 스레드를 막는 계산이 다른 요청을 얼마나 늦추는지, 줄이기·나누기·옮기기로 무엇이 달라지는지 잰다.
+# 호스트 포트는 열지 않는다. 폴더는 읽기 전용으로만 붙인다.
+# 실행: docker compose run --rm lengths && docker compose run --rm methods && docker compose run --rm regex && docker compose run --rm profile
+x-node: &node
+  image: node:26.15.1-slim
+  init: true
+  working_dir: /lab
+  volumes: ['.:/lab:ro']
+  cpus: 4
+  mem_limit: 512m
+  memswap_limit: 512m
+  pids_limit: 100
+services:
+  server:
+    <<: *node
+    container_name: node-loop-blocking-server
+    command: timeout 150 node server.mjs
+  lengths:
+    <<: *node
+    container_name: node-loop-blocking-lengths
+    command: timeout 90 node client.mjs lengths
+    depends_on: [server]
+    profiles: [client]
+  methods:
+    <<: *node
+    container_name: node-loop-blocking-methods
+    command: timeout 90 node client.mjs methods
+    depends_on: [server]
+    profiles: [client]
+  regex:
+    <<: *node
+    container_name: node-loop-blocking-regex
+    command: timeout 60 node input-size.mjs
+    profiles: [client]
+  profile:
+    <<: *node
+    container_name: node-loop-blocking-profile
+    command: timeout 60 node profile.mjs
+    profiles: [client]
+  test:
+    <<: *node
+    container_name: node-loop-blocking-test
+    command: timeout 60 node --test lab.test.mjs
+    profiles: [client]
