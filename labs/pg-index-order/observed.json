@@ -1,0 +1,401 @@
+{
+  "orders": {
+    "tiny": 12,
+    "small": 537,
+    "one": 10030,
+    "large": 119992,
+    "largest": 300109
+  },
+  "busy": 30090,
+  "table": 12352,
+  "timeOnly": {
+    "pages": 3848,
+    "first": {
+      "tiny": {
+        "scan": "Index Scan Backward",
+        "buffers": 16180,
+        "scanned": 12,
+        "removed": 999988,
+        "searches": 1,
+        "sort": null,
+        "plan": "Limit (actual rows=12.00 loops=1)\n  Buffers: shared hit=2420 read=13760 written=22\n  ->  Index Scan Backward using orders_list on orders (actual rows=12.00 loops=1)\n        Filter: ((status <> 'cancelled'::text) AND (seller_id = 3000))\n        Rows Removed by Filter: 999988\n        Index Searches: 1\n        Buffers: shared hit=2420 read=13760 written=22"
+      },
+      "small": {
+        "scan": "Index Scan Backward",
+        "buffers": 682,
+        "scanned": 20,
+        "removed": 41865,
+        "searches": 1,
+        "sort": null,
+        "plan": "Limit (actual rows=20.00 loops=1)\n  Buffers: shared hit=682\n  ->  Index Scan Backward using orders_list on orders (actual rows=20.00 loops=1)\n        Filter: ((status <> 'cancelled'::text) AND (seller_id = 1500))\n        Rows Removed by Filter: 41865\n        Index Searches: 1\n        Buffers: shared hit=682"
+      },
+      "one": {
+        "scan": "Index Scan Backward",
+        "buffers": 43,
+        "scanned": 20,
+        "removed": 2415,
+        "searches": 1,
+        "sort": null,
+        "plan": "Limit (actual rows=20.00 loops=1)\n  Buffers: shared hit=43\n  ->  Index Scan Backward using orders_list on orders (actual rows=20.00 loops=1)\n        Filter: ((status <> 'cancelled'::text) AND (seller_id = 4))\n        Rows Removed by Filter: 2415\n        Index Searches: 1\n        Buffers: shared hit=43"
+      },
+      "large": {
+        "scan": "Index Scan Backward",
+        "buffers": 7,
+        "scanned": 20,
+        "removed": 165,
+        "searches": 1,
+        "sort": null,
+        "plan": "Limit (actual rows=20.00 loops=1)\n  Buffers: shared hit=7\n  ->  Index Scan Backward using orders_list on orders (actual rows=20.00 loops=1)\n        Filter: ((status <> 'cancelled'::text) AND (seller_id = 2))\n        Rows Removed by Filter: 165\n        Index Searches: 1\n        Buffers: shared hit=7"
+      },
+      "largest": {
+        "scan": "Index Scan Backward",
+        "buffers": 4,
+        "scanned": 20,
+        "removed": 33,
+        "searches": 1,
+        "sort": null,
+        "plan": "Limit (actual rows=20.00 loops=1)\n  Buffers: shared hit=4\n  ->  Index Scan Backward using orders_list on orders (actual rows=20.00 loops=1)\n        Filter: ((status <> 'cancelled'::text) AND (seller_id = 1))\n        Rows Removed by Filter: 33\n        Index Searches: 1\n        Buffers: shared hit=4"
+      }
+    }
+  },
+  "timeFirst": {
+    "pages": 4952,
+    "height": 3,
+    "leaves": 4927,
+    "first": {
+      "tiny": {
+        "scan": "Index Scan Backward",
+        "buffers": 4941,
+        "scanned": 12,
+        "removed": 0,
+        "searches": 1,
+        "sort": null,
+        "plan": "Limit (actual rows=12.00 loops=1)\n  Buffers: shared hit=4941\n  ->  Index Scan Backward using orders_list on orders (actual rows=12.00 loops=1)\n        Index Cond: (seller_id = 3000)\n        Filter: (status <> 'cancelled'::text)\n        Index Searches: 1\n        Buffers: shared hit=4941"
+      },
+      "small": {
+        "scan": "Index Scan Backward",
+        "buffers": 231,
+        "scanned": 20,
+        "removed": 1,
+        "searches": 1,
+        "sort": null,
+        "plan": "Limit (actual rows=20.00 loops=1)\n  Buffers: shared hit=231\n  ->  Index Scan Backward using orders_list on orders (actual rows=20.00 loops=1)\n        Index Cond: (seller_id = 1500)\n        Filter: (status <> 'cancelled'::text)\n        Rows Removed by Filter: 1\n        Index Searches: 1\n        Buffers: shared hit=231"
+      },
+      "one": {
+        "scan": "Index Scan Backward",
+        "buffers": 29,
+        "scanned": 20,
+        "removed": 0,
+        "searches": 1,
+        "sort": null,
+        "plan": "Limit (actual rows=20.00 loops=1)\n  Buffers: shared hit=29\n  ->  Index Scan Backward using orders_list on orders (actual rows=20.00 loops=1)\n        Index Cond: (seller_id = 4)\n        Filter: (status <> 'cancelled'::text)\n        Index Searches: 1\n        Buffers: shared hit=29"
+      },
+      "large": {
+        "scan": "Index Scan Backward",
+        "buffers": 7,
+        "scanned": 20,
+        "removed": 1,
+        "searches": 1,
+        "sort": null,
+        "plan": "Limit (actual rows=20.00 loops=1)\n  Buffers: shared hit=7\n  ->  Index Scan Backward using orders_list on orders (actual rows=20.00 loops=1)\n        Index Cond: (seller_id = 2)\n        Filter: (status <> 'cancelled'::text)\n        Rows Removed by Filter: 1\n        Index Searches: 1\n        Buffers: shared hit=7"
+      },
+      "largest": {
+        "scan": "Index Scan Backward",
+        "buffers": 5,
+        "scanned": 20,
+        "removed": 1,
+        "searches": 1,
+        "sort": null,
+        "plan": "Limit (actual rows=20.00 loops=1)\n  Buffers: shared hit=5\n  ->  Index Scan Backward using orders_list on orders (actual rows=20.00 loops=1)\n        Index Cond: (seller_id = 1)\n        Filter: (status <> 'cancelled'::text)\n        Rows Removed by Filter: 1\n        Index Searches: 1\n        Buffers: shared hit=5"
+      }
+    },
+    "month": {
+      "tiny": {
+        "scan": "Index Scan",
+        "buffers": 430,
+        "scanned": 1,
+        "removed": 0,
+        "searches": 1,
+        "sort": null,
+        "plan": "Aggregate (actual rows=1.00 loops=1)\n  Buffers: shared hit=430\n  ->  Index Scan using orders_list on orders (actual rows=1.00 loops=1)\n        Index Cond: ((created_at >= '2026-11-01 00:00:00+00'::timestamp with time zone) AND (created_at < '2026-12-01 00:00:00+00'::timestamp with time zone) AND (seller_id = 3000))\n        Index Searches: 1\n        Buffers: shared hit=430"
+      },
+      "small": {
+        "scan": "Index Scan",
+        "buffers": 480,
+        "scanned": 51,
+        "removed": 0,
+        "searches": 1,
+        "sort": null,
+        "plan": "Aggregate (actual rows=1.00 loops=1)\n  Buffers: shared hit=480\n  ->  Index Scan using orders_list on orders (actual rows=51.00 loops=1)\n        Index Cond: ((created_at >= '2026-11-01 00:00:00+00'::timestamp with time zone) AND (created_at < '2026-12-01 00:00:00+00'::timestamp with time zone) AND (seller_id = 1500))\n        Index Searches: 1\n        Buffers: shared hit=480"
+      },
+      "one": {
+        "scan": "Index Scan",
+        "buffers": 1044,
+        "scanned": 898,
+        "removed": 0,
+        "searches": 1,
+        "sort": null,
+        "plan": "Aggregate (actual rows=1.00 loops=1)\n  Buffers: shared hit=1044\n  ->  Index Scan using orders_list on orders (actual rows=898.00 loops=1)\n        Index Cond: ((created_at >= '2026-11-01 00:00:00+00'::timestamp with time zone) AND (created_at < '2026-12-01 00:00:00+00'::timestamp with time zone) AND (seller_id = 4))\n        Index Searches: 1\n        Buffers: shared hit=1044"
+      },
+      "large": {
+        "scan": "Bitmap Heap Scan",
+        "buffers": 1497,
+        "scanned": 10326,
+        "removed": 0,
+        "searches": 1,
+        "sort": null,
+        "plan": "Aggregate (actual rows=1.00 loops=1)\n  Buffers: shared hit=1497\n  ->  Bitmap Heap Scan on orders (actual rows=10326.00 loops=1)\n        Recheck Cond: ((created_at >= '2026-11-01 00:00:00+00'::timestamp with time zone) AND (created_at < '2026-12-01 00:00:00+00'::timestamp with time zone) AND (seller_id = 2))\n        Heap Blocks: exact=1068\n        Buffers: shared hit=1497\n        ->  Bitmap Index Scan on orders_list (actual rows=10326.00 loops=1)\n              Index Cond: ((created_at >= '2026-11-01 00:00:00+00'::timestamp with time zone) AND (created_at < '2026-12-01 00:00:00+00'::timestamp with time zone) AND (seller_id = 2))\n              Index Searches: 1\n              Buffers: shared hit=429"
+      },
+      "largest": {
+        "scan": "Bitmap Heap Scan",
+        "buffers": 1496,
+        "scanned": 25748,
+        "removed": 0,
+        "searches": 1,
+        "sort": null,
+        "plan": "Aggregate (actual rows=1.00 loops=1)\n  Buffers: shared hit=1496\n  ->  Bitmap Heap Scan on orders (actual rows=25748.00 loops=1)\n        Recheck Cond: ((created_at >= '2026-11-01 00:00:00+00'::timestamp with time zone) AND (created_at < '2026-12-01 00:00:00+00'::timestamp with time zone) AND (seller_id = 1))\n        Heap Blocks: exact=1067\n        Buffers: shared hit=1496\n        ->  Bitmap Index Scan on orders_list (actual rows=25748.00 loops=1)\n              Index Cond: ((created_at >= '2026-11-01 00:00:00+00'::timestamp with time zone) AND (created_at < '2026-12-01 00:00:00+00'::timestamp with time zone) AND (seller_id = 1))\n              Index Searches: 1\n              Buffers: shared hit=429"
+      }
+    },
+    "firstRun": 237,
+    "visits": {
+      "tiny": {
+        "table": 12,
+        "index": 4929
+      },
+      "small": {
+        "table": 21,
+        "index": 210
+      }
+    },
+    "everyone": {
+      "scan": "Index Scan Backward",
+      "buffers": 5,
+      "scanned": 23,
+      "removed": 0,
+      "searches": 1,
+      "sort": "quicksort  Average Memory: 26kB  Peak Memory: 26kB",
+      "plan": "Limit (actual rows=20.00 loops=1)\n  Buffers: shared hit=5\n  ->  Incremental Sort (actual rows=20.00 loops=1)\n        Sort Key: created_at DESC, id DESC\n        Presorted Key: created_at\n        Full-sort Groups: 1  Sort Method: quicksort  Average Memory: 26kB  Peak Memory: 26kB\n        Buffers: shared hit=5\n        ->  Index Scan Backward using orders_list on orders (actual rows=23.00 loops=1)\n              Filter: (status <> 'cancelled'::text)\n              Index Searches: 1\n              Buffers: shared hit=5"
+    },
+    "indexPages": {
+      "tiny": {
+        "leaves": 4927,
+        "upper": 2
+      },
+      "small": {
+        "leaves": 208,
+        "upper": 2
+      }
+    }
+  },
+  "sellerFirst": {
+    "pages": 4954,
+    "height": 3,
+    "leaves": 4927,
+    "first": {
+      "tiny": {
+        "scan": "Index Scan Backward",
+        "buffers": 15,
+        "scanned": 12,
+        "removed": 0,
+        "searches": 1,
+        "sort": null,
+        "plan": "Limit (actual rows=12.00 loops=1)\n  Buffers: shared hit=15\n  ->  Index Scan Backward using orders_list on orders (actual rows=12.00 loops=1)\n        Index Cond: (seller_id = 3000)\n        Filter: (status <> 'cancelled'::text)\n        Index Searches: 1\n        Buffers: shared hit=15"
+      },
+      "small": {
+        "scan": "Index Scan Backward",
+        "buffers": 24,
+        "scanned": 20,
+        "removed": 1,
+        "searches": 1,
+        "sort": null,
+        "plan": "Limit (actual rows=20.00 loops=1)\n  Buffers: shared hit=24\n  ->  Index Scan Backward using orders_list on orders (actual rows=20.00 loops=1)\n        Index Cond: (seller_id = 1500)\n        Filter: (status <> 'cancelled'::text)\n        Rows Removed by Filter: 1\n        Index Searches: 1\n        Buffers: shared hit=24"
+      },
+      "one": {
+        "scan": "Index Scan Backward",
+        "buffers": 17,
+        "scanned": 20,
+        "removed": 0,
+        "searches": 1,
+        "sort": null,
+        "plan": "Limit (actual rows=20.00 loops=1)\n  Buffers: shared hit=17\n  ->  Index Scan Backward using orders_list on orders (actual rows=20.00 loops=1)\n        Index Cond: (seller_id = 4)\n        Filter: (status <> 'cancelled'::text)\n        Index Searches: 1\n        Buffers: shared hit=17"
+      },
+      "large": {
+        "scan": "Index Scan Backward",
+        "buffers": 6,
+        "scanned": 20,
+        "removed": 1,
+        "searches": 1,
+        "sort": null,
+        "plan": "Limit (actual rows=20.00 loops=1)\n  Buffers: shared hit=6\n  ->  Index Scan Backward using orders_list on orders (actual rows=20.00 loops=1)\n        Index Cond: (seller_id = 2)\n        Filter: (status <> 'cancelled'::text)\n        Rows Removed by Filter: 1\n        Index Searches: 1\n        Buffers: shared hit=6"
+      },
+      "largest": {
+        "scan": "Index Scan Backward",
+        "buffers": 4,
+        "scanned": 20,
+        "removed": 1,
+        "searches": 1,
+        "sort": null,
+        "plan": "Limit (actual rows=20.00 loops=1)\n  Buffers: shared hit=4\n  ->  Index Scan Backward using orders_list on orders (actual rows=20.00 loops=1)\n        Index Cond: (seller_id = 1)\n        Filter: (status <> 'cancelled'::text)\n        Rows Removed by Filter: 1\n        Index Searches: 1\n        Buffers: shared hit=4"
+      }
+    },
+    "month": {
+      "tiny": {
+        "scan": "Bitmap Heap Scan",
+        "buffers": 4,
+        "scanned": 1,
+        "removed": 0,
+        "searches": 1,
+        "sort": null,
+        "plan": "Aggregate (actual rows=1.00 loops=1)\n  Buffers: shared hit=4\n  ->  Bitmap Heap Scan on orders (actual rows=1.00 loops=1)\n        Recheck Cond: ((seller_id = 3000) AND (created_at >= '2026-11-01 00:00:00+00'::timestamp with time zone) AND (created_at < '2026-12-01 00:00:00+00'::timestamp with time zone))\n        Heap Blocks: exact=1\n        Buffers: shared hit=4\n        ->  Bitmap Index Scan on orders_list (actual rows=1.00 loops=1)\n              Index Cond: ((seller_id = 3000) AND (created_at >= '2026-11-01 00:00:00+00'::timestamp with time zone) AND (created_at < '2026-12-01 00:00:00+00'::timestamp with time zone))\n              Index Searches: 1\n              Buffers: shared hit=3"
+      },
+      "small": {
+        "scan": "Bitmap Heap Scan",
+        "buffers": 54,
+        "scanned": 51,
+        "removed": 0,
+        "searches": 1,
+        "sort": null,
+        "plan": "Aggregate (actual rows=1.00 loops=1)\n  Buffers: shared hit=54\n  ->  Bitmap Heap Scan on orders (actual rows=51.00 loops=1)\n        Recheck Cond: ((seller_id = 1500) AND (created_at >= '2026-11-01 00:00:00+00'::timestamp with time zone) AND (created_at < '2026-12-01 00:00:00+00'::timestamp with time zone))\n        Heap Blocks: exact=51\n        Buffers: shared hit=54\n        ->  Bitmap Index Scan on orders_list (actual rows=51.00 loops=1)\n              Index Cond: ((seller_id = 1500) AND (created_at >= '2026-11-01 00:00:00+00'::timestamp with time zone) AND (created_at < '2026-12-01 00:00:00+00'::timestamp with time zone))\n              Index Searches: 1\n              Buffers: shared hit=3"
+      },
+      "one": {
+        "scan": "Bitmap Heap Scan",
+        "buffers": 623,
+        "scanned": 898,
+        "removed": 0,
+        "searches": 1,
+        "sort": null,
+        "plan": "Aggregate (actual rows=1.00 loops=1)\n  Buffers: shared hit=623\n  ->  Bitmap Heap Scan on orders (actual rows=898.00 loops=1)\n        Recheck Cond: ((seller_id = 4) AND (created_at >= '2026-11-01 00:00:00+00'::timestamp with time zone) AND (created_at < '2026-12-01 00:00:00+00'::timestamp with time zone))\n        Heap Blocks: exact=615\n        Buffers: shared hit=623\n        ->  Bitmap Index Scan on orders_list (actual rows=898.00 loops=1)\n              Index Cond: ((seller_id = 4) AND (created_at >= '2026-11-01 00:00:00+00'::timestamp with time zone) AND (created_at < '2026-12-01 00:00:00+00'::timestamp with time zone))\n              Index Searches: 1\n              Buffers: shared hit=8"
+      },
+      "large": {
+        "scan": "Bitmap Heap Scan",
+        "buffers": 1122,
+        "scanned": 10326,
+        "removed": 0,
+        "searches": 1,
+        "sort": null,
+        "plan": "Aggregate (actual rows=1.00 loops=1)\n  Buffers: shared hit=1122\n  ->  Bitmap Heap Scan on orders (actual rows=10326.00 loops=1)\n        Recheck Cond: ((seller_id = 2) AND (created_at >= '2026-11-01 00:00:00+00'::timestamp with time zone) AND (created_at < '2026-12-01 00:00:00+00'::timestamp with time zone))\n        Heap Blocks: exact=1068\n        Buffers: shared hit=1122\n        ->  Bitmap Index Scan on orders_list (actual rows=10326.00 loops=1)\n              Index Cond: ((seller_id = 2) AND (created_at >= '2026-11-01 00:00:00+00'::timestamp with time zone) AND (created_at < '2026-12-01 00:00:00+00'::timestamp with time zone))\n              Index Searches: 1\n              Buffers: shared hit=54"
+      },
+      "largest": {
+        "scan": "Bitmap Heap Scan",
+        "buffers": 1197,
+        "scanned": 25748,
+        "removed": 0,
+        "searches": 1,
+        "sort": null,
+        "plan": "Aggregate (actual rows=1.00 loops=1)\n  Buffers: shared hit=1197\n  ->  Bitmap Heap Scan on orders (actual rows=25748.00 loops=1)\n        Recheck Cond: ((seller_id = 1) AND (created_at >= '2026-11-01 00:00:00+00'::timestamp with time zone) AND (created_at < '2026-12-01 00:00:00+00'::timestamp with time zone))\n        Heap Blocks: exact=1067\n        Buffers: shared hit=1197\n        ->  Bitmap Index Scan on orders_list (actual rows=25748.00 loops=1)\n              Index Cond: ((seller_id = 1) AND (created_at >= '2026-11-01 00:00:00+00'::timestamp with time zone) AND (created_at < '2026-12-01 00:00:00+00'::timestamp with time zone))\n              Index Searches: 1\n              Buffers: shared hit=130"
+      }
+    },
+    "visits": {
+      "small": {
+        "table": 21,
+        "index": 3
+      }
+    },
+    "indexPages": {
+      "small": {
+        "leaves": 1,
+        "upper": 2
+      }
+    },
+    "splitTies": 659,
+    "offset1000": {
+      "scan": "Index Scan Backward",
+      "buffers": 122,
+      "scanned": 1020,
+      "removed": 57,
+      "searches": 1,
+      "sort": null,
+      "plan": "Limit (actual rows=20.00 loops=1)\n  Buffers: shared hit=122\n  ->  Index Scan Backward using orders_list on orders (actual rows=1020.00 loops=1)\n        Index Cond: (seller_id = 2)\n        Filter: (status <> 'cancelled'::text)\n        Rows Removed by Filter: 57\n        Index Searches: 1\n        Buffers: shared hit=122"
+    },
+    "offset100000": {
+      "scan": "Bitmap Heap Scan",
+      "buffers": 12939,
+      "scanned": 113999,
+      "removed": 5993,
+      "searches": 1,
+      "sort": "external merge  Disk: 4672kB",
+      "plan": "Limit (actual rows=20.00 loops=1)\n  Buffers: shared hit=12939, temp read=525 written=586\n  ->  Sort (actual rows=100020.00 loops=1)\n        Sort Key: created_at DESC, id DESC\n        Sort Method: external merge  Disk: 4672kB\n        Buffers: shared hit=12939, temp read=525 written=586\n        ->  Bitmap Heap Scan on orders (actual rows=113999.00 loops=1)\n              Recheck Cond: (seller_id = 2)\n              Filter: (status <> 'cancelled'::text)\n              Rows Removed by Filter: 5993\n              Heap Blocks: exact=12345\n              Buffers: shared hit=12939\n              ->  Bitmap Index Scan on orders_list (actual rows=119992.00 loops=1)\n                    Index Cond: (seller_id = 2)\n                    Index Searches: 1\n                    Buffers: shared hit=594"
+    },
+    "offset100000Forced": {
+      "scan": "Index Scan Backward",
+      "buffers": 11362,
+      "scanned": 100020,
+      "removed": 5270,
+      "searches": 1,
+      "sort": null,
+      "plan": "Limit (actual rows=20.00 loops=1)\n  Buffers: shared hit=11362\n  ->  Index Scan Backward using orders_list on orders (actual rows=100020.00 loops=1)\n        Index Cond: (seller_id = 2)\n        Filter: (status <> 'cancelled'::text)\n        Rows Removed by Filter: 5270\n        Index Searches: 1\n        Buffers: shared hit=11362"
+    },
+    "seen": {
+      "id": "122132",
+      "at": "2026-02-12 09:45:00+00"
+    },
+    "after": {
+      "scan": "Index Scan Backward",
+      "buffers": 6,
+      "scanned": 20,
+      "removed": 4,
+      "searches": 1,
+      "sort": null,
+      "plan": "Limit (actual rows=20.00 loops=1)\n  Buffers: shared hit=6\n  ->  Index Scan Backward using orders_list on orders (actual rows=20.00 loops=1)\n        Index Cond: ((seller_id = 2) AND (ROW(created_at, id) < ROW('2026-02-12 09:45:00+00'::timestamp with time zone, 122132)))\n        Filter: (status <> 'cancelled'::text)\n        Rows Removed by Filter: 4\n        Index Searches: 1\n        Buffers: shared hit=6"
+    },
+    "afterWithOr": {
+      "scan": "Index Scan Backward",
+      "buffers": 11362,
+      "scanned": 20,
+      "removed": 105270,
+      "searches": 1,
+      "sort": null,
+      "plan": "Limit (actual rows=20.00 loops=1)\n  Buffers: shared hit=11362\n  ->  Index Scan Backward using orders_list on orders (actual rows=20.00 loops=1)\n        Index Cond: (seller_id = 2)\n        Filter: ((status <> 'cancelled'::text) AND ((created_at < '2026-02-12 09:45:00+00'::timestamp with time zone) OR ((created_at = '2026-02-12 09:45:00+00'::timestamp with time zone) AND (id < 122132))))\n        Rows Removed by Filter: 105270\n        Index Searches: 1\n        Buffers: shared hit=11362"
+    },
+    "afterWithOrBound": {
+      "scan": "Index Scan Backward",
+      "buffers": 6,
+      "scanned": 20,
+      "removed": 5,
+      "searches": 1,
+      "sort": null,
+      "plan": "Limit (actual rows=20.00 loops=1)\n  Buffers: shared hit=6\n  ->  Index Scan Backward using orders_list on orders (actual rows=20.00 loops=1)\n        Index Cond: ((seller_id = 2) AND (created_at <= '2026-02-12 09:45:00+00'::timestamp with time zone))\n        Filter: ((status <> 'cancelled'::text) AND ((created_at < '2026-02-12 09:45:00+00'::timestamp with time zone) OR ((created_at = '2026-02-12 09:45:00+00'::timestamp with time zone) AND (id < 122132))))\n        Rows Removed by Filter: 5\n        Index Searches: 1\n        Buffers: shared hit=6"
+    },
+    "sameRows": true,
+    "pending": {
+      "scan": "Index Scan Backward",
+      "buffers": 1525,
+      "scanned": 20,
+      "removed": 4011,
+      "searches": 1,
+      "sort": null,
+      "plan": "Limit (actual rows=20.00 loops=1)\n  Buffers: shared hit=1525\n  ->  Index Scan Backward using orders_list on orders (actual rows=20.00 loops=1)\n        Index Cond: (seller_id = 3)\n        Filter: (status = 'pending'::text)\n        Rows Removed by Filter: 4011\n        Index Searches: 1\n        Buffers: shared hit=1525"
+    },
+    "mixed": {
+      "scan": "Index Scan Backward",
+      "buffers": 6,
+      "scanned": 21,
+      "removed": 1,
+      "searches": 1,
+      "sort": "quicksort  Average Memory: 26kB  Peak Memory: 26kB",
+      "plan": "Limit (actual rows=20.00 loops=1)\n  Buffers: shared hit=6\n  ->  Incremental Sort (actual rows=20.00 loops=1)\n        Sort Key: created_at DESC, id\n        Presorted Key: created_at\n        Full-sort Groups: 1  Sort Method: quicksort  Average Memory: 26kB  Peak Memory: 26kB\n        Buffers: shared hit=6\n        ->  Index Scan Backward using orders_list on orders (actual rows=21.00 loops=1)\n              Index Cond: (seller_id = 2)\n              Filter: (status <> 'cancelled'::text)\n              Rows Removed by Filter: 1\n              Index Searches: 1\n              Buffers: shared hit=6"
+    }
+  },
+  "partial": {
+    "pages": 27,
+    "first": {
+      "scan": "Index Scan Backward",
+      "buffers": 22,
+      "scanned": 20,
+      "removed": 0,
+      "searches": 1,
+      "sort": null,
+      "plan": "Limit (actual rows=20.00 loops=1)\n  Buffers: shared hit=22\n  ->  Index Scan Backward using orders_pending on orders (actual rows=20.00 loops=1)\n        Index Cond: (seller_id = 3)\n        Index Searches: 1\n        Buffers: shared hit=22"
+    }
+  },
+  "skipScan": {
+    "scan": "Index Only Scan",
+    "buffers": 36,
+    "scanned": 120,
+    "removed": 0,
+    "searches": 11,
+    "sort": null,
+    "plan": "Index Only Scan using orders_list on orders (actual rows=120.00 loops=1)\n  Index Cond: ((created_at >= '2026-12-01 10:00:00+00'::timestamp with time zone) AND (created_at < '2026-12-01 11:00:00+00'::timestamp with time zone))\n  Heap Fetches: 0\n  Index Searches: 11\n  Buffers: shared hit=36"
+  },
+  "peakMiB": 444
+}
