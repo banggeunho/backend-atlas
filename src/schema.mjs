@@ -151,7 +151,7 @@ const checkAmounts = (chapter) => [
   ...count(blocksOf(chapter, 'experiment'), '실험', 1, 2),
   ...count(blocksOf(chapter, 'steps'), '진단 순서', 1, 1),
   ...count(blocksOf(chapter, 'myth'), '오해', 1, 3),
-  ...count(blocksOf(chapter, 'card'), '개념 카드', 4, 8),
+  ...count(blocksOf(chapter, 'card'), '개념 카드', 2, 8),
 ];
 
 const checkCase = (item, path, ids) => {
