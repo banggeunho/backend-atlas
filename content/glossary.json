@@ -927,5 +927,12 @@
   {"term": "이미지 인덱스(image index)", "aliases": ["이미지 인덱스", "매니페스트 목록"], "is": "CPU 아키텍처마다 다른 매니페스트를 하나로 묶은 목록입니다. 묶음에도 따로 다이제스트가 있습니다.", "chapter": "containers/06-image-version"},
   {"term": "수명 주기 정책(lifecycle policy)", "aliases": ["수명 주기 정책"], "is": "정한 조건에 맞는 오래된 이미지를 저장소에서 지우는 ECR의 규칙입니다.", "chapter": "containers/06-image-version"},
   {"term": "서비스 배포(service deployment)", "aliases": ["서비스 배포"], "is": "ECS 서비스의 배포 한 번을 가리키는 기록입니다. 성공, 실패, 되돌림이 상태로 남습니다.", "chapter": "containers/06-image-version"},
-  {"term": "concurrency(GitHub Actions)", "aliases": ["concurrency"], "is": "같은 이름을 붙인 실행을 한 번에 하나만 진행하게 하는 GitHub Actions의 설정입니다.", "chapter": "containers/06-image-version"}
+  {"term": "concurrency(GitHub Actions)", "aliases": ["concurrency"], "is": "같은 이름을 붙인 실행을 한 번에 하나만 진행하게 하는 GitHub Actions의 설정입니다.", "chapter": "containers/06-image-version"},
+  {"term": "목표 추적(target tracking)", "aliases": ["목표 추적"], "is": "지표가 정한 값 근처에 머물도록 태스크 수를 늘리고 줄이는 확장 방식입니다.", "chapter": "containers/07-auto-scaling"},
+  {"term": "목표 태스크 수(desired count)", "aliases": ["목표 태스크 수", "desiredCount"], "is": "ECS 서비스가 띄워 두려는 태스크의 수입니다. 실제로 실행 중인 수와 다를 수 있습니다.", "chapter": "containers/07-auto-scaling"},
+  {"term": "Application Auto Scaling", "aliases": ["Application Auto Scaling"], "is": "경보나 일정에 따라 ECS 서비스의 목표 태스크 수를 바꾸는 AWS의 서비스입니다.", "chapter": "containers/07-auto-scaling"},
+  {"term": "대기 시간(cooldown)", "aliases": ["cooldown"], "is": "태스크 수를 바꾼 뒤, 그 효과가 지표에 나타날 때까지 다음 변경을 제한하는 시간입니다.", "chapter": "containers/07-auto-scaling"},
+  {"term": "태스크당 요청 수", "aliases": ["ALBRequestCountPerTarget"], "is": "대상 그룹이 받은 요청 수를 정상인 태스크 수로 나눈 평균입니다. 정상인 태스크가 없으면 등록된 전체 수로 나눕니다.", "chapter": "containers/07-auto-scaling"},
+  {"term": "예약 확장(scheduled scaling)", "aliases": ["예약 확장"], "is": "정한 시각에 태스크 수의 최소와 최대를 바꾸는 확장 방식입니다.", "chapter": "containers/07-auto-scaling"},
+  {"term": "Service Quotas", "aliases": ["Service Quotas"], "is": "AWS 계정의 한도를 보고 늘려 달라고 신청하는 서비스입니다.", "chapter": "containers/07-auto-scaling"}
 ]
