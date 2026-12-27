@@ -1,0 +1,28 @@
+# grow
+4,194,304개	112.0
+하나 더 넣은 직후	336.1
+GC 뒤	224.0
+그 하나를 지움	224.0
+2097152개까지 지움	224.0
+2097151개까지 지움	112.0
+clear	0.0
+# churn
+300만 개	111.8
+1194304번 바꿈, 3000000개	111.8
+1194305번 바꿈, 3000000개	223.8
+13194305번 바꿈, 3000000개	223.8
+# one
+Map 하나	224.0
+# split
+Map 64개	223.0
+# splitGrow
+나눈 표, 8,388,608개	223.0
+나눈 표, 하나 더	226.6
+끝난 까닭	FATAL ERROR: Ineffective mark-compacts near heap limit Allocation failed - JavaScript heap out of memory	SIGABRT
+# typed
+Int32Array	32.0
+# strings
+문자열 키 100만 개	58.4
+# tight
+4,194,304개	116.0
+끝난 까닭	FATAL ERROR: CALL_AND_RETRY_LAST Allocation failed - JavaScript heap out of memory	SIGABRT
