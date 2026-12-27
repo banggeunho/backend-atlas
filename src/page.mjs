@@ -2,7 +2,7 @@ import { renderState, statesOf } from './diagrams/index.mjs';
 import { createMatcher, entriesFor, linkTerms, termId } from './glossary.mjs';
 import { escapeHtml, inline } from './text.mjs';
 
-const shell = ({ title, root, nav, body, script }) => `<!doctype html>
+export const shell = ({ title, root, nav, body, script }) => `<!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${escapeHtml(title)}</title><link rel="stylesheet" href="${root}assets/style.css"></head>
 <body><nav class="top">${nav}</nav><main>${body}</main><footer></footer>${script ? `<script type="module" src="${root}assets/page.mjs"></script>` : ''}</body></html>`;
@@ -107,18 +107,22 @@ const drawBlock = (block, id) => {
 const section = ({ title, blocks }, index) =>
   `<section class="part"><h2>${inline(title)}</h2>${blocks.map((b, i) => drawBlock(b, `${index}-${i}`)).join('')}</section>`;
 
-const chapterLink = (books, path, root) => {
+export const findChapter = (books, path) => {
   const book = books.find((b) => path.startsWith(`${b.slug}/`));
-  const chapter = book?.chapters.find((c) => path === `${book.slug}/${c.slug}`);
+  return { book, chapter: book?.chapters.find((c) => path === `${book.slug}/${c.slug}`) };
+};
+
+const chapterLink = (books, path, root) => {
+  const { book, chapter } = findChapter(books, path);
   return chapter ? `<a href="${root}${path}.html">${escapeHtml(book.title)} ${chapter.number}장에서 자세히 보기</a>` : '';
 };
 
-const termBox = (entry, { books, here }) =>
-  `<div class="term-box" id="${termId(entry)}" popover role="dialog" aria-label="${escapeHtml(entry.term)}"><strong>${inline(entry.term)}</strong><p>${inline(entry.is)}</p><div>${entry.chapter === here ? '' : chapterLink(books, entry.chapter, '../')}<button type="button" popovertarget="${termId(entry)}" popovertargetaction="hide">닫기</button></div></div>`;
+const termBox = (entry, { books, here, root }) =>
+  `<div class="term-box" id="${termId(entry)}" popover role="dialog" aria-label="${escapeHtml(entry.term)}"><strong>${inline(entry.term)}</strong><p>${inline(entry.is)}</p><div>${entry.chapter === here ? '' : chapterLink(books, entry.chapter, root)}<button type="button" popovertarget="${termId(entry)}" popovertargetaction="hide">닫기</button></div></div>`;
 
-const withTerms = (body, { glossary, books, here }) => {
-  const { html, used } = linkTerms(body, createMatcher(entriesFor(glossary, here.split('/')[0])));
-  return html + used.map((e) => termBox(e, { books, here })).join('');
+export const withTerms = (body, { glossary, books, here, root = '../' }) => {
+  const { html, used } = linkTerms(body, createMatcher(entriesFor(glossary, here.split('/')[0])), root);
+  return html + used.map((e) => termBox(e, { books, here, root })).join('');
 };
 
 export const chapterPage = (book, chapter, { glossary = [], books = [book] } = {}) =>
