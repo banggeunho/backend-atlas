@@ -995,5 +995,9 @@
   {"term": "이중 연결 리스트(doubly linked list)", "aliases": ["이중 연결 리스트"], "is": "값마다 앞과 뒤의 값을 적어 이은 줄입니다. 가운데 값을 빼거나 옮길 때 앞뒤만 고치면 됩니다.", "chapter": "data-structures/03-cache-eviction"},
   {"term": "SIEVE", "aliases": ["SIEVE"], "is": "읽을 때는 쓰였다는 표시만 하고, 버릴 때 표시가 없는 값을 찾아 버리는 캐시 축출 방법입니다.", "chapter": "data-structures/03-cache-eviction"},
   {"term": "maxmemory", "aliases": ["maxmemory", "maxmemory-policy", "maxmemory-samples"], "is": "Redis가 데이터에 쓸 메모리의 한도입니다. 넘으면 정한 정책에 따라 키를 버리거나 쓰기를 거절합니다.", "chapter": "data-structures/03-cache-eviction"},
-  {"term": "병합 조인(merge join)", "aliases": ["병합 조인", "merge join"], "is": "정렬된 두 입력을 앞에서부터 나란히 읽으며 같은 값을 찾는 조인입니다.", "chapter": "data-structures/01-growth"}
+  {"term": "외부 정렬(external sort)", "aliases": ["외부 정렬"], "is": "메모리에 다 들어가지 않는 데이터를 나눠 정렬해 디스크에 두고, 그 조각들을 합쳐 전체를 정렬하는 방법입니다.", "chapter": "data-structures/06-external-sort"},
+  {"term": "안정 정렬(stable sort)", "aliases": ["안정 정렬"], "is": "견주는 값이 같으면 원래의 순서를 지키는 정렬입니다.", "chapter": "data-structures/06-external-sort"},
+  {"term": "기수 정렬(radix sort)", "aliases": ["기수 정렬"], "is": "두 값을 견주지 않고, 값의 한 자리씩 보고 칸에 나눠 담아 순서를 정하는 정렬입니다.", "chapter": "data-structures/06-external-sort"},
+  {"term": "병합 조인(merge join)", "aliases": ["병합 조인", "merge join"], "is": "정렬된 두 입력을 앞에서부터 나란히 읽으며 같은 값을 찾는 조인입니다.", "chapter": "data-structures/01-growth"},
+  {"term": "로케일(locale)", "aliases": ["로케일"], "is": "글자의 순서나 날짜 표시 따위를 정하는 언어와 지역 설정입니다.", "chapter": "data-structures/06-external-sort"}
 ]
