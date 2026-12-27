@@ -1098,5 +1098,8 @@
   {"term": "체크포인터(checkpointer)", "aliases": ["체크포인터"], "is": "고친 페이지를 때때로 모두 데이터 파일에 저장하고 어디까지 끝났는지 적는 PostgreSQL의 프로세스입니다.", "chapter": "postgresql/00-overview"},
   {"term": "background writer", "aliases": ["background writer"], "is": "공유 버퍼에 빈자리를 만들기 쉽도록 고친 페이지 일부를 미리 파일에 쓰는 PostgreSQL의 프로세스입니다.", "chapter": "postgresql/00-overview"},
   {"term": "visibility map", "aliases": ["visibility map"], "is": "테이블의 페이지마다 모든 행이 누구에게나 보이는지 적어 둔 PostgreSQL의 작은 파일입니다. VACUUM이 표시하고, 그 페이지의 행이 바뀌면 지웁니다.", "chapter": "postgresql/03-vacuum"},
-  {"term": "빈 곳 목록(free space map)", "aliases": ["빈 곳 목록", "free space map"], "is": "테이블의 페이지마다 빈 자리가 얼마나 남았는지 적어 둔 PostgreSQL의 파일입니다. 새 행을 넣을 페이지를 찾을 때 봅니다.", "chapter": "postgresql/03-vacuum"}
+  {"term": "빈 곳 목록(free space map)", "aliases": ["빈 곳 목록", "free space map"], "is": "테이블의 페이지마다 빈 자리가 얼마나 남았는지 적어 둔 PostgreSQL의 파일입니다. 새 행을 넣을 페이지를 찾을 때 봅니다.", "chapter": "postgresql/03-vacuum"},
+  {"term": "pg_stat_statements", "aliases": ["pg_stat_statements"], "is": "같은 모양의 쿼리를 묶어 부른 횟수, 걸린 시간, 접근한 페이지를 더해 두는 PostgreSQL 확장입니다.", "chapter": "postgresql/12-diagnosis"},
+  {"term": "대기 이벤트(wait event)", "aliases": ["대기 이벤트"], "is": "연결이 지금 무엇을 기다리는지 적은 이름입니다. 락, 디스크, WAL 저장처럼 종류가 나뉩니다.", "chapter": "postgresql/12-diagnosis"},
+  {"term": "auto_explain", "aliases": ["auto_explain"], "is": "정한 시간을 넘긴 쿼리의 실행 계획을 로그에 남기는 PostgreSQL 모듈입니다.", "chapter": "postgresql/12-diagnosis"}
 ]
