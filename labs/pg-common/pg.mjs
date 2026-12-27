@@ -50,16 +50,17 @@ const parse = (lines) => {
   return { code, message, rows: lines.slice(0, -1).filter(Boolean).map((line) => line.split('|')) };
 };
 
-// psql 하나가 DB 연결 하나다. run은 문장이 끝날 때 { rows, code, message }를 돌려준다.
-export const connect = async (server, timeout = '60s') => {
-  const child = spawn('docker', ['exec', '-i', server.name, 'psql', '-h', '127.0.0.1', '-U', 'postgres', '-XqAt'], { stdio: ['pipe', 'pipe', 'pipe'] });
-  // 결과는 표준 출력, 오류와 INFO는 표준 오류로 온다. 양쪽에 표시를 남겨 둘 다 도착한 뒤에 돌려준다.
+// 결과는 표준 출력, 오류와 INFO는 표준 오류로 온다. 양쪽에 표시를 남겨 둘 다 도착한 뒤에 돌려준다.
+export const createReplies = () => {
   const streams = { out: { buffer: '', lines: [], done: [] }, err: { buffer: '', lines: [], done: [] } };
   const waiting = [];
+  let ended = null;
+  // 여러 문장의 표시가 한 덩어리로 올 수 있어, 짝이 맞는 결과를 남기지 않고 모두 돌려준다.
   const settle = () => {
-    if (!streams.out.done.length || !streams.err.done.length) return;
-    const [lines, notices] = [streams.out.done.shift(), streams.err.done.shift()];
-    waiting.shift().resolve({ ...parse(lines), notices: notices.slice(0, -1).join('\n') });
+    while (streams.out.done.length && streams.err.done.length) {
+      const [lines, notices] = [streams.out.done.shift(), streams.err.done.shift()];
+      waiting.shift().resolve({ ...parse(lines), notices: notices.slice(0, -1).join('\n') });
+    }
   };
   const collect = (stream) => (chunk) => {
     const parts = (stream.buffer + chunk).split('\n');
@@ -70,13 +71,29 @@ export const connect = async (server, timeout = '60s') => {
     }
     settle();
   };
-  child.stdout.on('data', collect(streams.out));
-  child.stderr.on('data', collect(streams.err));
-  child.on('exit', () => waiting.forEach(({ reject }) => reject(new Error(`psql이 끝남: ${streams.err.lines.join(' ')}`))));
-  const run = (sql) => new Promise((resolve, reject) => {
+  const next = () => new Promise((resolve, reject) => {
+    if (ended) return reject(ended);
     waiting.push({ resolve, reject });
-    child.stdin.write(`${sql};\n\\echo '\u0001':SQLSTATE'\u0001':LAST_ERROR_MESSAGE\n\\warn '\u0001'\n`);
   });
+  const end = () => {
+    ended = new Error(`psql이 끝남: ${streams.err.lines.join(' ')}`);
+    waiting.forEach(({ reject }) => reject(ended));
+  };
+  return { onOut: collect(streams.out), onErr: collect(streams.err), next, end };
+};
+
+// psql 하나가 DB 연결 하나다. run은 문장이 끝날 때 { rows, code, message }를 돌려준다.
+export const connect = async (server, timeout = '60s') => {
+  const child = spawn('docker', ['exec', '-i', server.name, 'psql', '-h', '127.0.0.1', '-U', 'postgres', '-XqAt'], { stdio: ['pipe', 'pipe', 'pipe'] });
+  const replies = createReplies();
+  child.stdout.on('data', replies.onOut);
+  child.stderr.on('data', replies.onErr);
+  child.on('exit', replies.end);
+  const run = (sql) => {
+    const reply = replies.next();
+    if (child.stdin.writable) child.stdin.write(`${sql};\n\\echo '\u0001':SQLSTATE'\u0001':LAST_ERROR_MESSAGE\n\\warn '\u0001'\n`);
+    return reply;
+  };
   const query = async (sql) => {
     const result = await run(sql);
     if (result.code !== '00000') throw new Error(`${result.code} ${result.message}\n${sql}`);
