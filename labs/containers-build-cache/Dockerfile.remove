@@ -1,0 +1,10 @@
+# 뒤에서 개발용 패키지를 지워도 앞 레이어에 남는지 본다.
+FROM node:26.15.1-slim
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
+RUN npm prune --omit=dev
+USER node
+CMD ["node", "dist/server.js"]

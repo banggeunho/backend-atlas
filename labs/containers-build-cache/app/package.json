@@ -1,0 +1,17 @@
+{
+  "name": "order-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "tsc" },
+  "dependencies": { "express": "5.1.0", "pg": "8.16.3" },
+  "devDependencies": {
+    "@types/express": "5.0.3",
+    "@types/node": "24.3.0",
+    "eslint": "9.33.0",
+    "mocha": "11.7.1",
+    "prettier": "3.6.2",
+    "typescript": "5.9.2",
+    "webpack": "5.101.0"
+  }
+}
