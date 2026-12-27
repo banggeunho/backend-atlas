@@ -107,3 +107,17 @@ text[class*=t-]{font-weight:650}
 .term-box strong{font-size:18px}.term-box p{margin:6px 0 14px}
 .term-box div{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}.term-box button{margin-left:auto}
 .glossary div{scroll-margin-top:16px}.glossary div:target{border-left:3px solid var(--normal);padding-left:12px}
+.entrances{list-style:none;margin:0 0 28px;padding:0;max-width:44em}
+.entrances li{border-top:1px solid var(--line);padding:10px 0}.entrances a{font-weight:700}.entrances span{display:block;font-size:15px;color:var(--soft)}
+.jump{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 18px;padding:0;list-style:none}
+.jump a{display:flex;align-items:center;min-height:44px;padding:6px 14px;border:1px solid var(--line);border-radius:7px;background:var(--paper);color:inherit;font-size:14px;text-decoration:none}.jump a:hover{border-color:var(--soft)}
+.search label{display:block;margin-bottom:6px;font-weight:650}
+.search input{width:100%;max-width:44em;min-height:48px;padding:8px 14px;font:inherit;color:inherit;background:var(--paper);border:1px solid var(--muted);border-radius:7px}
+.search input:focus-visible{outline:3px solid var(--normal);outline-offset:2px}
+.search input::placeholder{color:var(--soft);opacity:1}
+.search p{margin:8px 0 0;font-size:14px;color:var(--soft)}
+.techniques{max-width:44em;scroll-margin-top:16px}.techniques h2{margin:40px 0 2px}.techniques>p{margin:0 0 14px;color:var(--soft)}
+.techniques .card{scroll-margin-top:16px}.techniques .card:target{border-color:var(--normal)}
+.techniques summary small{display:inline-block;font-size:14px;font-weight:400;color:var(--soft)}
+.technique{margin:0;display:grid;gap:10px}.technique dt{font-size:14px;color:var(--soft)}.technique dd{margin:0}
+.technique ul{margin:0;padding-left:18px}.technique small{color:var(--soft)}.technique cite{font-style:normal}

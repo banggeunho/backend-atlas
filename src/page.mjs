@@ -163,7 +163,7 @@ export const indexPage = (books) =>
     title: '백엔드와 시스템 아키텍처',
     root: '',
     nav: '<span>책 목록</span>',
-    body: `<h1>백엔드와 시스템 아키텍처</h1><p class="lead">실무에서 만나는 증상에서 출발해, 그림으로 원리를 익히는 책입니다.</p><p><a href="glossary.html">용어 사전</a></p><ul class="books">${books
+    body: `<h1>백엔드와 시스템 아키텍처</h1><p class="lead">실무에서 만나는 증상에서 출발해, 그림으로 원리를 익히는 책입니다.</p><ul class="entrances"><li><a href="techniques.html">기법 모음</a><span>겪는 문제에서 기법과 관련 장 찾기</span></li><li><a href="glossary.html">용어 사전</a><span>본문에 나온 용어의 뜻 찾기</span></li></ul><ul class="books">${books
       .map((b) => `<li class="sheet"><h3>${inline(b.title)}</h3><ol>${b.chapters.map((c) => `<li value="${c.number}"><a href="${b.slug}/${c.slug}.html">${inline(c.title)}</a></li>`).join('')}</ol></li>`)
       .join('')}</ul>`,
   });

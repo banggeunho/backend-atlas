@@ -1,7 +1,7 @@
 import { escapeHtml } from './text.mjs';
 
-// 이 안의 글자는 누르는 요소나 제목, 도식, 코드라서 용어로 잇지 않는다.
-const SKIP = new Set(['svg', 'button', 'summary', 'a', 'pre', 'h1', 'h2', 'h3', 'dt', 'small']);
+// 이 안의 글자는 누르는 요소나 제목, 책 이름, 도식, 코드라서 용어로 잇지 않는다.
+const SKIP = new Set(['svg', 'button', 'summary', 'a', 'pre', 'h1', 'h2', 'h3', 'dt', 'small', 'cite']);
 const PARTICLES = '은|는|이|가|을|를|의|에|로|으로|와|과|도|만|까지|부터|마다|처럼|보다|라|나|든|인|일|입|였|하|한|할|합|해|했|되|된|될|됩|돼|됐|시|당|별|들';
 const TOKEN = /<code>([^<]*)<\/code>|<(\/?)([a-z][a-z0-9]*)[^>]*>|[^<]+/g;
 
