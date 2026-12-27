@@ -76,7 +76,8 @@ test('개념 정리가 가리키는 장은 있어야 한다', () => {
 });
 
 test('개념 정리의 분량과 장 순서를 확인한다', () => {
-  assert.match(brokenTheory((p) => { p.sections[0].blocks.splice(0, 4, { text: '글' }); }), /분량: \d+자, 4000~6500자/);
+  assert.match(brokenTheory((p) => { p.sections[0].blocks.splice(0, 4, { text: '글' }); }), /분량: \d+자, 4000~15000자/);
+  assert.match(brokenTheory((p) => { p.sections[0].blocks.push(...Array(50).fill({ text: '가'.repeat(250) })); }), /분량: \d+자, 4000~15000자/);
   assert.match(brokenTheory((p) => { p.slug = '09-gone'; }), /장 순서\(outline\)에 없는 장/);
   assert.match(brokenTheory((p) => { p.title = '다른 제목'; }), /outline\)에 적은 제목과 다름/);
   assert.match(brokenTheory((p) => { p.slug = '02-later'; p.title = '다음 견본'; }), /recap: 비어 있음/);

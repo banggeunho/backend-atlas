@@ -297,11 +297,11 @@ export const readingLength = (page) => readingOf(page).join('').length;
 
 const checkLength = (page) => {
   const size = readingLength(page);
-  return size < 4000 || size > 6500 ? [`분량: ${size}자, 4000~6500자여야 함`] : [];
+  return size < 4000 || size > 15000 ? [`분량: ${size}자, 4000~15000자여야 함`] : [];
 };
 
 const checkInterview = (list) => [
-  ...count(list, 'interview', 1, 3),
+  ...count(list, 'interview', 1, 5),
   ...each(list, (item, i) => [
     ...text(item.question, `interview[${i}].question`, 90),
     ...checkParagraphs(item.answer, `interview[${i}].answer`, 1, 3),
@@ -315,7 +315,7 @@ const checkReading = (item, i) => [
 ];
 
 const checkTerms = (list) => [
-  ...count(list, 'terms', 3, 14),
+  ...count(list, 'terms', 3, 30),
   ...each(list, (t, i) => [...text(t.term, `terms[${i}].term`, 40), ...text(t.is, `terms[${i}].is`, 80)]),
 ];
 
@@ -334,24 +334,24 @@ export const checkTheory = (page, book) => [
   ...text(page.title, 'title', 30),
   ...checkOrder(page, book),
   ...checkOpening(page.opening),
-  ...checkSections(page.sections, 4, 8),
+  ...checkSections(page.sections, 4, 12),
   ...checkParagraphs(page.summary, 'summary', 1, 3),
   ...checkTerms(page.terms),
   ...checkTheoryBlocks(page),
   ...checkLength(page),
-  ...count([...picturesOf(page, 'figure'), ...picturesOf(page, 'animation')], '그림', 3, 7),
-  ...count(picturesOf(page, 'animation'), '애니메이션', 1, 2),
-  ...count(blocksOf(page, 'card'), '개념 카드', 1, 4),
-  ...count(blocksOf(page, 'myth'), '오해', 0, 2),
+  ...count([...picturesOf(page, 'figure'), ...picturesOf(page, 'animation')], '그림', 3, 20),
+  ...count(picturesOf(page, 'animation'), '애니메이션', 1, 6),
+  ...count(blocksOf(page, 'card'), '개념 카드', 0, 5),
+  ...count(blocksOf(page, 'myth'), '오해', 0, 4),
   ...checkQuestions(page),
-  ...count(page.quiz, 'quiz', 2, 4),
+  ...count(page.quiz, 'quiz', 2, 8),
   ...each(page.quiz, (q, i) => checkPredict(q, `quiz[${i}]`)),
   ...checkInterview(page.interview),
   ...count(page.related, 'related', 1, 4),
   ...each(page.related, (r, i) => text(r.why, `related[${i}].why`, 60)),
   ...count(page.readings, 'readings', 2, 5),
   ...each(page.readings, checkReading),
-  ...count(page.sources, 'sources', 3, 16),
+  ...count(page.sources, 'sources', 3, 30),
   ...each(page.sources, checkSource),
 ];
 
