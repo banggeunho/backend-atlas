@@ -1,9 +1,10 @@
 import { bars } from './bars.mjs';
 import { flow } from './flow.mjs';
+import { layers } from './layers.mjs';
 import { sequence } from './sequence.mjs';
 import { table } from './table.mjs';
 
-const RENDERERS = { flow, sequence, bars, table };
+const RENDERERS = { flow, sequence, bars, table, layers };
 
 export const DIAGRAM_TYPES = Object.keys(RENDERERS);
 

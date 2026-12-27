@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { readBooks } from '../src/content.mjs';
 import { drawOutput, drawPage, indexPage } from '../src/page.mjs';
 import { blocksOf, isTheory } from '../src/schema.mjs';
-import { theory } from './theory-sample.mjs';
+import { outline, theory } from './theory-sample.mjs';
 
 const books = readBooks('content');
 const drawAll = (list) => list.flatMap((b) => b.chapters.map((c) => ({ chapter: c, html: drawPage(b, c, { books }) })));
@@ -12,10 +12,15 @@ const chapters = drawAll(books.filter((b) => !isTheory(b)));
 
 const animationsOf = (page) => [...(page.animation ? [page.animation] : []), ...blocksOf(page, 'animation')];
 
+const stepsOf = (state) => {
+  if (state.steps) return state.steps.map((_, i) => i + 1);
+  return (state.events ?? [...Object.values(state.edges ?? {}), ...Object.values(state.nodes ?? {})]).map((e) => e.step);
+};
+
 test('모든 장의 애니메이션 단계에는 설명과 움직임이 함께 있다', () => {
   for (const { chapter } of pages) {
     for (const state of animationsOf(chapter).flatMap((a) => a.states)) {
-      const steps = new Set((state.events ?? [...Object.values(state.edges ?? {}), ...Object.values(state.nodes ?? {})]).map((e) => e.step));
+      const steps = new Set(stepsOf(state));
       state.captions.forEach((_, i) => assert.ok(steps.has(i + 1), `${chapter.slug} ${state.id} ${i + 1}단계`));
     }
   }
@@ -70,6 +75,7 @@ const theoryBook = (chapter) => ({
   slug: 'theory-os',
   title: '운영체제 개념',
   kind: 'theory',
+  outline,
   chapters: [{ ...theory(), slug: '01-sample', related: [{ chapter, why: '여기서 만납니다.' }] }],
 });
 
@@ -86,7 +92,7 @@ test('개념 정리와 장은 서로를 가리킨다', () => {
 test('개념 정리는 질문으로 시작하고 정리로 끝난다', () => {
   const shelf = theoryBook('linux/01-process-thread');
   const html = drawPage(shelf, shelf.chapters[0], { books: [books.find((b) => b.slug === 'linux'), shelf] });
-  const order = ['왜 그럴까요?', '<h2>하나</h2>', 'data-player', '처음 질문의 답입니다.', '이해했는지 확인하기'].map((t) => html.indexOf(t));
+  const order = ['왜 그럴까요?', '<h2>하나</h2>', 'data-player', '처음 질문의 답입니다.', '이해했는지 확인하기', '면접에서 묻는다면', '남은 질문은 무엇일까요?', '더 읽을거리'].map((t) => html.indexOf(t));
   assert.ok(!order.includes(-1));
   assert.deepEqual(order, [...order].sort((a, b) => a - b));
 });
@@ -96,4 +102,27 @@ test('책 목록은 개념 정리를 장과 나눠 보여 준다', () => {
   const html = indexPage([theoryBook('linux/01-process-thread'), linux]);
   assert.ok(html.indexOf('<h2>개념 정리</h2>') > html.indexOf('운영체제와 리눅스'));
   assert.doesNotMatch(indexPage([linux]), /개념 정리/);
+});
+
+const sampleHtml = (chapters) => {
+  const linux = books.find((b) => b.slug === 'linux');
+  const shelf = { ...theoryBook('linux/01-process-thread'), ...(chapters && { chapters }) };
+  return { html: drawPage(shelf, shelf.chapters[0], { books: [linux, shelf] }), index: indexPage([linux, shelf]) };
+};
+
+test('개념 정리의 목차는 모두 있는 자리를 가리킨다', () => {
+  const { html } = sampleHtml();
+  const targets = [...html.matchAll(/href="#([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(targets.length, 5);
+  assert.ok(targets.every((id) => html.includes(`id="${id}"`)));
+});
+
+test('아직 쓰지 않은 장은 제목만 보이고 쓴 장은 이어진다', () => {
+  const waiting = sampleHtml();
+  assert.match(waiting.html, /2장\. 다음 견본 \(준비 중\)/);
+  assert.doesNotMatch(waiting.html + waiting.index, /href="[^"]*02-later/);
+  const [first] = theoryBook('linux/01-process-thread').chapters;
+  const written = sampleHtml([first, { ...first, slug: '02-later', title: '다음 견본', number: 2 }]);
+  assert.match(written.html, /href="02-later.html">2장\. 다음 견본/);
+  assert.match(written.index, /href="theory-os\/02-later.html"/);
 });

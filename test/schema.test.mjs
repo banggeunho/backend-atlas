@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { checkChapter, checkRelated, checkTheory, findPrivateWords } from '../src/schema.mjs';
-import { theory } from './theory-sample.mjs';
+import { outline, theory } from './theory-sample.mjs';
 
 const chapter = () => JSON.parse(readFileSync('content/network/04-idle-timeout-502.json', 'utf8'));
 const broken = (change) => {
@@ -54,17 +54,17 @@ test('장의 위치는 책의 경로 안에 있어야 한다', () => {
 const brokenTheory = (change) => {
   const value = theory();
   change(value);
-  return checkTheory(value).join('\n');
+  return checkTheory(value, { outline }).join('\n');
 };
 
-test('개념 정리는 상황과 실험 없이도 형식을 지킨다', () => assert.deepEqual(checkTheory(theory()), []));
+test('개념 정리는 상황과 실험 없이도 형식을 지킨다', () => assert.deepEqual(checkTheory(theory(), { outline }), []));
 
 test('개념 정리의 빠진 항목과 쓰지 않는 조각을 찾아낸다', () => {
   assert.match(brokenTheory((p) => { p.summary = []; }), /summary: 0개/);
   assert.match(brokenTheory((p) => { p.opening = ['단정합니다.', '또 단정합니다.']; }), /opening: 글 전체가 답할 질문이 없음/);
   assert.match(brokenTheory((p) => { p.quiz[1].options[0].correct = false; }), /quiz\[1\]: 정답은 하나/);
   assert.match(brokenTheory((p) => { p.sections[2].blocks.push({ experiment: { setup: '가', output: '나', reading: '다' } }); }), /쓰지 않는 조각 experiment/);
-  assert.match(brokenTheory((p) => { p.sections[1].blocks[1].figure.answers = '첫 질문?'; }), /같은 질문/);
+  assert.match(brokenTheory((p) => { p.sections[1].blocks[4].figure.answers = '첫 질문?'; }), /같은 질문/);
 });
 
 test('개념 정리가 가리키는 장은 있어야 한다', () => {
@@ -73,4 +73,31 @@ test('개념 정리가 가리키는 장은 있어야 한다', () => {
   const gone = { ...theory(), related: [{ chapter: 'linux/99-gone', why: '없음' }] };
   assert.deepEqual(checkRelated([chapters, shelf(theory())]), []);
   assert.match(checkRelated([chapters, shelf(gone)]).join('\n'), /없는 장 linux\/99-gone/);
+});
+
+test('개념 정리의 분량과 장 순서를 확인한다', () => {
+  assert.match(brokenTheory((p) => { p.sections[0].blocks.splice(0, 4, { text: '글' }); }), /분량: \d+자, 4000~6500자/);
+  assert.match(brokenTheory((p) => { p.slug = '09-gone'; }), /장 순서\(outline\)에 없는 장/);
+  assert.match(brokenTheory((p) => { p.title = '다른 제목'; }), /outline\)에 적은 제목과 다름/);
+  assert.match(brokenTheory((p) => { p.slug = '02-later'; p.title = '다음 견본'; }), /recap: 비어 있음/);
+  assert.match(brokenTheory((p) => { delete p.next; }), /next: 비어 있음/);
+  assert.match(brokenTheory((p) => { p.readings[0].url = 'http://example.com'; }), /readings\[0\].url/);
+  assert.match(brokenTheory((p) => { p.interview = []; }), /interview: 0개/);
+});
+
+test('장의 개념 카드에는 그림이 있어야 한다', () => {
+  assert.match(broken((c) => {
+    const { card } = c.sections.flatMap((s) => s.blocks).find((b) => b.card);
+    delete card.figure;
+    delete card.animation;
+  }), /그림이나 애니메이션이 있어야 함/);
+});
+
+test('층 구조의 없는 상자와 겹친 상자와 어긋난 단계를 찾아낸다', () => {
+  const boxes = [{ id: 'a', label: '가', children: [{ id: 'b', label: '나' }] }];
+  const layers = (change) => broken((c) => { c.sections[0].blocks[1].figure.diagram = { type: 'layers', label: '층', boxes, ...change }; });
+  assert.doesNotMatch(layers({}), /상자/);
+  assert.match(layers({ states: [{ id: 's', label: 's', nodes: { ghost: {} } }] }), /없는 상자 ghost/);
+  assert.match(layers({ boxes: [...boxes, { id: 'b', label: '다' }] }), /겹침 "b"/);
+  assert.match(layers({ states: [{ id: 's', label: 's', captions: ['하나'], steps: [{}, {}] }] }), /단계 수와 설명 수가 다름/);
 });

@@ -44,3 +44,33 @@ test('도중에 사라진 메시지는 받는 쪽에 닿지 않는다', () => {
   assert.ok(lost.x < arrived.x - 20 && lost.y < arrived.y);
   assert.deepEqual([arrived.arrow, lost.arrow], [true, false]);
 });
+
+const nested = {
+  type: 'layers',
+  label: '포함 관계',
+  boxes: [{ id: 'out', label: '바깥', dir: 'row', children: [{ id: 'l', label: '왼쪽', sub: '1' }, { id: 'r', label: '오른쪽', children: [{ id: 'in', label: '안쪽' }] }] }],
+};
+const boxesOf = (html) =>
+  [...html.matchAll(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/g)].map((m) => m.slice(1).map(Number));
+
+test('층 구조의 안쪽 상자는 바깥 상자를 벗어나지 않는다', () => {
+  const [out, ...rest] = boxesOf(renderState(nested, { id: 's' }, 'x'));
+  assert.equal(rest.length, 3);
+  assert.ok(out[0] >= 0 && out[0] + out[2] <= 360);
+  assert.ok(rest.every(([x, y, w, h]) => x >= out[0] && y >= out[1] && x + w <= out[0] + out[2] + 0.01 && y + h <= out[1] + out[3] + 0.01));
+});
+
+test('층 구조의 바뀐 값은 다음 단계에 남고 강조는 그 단계에만 있다', () => {
+  const steps = [{}, { nodes: { l: { sub: '2', tone: 'warn' } } }, {}];
+  const frames = renderState(nested, { id: 's', steps }, 'x').split('<g data-step').slice(1);
+  assert.deepEqual(frames.map((f) => /class="node-sub"[^]*?>(\d)</.exec(f)[1]), ['1', '2', '2']);
+  assert.deepEqual(frames.map((f) => f.includes('n-warn')), [false, true, false]);
+});
+
+test('층 구조에서 숨긴 상자는 그리지 않지만 자리는 남긴다', () => {
+  const heightOf = (html) => html.match(/viewBox="0 0 360 (\d+)"/)[1];
+  const all = renderState(nested, { id: 's' }, 'x');
+  const hidden = renderState(nested, { id: 's', nodes: { r: { hidden: true } } }, 'x');
+  assert.doesNotMatch(hidden, /오른쪽|안쪽/);
+  assert.equal(heightOf(hidden), heightOf(all));
+});

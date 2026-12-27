@@ -96,7 +96,7 @@ text[class*=t-]{font-weight:650}
 .band{stroke:none}.b-normal{fill:var(--normal)}.b-ok{fill:var(--ok)}.b-warn{fill:var(--warn)}.b-bad{fill:var(--bad)}.b-muted{fill:var(--muted)}
 .cross{stroke:var(--bad);stroke-width:3;fill:none}
 .track{fill:var(--ground)}.bar-in{fill:var(--paper);font-weight:700}
-.later{opacity:0}[data-step]{transition:opacity .25s}
+.later{opacity:0}[data-step]{transition:opacity .25s}[data-until]{transition:none}
 .packet{offset-rotate:0deg;animation:travel 1.9s linear infinite}
 [data-player] .packet{animation:none;opacity:0}
 [data-player] .now .packet{opacity:1;animation:travel 1.5s ease-in-out 1 both}
@@ -113,3 +113,9 @@ text[class*=t-]{font-weight:650}
 
 .part > .player { margin: 1.25rem 0; }
 .theory-links + .prose { margin-top: 1rem; }
+.toc{margin:20px 0;padding:14px 16px;max-width:44em;border:1px solid var(--line);border-radius:10px;background:var(--paper);font-size:15px}
+.toc strong{display:block;margin-bottom:4px}.toc ol{margin:0;padding-left:22px}.toc li{padding:5px 0}
+.part,[id=summary]{scroll-margin-top:12px}
+.recap{max-width:44em;margin:20px 0;padding-left:14px;border-left:3px solid var(--line);color:var(--soft)}
+.outline small{display:block;color:var(--soft)}.outline .waiting{color:var(--soft)}.outline li{margin:0 0 8px}
+.next-chapter{max-width:44em}.next-chapter p{margin:0 0 12px}

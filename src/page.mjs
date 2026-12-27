@@ -107,8 +107,14 @@ const drawBlock = (block, id) => {
   return BLOCKS[type](block[type], id);
 };
 
-const section = ({ title, blocks }, index) =>
-  `<section class="part"><h2>${inline(title)}</h2>${blocks.map((b, i) => drawBlock(b, `${index}-${i}`)).join('')}</section>`;
+const sectionWith = (anchor) => ({ title, blocks }, index) =>
+  `<section class="part"${anchor(index)}><h2>${inline(title)}</h2>${blocks.map((b, i) => drawBlock(b, `${index}-${i}`)).join('')}</section>`;
+
+const section = sectionWith(() => '');
+
+const partId = (index) => `part-${index + 1}`;
+
+const theorySection = sectionWith((index) => ` id="${partId(index)}"`);
 
 const chapterLink = (books, path, root) => {
   const book = books.find((b) => path.startsWith(`${b.slug}/`));
@@ -166,19 +172,62 @@ const relatedChapters = (list, books) =>
 
 const prose = (paragraphs) => `<div class="prose">${paragraphs.map((p) => `<p>${inline(p)}</p>`).join('')}</div>`;
 
+const link = (href, title) => `<a href="${href}">${inline(title)}</a>`;
+
+const toc = (sections) =>
+  `<nav class="toc" aria-label="이 장의 목차"><strong>이 장의 목차</strong><ol>${sections
+    .map((s, i) => `<li>${link(`#${partId(i)}`, s.title)}</li>`)
+    .join('')}<li>${link('#summary', '처음 질문으로 돌아가면')}</li></ol></nav>`;
+
+// 아직 쓰지 않은 장은 순서만 보이고 링크를 걸지 않는다.
+const outlineItem = (book, { slug, topic, title }, { root, here }) => {
+  const written = book.chapters.some((c) => c.slug === slug);
+  const name = written && slug !== here ? link(`${root}${book.slug}/${slug}.html`, title) : inline(title);
+  const state = slug === here ? ' (지금 읽는 장)' : written ? '' : ' (준비 중)';
+  return `<li${slug === here ? ' aria-current="page"' : ''}${written ? '' : ' class="waiting"'}>${name}<small>${inline(topic)}${state}</small></li>`;
+};
+
+const outline = (book, place) =>
+  `<ol class="outline">${book.outline.map((item) => outlineItem(book, item, place)).join('')}</ol>`;
+
+const nextChapter = (book, page) => {
+  const at = book.outline.findIndex((o) => o.slug === page.slug) + 1;
+  const item = book.outline[at];
+  if (!item) return '';
+  const name = `${at + 1}장. ${item.title}`;
+  const written = book.chapters.some((c) => c.slug === item.slug);
+  return `<section class="next-chapter"><h2>남은 질문</h2><p>${inline(page.next)}</p><p>다음 장: ${written ? link(`${item.slug}.html`, name) : `${inline(name)} (준비 중)`}</p></section>`;
+};
+
+const recap = (text) => (text ? `<p class="recap">${inline(text)}</p>` : '');
+
+const termList = (list) =>
+  `<h2>이 장에서 나온 말</h2><dl class="concepts">${list.map((t) => `<div><dt>${inline(t.term)}</dt><dd>${inline(t.is)}</dd></div>`).join('')}</dl>`;
+
+const interview = (list) =>
+  `<h2>면접에서 묻는다면</h2>${list.map((i) => fold(inline(i.question), i.answer.map((p) => `<p>${inline(p)}</p>`).join(''))).join('')}`;
+
+const readings = (list) =>
+  `<h2>더 읽을거리</h2><ul class="related">${list.map((r) => `<li>${link(escapeHtml(r.url), r.title)}<span>${inline(r.why)}</span></li>`).join('')}</ul>`;
+
 export const theoryPage = (book, page, { glossary = [], books = [book] } = {}) =>
   shell({
     title: `${page.title} | ${book.title}`,
     root: '../',
     script: true,
-    nav: `<a href="../index.html">책 목록</a><span>${escapeHtml(book.title)}</span>`,
+    nav: `<a href="../index.html">책 목록</a><span>${escapeHtml(book.title)} ${page.number}장</span>`,
     body: withTerms([
-      `<h1>${inline(page.title)}</h1><p class="theory-links"><a href="#summary">정리부터 보기</a></p>${prose(page.opening)}`,
-      page.sections.map(section).join(''),
+      `<h1>${inline(page.title)}</h1>${toc(page.sections)}${recap(page.recap)}${prose(page.opening)}`,
+      page.sections.map(theorySection).join(''),
       `<h2 id="summary">처음 질문으로 돌아가면</h2>${prose(page.summary)}`,
+      termList(page.terms),
       `<h2>이해했는지 확인하기</h2>${page.quiz.map((q) => question(q)).join('')}`,
+      interview(page.interview),
+      nextChapter(book, page),
       relatedChapters(page.related, books),
+      readings(page.readings),
       sources(page.sources),
+      `<h2>이 책의 순서</h2>${outline(book, { root: '../', here: page.slug })}`,
     ].join(''), { glossary, books, here: `${book.slug}/${page.slug}`, shelf: book.terms }),
   });
 
@@ -202,8 +251,12 @@ const shelf = (books) =>
     .map((b) => `<li class="sheet"><h3>${inline(b.title)}</h3><ol>${b.chapters.map((c) => `<li value="${c.number}"><a href="${b.slug}/${c.slug}.html">${inline(c.title)}</a></li>`).join('')}</ol></li>`)
     .join('')}</ul>`;
 
+const theoryBook = (book) => `<li class="sheet"><h3>${inline(book.title)}</h3>${outline(book, { root: '' })}</li>`;
+
 const theoryShelf = (books) =>
-  books.length ? `<h2>개념 정리</h2><p>장애 상황 없이 이론만 짧게 읽는 글입니다.</p>${shelf(books)}` : '';
+  books.length
+    ? `<h2>개념 정리</h2><p>장애 상황 없이 이론을 차례로 설명합니다. 앞 장이 다음 장의 바탕이 되므로 1장부터 읽으세요.</p><ul class="books">${books.map(theoryBook).join('')}</ul>`
+    : '';
 
 export const indexPage = (books) =>
   shell({

@@ -48,7 +48,21 @@ const tableRefs = (diagram, path) =>
     .filter((r) => r.cells.length !== diagram.columns.length)
     .map((r) => `${path}: ${r.label} 줄의 칸 수가 열 수와 다름`);
 
-const REFS = { flow: flowRefs, sequence: sequenceRefs, bars: () => [], table: tableRefs };
+const flatBoxes = (boxes) => each(boxes, (b) => [b, ...flatBoxes(b.children)]);
+
+const layerRefs = (diagram, path) => {
+  const ids = flatBoxes(diagram.boxes).map((b) => b.id);
+  const changed = statesOf(diagram).flatMap((s) => [s, ...(s.steps ?? [])].flatMap((c) => Object.keys(c.nodes ?? {})));
+  return [
+    ...ids.filter((id, i) => !id || ids.indexOf(id) !== i).map((id) => `${path}: 상자 id가 없거나 겹침 "${id ?? ''}"`),
+    ...changed.filter((id) => !ids.includes(id)).map((id) => `${path}: 없는 상자 ${id}`),
+    ...statesOf(diagram)
+      .filter((s) => s.steps && s.steps.length !== s.captions?.length)
+      .map((s) => `${path}: ${s.id}의 단계 수와 설명 수가 다름`),
+  ];
+};
+
+const REFS = { flow: flowRefs, sequence: sequenceRefs, bars: () => [], table: tableRefs, layers: layerRefs };
 
 // 상태 id는 화살표 marker의 url(#id)에 들어가므로 공백이 있으면 화살표 머리가 사라진다.
 const checkStateId = (state, path) =>
@@ -107,7 +121,6 @@ const checkCard = (card, path) => [
   ...text(card.summary, `${path}.summary`, 80),
   ...count(card.body, `${path}.body`, 1, 4),
   ...each(card.body, (p, i) => text(p, `${path}.body[${i}]`, LIMITS.text)),
-  ...(card.figure || card.animation ? [] : [`${path}: 그림이나 애니메이션이 있어야 함`]),
   ...(card.figure ? checkFigure(card.figure, `${path}.figure`) : []),
   ...(card.animation ? checkAnimation(card.animation, `${path}.animation`, 1) : []),
 ];
@@ -147,7 +160,13 @@ const checkSections = (sections, min = 4, max = 8) => [
 export const blocksOf = (chapter, type) =>
   each(chapter.sections, (s) => each(s.blocks, (b) => (b[type] ? [b[type]] : [])));
 
+const checkCardPictures = (chapter) =>
+  blocksOf(chapter, 'card')
+    .filter((c) => !c.figure && !c.animation)
+    .map((c) => `카드 ${c.term}: 그림이나 애니메이션이 있어야 함`);
+
 const checkAmounts = (chapter) => [
+  ...checkCardPictures(chapter),
   ...count(blocksOf(chapter, 'figure'), '그림', 4, 8),
   ...count(blocksOf(chapter, 'experiment'), '실험', 1, 2),
   ...count(blocksOf(chapter, 'steps'), '진단 순서', 1, 1),
@@ -242,7 +261,7 @@ const checkQuestions = (page) => {
   return new Set(questions).size === questions.length ? [] : ['figures: 같은 질문에 답하는 그림이 있음'];
 };
 
-const THEORY_BLOCKS = ['text', 'figure', 'code', 'myth', 'animation'];
+const THEORY_BLOCKS = ['text', 'figure', 'code', 'myth', 'animation', 'card'];
 
 const checkTheoryBlocks = (page) =>
   Object.keys(BLOCKS)
@@ -259,28 +278,86 @@ const checkOpening = (opening) => [
   ...(each(opening, (p) => [p]).some((p) => p.includes('?')) ? [] : ['opening: 글 전체가 답할 질문이 없음']),
 ];
 
+const cardPictures = (page, type) => blocksOf(page, 'card').flatMap((c) => (c[type] ? [c[type]] : []));
+
+export const picturesOf = (page, type) => [...blocksOf(page, type), ...cardPictures(page, type)];
+
+const readingOf = (page) => [
+  page.recap ?? '',
+  ...each(page.opening, (p) => [p]),
+  ...blocksOf(page, 'text'),
+  ...blocksOf(page, 'myth').flatMap((m) => [m.wrong, m.right]),
+  ...blocksOf(page, 'card').flatMap((c) => [c.term, c.summary, ...c.body]),
+  ...picturesOf(page, 'figure').flatMap((f) => [f.answers, f.note]),
+  ...picturesOf(page, 'animation').flatMap((a) => a.states.flatMap((s) => s.captions ?? [])),
+  ...each(page.summary, (p) => [p]),
+];
+
+export const readingLength = (page) => readingOf(page).join('').length;
+
+const checkLength = (page) => {
+  const size = readingLength(page);
+  return size < 4000 || size > 6500 ? [`분량: ${size}자, 4000~6500자여야 함`] : [];
+};
+
+const checkInterview = (list) => [
+  ...count(list, 'interview', 1, 3),
+  ...each(list, (item, i) => [
+    ...text(item.question, `interview[${i}].question`, 90),
+    ...checkParagraphs(item.answer, `interview[${i}].answer`, 1, 3),
+  ]),
+];
+
+const checkReading = (item, i) => [
+  ...text(item.title, `readings[${i}].title`, 60),
+  ...text(item.why, `readings[${i}].why`, 100),
+  ...(/^https:\/\//.test(item.url ?? '') ? [] : [`readings[${i}].url: https 주소가 아님`]),
+];
+
+const checkTerms = (list) => [
+  ...count(list, 'terms', 3, 14),
+  ...each(list, (t, i) => [...text(t.term, `terms[${i}].term`, 40), ...text(t.is, `terms[${i}].is`, 80)]),
+];
+
+const checkOrder = (page, { outline }) => {
+  const at = each(outline, (o) => [o.slug]).indexOf(page.slug);
+  return [
+    ...(at < 0 ? ['책의 장 순서(outline)에 없는 장'] : []),
+    ...(at >= 0 && outline[at].title !== page.title ? ['title: 장 순서(outline)에 적은 제목과 다름'] : []),
+    ...(at > 0 ? text(page.recap, 'recap', LIMITS.text) : []),
+    ...(at >= 0 && at < outline.length - 1 ? text(page.next, 'next', LIMITS.text) : []),
+  ];
+};
+
 // 개념 정리는 장애 상황 없이 이론만 다루므로 상황, 실험, 진단 순서가 없다.
-export const checkTheory = (page) => [
+export const checkTheory = (page, book) => [
   ...text(page.title, 'title', 30),
+  ...checkOrder(page, book),
   ...checkOpening(page.opening),
-  ...checkSections(page.sections, 3, 7),
+  ...checkSections(page.sections, 4, 8),
   ...checkParagraphs(page.summary, 'summary', 1, 3),
+  ...checkTerms(page.terms),
   ...checkTheoryBlocks(page),
-  ...count(blocksOf(page, 'figure'), '그림', 1, 5),
-  ...count(blocksOf(page, 'animation'), '애니메이션', 0, 1),
+  ...checkLength(page),
+  ...count([...picturesOf(page, 'figure'), ...picturesOf(page, 'animation')], '그림', 3, 7),
+  ...count(picturesOf(page, 'animation'), '애니메이션', 1, 2),
+  ...count(blocksOf(page, 'card'), '개념 카드', 1, 4),
   ...count(blocksOf(page, 'myth'), '오해', 0, 2),
   ...checkQuestions(page),
   ...count(page.quiz, 'quiz', 2, 4),
   ...each(page.quiz, (q, i) => checkPredict(q, `quiz[${i}]`)),
+  ...checkInterview(page.interview),
   ...count(page.related, 'related', 1, 4),
   ...each(page.related, (r, i) => text(r.why, `related[${i}].why`, 60)),
+  ...count(page.readings, 'readings', 2, 5),
+  ...each(page.readings, checkReading),
   ...count(page.sources, 'sources', 3, 16),
   ...each(page.sources, checkSource),
 ];
 
 export const isTheory = (book) => book.kind === 'theory';
 
-export const checkPage = (page, book) => (isTheory(book) ? checkTheory(page) : checkChapter(page, book));
+export const checkPage = (page, book) => (isTheory(book) ? checkTheory(page, book) : checkChapter(page, book));
 
 export const checkRelated = (books) => {
   const chapters = new Set(books.filter((b) => !isTheory(b)).flatMap((b) => b.chapters.map((c) => `${b.slug}/${c.slug}`)));

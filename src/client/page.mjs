@@ -18,7 +18,8 @@ const mountPlayer = (root) => {
 
   const paintStep = (el) => {
     const step = Number(el.dataset.step);
-    el.classList.toggle('later', step > state.step);
+    const until = Number(el.dataset.until ?? Infinity);
+    el.classList.toggle('later', step > state.step || until < state.step);
     el.classList.toggle('now', step === state.step);
   };
 
