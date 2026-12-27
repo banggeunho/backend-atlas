@@ -1,0 +1,38 @@
+# 주문 100만 건을 내려받을 때 방법과 받는 속도에 따라 서버의 메모리가 어떻게 되는지 잰다.
+# 호스트 포트는 열지 않는다. 실행: ./run.sh all, 시험: docker compose run --rm test
+x-node: &node
+  image: node:26.15.1-slim
+  init: true
+  working_dir: /lab
+  volumes: ['.:/lab:ro']
+  tmpfs: ['/tmp:size=16m']
+  cpus: 2
+  mem_limit: 512m
+  memswap_limit: 512m
+  pids_limit: 100
+services:
+  server:
+    <<: *node
+    container_name: node-streams-server
+    command: timeout 90 node server.mjs
+    environment: { METHOD: '${METHOD:-pipeline}' }
+  client:
+    <<: *node
+    container_name: node-streams-client
+    command: timeout 60 node client.mjs
+    profiles: [client]
+    environment:
+      ROWS: '${ROWS:-1000000}'
+      RATE_MIB: '${RATE_MIB:-}'
+      PEOPLE: '${PEOPLE:-1}'
+      MAX_MS: '${MAX_MS:-50000}'
+  cleanup:
+    <<: *node
+    container_name: node-streams-cleanup
+    command: timeout 60 node cleanup.mjs
+    profiles: [client]
+  test:
+    <<: *node
+    container_name: node-streams-test
+    command: timeout 60 node --test lab.test.mjs
+    profiles: [client]
