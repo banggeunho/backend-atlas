@@ -1,0 +1,975 @@
+{
+  "before": {
+    "stats": {
+      "distinct": 1007,
+      "values": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        1425,
+        1540,
+        1208,
+        1994
+      ],
+      "shares": [
+        0.30373332,
+        0.116733335,
+        0.029666666,
+        0.0112,
+        0.0046,
+        0.0026333334,
+        0.0011333333,
+        0.0010666667,
+        0.0010333334,
+        0.0009,
+        0.0009
+      ]
+    },
+    "revenue": {
+      "first": 3,
+      "buffers": 3,
+      "steps": [
+        {
+          "name": "Aggregate",
+          "expected": 1,
+          "actual": 1,
+          "loops": 1
+        },
+        {
+          "name": "Nested Loop",
+          "expected": 1058,
+          "actual": 0,
+          "loops": 1
+        },
+        {
+          "name": "Index Only Scan",
+          "on": "orders",
+          "expected": 529,
+          "actual": 0,
+          "loops": 1
+        }
+      ],
+      "plan": "Aggregate  (cost=4366.22..4366.23 rows=1 width=8) (actual rows=1.00 loops=1)\n  Buffers: shared hit=3\n  ->  Nested Loop  (cost=0.85..4360.93 rows=1058 width=8) (actual rows=0.00 loops=1)\n        Buffers: shared hit=3\n        ->  Index Only Scan using orders_seller on orders o  (cost=0.42..21.68 rows=529 width=8) (actual rows=0.00 loops=1)\n              Index Cond: (seller_id = 8)\n              Heap Fetches: 0\n              Index Searches: 1\n              Buffers: shared hit=3\n        ->  Index Scan using order_item_order on order_item oi  (cost=0.43..8.18 rows=2 width=16) (never executed)\n              Index Cond: (order_id = o.id)\n              Index Searches: 0"
+    }
+  },
+  "moved": {
+    "revenue": {
+      "first": 275674,
+      "buffers": 272126,
+      "steps": [
+        {
+          "name": "Aggregate",
+          "expected": 1,
+          "actual": 1,
+          "loops": 1
+        },
+        {
+          "name": "Nested Loop",
+          "expected": 1152,
+          "actual": 180000,
+          "loops": 1
+        },
+        {
+          "name": "Index Only Scan",
+          "on": "orders",
+          "expected": 576,
+          "actual": 90000,
+          "loops": 1
+        },
+        {
+          "name": "Index Scan",
+          "on": "order_item",
+          "expected": 2,
+          "actual": 2,
+          "loops": 90000
+        }
+      ],
+      "plan": "Aggregate  (cost=4942.59..4942.60 rows=1 width=8) (actual rows=1.00 loops=1)\n  Buffers: shared hit=272126\n  ->  Nested Loop  (cost=0.86..4936.83 rows=1152 width=8) (actual rows=180000.00 loops=1)\n        Buffers: shared hit=272126\n        ->  Index Only Scan using orders_seller on orders o  (cost=0.43..213.47 rows=576 width=8) (actual rows=90000.00 loops=1)\n              Index Cond: (seller_id = 8)\n              Heap Fetches: 64\n              Index Searches: 1\n              Buffers: shared hit=801\n        ->  Index Scan using order_item_order on order_item oi  (cost=0.43..8.18 rows=2 width=16) (actual rows=2.00 loops=90000)\n              Index Cond: (order_id = o.id)\n              Index Searches: 90000\n              Buffers: shared hit=271325"
+    },
+    "visits": {
+      "table": 1328,
+      "index": 270006
+    },
+    "rows": 90000,
+    "items": 180000,
+    "itemPages": 1325,
+    "allItemPages": 16030,
+    "oneTable": {
+      "first": 1911,
+      "buffers": 1911,
+      "steps": [
+        {
+          "name": "Aggregate",
+          "expected": 1,
+          "actual": 1,
+          "loops": 1
+        },
+        {
+          "name": "Bitmap Heap Scan",
+          "on": "orders",
+          "expected": 576,
+          "actual": 90000,
+          "loops": 1
+        },
+        {
+          "name": "Bitmap Index Scan",
+          "on": "orders_seller",
+          "expected": 576,
+          "actual": 90000,
+          "loops": 1
+        }
+      ],
+      "plan": "Aggregate  (cost=1939.14..1939.15 rows=1 width=8) (actual rows=1.00 loops=1)\n  Buffers: shared hit=1911\n  ->  Bitmap Heap Scan on orders  (cost=20.89..1937.70 rows=576 width=4) (actual rows=90000.00 loops=1)\n        Recheck Cond: (seller_id = 8)\n        Heap Blocks: exact=1112\n        Buffers: shared hit=1911\n        ->  Bitmap Index Scan on orders_seller  (cost=0.00..20.75 rows=576 width=0) (actual rows=90000.00 loops=1)\n              Index Cond: (seller_id = 8)\n              Index Searches: 1\n              Buffers: shared hit=799"
+    }
+  },
+  "after": [
+    {
+      "revenue": {
+        "first": 16834,
+        "buffers": 16834,
+        "steps": [
+          {
+            "name": "Finalize Aggregate",
+            "expected": 1,
+            "actual": 1,
+            "loops": 1
+          },
+          {
+            "name": "Gather",
+            "expected": 2,
+            "actual": 3,
+            "loops": 1
+          },
+          {
+            "name": "Partial Aggregate",
+            "expected": 1,
+            "actual": 1,
+            "loops": 3
+          },
+          {
+            "name": "Parallel Hash Join",
+            "expected": 73514,
+            "actual": 60000,
+            "loops": 3
+          },
+          {
+            "name": "Parallel Seq Scan",
+            "on": "order_item",
+            "expected": 908333,
+            "actual": 726666.67,
+            "loops": 3
+          },
+          {
+            "name": "Parallel Hash",
+            "expected": 36757,
+            "actual": 30000,
+            "loops": 3
+          },
+          {
+            "name": "Parallel Index Only Scan",
+            "on": "orders",
+            "expected": 36757,
+            "actual": 30000,
+            "loops": 3
+          }
+        ],
+        "plan": "Finalize Aggregate  (cost=32222.59..32222.60 rows=1 width=8) (actual rows=1.00 loops=1)\n  Buffers: shared hit=12251 read=4583\n  ->  Gather  (cost=32222.38..32222.59 rows=2 width=8) (actual rows=3.00 loops=1)\n        Workers Planned: 2\n        Workers Launched: 2\n        Buffers: shared hit=12251 read=4583\n        ->  Partial Aggregate  (cost=31222.38..31222.39 rows=1 width=8) (actual rows=1.00 loops=3)\n              Buffers: shared hit=12251 read=4583\n              ->  Parallel Hash Join  (cost=3357.09..30854.81 rows=73514 width=8) (actual rows=60000.00 loops=3)\n                    Hash Cond: (oi.order_id = o.id)\n                    Buffers: shared hit=12251 read=4583\n                    ->  Parallel Seq Scan on order_item oi  (cost=0.00..25113.33 rows=908333 width=16) (actual rows=726666.67 loops=3)\n                          Buffers: shared hit=11447 read=4583\n                    ->  Parallel Hash  (cost=2897.63..2897.63 rows=36757 width=8) (actual rows=30000.00 loops=3)\n                          Buckets: 131072  Batches: 1  Memory Usage: 4608kB\n                          Buffers: shared hit=804\n                          ->  Parallel Index Only Scan using orders_seller on orders o  (cost=0.43..2897.63 rows=36757 width=8) (actual rows=30000.00 loops=3)\n                                Index Cond: (seller_id = 8)\n                                Heap Fetches: 64\n                                Index Searches: 1\n                                Buffers: shared hit=804"
+      },
+      "oneTable": {
+        "first": 1911,
+        "buffers": 1911,
+        "steps": [
+          {
+            "name": "Aggregate",
+            "expected": 1,
+            "actual": 1,
+            "loops": 1
+          },
+          {
+            "name": "Bitmap Heap Scan",
+            "on": "orders",
+            "expected": 88217,
+            "actual": 90000,
+            "loops": 1
+          },
+          {
+            "name": "Bitmap Index Scan",
+            "on": "orders_seller",
+            "expected": 88217,
+            "actual": 90000,
+            "loops": 1
+          }
+        ],
+        "plan": "Aggregate  (cost=17328.36..17328.37 rows=1 width=8) (actual rows=1.00 loops=1)\n  Buffers: shared hit=1911\n  ->  Bitmap Heap Scan on orders  (cost=2548.11..17107.82 rows=88217 width=4) (actual rows=90000.00 loops=1)\n        Recheck Cond: (seller_id = 8)\n        Heap Blocks: exact=1112\n        Buffers: shared hit=1911\n        ->  Bitmap Index Scan on orders_seller  (cost=0.00..2526.05 rows=88217 width=0) (actual rows=90000.00 loops=1)\n              Index Cond: (seller_id = 8)\n              Index Searches: 1\n              Buffers: shared hit=799"
+      },
+      "stats": {
+        "distinct": 1008,
+        "values": [
+          1,
+          2,
+          8,
+          3,
+          4,
+          5,
+          6,
+          1787,
+          1000,
+          1393,
+          1510,
+          1155,
+          1199,
+          1456,
+          1484,
+          1870
+        ],
+        "shares": [
+          0.27166668,
+          0.113,
+          0.08093333,
+          0.028033333,
+          0.008266667,
+          0.0048666666,
+          0.0022,
+          0.0009666667,
+          0.00086666667,
+          0.00086666667,
+          0.00086666667,
+          0.00083333335,
+          0.00083333335,
+          0.00083333335,
+          0.00083333335,
+          0.00083333335
+        ]
+      }
+    },
+    {
+      "revenue": {
+        "first": 16834,
+        "buffers": 16834,
+        "steps": [
+          {
+            "name": "Finalize Aggregate",
+            "expected": 1,
+            "actual": 1,
+            "loops": 1
+          },
+          {
+            "name": "Gather",
+            "expected": 2,
+            "actual": 3,
+            "loops": 1
+          },
+          {
+            "name": "Partial Aggregate",
+            "expected": 1,
+            "actual": 1,
+            "loops": 3
+          },
+          {
+            "name": "Parallel Hash Join",
+            "expected": 74574,
+            "actual": 60000,
+            "loops": 3
+          },
+          {
+            "name": "Parallel Seq Scan",
+            "on": "order_item",
+            "expected": 908333,
+            "actual": 726666.67,
+            "loops": 3
+          },
+          {
+            "name": "Parallel Hash",
+            "expected": 37287,
+            "actual": 30000,
+            "loops": 3
+          },
+          {
+            "name": "Parallel Index Only Scan",
+            "on": "orders",
+            "expected": 37287,
+            "actual": 30000,
+            "loops": 3
+          }
+        ],
+        "plan": "Finalize Aggregate  (cost=32277.36..32277.37 rows=1 width=8) (actual rows=1.00 loops=1)\n  Buffers: shared hit=12919 read=3915 written=6\n  ->  Gather  (cost=32277.14..32277.35 rows=2 width=8) (actual rows=3.00 loops=1)\n        Workers Planned: 2\n        Workers Launched: 2\n        Buffers: shared hit=12919 read=3915 written=6\n        ->  Partial Aggregate  (cost=31277.14..31277.15 rows=1 width=8) (actual rows=1.00 loops=3)\n              Buffers: shared hit=12919 read=3915 written=6\n              ->  Parallel Hash Join  (cost=3406.55..30904.27 rows=74574 width=8) (actual rows=60000.00 loops=3)\n                    Hash Cond: (oi.order_id = o.id)\n                    Buffers: shared hit=12919 read=3915 written=6\n                    ->  Parallel Seq Scan on order_item oi  (cost=0.00..25113.33 rows=908333 width=16) (actual rows=726666.67 loops=3)\n                          Buffers: shared hit=12115 read=3915 written=6\n                    ->  Parallel Hash  (cost=2940.47..2940.47 rows=37287 width=8) (actual rows=30000.00 loops=3)\n                          Buckets: 131072  Batches: 1  Memory Usage: 4608kB\n                          Buffers: shared hit=804\n                          ->  Parallel Index Only Scan using orders_seller on orders o  (cost=0.43..2940.47 rows=37287 width=8) (actual rows=30000.00 loops=3)\n                                Index Cond: (seller_id = 8)\n                                Heap Fetches: 64\n                                Index Searches: 1\n                                Buffers: shared hit=804"
+      },
+      "oneTable": {
+        "first": 1911,
+        "buffers": 1911,
+        "steps": [
+          {
+            "name": "Aggregate",
+            "expected": 1,
+            "actual": 1,
+            "loops": 1
+          },
+          {
+            "name": "Bitmap Heap Scan",
+            "on": "orders",
+            "expected": 89489,
+            "actual": 90000,
+            "loops": 1
+          },
+          {
+            "name": "Bitmap Index Scan",
+            "on": "orders_seller",
+            "expected": 89489,
+            "actual": 90000,
+            "loops": 1
+          }
+        ],
+        "plan": "Aggregate  (cost=17385.30..17385.31 rows=1 width=8) (actual rows=1.00 loops=1)\n  Buffers: shared hit=1911\n  ->  Bitmap Heap Scan on orders  (cost=2585.97..17161.58 rows=89489 width=4) (actual rows=90000.00 loops=1)\n        Recheck Cond: (seller_id = 8)\n        Heap Blocks: exact=1112\n        Buffers: shared hit=1911\n        ->  Bitmap Index Scan on orders_seller  (cost=0.00..2563.59 rows=89489 width=0) (actual rows=90000.00 loops=1)\n              Index Cond: (seller_id = 8)\n              Index Searches: 1\n              Buffers: shared hit=799"
+      },
+      "stats": {
+        "distinct": 1008,
+        "values": [
+          1,
+          2,
+          8,
+          3,
+          4,
+          5,
+          6,
+          1588,
+          1171,
+          1353,
+          1502,
+          1761,
+          1083,
+          1400,
+          1705,
+          1823,
+          1880
+        ],
+        "shares": [
+          0.27053332,
+          0.1113,
+          0.0821,
+          0.028733334,
+          0.0090666665,
+          0.0051666666,
+          0.0023,
+          0.0009,
+          0.00086666667,
+          0.00086666667,
+          0.00086666667,
+          0.00086666667,
+          0.00083333335,
+          0.00083333335,
+          0.00083333335,
+          0.00083333335,
+          0.00083333335
+        ]
+      }
+    },
+    {
+      "revenue": {
+        "first": 16834,
+        "buffers": 16834,
+        "steps": [
+          {
+            "name": "Finalize Aggregate",
+            "expected": 1,
+            "actual": 1,
+            "loops": 1
+          },
+          {
+            "name": "Gather",
+            "expected": 2,
+            "actual": 3,
+            "loops": 1
+          },
+          {
+            "name": "Partial Aggregate",
+            "expected": 1,
+            "actual": 1,
+            "loops": 3
+          },
+          {
+            "name": "Parallel Hash Join",
+            "expected": 77420,
+            "actual": 60000,
+            "loops": 3
+          },
+          {
+            "name": "Parallel Seq Scan",
+            "on": "order_item",
+            "expected": 908333,
+            "actual": 726666.67,
+            "loops": 3
+          },
+          {
+            "name": "Parallel Hash",
+            "expected": 38710,
+            "actual": 30000,
+            "loops": 3
+          },
+          {
+            "name": "Parallel Index Only Scan",
+            "on": "orders",
+            "expected": 38710,
+            "actual": 30000,
+            "loops": 3
+          }
+        ],
+        "plan": "Finalize Aggregate  (cost=32421.22..32421.23 rows=1 width=8) (actual rows=1.00 loops=1)\n  Buffers: shared hit=13235 read=3599\n  ->  Gather  (cost=32421.00..32421.21 rows=2 width=8) (actual rows=3.00 loops=1)\n        Workers Planned: 2\n        Workers Launched: 2\n        Buffers: shared hit=13235 read=3599\n        ->  Partial Aggregate  (cost=31421.00..31421.01 rows=1 width=8) (actual rows=1.00 loops=3)\n              Buffers: shared hit=13235 read=3599\n              ->  Parallel Hash Join  (cost=3536.18..31033.90 rows=77420 width=8) (actual rows=60000.00 loops=3)\n                    Hash Cond: (oi.order_id = o.id)\n                    Buffers: shared hit=13235 read=3599\n                    ->  Parallel Seq Scan on order_item oi  (cost=0.00..25113.33 rows=908333 width=16) (actual rows=726666.67 loops=3)\n                          Buffers: shared hit=12431 read=3599\n                    ->  Parallel Hash  (cost=3052.31..3052.31 rows=38710 width=8) (actual rows=30000.00 loops=3)\n                          Buckets: 131072  Batches: 1  Memory Usage: 4576kB\n                          Buffers: shared hit=804\n                          ->  Parallel Index Only Scan using orders_seller on orders o  (cost=0.43..3052.31 rows=38710 width=8) (actual rows=30000.00 loops=3)\n                                Index Cond: (seller_id = 8)\n                                Heap Fetches: 64\n                                Index Searches: 1\n                                Buffers: shared hit=804"
+      },
+      "oneTable": {
+        "first": 1911,
+        "buffers": 1911,
+        "steps": [
+          {
+            "name": "Aggregate",
+            "expected": 1,
+            "actual": 1,
+            "loops": 1
+          },
+          {
+            "name": "Bitmap Heap Scan",
+            "on": "orders",
+            "expected": 92904,
+            "actual": 90000,
+            "loops": 1
+          },
+          {
+            "name": "Bitmap Index Scan",
+            "on": "orders_seller",
+            "expected": 92904,
+            "actual": 90000,
+            "loops": 1
+          }
+        ],
+        "plan": "Aggregate  (cost=17534.99..17535.00 rows=1 width=8) (actual rows=1.00 loops=1)\n  Buffers: shared hit=1911\n  ->  Bitmap Heap Scan on orders  (cost=2684.43..17302.73 rows=92904 width=4) (actual rows=90000.00 loops=1)\n        Recheck Cond: (seller_id = 8)\n        Heap Blocks: exact=1112\n        Buffers: shared hit=1911\n        ->  Bitmap Index Scan on orders_seller  (cost=0.00..2661.21 rows=92904 width=0) (actual rows=90000.00 loops=1)\n              Index Cond: (seller_id = 8)\n              Index Searches: 1\n              Buffers: shared hit=799"
+      },
+      "stats": {
+        "distinct": 1008,
+        "values": [
+          1,
+          2,
+          8,
+          3,
+          4,
+          5,
+          6,
+          1964,
+          1113,
+          1479,
+          1802,
+          1815
+        ],
+        "shares": [
+          0.27476665,
+          0.11153334,
+          0.08523333,
+          0.026733333,
+          0.009,
+          0.0044333334,
+          0.0019,
+          0.00086666667,
+          0.00083333335,
+          0.00083333335,
+          0.00083333335,
+          0.00083333335
+        ]
+      }
+    },
+    {
+      "revenue": {
+        "first": 16834,
+        "buffers": 16834,
+        "steps": [
+          {
+            "name": "Finalize Aggregate",
+            "expected": 1,
+            "actual": 1,
+            "loops": 1
+          },
+          {
+            "name": "Gather",
+            "expected": 2,
+            "actual": 3,
+            "loops": 1
+          },
+          {
+            "name": "Partial Aggregate",
+            "expected": 1,
+            "actual": 1,
+            "loops": 3
+          },
+          {
+            "name": "Parallel Hash Join",
+            "expected": 71698,
+            "actual": 60000,
+            "loops": 3
+          },
+          {
+            "name": "Parallel Seq Scan",
+            "on": "order_item",
+            "expected": 908333,
+            "actual": 726666.67,
+            "loops": 3
+          },
+          {
+            "name": "Parallel Hash",
+            "expected": 35849,
+            "actual": 30000,
+            "loops": 3
+          },
+          {
+            "name": "Parallel Index Only Scan",
+            "on": "orders",
+            "expected": 35849,
+            "actual": 30000,
+            "loops": 3
+          }
+        ],
+        "plan": "Finalize Aggregate  (cost=32132.73..32132.74 rows=1 width=8) (actual rows=1.00 loops=1)\n  Buffers: shared hit=13954 read=2880 written=182\n  ->  Gather  (cost=32132.51..32132.72 rows=2 width=8) (actual rows=3.00 loops=1)\n        Workers Planned: 2\n        Workers Launched: 2\n        Buffers: shared hit=13954 read=2880 written=182\n        ->  Partial Aggregate  (cost=31132.51..31132.52 rows=1 width=8) (actual rows=1.00 loops=3)\n              Buffers: shared hit=13954 read=2880 written=182\n              ->  Parallel Hash Join  (cost=3276.31..30774.02 rows=71698 width=8) (actual rows=60000.00 loops=3)\n                    Hash Cond: (oi.order_id = o.id)\n                    Buffers: shared hit=13954 read=2880 written=182\n                    ->  Parallel Seq Scan on order_item oi  (cost=0.00..25113.33 rows=908333 width=16) (actual rows=726666.67 loops=3)\n                          Buffers: shared hit=13150 read=2880 written=182\n                    ->  Parallel Hash  (cost=2828.19..2828.19 rows=35849 width=8) (actual rows=30000.00 loops=3)\n                          Buckets: 131072  Batches: 1  Memory Usage: 4576kB\n                          Buffers: shared hit=804\n                          ->  Parallel Index Only Scan using orders_seller on orders o  (cost=0.43..2828.19 rows=35849 width=8) (actual rows=30000.00 loops=3)\n                                Index Cond: (seller_id = 8)\n                                Heap Fetches: 64\n                                Index Searches: 1\n                                Buffers: shared hit=804"
+      },
+      "oneTable": {
+        "first": 1911,
+        "buffers": 1911,
+        "steps": [
+          {
+            "name": "Aggregate",
+            "expected": 1,
+            "actual": 1,
+            "loops": 1
+          },
+          {
+            "name": "Bitmap Heap Scan",
+            "on": "orders",
+            "expected": 86037,
+            "actual": 90000,
+            "loops": 1
+          },
+          {
+            "name": "Bitmap Index Scan",
+            "on": "orders_seller",
+            "expected": 86037,
+            "actual": 90000,
+            "loops": 1
+          }
+        ],
+        "plan": "Aggregate  (cost=17234.77..17234.78 rows=1 width=8) (actual rows=1.00 loops=1)\n  Buffers: shared hit=1911\n  ->  Bitmap Heap Scan on orders  (cost=2487.21..17019.68 rows=86037 width=4) (actual rows=90000.00 loops=1)\n        Recheck Cond: (seller_id = 8)\n        Heap Blocks: exact=1112\n        Buffers: shared hit=1911\n        ->  Bitmap Index Scan on orders_seller  (cost=0.00..2465.70 rows=86037 width=0) (actual rows=90000.00 loops=1)\n              Index Cond: (seller_id = 8)\n              Index Searches: 1\n              Buffers: shared hit=799"
+      },
+      "stats": {
+        "distinct": 1008,
+        "values": [
+          1,
+          2,
+          8,
+          3,
+          4,
+          5,
+          6,
+          1888,
+          1998,
+          1330,
+          1424,
+          1497,
+          1748,
+          1816,
+          1848,
+          1209,
+          1487,
+          1545,
+          1552,
+          1650,
+          1725,
+          1744
+        ],
+        "shares": [
+          0.2788,
+          0.11073333,
+          0.078933336,
+          0.029833334,
+          0.010033334,
+          0.0042666667,
+          0.0019,
+          0.0010333334,
+          0.0009,
+          0.00086666667,
+          0.00086666667,
+          0.00086666667,
+          0.00086666667,
+          0.00086666667,
+          0.00086666667,
+          0.00083333335,
+          0.00083333335,
+          0.00083333335,
+          0.00083333335,
+          0.00083333335,
+          0.00083333335,
+          0.00083333335
+        ]
+      }
+    },
+    {
+      "revenue": {
+        "first": 16834,
+        "buffers": 16834,
+        "steps": [
+          {
+            "name": "Finalize Aggregate",
+            "expected": 1,
+            "actual": 1,
+            "loops": 1
+          },
+          {
+            "name": "Gather",
+            "expected": 2,
+            "actual": 3,
+            "loops": 1
+          },
+          {
+            "name": "Partial Aggregate",
+            "expected": 1,
+            "actual": 1,
+            "loops": 3
+          },
+          {
+            "name": "Parallel Hash Join",
+            "expected": 74726,
+            "actual": 60000,
+            "loops": 3
+          },
+          {
+            "name": "Parallel Seq Scan",
+            "on": "order_item",
+            "expected": 908333,
+            "actual": 726666.67,
+            "loops": 3
+          },
+          {
+            "name": "Parallel Hash",
+            "expected": 37363,
+            "actual": 30000,
+            "loops": 3
+          },
+          {
+            "name": "Parallel Index Only Scan",
+            "on": "orders",
+            "expected": 37363,
+            "actual": 30000,
+            "loops": 3
+          }
+        ],
+        "plan": "Finalize Aggregate  (cost=32285.19..32285.20 rows=1 width=8) (actual rows=1.00 loops=1)\n  Buffers: shared hit=14526 read=2308\n  ->  Gather  (cost=32284.98..32285.19 rows=2 width=8) (actual rows=3.00 loops=1)\n        Workers Planned: 2\n        Workers Launched: 2\n        Buffers: shared hit=14526 read=2308\n        ->  Partial Aggregate  (cost=31284.98..31284.99 rows=1 width=8) (actual rows=1.00 loops=3)\n              Buffers: shared hit=14526 read=2308\n              ->  Parallel Hash Join  (cost=3413.63..30911.35 rows=74726 width=8) (actual rows=60000.00 loops=3)\n                    Hash Cond: (oi.order_id = o.id)\n                    Buffers: shared hit=14526 read=2308\n                    ->  Parallel Seq Scan on order_item oi  (cost=0.00..25113.33 rows=908333 width=16) (actual rows=726666.67 loops=3)\n                          Buffers: shared hit=13722 read=2308\n                    ->  Parallel Hash  (cost=2946.59..2946.59 rows=37363 width=8) (actual rows=30000.00 loops=3)\n                          Buckets: 131072  Batches: 1  Memory Usage: 4576kB\n                          Buffers: shared hit=804\n                          ->  Parallel Index Only Scan using orders_seller on orders o  (cost=0.43..2946.59 rows=37363 width=8) (actual rows=30000.00 loops=3)\n                                Index Cond: (seller_id = 8)\n                                Heap Fetches: 64\n                                Index Searches: 1\n                                Buffers: shared hit=804"
+      },
+      "oneTable": {
+        "first": 1911,
+        "buffers": 1911,
+        "steps": [
+          {
+            "name": "Aggregate",
+            "expected": 1,
+            "actual": 1,
+            "loops": 1
+          },
+          {
+            "name": "Bitmap Heap Scan",
+            "on": "orders",
+            "expected": 89671,
+            "actual": 90000,
+            "loops": 1
+          },
+          {
+            "name": "Bitmap Index Scan",
+            "on": "orders_seller",
+            "expected": 89671,
+            "actual": 90000,
+            "loops": 1
+          }
+        ],
+        "plan": "Aggregate  (cost=17393.44..17393.45 rows=1 width=8) (actual rows=1.00 loops=1)\n  Buffers: shared hit=1911\n  ->  Bitmap Heap Scan on orders  (cost=2591.38..17169.27 rows=89671 width=4) (actual rows=90000.00 loops=1)\n        Recheck Cond: (seller_id = 8)\n        Heap Blocks: exact=1112\n        Buffers: shared hit=1911\n        ->  Bitmap Index Scan on orders_seller  (cost=0.00..2568.96 rows=89671 width=0) (actual rows=90000.00 loops=1)\n              Index Cond: (seller_id = 8)\n              Index Searches: 1\n              Buffers: shared hit=799"
+      },
+      "stats": {
+        "distinct": 1008,
+        "values": [
+          1,
+          2,
+          8,
+          3,
+          4,
+          5,
+          6,
+          1501,
+          1896,
+          1083,
+          7,
+          1154,
+          1257,
+          1855,
+          1133,
+          1312,
+          1332,
+          1754,
+          1903
+        ],
+        "shares": [
+          0.2758,
+          0.1089,
+          0.082266666,
+          0.027,
+          0.0101666665,
+          0.0047,
+          0.0016333334,
+          0.0011333333,
+          0.00093333336,
+          0.0009,
+          0.00086666667,
+          0.00086666667,
+          0.00086666667,
+          0.00086666667,
+          0.00083333335,
+          0.00083333335,
+          0.00083333335,
+          0.00083333335,
+          0.00083333335
+        ]
+      }
+    }
+  ],
+  "together": {
+    "actual": {
+      "brand": 10013,
+      "category": 19845,
+      "both": 10013,
+      "none": 0
+    },
+    "separate": [
+      {
+        "brand": 10033,
+        "category": 19900,
+        "both": 200,
+        "none": 204
+      },
+      {
+        "brand": 9933,
+        "category": 19700,
+        "both": 196,
+        "none": 185
+      },
+      {
+        "brand": 9500,
+        "category": 19067,
+        "both": 181,
+        "none": 190
+      },
+      {
+        "brand": 9967,
+        "category": 19467,
+        "both": 194,
+        "none": 192
+      },
+      {
+        "brand": 10367,
+        "category": 20600,
+        "both": 214,
+        "none": 214
+      }
+    ],
+    "largerSample": [
+      {
+        "brand": 10000,
+        "category": 19800,
+        "both": 198,
+        "none": 198
+      },
+      {
+        "brand": 9893,
+        "category": 19523,
+        "both": 193,
+        "none": 200
+      },
+      {
+        "brand": 9763,
+        "category": 19643,
+        "both": 192,
+        "none": 199
+      }
+    ],
+    "dependencies": [
+      {
+        "brand": 10233,
+        "category": 21100,
+        "both": 10233,
+        "none": 10233
+      },
+      {
+        "brand": 9500,
+        "category": 18967,
+        "both": 9500,
+        "none": 9500
+      },
+      {
+        "brand": 9400,
+        "category": 19300,
+        "both": 9400,
+        "none": 9400
+      },
+      {
+        "brand": 9367,
+        "category": 18500,
+        "both": 9367,
+        "none": 9367
+      },
+      {
+        "brand": 10600,
+        "category": 20000,
+        "both": 10600,
+        "none": 10600
+      }
+    ],
+    "mcv": [
+      {
+        "brand": 10567,
+        "category": 21000,
+        "both": 10567,
+        "none": 1
+      },
+      {
+        "brand": 10700,
+        "category": 20967,
+        "both": 10700,
+        "none": 1
+      },
+      {
+        "brand": 9967,
+        "category": 19433,
+        "both": 9967,
+        "none": 1
+      },
+      {
+        "brand": 10467,
+        "category": 20500,
+        "both": 10467,
+        "none": 1
+      },
+      {
+        "brand": 11033,
+        "category": 21133,
+        "both": 11033,
+        "none": 1
+      }
+    ],
+    "kindsTogether": [
+      {
+        "brand": 9733,
+        "category": 19833,
+        "both": 9733,
+        "none": 1
+      },
+      {
+        "brand": 11233,
+        "category": 20900,
+        "both": 11233,
+        "none": 1
+      },
+      {
+        "brand": 10767,
+        "category": 20667,
+        "both": 10767,
+        "none": 1
+      },
+      {
+        "brand": 10133,
+        "category": 20067,
+        "both": 10133,
+        "none": 1
+      },
+      {
+        "brand": 10100,
+        "category": 20267,
+        "both": 10100,
+        "none": 1
+      }
+    ]
+  },
+  "prepared": {
+    "counts": "0|7",
+    "custom": [
+      {
+        "buffers": 4156,
+        "name": "Index Scan",
+        "on": "orders",
+        "expected": 5167,
+        "actual": 4985,
+        "loops": 1
+      },
+      {
+        "buffers": 4156,
+        "name": "Index Scan",
+        "on": "orders",
+        "expected": 5167,
+        "actual": 4985,
+        "loops": 1
+      },
+      {
+        "buffers": 4156,
+        "name": "Index Scan",
+        "on": "orders",
+        "expected": 5167,
+        "actual": 4985,
+        "loops": 1
+      },
+      {
+        "buffers": 4156,
+        "name": "Index Scan",
+        "on": "orders",
+        "expected": 5167,
+        "actual": 4985,
+        "loops": 1
+      },
+      {
+        "buffers": 4156,
+        "name": "Index Scan",
+        "on": "orders",
+        "expected": 5167,
+        "actual": 4985,
+        "loops": 1
+      },
+      {
+        "buffers": 4156,
+        "name": "Index Scan",
+        "on": "orders",
+        "expected": 5167,
+        "actual": 4985,
+        "loops": 1
+      },
+      {
+        "buffers": 4156,
+        "name": "Index Scan",
+        "on": "orders",
+        "expected": 5167,
+        "actual": 4985,
+        "loops": 1
+      }
+    ],
+    "generic": {
+      "buffers": 12346,
+      "name": "Parallel Seq Scan",
+      "on": "orders",
+      "expected": 83333,
+      "actual": 1661.67,
+      "loops": 3
+    }
+  },
+  "oneDay": {
+    "actual": 2880,
+    "cast": {
+      "expected": 5000,
+      "usesIndex": false
+    },
+    "range": {
+      "expected": 3038,
+      "usesIndex": true
+    }
+  },
+  "peakMiB": 664
+}
