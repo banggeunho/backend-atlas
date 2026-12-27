@@ -922,5 +922,10 @@
   {"term": "max_connections", "aliases": ["max_connections"], "is": "PostgreSQL이 동시에 받아 주는 연결 수의 한도입니다. 일부는 관리자용으로 남겨 둡니다.", "chapter": "containers/05-rolling-update", "only": ["containers"]},
   {"term": "earlySuccessCriteria", "aliases": ["earlySuccessCriteria", "배포 조기 완료 조건"], "is": "새 태스크가 정한 비율만큼 정상이면 ECS 배포를 끝낸 것으로 보는 설정입니다.", "chapter": "containers/05-rolling-update"},
   {"term": "maxSurge", "aliases": ["maxSurge"], "is": "Kubernetes가 배포하는 동안 원하는 개수보다 더 띄울 수 있는 서버의 수나 비율입니다.", "chapter": "containers/05-rolling-update"},
-  {"term": "maxUnavailable", "aliases": ["maxUnavailable"], "is": "Kubernetes가 배포하는 동안 모자라도 되는 서버의 수나 비율입니다.", "chapter": "containers/05-rolling-update"}
+  {"term": "maxUnavailable", "aliases": ["maxUnavailable"], "is": "Kubernetes가 배포하는 동안 모자라도 되는 서버의 수나 비율입니다.", "chapter": "containers/05-rolling-update"},
+  {"term": "매니페스트(manifest)", "aliases": ["매니페스트"], "is": "이미지가 어떤 레이어와 설정으로 이루어졌는지 적은 목록입니다. 이 목록으로 다이제스트를 계산합니다.", "chapter": "containers/06-image-version"},
+  {"term": "이미지 인덱스(image index)", "aliases": ["이미지 인덱스", "매니페스트 목록"], "is": "CPU 아키텍처마다 다른 매니페스트를 하나로 묶은 목록입니다. 묶음에도 따로 다이제스트가 있습니다.", "chapter": "containers/06-image-version"},
+  {"term": "수명 주기 정책(lifecycle policy)", "aliases": ["수명 주기 정책"], "is": "정한 조건에 맞는 오래된 이미지를 저장소에서 지우는 ECR의 규칙입니다.", "chapter": "containers/06-image-version"},
+  {"term": "서비스 배포(service deployment)", "aliases": ["서비스 배포"], "is": "ECS 서비스의 배포 한 번을 가리키는 기록입니다. 성공, 실패, 되돌림이 상태로 남습니다.", "chapter": "containers/06-image-version"},
+  {"term": "concurrency(GitHub Actions)", "aliases": ["concurrency"], "is": "같은 이름을 붙인 실행을 한 번에 하나만 진행하게 하는 GitHub Actions의 설정입니다.", "chapter": "containers/06-image-version"}
 ]
