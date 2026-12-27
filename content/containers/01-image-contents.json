@@ -1,0 +1,1541 @@
+{
+  "number": 1,
+  "title": "로컬에서는 되는데 왜 배포하면 시작도 못 할까",
+  "symptom": "개발 PC에서 잘 뜨던 이미지가 배포하면 바로 끝납니다. 하나를 고치면 다른 오류가 나옵니다.",
+  "situation": {
+    "story": [
+      "0장의 상품 서버에 상품 사진을 작게 줄이는 기능을 넣었습니다. 사진은 `sharp`라는 라이브러리로 줄이고, 줄인 사진은 `/app/cache`에 저장합니다. 개발 PC에서 이미지를 만들어 띄우니 잘 됐습니다.",
+      "빨리 확인하려고 이번에는 CI를 거치지 않고 이 이미지를 ECR에 바로 올려 배포했습니다. 새 태스크는 `exec format error`를 남기고 끝났습니다. 원래대로 CI가 만들게 하니 이번에는 `sharp`를 읽지 못했습니다. 그것도 고치니 `/app/cache`를 만들 권한이 없다며 끝났습니다.",
+      "세 번 모두 개발 PC에서 만들어 띄우면 잘 됐습니다. 옛 태스크가 남아 있어 손님은 몰랐지만, 새 기능은 하루 늦어졌습니다.",
+      "이 장에서는 이미지에 무엇이 들어 있고 **무엇이 들어 있지 않은지** 봅니다."
+    ],
+    "facts": [
+      {
+        "label": "개발 PC",
+        "value": "arm64, root로 실행"
+      },
+      {
+        "label": "배포한 태스크",
+        "value": "amd64, UID 1000으로 실행"
+      },
+      {
+        "label": "기반 이미지",
+        "value": "node의 alpine"
+      },
+      {
+        "label": "배포",
+        "value": "세 번 모두 시작 실패"
+      }
+    ]
+  },
+  "concepts": [
+    {
+      "term": "이미지 레이어(image layer)",
+      "is": "이미지를 이루는 읽기 전용 파일 묶음입니다. 앞의 레이어에서 달라진 파일만 담고, 차례로 겹쳐 하나의 폴더처럼 보여 줍니다.",
+      "here": "처음 만든 이미지에서는 Node.js가 기반 이미지의 레이어에, `sharp`와 서버 코드는 `COPY`가 만든 레이어에 있습니다."
+    },
+    {
+      "term": "빌드 컨텍스트(build context)",
+      "is": "이미지를 만들 때 넘겨주는 폴더입니다. `docker build .`의 점이 이 폴더를 가리키고, `COPY`는 여기에서 파일을 가져옵니다.",
+      "here": "개발 PC와 CI의 폴더에 든 파일이 달랐습니다."
+    },
+    {
+      "term": "CPU 아키텍처",
+      "is": "CPU가 알아듣는 명령의 종류입니다. 요즘 맥은 arm64, 많은 서버는 amd64(x86-64)이고 서로의 프로그램을 바로 실행하지 못합니다.",
+      "here": "개발 PC는 arm64, 배포한 태스크는 amd64입니다."
+    },
+    {
+      "term": "네이티브 모듈",
+      "is": "C나 C++로 만들어 CPU의 명령으로 바꿔 둔 라이브러리입니다. JavaScript와 달리 CPU와 운영체제마다 파일이 따로 있습니다.",
+      "here": "사진을 줄이는 `sharp`가 네이티브 모듈을 씁니다."
+    },
+    {
+      "term": "C 라이브러리",
+      "is": "파일 열기나 메모리 받기처럼 프로그램이 함께 쓰는 기본 함수의 모음입니다. 리눅스에는 주로 glibc와 musl이 있습니다.",
+      "here": "우분투와 slim은 glibc, alpine은 musl을 씁니다."
+    },
+    {
+      "term": "UID",
+      "is": "리눅스가 사용자를 구분하는 번호입니다. 0은 거의 모든 파일을 고칠 수 있는 root입니다.",
+      "here": "개발 PC에서는 0, 배포한 태스크에서는 1000으로 실행됩니다."
+    }
+  ],
+  "place": [
+    "이미지 빌드",
+    "태스크 시작"
+  ],
+  "animation": {
+    "type": "flow",
+    "label": "배포한 컨테이너가 프로그램 실행, 모듈 읽기, 파일 쓰기를 차례로 지나 요청을 받기까지의 단계",
+    "nodes": [
+      {
+        "id": "img",
+        "label": "받은 이미지",
+        "col": 0,
+        "row": 0,
+        "sub": "레이어를 합친 파일"
+      },
+      {
+        "id": "run",
+        "label": "1. 프로그램 실행",
+        "col": 0,
+        "row": 1,
+        "sub": "시작 스크립트와 node"
+      },
+      {
+        "id": "cpu",
+        "label": "서버의 CPU",
+        "col": 1,
+        "row": 1,
+        "sub": "amd64"
+      },
+      {
+        "id": "mod",
+        "label": "2. 모듈 읽기",
+        "col": 0,
+        "row": 2,
+        "sub": "sharp를 불러옴"
+      },
+      {
+        "id": "libc",
+        "label": "C 라이브러리",
+        "col": 1,
+        "row": 2,
+        "sub": "alpine의 musl"
+      },
+      {
+        "id": "write",
+        "label": "3. 파일 쓰기",
+        "col": 0,
+        "row": 3,
+        "sub": "/app/cache 만들기"
+      },
+      {
+        "id": "user",
+        "label": "실행 사용자",
+        "col": 1,
+        "row": 3,
+        "sub": "UID 1000"
+      },
+      {
+        "id": "ready",
+        "label": "요청을 받음",
+        "col": 0,
+        "row": 4,
+        "sub": "3000번 포트"
+      }
+    ],
+    "edges": [
+      {
+        "id": "a",
+        "from": "img",
+        "to": "run",
+        "hidden": true
+      },
+      {
+        "id": "b",
+        "from": "run",
+        "to": "mod",
+        "hidden": true
+      },
+      {
+        "id": "c",
+        "from": "mod",
+        "to": "write",
+        "hidden": true
+      },
+      {
+        "id": "e",
+        "from": "write",
+        "to": "ready",
+        "hidden": true
+      },
+      {
+        "id": "x",
+        "from": "run",
+        "to": "cpu",
+        "hidden": true
+      },
+      {
+        "id": "y",
+        "from": "mod",
+        "to": "libc",
+        "hidden": true
+      },
+      {
+        "id": "z",
+        "from": "write",
+        "to": "user",
+        "hidden": true
+      }
+    ],
+    "states": [
+      {
+        "id": "cpu",
+        "label": "첫 배포",
+        "captions": [
+          "개발 PC에서 만든 이미지입니다. 안에 든 셸과 Node.js는 arm64용입니다.",
+          "커널이 시작 스크립트를 실행할 셸을 읽습니다. 셸은 arm64용, 서버의 CPU는 amd64입니다.",
+          "exec format error로 끝납니다. node도, 서버 코드도 실행되지 않았습니다."
+        ],
+        "nodes": {
+          "img": {
+            "sub": "개발 PC에서 만듦"
+          },
+          "run": {
+            "sub": "arm64용 셸과 node",
+            "tone": "bad"
+          },
+          "mod": {
+            "tone": "muted"
+          },
+          "libc": {
+            "tone": "muted"
+          },
+          "write": {
+            "tone": "muted"
+          },
+          "user": {
+            "tone": "muted"
+          },
+          "ready": {
+            "tone": "muted",
+            "sub": "도달하지 못함"
+          }
+        },
+        "edges": {
+          "a": {
+            "step": 1,
+            "hidden": false
+          },
+          "x": {
+            "step": 2,
+            "hidden": false,
+            "label": "다름",
+            "tone": "bad"
+          },
+          "b": {
+            "step": 3,
+            "hidden": false,
+            "tone": "bad",
+            "blocked": true
+          }
+        }
+      },
+      {
+        "id": "libc",
+        "label": "둘째 배포",
+        "captions": [
+          "CI의 amd64 서버에서 이미지를 만들었습니다. CPU가 맞아 node가 실행됩니다.",
+          "sharp가 실행 환경에 맞는 패키지를 찾습니다. 담긴 것은 우분투에서 설치한 glibc용입니다.",
+          "alpine에서는 musl용이 필요한데 없습니다. 모듈을 읽지 못해 종료 코드 1로 끝납니다."
+        ],
+        "nodes": {
+          "img": {
+            "sub": "CI에서 만듦"
+          },
+          "run": {
+            "tone": "ok",
+            "sub": "amd64용 node"
+          },
+          "mod": {
+            "sub": "glibc용 sharp",
+            "tone": "bad"
+          },
+          "write": {
+            "tone": "muted"
+          },
+          "user": {
+            "tone": "muted"
+          },
+          "ready": {
+            "tone": "muted",
+            "sub": "도달하지 못함"
+          }
+        },
+        "edges": {
+          "a": {
+            "step": 1,
+            "hidden": false
+          },
+          "x": {
+            "step": 1,
+            "hidden": false,
+            "label": "맞음",
+            "tone": "ok"
+          },
+          "b": {
+            "step": 2,
+            "hidden": false
+          },
+          "y": {
+            "step": 3,
+            "hidden": false,
+            "label": "다름",
+            "tone": "bad"
+          },
+          "c": {
+            "step": 3,
+            "hidden": false,
+            "tone": "bad",
+            "blocked": true
+          }
+        }
+      },
+      {
+        "id": "user",
+        "label": "셋째 배포",
+        "captions": [
+          "의존성을 이미지 안에서 설치했습니다. sharp까지 문제없이 읽습니다.",
+          "서버가 줄인 사진을 둘 폴더 /app/cache를 만들려고 합니다.",
+          "/app의 주인은 root인데 서버는 UID 1000으로 실행됩니다. 권한 오류(EACCES)로 끝납니다."
+        ],
+        "nodes": {
+          "img": {
+            "sub": "안에서 설치"
+          },
+          "run": {
+            "tone": "ok",
+            "sub": "amd64용 node"
+          },
+          "mod": {
+            "tone": "ok",
+            "sub": "musl용 sharp"
+          },
+          "write": {
+            "tone": "bad"
+          },
+          "ready": {
+            "tone": "muted",
+            "sub": "도달하지 못함"
+          }
+        },
+        "edges": {
+          "a": {
+            "step": 1,
+            "hidden": false
+          },
+          "x": {
+            "step": 1,
+            "hidden": false,
+            "label": "맞음",
+            "tone": "ok"
+          },
+          "b": {
+            "step": 1,
+            "hidden": false
+          },
+          "y": {
+            "step": 1,
+            "hidden": false,
+            "label": "맞음",
+            "tone": "ok"
+          },
+          "c": {
+            "step": 2,
+            "hidden": false
+          },
+          "z": {
+            "step": 3,
+            "hidden": false,
+            "label": "막힘",
+            "tone": "bad"
+          },
+          "e": {
+            "step": 3,
+            "hidden": false,
+            "tone": "bad",
+            "blocked": true
+          }
+        }
+      },
+      {
+        "id": "ok",
+        "label": "고친 뒤",
+        "captions": [
+          "배포할 서버와 같은 amd64로 만들었습니다. node가 실행됩니다.",
+          "의존성을 slim 이미지 안에서 설치했습니다. slim에 맞는 glibc용 sharp가 있어 읽힙니다.",
+          "/app/cache를 미리 만들어 실행 사용자에게 줬습니다. 서버가 3000번 포트를 엽니다."
+        ],
+        "nodes": {
+          "run": {
+            "tone": "ok",
+            "sub": "amd64용 node"
+          },
+          "mod": {
+            "tone": "ok",
+            "sub": "glibc용 sharp"
+          },
+          "libc": {
+            "sub": "slim의 glibc"
+          },
+          "write": {
+            "tone": "ok",
+            "sub": "/app/cache에 저장"
+          },
+          "ready": {
+            "tone": "ok"
+          }
+        },
+        "edges": {
+          "a": {
+            "step": 1,
+            "hidden": false
+          },
+          "x": {
+            "step": 1,
+            "hidden": false,
+            "label": "맞음",
+            "tone": "ok"
+          },
+          "b": {
+            "step": 2,
+            "hidden": false
+          },
+          "y": {
+            "step": 2,
+            "hidden": false,
+            "label": "맞음",
+            "tone": "ok"
+          },
+          "c": {
+            "step": 3,
+            "hidden": false
+          },
+          "z": {
+            "step": 3,
+            "hidden": false,
+            "label": "맞음",
+            "tone": "ok"
+          },
+          "e": {
+            "step": 3,
+            "hidden": false,
+            "tone": "ok"
+          }
+        }
+      }
+    ]
+  },
+  "conclusion": "이미지에는 파일과 기본 실행 설정만 있습니다. 서버의 CPU와 커널, 실행 사용자가 거기에 맞아야 서버가 시작합니다.",
+  "predict": {
+    "question": "배포한 컨테이너가 `Could not load the \"sharp\" module`을 남기고 끝났습니다. 이 문구만으로 확실히 알 수 있는 것은 무엇일까요?",
+    "options": [
+      {
+        "text": "node 프로그램은 서버의 CPU에서 실행됐다",
+        "correct": true,
+        "why": "이 문구는 JavaScript가 남긴 것입니다. node가 실행되지 않았다면 이 문구도 나올 수 없습니다."
+      },
+      {
+        "text": "이미지의 CPU 아키텍처가 잘못됐다",
+        "why": "node까지 맞지 않았다면 그 전에 `exec format error`로 끝났을 것입니다. 모듈만 다른 CPU용일 수는 있습니다."
+      },
+      {
+        "text": "실행 사용자에게 권한이 없다",
+        "why": "권한 때문일 가능성을 완전히 지울 수는 없지만, 이 문구에는 그런 증거가 없습니다."
+      }
+    ]
+  },
+  "sections": [
+    {
+      "title": "이미지에는 파일과 실행 방법만 있습니다",
+      "blocks": [
+        {
+          "text": "이미지는 **Dockerfile**에 적은 차례대로 만듭니다. 개발 PC와 CI가 모두 다음 파일을 썼습니다."
+        },
+        {
+          "code": {
+            "title": "처음의 Dockerfile",
+            "source": "# Node.js가 든 이미지에서 시작한다\nFROM node:26.15.1-alpine\n# 이 뒤의 명령을 실행할 폴더\nWORKDIR /app\n# 빌드하는 폴더의 파일을 모두 담는다\nCOPY . .\n# 컨테이너가 시작할 때 실행할 명령\nCMD [\"node\", \"server.mjs\"]"
+          }
+        },
+        {
+          "text": "`FROM`은 남이 만든 이미지 위에서 시작한다는 뜻이고, 이것을 **기반 이미지**(base image)라고 합니다. 여기에는 alpine이라는 작은 리눅스의 기본 파일과 Node.js가 들어 있습니다. `COPY`는 그 위에 우리 파일을 얹습니다."
+        },
+        {
+          "text": "이렇게 파일이 바뀔 때마다 **레이어**가 하나씩 쌓입니다. `CMD`는 파일을 바꾸지 않으므로 레이어가 아니라 이미지의 설정에 적힙니다."
+        },
+        {
+          "text": "컨테이너를 띄우면 레이어들의 맨 위에 빈 **쓰기 층**을 하나 얹습니다. 서버가 새로 만든 파일은 여기에 담깁니다. 아래 레이어의 파일을 고칠 때는 그 파일을 쓰기 층으로 **통째로 복사한 뒤** 고칩니다(copy-on-write)."
+        },
+        {
+          "text": "50MiB 파일에 두 글자만 더해도 쓰기 층은 50MB 넘게 늘었고, 같은 이미지로 새로 띄운 컨테이너에는 원래 파일이 있었습니다. 0장에서 컨테이너를 고쳐도 이미지가 그대로였던 까닭입니다. `/app/cache`의 사진도 쓰기 층에 담기므로 태스크가 바뀌면 사라집니다."
+        },
+        {
+          "figure": {
+            "kind": "내부 구조도",
+            "answers": "컨테이너가 보는 파일은 어디에서 올까?",
+            "note": "파일은 위에서부터 찾고, 같은 이름이 여러 층에 있으면 가장 위의 것이 보입니다.",
+            "diagram": {
+              "type": "flow",
+              "label": "컨테이너의 쓰기 층 아래에 이미지 레이어가 쌓여 있고 커널과 CPU는 이미지 밖에 있는 구조",
+              "nodes": [
+                {
+                  "id": "w",
+                  "label": "쓰기 층",
+                  "col": 0,
+                  "row": 0,
+                  "sub": "컨테이너마다 따로",
+                  "tone": "warn"
+                },
+                {
+                  "id": "c",
+                  "label": "COPY 레이어",
+                  "col": 0,
+                  "row": 1,
+                  "sub": "server.mjs, node_modules"
+                },
+                {
+                  "id": "n",
+                  "label": "node 레이어",
+                  "col": 0,
+                  "row": 2,
+                  "sub": "Node.js"
+                },
+                {
+                  "id": "b",
+                  "label": "alpine 레이어",
+                  "col": 0,
+                  "row": 3,
+                  "sub": "musl, 셸, 기본 파일"
+                },
+                {
+                  "id": "k",
+                  "label": "서버의 커널과 CPU",
+                  "col": 0,
+                  "row": 4,
+                  "sub": "이미지에 없음",
+                  "tone": "muted"
+                }
+              ],
+              "edges": [
+                {
+                  "id": "1",
+                  "from": "w",
+                  "to": "c"
+                },
+                {
+                  "id": "2",
+                  "from": "c",
+                  "to": "n"
+                },
+                {
+                  "id": "3",
+                  "from": "n",
+                  "to": "b"
+                },
+                {
+                  "id": "4",
+                  "from": "b",
+                  "to": "k",
+                  "dash": true
+                }
+              ],
+              "groups": [
+                {
+                  "label": "이미지(읽기 전용)",
+                  "nodes": [
+                    "c",
+                    "n",
+                    "b"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "그림의 맨 아래가 이 장의 핵심입니다. 이미지에는 **커널과 CPU가 없습니다**. 컨테이너는 자기가 실행되는 서버의 것을 씁니다. 실행 사용자도 태스크 정의에서 바꿀 수 있습니다. 개발 PC와 서버는 이런 것들이 달랐습니다."
+        }
+      ]
+    },
+    {
+      "title": "서버는 세 단계를 지나야 시작합니다",
+      "blocks": [
+        {
+          "text": "컨테이너가 시작하면 먼저 커널이 **프로그램을 실행**합니다. 공식 Node.js 이미지에서는 `docker-entrypoint.sh`라는 시작 스크립트를 거쳐 `node`가 실행됩니다. 다음으로 Node.js가 `server.mjs`를 읽으며 `sharp` 같은 **모듈을 읽습니다**. 마지막으로 서버 코드가 **폴더를 만들고** 포트를 엽니다. 앞에서 끝나면 뒤의 문제는 보이지 않습니다. 하나를 고칠 때마다 새 오류가 나온 이유입니다."
+        },
+        {
+          "text": "상품 서버를 줄여 단계마다 하나씩만 어긋나게 만들어 봤습니다. 요청에 답하면 0으로 끝납니다."
+        },
+        {
+          "experiment": {
+            "setup": "arm64 컴퓨터에서 실행해 상황과는 CPU가 반대입니다. 이 컴퓨터는 amd64 프로그램의 명령을 바꿔 가며 실행할 수 있습니다(**에뮬레이션**). 그런 도움이 없는 서버는, 이 컴퓨터가 실행하지 못하는 CPU용 프로그램(loong64)으로 대신했습니다. 이 두 줄은 글자만 찍는 프로그램이고, 모듈이 어긋난 줄은 다른 환경에서 설치한 `node_modules`를 담은 것입니다.",
+            "output": "어긋나게 한 것\t멈춘 곳\t종료 코드\n없음\t멈추지 않음\t0\n프로그램이 amd64용\t멈추지 않음(에뮬레이션)\t0\n프로그램이 loong64용\t프로그램 실행\t255\n모듈이 amd64용\t모듈 읽기\t1\n모듈이 맥용\t모듈 읽기\t1\n모듈이 glibc용, alpine\t모듈 읽기\t1\n사용자가 UID 1000\t파일 쓰기\t1",
+            "reading": "세 단계에서 하나씩 멈췄습니다. 프로그램이 실행되지 못한 줄은 `exec format error`만 남겼습니다. 이때의 종료 코드는 실행 환경마다 다릅니다. AWS의 안내에는 1로 나옵니다."
+          }
+        },
+        {
+          "text": "둘째 줄을 보면 다른 CPU의 프로그램이 **아무 표시도 없이 성공**했습니다. 개발 PC에서 확인했다는 말이 증거가 되지 못하는 까닭입니다."
+        }
+      ]
+    },
+    {
+      "title": "첫 배포: 프로그램과 CPU가 달랐습니다",
+      "blocks": [
+        {
+          "text": "프로그램 파일의 첫머리에는 어느 CPU용인지 적혀 있습니다. 커널은 실행하기 전에 이것을 봅니다. 자기 CPU용이 아니면 실행을 거절하고, 그때 `exec format error`가 나옵니다."
+        },
+        {
+          "text": "`docker build`는 따로 정하지 않으면 **빌드하는 컴퓨터의 CPU**에 맞춰 만듭니다. 개발 PC는 arm64라서 기반 이미지도 arm64용을 받았습니다. Fargate는 태스크 정의에 적지 않으면 amd64로 실행합니다. 그래서 `node`까지 가지도 못하고 끝났습니다."
+        },
+        {
+          "text": "가장 먼저 실행하려던 것은 시작 스크립트입니다. 스크립트는 글자라 CPU를 가리지 않지만, 그것을 실행할 셸은 arm64용 프로그램입니다. 그래서 로그에는 `node`가 아니라 `docker-entrypoint.sh`라는 이름이 나올 수 있습니다."
+        },
+        {
+          "text": "반대로 amd64용으로 만든 이미지는 맥에서도 대개 실행됩니다. 맥의 Docker가 앞의 실험처럼 에뮬레이션을 하기 때문입니다. 느려질 뿐 오류가 나지 않아 CPU가 다른 줄 모릅니다."
+        },
+        {
+          "text": "이미지를 서버에 맞추거나 서버를 이미지에 맞춥니다. 어느 쪽이든 **두 곳에 같은 값**을 적습니다."
+        },
+        {
+          "code": {
+            "title": "CPU를 맞추는 두 곳",
+            "source": "# 이미지를 만들 때\ndocker build --platform linux/amd64 \\\n  -t $REPO:$GITHUB_SHA .\n\n# 태스크 정의(일부). 적지 않으면 X86_64\n\"runtimePlatform\": {\n  \"operatingSystemFamily\": \"LINUX\",\n  \"cpuArchitecture\": \"X86_64\"\n}\n\n# 만든 이미지가 어느 CPU용인지 확인\ndocker image inspect $REPO:$GITHUB_SHA \\\n  --format '{{.Architecture}}'"
+          }
+        },
+        {
+          "text": "`amd64`, `x86-64`, `X86_64`는 모두 같은 CPU를 가리킵니다. arm64 서버를 쓰려면 태스크 정의를 `ARM64`로 바꾸고 이미지도 `linux/arm64`로 만듭니다."
+        },
+        {
+          "card": {
+            "term": "멀티 플랫폼 이미지",
+            "summary": "같은 이름인데 맥과 서버가 어떻게 다른 파일을 받을까",
+            "body": [
+              "`node:26.15.1-alpine`이라는 이름 뒤에는 이미지가 하나가 아니라 **CPU별 이미지의 목록**이 있습니다. 내려받는 쪽은 목록에서 자기 CPU에 맞는 것을 고릅니다. `--platform`에 둘을 적으면 우리 이미지도 이렇게 만들 수 있습니다.",
+              "목록에 맞는 것이 없으면 `exec format error`까지 가지도 못하고 **이미지를 받는 단계**에서 멈춥니다. 그러니 받기에 실패했을 때도 CPU를 확인합니다."
+            ],
+            "figure": {
+              "kind": "구성도",
+              "answers": "이미지 이름 하나에서 CPU별 파일을 어떻게 고를까?",
+              "note": "목록에 arm64만 있다면 amd64 서버는 고를 것이 없습니다.",
+              "diagram": {
+                "type": "flow",
+                "label": "이미지 이름이 가리키는 목록에서 CPU에 맞는 이미지를 고르는 과정",
+                "nodes": [
+                  {
+                    "id": "t",
+                    "label": "CPU별 목록",
+                    "col": 0.5,
+                    "row": 0,
+                    "sub": "node:26.15.1-alpine"
+                  },
+                  {
+                    "id": "a",
+                    "label": "amd64용 이미지",
+                    "col": 0,
+                    "row": 1
+                  },
+                  {
+                    "id": "r",
+                    "label": "arm64용 이미지",
+                    "col": 1,
+                    "row": 1
+                  },
+                  {
+                    "id": "s",
+                    "label": "서버",
+                    "col": 0,
+                    "row": 2,
+                    "sub": "amd64"
+                  },
+                  {
+                    "id": "m",
+                    "label": "개발 PC",
+                    "col": 1,
+                    "row": 2,
+                    "sub": "arm64"
+                  }
+                ],
+                "edges": [
+                  {
+                    "id": "1",
+                    "from": "t",
+                    "to": "a"
+                  },
+                  {
+                    "id": "2",
+                    "from": "t",
+                    "to": "r"
+                  },
+                  {
+                    "id": "3",
+                    "from": "a",
+                    "to": "s",
+                    "label": "받음"
+                  },
+                  {
+                    "id": "4",
+                    "from": "r",
+                    "to": "m",
+                    "label": "받음"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "둘째 배포: 설치한 곳과 실행한 곳이 달랐습니다",
+      "blocks": [
+        {
+          "text": "CI의 amd64 서버에서 만들자 `node`는 실행됐습니다. 그런데 `Could not load the \"sharp\" module`이라는 오류로 끝났습니다. Dockerfile은 그대로였습니다. 달라진 것은 **빌드하는 폴더의 내용**입니다."
+        },
+        {
+          "text": "Dockerfile에는 의존성을 설치하는 줄이 없습니다. `COPY . .`이 폴더에 있던 `node_modules`를 그대로 담았습니다. 개발 PC의 것은 alpine으로 띄운 개발용 컨테이너 안에서 설치했고, CI의 것은 우분투에서 `npm ci`로 설치한 것이었습니다."
+        },
+        {
+          "text": "JavaScript만 든 패키지라면 어디에서 설치해도 같습니다. `sharp`의 네이티브 모듈은 **CPU와 C 라이브러리마다 다른 패키지**로 나뉘어 있고, `npm ci`는 설치하는 컴퓨터에 맞는 것만 받습니다. 우분투에서는 glibc용만 들어왔습니다."
+        },
+        {
+          "text": "서버가 시작할 때 `sharp`는 실행 환경을 보고 맞는 패키지를 **이름으로 찾습니다**. 이미지가 alpine이라 musl용을 찾았는데 `node_modules`에는 glibc용뿐이었습니다. 그래서 모듈 파일을 열어 보기도 전에 끝났습니다."
+        },
+        {
+          "figure": {
+            "kind": "구성도",
+            "answers": "모듈을 설치한 곳과 실행한 곳은 무엇이 달랐을까?",
+            "note": "CPU는 셋 다 맞는 것으로 두고 C 라이브러리만 봅니다.",
+            "diagram": {
+              "type": "flow",
+              "label": "개발용 컨테이너, CI, 이미지 안에서 설치한 모듈이 alpine과 slim 이미지에서 읽히는지 비교",
+              "nodes": [
+                {
+                  "id": "i",
+                  "label": "npm ci",
+                  "col": 0,
+                  "row": 0,
+                  "sub": "모듈을 고름"
+                },
+                {
+                  "id": "m",
+                  "label": "node_modules",
+                  "col": 0,
+                  "row": 1
+                },
+                {
+                  "id": "r",
+                  "label": "이미지",
+                  "col": 0,
+                  "row": 2
+                }
+              ],
+              "edges": [
+                {
+                  "id": "1",
+                  "from": "i",
+                  "to": "m",
+                  "label": "설치"
+                },
+                {
+                  "id": "2",
+                  "from": "m",
+                  "to": "r",
+                  "label": "COPY"
+                }
+              ],
+              "states": [
+                {
+                  "id": "dev",
+                  "label": "개발 PC",
+                  "note": "설치한 곳과 실행할 곳이 모두 alpine이라 맞았습니다.",
+                  "nodes": {
+                    "i": {
+                      "sub": "alpine 개발용 컨테이너"
+                    },
+                    "m": {
+                      "sub": "musl용 sharp",
+                      "tone": "ok"
+                    },
+                    "r": {
+                      "sub": "alpine, musl",
+                      "tone": "ok"
+                    }
+                  },
+                  "edges": {
+                    "2": {
+                      "tone": "ok"
+                    }
+                  }
+                },
+                {
+                  "id": "ci",
+                  "label": "CI",
+                  "note": "우분투에서 glibc용만 받아, alpine에서 찾는 musl용이 없습니다.",
+                  "nodes": {
+                    "i": {
+                      "sub": "우분투, glibc"
+                    },
+                    "m": {
+                      "sub": "glibc용 sharp",
+                      "tone": "warn"
+                    },
+                    "r": {
+                      "sub": "alpine, musl",
+                      "tone": "bad"
+                    }
+                  },
+                  "edges": {
+                    "2": {
+                      "tone": "bad"
+                    }
+                  }
+                },
+                {
+                  "id": "in",
+                  "label": "이미지 안",
+                  "note": "실행할 이미지 안에서 설치하면 그 이미지에 맞는 것을 고릅니다.",
+                  "nodes": {
+                    "i": {
+                      "sub": "실행할 이미지 안"
+                    },
+                    "m": {
+                      "sub": "이미지에 맞는 sharp",
+                      "tone": "ok"
+                    },
+                    "r": {
+                      "sub": "설치한 그 이미지",
+                      "tone": "ok"
+                    }
+                  },
+                  "edges": {
+                    "2": {
+                      "tone": "ok",
+                      "label": "그대로"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "실험의 문구는 `using the linuxmusl-arm64 runtime`으로 이어졌습니다. musl을 쓰는 arm64용을 찾았다는 뜻이고, amd64라면 `x64`가 나옵니다."
+        },
+        {
+          "text": "glibc용 파일을 억지로 읽게 해도 되지 않습니다. 모듈 파일에는 필요한 라이브러리의 이름이 적혀 있고, **로더**라는 프로그램이 그 파일을 찾아 이어 줍니다. glibc용이 찾는 파일은 alpine에 없습니다. 파일을 바로 읽는 모듈은 이때 로더의 문구를 남깁니다."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "모듈을 읽지 못한 원인마다 어떤 문구가 나올까?",
+            "note": "arm64 컨테이너에서 모듈 파일을 바로 읽고 문구의 핵심만 남겼습니다. 다른 CPU용은 amd64의 glibc용입니다.",
+            "diagram": {
+              "type": "table",
+              "label": "모듈이 어긋난 이유마다 나오는 문구와 읽는 법",
+              "columns": [
+                "slim에서",
+                "alpine에서"
+              ],
+              "rows": [
+                {
+                  "label": "맥용",
+                  "cells": [
+                    "`invalid ELF header`",
+                    "`Exec format error`"
+                  ]
+                },
+                {
+                  "label": "다른 CPU용",
+                  "cells": [
+                    "`cannot open … No such file`",
+                    "`ld-linux-x86-64.so.2` 없음"
+                  ]
+                },
+                {
+                  "label": "CPU가 맞는 glibc용",
+                  "cells": [
+                    "읽힘",
+                    "`ld-linux-aarch64.so.1` 없음"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "alpine의 `Exec format error`는 첫 배포의 문구와 닮았지만, `.node` 파일의 이름이 함께 나옵니다. `node`는 이미 실행된 것입니다. slim의 가운데 줄은 파일이 **분명히 그 자리에 있는데** 없다고 합니다. 잘 읽히던 모듈에서 첫머리의 CPU 표시만 바꿔도 이 문구가 나왔으니, `COPY`가 빠졌는지만 찾지 않습니다."
+        },
+        {
+          "card": {
+            "term": "동적 링크와 로더",
+            "summary": "실행 파일 안에 없는 함수는 어디에서 올까",
+            "body": [
+              "C 라이브러리를 프로그램마다 복사해 넣으면 커지므로, 보통은 이름만 적어 두고 실행할 때 로더가 이어 줍니다. 이것이 **동적 링크**입니다. glibc의 로더는 `ld-linux-…`, musl의 로더는 `ld-musl-…`로 이름부터 다릅니다.",
+              "그래서 오류에 `ld-linux`가 보이면 glibc용 파일을 glibc가 없는 곳에서 읽었다고 볼 수 있습니다. 뒤의 `x86-64`나 `aarch64`는 그 파일이 어느 CPU용인지 알려 줍니다. 필요한 것을 모두 안에 넣은 **정적 링크** 프로그램은 C 라이브러리가 없어도 실행됩니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "프로그램이 필요로 하는 것은 연결 방법마다 어떻게 다를까?",
+              "note": "CPU는 어느 쪽이든 맞아야 합니다.",
+              "diagram": {
+                "type": "table",
+                "label": "동적 링크와 정적 링크의 비교",
+                "columns": [
+                  "동적 링크",
+                  "정적 링크"
+                ],
+                "rows": [
+                  {
+                    "label": "C 라이브러리",
+                    "cells": [
+                      "이미지에 필요",
+                      "프로그램 안에 있음"
+                    ]
+                  },
+                  {
+                    "label": "alpine에서",
+                    "cells": [
+                      "대개 musl용만 됨",
+                      "됨"
+                    ]
+                  },
+                  {
+                    "label": "예",
+                    "cells": [
+                      "node, sharp",
+                      "CGO를 끈 Go"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "text": "고치는 방법은 실행할 이미지 **안에서** 설치하는 것입니다. 폴더의 `node_modules`는 `.dockerignore`에 적습니다. 그러면 빌드 컨텍스트에서 빠져 `COPY . .`으로도 들어가지 않습니다."
+        },
+        {
+          "code": {
+            "title": ".dockerignore와 바꾼 Dockerfile",
+            "source": "# .dockerignore\nnode_modules\n.git\n.env\n.npmrc\n\n# Dockerfile (FROM과 CMD는 그대로)\nWORKDIR /app\nCOPY package.json package-lock.json ./\nRUN npm ci --omit=dev\nCOPY . ."
+          }
+        },
+        {
+          "text": "`npm ci`는 `package-lock.json`에 적힌 버전을 그대로 설치하고, `--omit=dev`는 개발할 때만 쓰는 패키지를 뺍니다. 안에서 설치했는데도 모듈이 없다면, 맥에서 만든 `package-lock.json`에 리눅스용 항목이 빠졌는지 봅니다. `package.json`을 먼저 담는 까닭은 2장에서 봅니다."
+        },
+        {
+          "myth": {
+            "wrong": "같은 Dockerfile로 만들었으니 이미지의 내용도 같다.",
+            "right": "`COPY . .`은 빌드하는 폴더의 내용을 담으므로 폴더가 다르면 이미지도 다릅니다. 기반 이미지의 태그가 다른 이미지로 옮겨져도 달라집니다."
+          }
+        }
+      ]
+    },
+    {
+      "title": "셋째 배포: 쓰는 사용자가 달랐습니다",
+      "blocks": [
+        {
+          "text": "이제 `sharp`까지 읽었는데 `EACCES: permission denied, mkdir '/app/cache'`가 나왔습니다. 개발 PC와 다른 것은 **실행한 사용자**입니다."
+        },
+        {
+          "text": "공식 Node.js 이미지는 사용자를 따로 적지 않으면 root(UID 0)로 실행됩니다. 개발 PC가 그랬습니다. 운영 태스크 정의에는 `\"user\": \"1000\"`이 있었습니다. 서버가 공격당해도 파일을 마음대로 고치지 못하게 root를 피한 바른 설정입니다."
+        },
+        {
+          "text": "빌드하는 동안의 명령도 root로 실행됩니다. 그래서 `WORKDIR`이 만든 `/app`의 주인은 root이고 권한은 `755`입니다. 주인은 쓸 수 있고, 다른 사용자는 읽고 들어갈 수만 있다는 뜻입니다. 폴더를 만들려면 그 위의 폴더에 쓸 수 있어야 하므로, UID 1000은 `cache`를 만들지 못합니다."
+        },
+        {
+          "text": "root에게는 이 권한 검사가 거의 적용되지 않습니다. 그래서 root로 시험하면 **권한 문제가 드러나지 않을 수 있습니다**."
+        },
+        {
+          "code": {
+            "title": "쓸 폴더만 실행 사용자에게 주기",
+            "source": "COPY . .\n# 쓸 폴더만 만들어 주인을 바꾼다\nRUN mkdir cache && chown node:node cache\n# 이 뒤의 명령과 서버는 node로 실행한다\nUSER node\nCMD [\"node\", \"server.mjs\"]\n\n# 운영과 같은 사용자로 확인\ndocker run --rm --user 1000 $IMAGE"
+          }
+        },
+        {
+          "text": "`node`는 공식 Node.js 이미지에 미리 만들어 둔 사용자이고 UID가 1000입니다. `/app` 전체가 아니라 `cache`만 넘긴 것은, 서버가 자기 코드까지 고칠 수 있게 할 까닭이 없기 때문입니다. 태스크 정의의 `user`는 Dockerfile의 `USER`보다 우선하므로 둘을 같게 둡니다."
+        },
+        {
+          "card": {
+            "term": "chown과 이미지 크기",
+            "summary": "주인만 바꿨는데 이미지가 왜 커질까",
+            "body": [
+              "레이어는 달라진 파일을 담습니다. 내용이 그대로여도 주인이 바뀌면 달라진 파일이라, `RUN chown -R`은 **파일을 통째로 한 번 더** 담습니다. 50MiB 파일이 든 폴더의 주인을 바꾸자 52MB짜리 레이어가 하나 더 생겼습니다.",
+              "`COPY --chown=node:node`는 담을 때 주인을 정하므로 한 번만 담깁니다. 거꾸로 `RUN rm`으로 지워도 이미지는 작아지지 않습니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "50MiB 파일은 이미지에서 얼마를 차지할까?",
+              "note": "기반 이미지를 뺀 크기입니다.",
+              "diagram": {
+                "type": "bars",
+                "label": "파일을 담은 방법마다 늘어난 이미지 크기",
+                "max": 110,
+                "rows": [
+                  {
+                    "label": "COPY --chown",
+                    "value": 52,
+                    "display": "52MB",
+                    "tone": "ok"
+                  },
+                  {
+                    "label": "COPY 뒤 rm",
+                    "value": 52,
+                    "display": "52MB",
+                    "tone": "warn"
+                  },
+                  {
+                    "label": "COPY 뒤 chown",
+                    "value": 105,
+                    "display": "105MB",
+                    "tone": "bad"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "card": {
+            "term": "읽기 전용 파일 시스템",
+            "summary": "컨테이너 안에서는 아무것도 못 쓰게 할 수 있을까",
+            "body": [
+              "태스크 정의의 `readonlyRootFilesystem`을 `true`로 하면 컨테이너의 파일 시스템을 읽기 전용으로 띄웁니다. 공격자가 프로그램을 내려받아 심는 일을 막을 때 씁니다.",
+              "이때는 주인이 맞아도 `/app/cache`에 쓸 수 없고, `EACCES`가 아니라 읽기 전용이라는 `EROFS`가 나옵니다. 그래서 쓸 곳에만 **볼륨**(컨테이너에 따로 연결하는 저장 공간)을 붙입니다.",
+              "볼륨에도 주인이 있습니다. ECS의 볼륨은 따로 정하지 않으면 주인이 root이고 권한이 `755`입니다. root의 볼륨을 붙여 보니 오류가 `EACCES`로 바뀌었을 뿐 여전히 쓰지 못했습니다. Dockerfile에서 `cache`의 주인을 바꾸고, `VOLUME`과 태스크 정의의 `containerPath`에 같은 경로를 적으면 그 주인을 물려받습니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "쓰기에 실패한 두 오류는 무엇이 다를까?",
+              "note": "둘 다 개발 PC에서 기본 설정으로 띄우면 나타나지 않습니다.",
+              "diagram": {
+                "type": "table",
+                "label": "EACCES와 EROFS의 비교",
+                "columns": [
+                  "EACCES",
+                  "EROFS"
+                ],
+                "rows": [
+                  {
+                    "label": "막은 것",
+                    "cells": [
+                      "파일의 권한",
+                      "읽기 전용 설정"
+                    ]
+                  },
+                  {
+                    "label": "root라면",
+                    "cells": [
+                      "대개 성공",
+                      "똑같이 실패"
+                    ]
+                  },
+                  {
+                    "label": "고칠 곳",
+                    "cells": [
+                      "주인, 실행 사용자",
+                      "볼륨과 그 주인"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "지운 비밀값도 레이어에 남습니다",
+      "blocks": [
+        {
+          "text": "팀은 다른 문제도 찾았습니다. 회사 전용 패키지를 받으려고 `COPY`로 넣은 `.npmrc`에 접속 토큰이 있었습니다. 설치한 뒤 `RUN rm`으로 지웠고, 컨테이너에 들어가 봐도 파일은 없었습니다."
+        },
+        {
+          "text": "하지만 `rm`도 레이어를 하나 더할 뿐입니다. 위의 레이어에 ‘지워졌다’는 표시만 남고, 파일은 **아래 레이어에 그대로** 있습니다. 이미지를 받은 사람은 레이어를 따로 풀어 볼 수 있습니다."
+        },
+        {
+          "text": "파일로 넣지 않아도 남을 수 있습니다. 이미지의 설정에는 **레이어마다 어떤 명령으로 만들었는지**가 적히고, `docker history`가 이것을 보여 줍니다. 빌드할 때 넘기는 값인 **빌드 인자**는 그 값을 쓴 `RUN` 명령의 기록에 함께 적힙니다. `ENV`에 넣으면 컨테이너의 환경 변수로도 보입니다."
+        },
+        {
+          "experiment": {
+            "setup": "같은 가짜 토큰을 빌드에 넘긴 뒤, 완성된 이미지를 파일로 꺼내 모든 레이어와 설정에서 토큰을 찾았습니다. ‘빌드 인자’는 `RUN`에서만 썼고, ‘ENV’는 그 인자를 환경 변수로 넣었습니다. ‘secret mount’는 그 명령을 실행하는 동안만 파일을 보여 주는 방법입니다.",
+            "output": "방법\t컨테이너 안\tdocker history\t토큰이 남은 곳\n빌드 인자\t없음\t보임\t이미지 설정\nENV\t보임\t보임\t이미지 설정\nCOPY 뒤 rm\t없음\t안 보임\tCOPY 레이어\nsecret mount\t없음\t안 보임\t없음",
+            "reading": "컨테이너 안에서 보이지 않는다고 없는 것이 아니었습니다. 빌드 인자는 `docker history`(긴 값은 `--no-trunc`)에, 지운 파일은 레이어에 있었습니다. secret mount만 이미지 어디에도 없었습니다."
+          }
+        },
+        {
+          "code": {
+            "title": "secret mount로 토큰 쓰기",
+            "source": "# Dockerfile\nRUN --mount=type=secret,id=npmrc,\\\ntarget=/root/.npmrc \\\n  npm ci --omit=dev\n\n# 빌드할 때 파일을 넘긴다\ndocker build \\\n  --secret id=npmrc,src=.npmrc ."
+          }
+        },
+        {
+          "text": "`.npmrc`가 빌드하는 폴더에 있으면 뒤의 `COPY . .`이 다시 담을 수 있습니다. 그래서 앞의 `.dockerignore`에 적어 두었습니다."
+        },
+        {
+          "text": "이미 올린 이미지에 토큰이 있었다면 이미지를 지우는 것으로 끝나지 않습니다. 누가 받아 갔는지 알 수 없으므로 **토큰부터 새로 발급**하고 옛것을 막습니다. DB 비밀번호처럼 실행할 때 필요한 값은 빌드에 넣지 않고 태스크 정의에서 비밀값 저장소를 가리킵니다."
+        }
+      ]
+    },
+    {
+      "title": "기반 이미지는 어떻게 고를까",
+      "blocks": [
+        {
+          "text": "alpine을 고른 까닭은 작기 때문이었습니다. 다시 본 후보는 셋입니다. **slim**은 데비안에서 필요한 것만 남긴 이미지이고, **distroless**는 셸과 패키지 관리자까지 뺀 이미지입니다."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "slim, alpine, distroless는 무엇이 다를까?",
+            "note": "크기는 amd64용 이미지를 내려받을 때의 압축 크기이고, 버전에 따라 달라집니다.",
+            "diagram": {
+              "type": "table",
+              "label": "Node.js 기반 이미지 세 가지의 비교",
+              "columns": [
+                "slim",
+                "alpine",
+                "distroless"
+              ],
+              "rows": [
+                {
+                  "label": "C 라이브러리",
+                  "cells": [
+                    "glibc",
+                    {
+                      "text": "musl",
+                      "tone": "warn"
+                    },
+                    "glibc"
+                  ]
+                },
+                {
+                  "label": "압축 크기",
+                  "cells": [
+                    "87MB",
+                    {
+                      "text": "63MB",
+                      "tone": "ok"
+                    },
+                    {
+                      "text": "62MB",
+                      "tone": "ok"
+                    }
+                  ]
+                },
+                {
+                  "label": "셸",
+                  "cells": [
+                    "있음",
+                    "있음",
+                    {
+                      "text": "없음",
+                      "tone": "warn"
+                    }
+                  ]
+                },
+                {
+                  "label": "안에서 설치",
+                  "cells": [
+                    {
+                      "text": "됨",
+                      "tone": "ok"
+                    },
+                    {
+                      "text": "됨",
+                      "tone": "ok"
+                    },
+                    {
+                      "text": "안 됨",
+                      "tone": "warn"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "slim은 24MB쯤 크지만 glibc를 씁니다. musl용을 내놓지 않는 패키지는 alpine에서 대개 직접 컴파일해야 합니다. glibc를 대신하는 호환 패키지로 풀리기도 하지만, 확인되지 않았다면 glibc 이미지를 고릅니다. Node.js 26도 리눅스 x64에서 glibc 환경은 1등급, musl 환경은 그 아래 2등급으로 지원합니다."
+        },
+        {
+          "text": "distroless에는 `npm`이 없으므로 다른 이미지에서 설치한 `node_modules`를 옮겨 담습니다. 설치도 **같은 C 라이브러리와 CPU**에서 합니다."
+        },
+        {
+          "text": "`sharp`는 musl용도 내놓으므로 상품 서버는 alpine에서도 됩니다. 그래도 팀은 **slim**을 골랐습니다. 곧 넣을 결제사의 네이티브 모듈이 glibc용만 있었기 때문입니다."
+        },
+        {
+          "text": "이렇게 고친 네 번째 배포에서 새 태스크가 떴습니다. 팀은 CI에 한 단계를 더했습니다. 올리기 전에 **UID 1000으로, 폴더를 연결하지 않고** 이미지를 띄워 `/health`에 답하는지 봅니다."
+        }
+      ]
+    },
+    {
+      "title": "시작하지 못한 태스크를 볼 때의 순서",
+      "blocks": [
+        {
+          "text": "오류 문구에서 **어느 단계까지 갔는지**부터 읽습니다. 서버 코드가 남긴 로그가 한 줄이라도 있으면 `node`는 실행된 것이니, 이미지 전체의 CPU 문제는 아닙니다."
+        },
+        {
+          "figure": {
+            "kind": "진단 흐름도",
+            "answers": "시작하지 못한 태스크에서 무엇을 차례로 물을까?",
+            "note": "번호는 아래 단계와 같습니다.",
+            "diagram": {
+              "type": "flow",
+              "label": "시작하지 못한 컨테이너의 문구로 멈춘 단계를 찾는 갈림길",
+              "nodes": [
+                {
+                  "id": "q1",
+                  "label": "1. 이미지를 받았나?",
+                  "col": 0,
+                  "row": 0
+                },
+                {
+                  "id": "a1",
+                  "label": "중지 사유",
+                  "col": 1,
+                  "row": 0,
+                  "sub": "이름, 권한, CPU별 목록",
+                  "tone": "warn"
+                },
+                {
+                  "id": "q2",
+                  "label": "2. node가 실행됐나?",
+                  "col": 0,
+                  "row": 1
+                },
+                {
+                  "id": "a2",
+                  "label": "CPU 아키텍처",
+                  "col": 1,
+                  "row": 1,
+                  "sub": "exec format error",
+                  "tone": "warn"
+                },
+                {
+                  "id": "q3",
+                  "label": "3. 모듈을 읽었나?",
+                  "col": 0,
+                  "row": 2
+                },
+                {
+                  "id": "a3",
+                  "label": "설치한 곳",
+                  "col": 1,
+                  "row": 2,
+                  "sub": "CPU, glibc와 musl",
+                  "tone": "warn"
+                },
+                {
+                  "id": "q4",
+                  "label": "4. 파일을 썼나?",
+                  "col": 0,
+                  "row": 3
+                },
+                {
+                  "id": "a4",
+                  "label": "실행 사용자",
+                  "col": 1,
+                  "row": 3,
+                  "sub": "EACCES, EROFS",
+                  "tone": "warn"
+                },
+                {
+                  "id": "end",
+                  "label": "설정과 서버 코드",
+                  "col": 0,
+                  "row": 4,
+                  "sub": "환경 변수, DB 연결",
+                  "tone": "warn"
+                }
+              ],
+              "edges": [
+                {
+                  "id": "n1",
+                  "from": "q1",
+                  "to": "a1",
+                  "label": "아니요"
+                },
+                {
+                  "id": "y1",
+                  "from": "q1",
+                  "to": "q2",
+                  "label": "예"
+                },
+                {
+                  "id": "n2",
+                  "from": "q2",
+                  "to": "a2",
+                  "label": "아니요"
+                },
+                {
+                  "id": "y2",
+                  "from": "q2",
+                  "to": "q3",
+                  "label": "예"
+                },
+                {
+                  "id": "n3",
+                  "from": "q3",
+                  "to": "a3",
+                  "label": "아니요"
+                },
+                {
+                  "id": "y3",
+                  "from": "q3",
+                  "to": "q4",
+                  "label": "예"
+                },
+                {
+                  "id": "n4",
+                  "from": "q4",
+                  "to": "a4",
+                  "label": "아니요"
+                },
+                {
+                  "id": "y4",
+                  "from": "q4",
+                  "to": "end",
+                  "label": "예"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "steps": [
+            {
+              "symptom": "1. 이미지를 받았는지 봅니다",
+              "look": "0장처럼 `describe-tasks`에서 `stoppedReason`과 컨테이너의 `reason`, `exitCode`를 봅니다.",
+              "judge": "`CannotPullContainerError`면 이름과 권한, 네트워크에 더해, 이미지에 태스크의 CPU용이 있는지도 봅니다. 종료 코드가 있으면 이미지는 받은 것이니 로그로 갑니다."
+            },
+            {
+              "symptom": "2. 로그의 첫 줄을 봅니다",
+              "look": "`exec format error`가 있는지 보고, 이미지의 `Architecture`와 태스크 정의의 `cpuArchitecture`를 견줍니다.",
+              "judge": "둘이 다르면 CPU가 유력합니다. 둘이 같은데도 이 문구가 나오면 실행 파일을 다른 CPU용으로 담았는지, 시작 스크립트의 첫 줄이 빠졌는지 봅니다. `.node` 파일의 이름이 함께 있으면 3번으로 갑니다."
+            },
+            {
+              "symptom": "3. 모듈 이름이 나오는지 봅니다",
+              "look": "`ERR_DLOPEN_FAILED`, `invalid ELF header`, `ld-linux`, `Could not load`를 찾고, `node_modules`를 어디에서 설치했는지 Dockerfile에서 봅니다.",
+              "judge": "폴더에서 담아 왔다면 설치한 곳이 유력합니다. 이미지 안에서 설치했다면 그 CPU와 C 라이브러리용을 패키지가 내놓는지, `package-lock.json`에 있는지 봅니다."
+            },
+            {
+              "symptom": "4. 쓰기 오류인지 봅니다",
+              "look": "`EACCES`나 `EROFS`와 함께 나온 경로를 봅니다. 같은 이미지를 `--user 1000`으로 띄워 `id`와 `ls -ld`로 사용자와 주인을 봅니다.",
+              "judge": "운영과 같은 사용자로 띄워 같은 오류가 나면 권한이 원인입니다. 나지 않으면 읽기 전용 설정이나 연결한 볼륨의 주인을 봅니다."
+            }
+          ]
+        },
+        {
+          "text": "distroless 이미지에는 `ls`가 없습니다. 시작 명령이 `node`이므로, `-e` 뒤에 코드를 넘겨 `fs.statSync`로 주인을 확인합니다."
+        },
+        {
+          "text": "이제 서버는 시작합니다. 그런데 문구 한 줄만 고쳐도 배포에 10분이 걸립니다. 2장에서 그 까닭을 봅니다."
+        }
+      ]
+    }
+  ],
+  "practice": {
+    "question": "Node.js 서버 세 개의 기반 이미지를 정합니다. 조건을 읽고 가장 알맞은 것을 골라 보세요.",
+    "options": [
+      {
+        "id": "slim",
+        "label": "slim"
+      },
+      {
+        "id": "alpine",
+        "label": "alpine"
+      },
+      {
+        "id": "dist",
+        "label": "distroless"
+      }
+    ],
+    "cases": [
+      {
+        "label": "결제 서버",
+        "conditions": [
+          "결제사의 네이티브 모듈은 glibc용뿐이고 alpine은 지원하지 않습니다.",
+          "장애가 나면 컨테이너에 셸로 들어가 확인합니다.",
+          "이미지 크기는 100MB까지 괜찮습니다."
+        ],
+        "judge": {
+          "slim": {
+            "fit": "best",
+            "why": "glibc가 있어 모듈을 그대로 읽고, 셸도 있습니다. 87MB라 크기 조건에도 맞습니다."
+          },
+          "alpine": {
+            "fit": "poor",
+            "why": "musl을 쓰고, 결제사가 alpine을 지원하지 않습니다. 모듈이 읽히더라도 믿고 쓸 수 없습니다."
+          },
+          "dist": {
+            "fit": "poor",
+            "why": "glibc는 있지만 셸이 없어, 장애 때 들어가 확인하는 지금의 방법을 쓸 수 없습니다."
+          }
+        }
+      },
+      {
+        "label": "매장 단말 서버",
+        "conditions": [
+          "느린 매장 회선으로 받아 크기가 가장 중요합니다.",
+          "네이티브 모듈을 쓰지 않습니다.",
+          "매장에서 셸로 들어가 설정을 확인합니다."
+        ],
+        "judge": {
+          "slim": {
+            "fit": "ok",
+            "why": "모두 되지만 alpine보다 24MB쯤 더 받습니다. 크기가 가장 중요하다는 조건에서 밀립니다."
+          },
+          "alpine": {
+            "fit": "best",
+            "why": "셸이 있는 둘 가운데 더 작습니다. 네이티브 모듈이 없어 C 라이브러리가 달라도 걸릴 것이 적습니다."
+          },
+          "dist": {
+            "fit": "poor",
+            "why": "크기는 비슷하게 작지만 셸이 없어 매장에서 들어가 볼 수 없습니다."
+          }
+        }
+      },
+      {
+        "label": "외부 공개 서버",
+        "conditions": [
+          "보안 규정상 운영 이미지에 셸을 둘 수 없습니다.",
+          "네이티브 모듈은 glibc용만 있습니다.",
+          "로그와 지표만으로 문제를 찾고 있습니다."
+        ],
+        "judge": {
+          "slim": {
+            "fit": "poor",
+            "why": "glibc는 맞지만 셸이 들어 있어 규정을 지키지 못합니다."
+          },
+          "alpine": {
+            "fit": "poor",
+            "why": "셸이 들어 있어 규정을 지키지 못하고, glibc용 모듈도 대개 읽지 못합니다."
+          },
+          "dist": {
+            "fit": "best",
+            "why": "셸이 없고 glibc를 씁니다. 의존성은 같은 CPU의 glibc 이미지에서 설치해 옮겨 담습니다."
+          }
+        }
+      }
+    ],
+    "rule": "먼저 네이티브 모듈이 어느 C 라이브러리용인지 묻습니다. 다음으로 운영에서 셸이 필요한지, 있으면 안 되는지 봅니다. 그래도 둘이 남으면 크기로 고릅니다."
+  },
+  "explain": {
+    "prompt": "동료가 \"제 PC에서는 이 이미지가 잘 떠요. 서버 쪽 문제 아닌가요?\"라고 말합니다. 30초 안에 설명해 보세요.",
+    "answer": "이미지에는 파일과 기본 설정만 있습니다. 커널과 CPU는 띄우는 서버의 것을 쓰고, 실행 사용자도 태스크 정의에서 바뀝니다. PC에서는 다른 CPU의 프로그램도 에뮬레이션으로 실행되고, root라서 권한 문제도 드러나지 않습니다. 오류 문구로 어디까지 갔는지 봅니다. `exec format error`면 CPU를 보되 `.node` 파일의 이름이 함께 있으면 모듈입니다. 모듈을 못 읽었으면 설치한 곳을, `EACCES`면 실행 사용자와 그 경로의 주인을 봅니다. 확인할 때는 운영과 같은 CPU와 사용자로 띄웁니다."
+  },
+  "sources": [
+    {
+      "title": "Docker: 이미지 레이어와 쓰기 층",
+      "url": "https://docs.docker.com/engine/storage/drivers/",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Docker: Dockerfile의 명령",
+      "url": "https://docs.docker.com/reference/dockerfile/",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Docker: 빌드 컨텍스트와 .dockerignore",
+      "url": "https://docs.docker.com/build/concepts/context/",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Docker: 멀티 플랫폼 이미지와 에뮬레이션",
+      "url": "https://docs.docker.com/build/building/multi-platform/",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Docker: 빌드의 비밀값",
+      "url": "https://docs.docker.com/build/building/secrets/",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "OCI: 레이어와 지운 파일의 표시",
+      "url": "https://github.com/opencontainers/image-spec/blob/main/layer.md",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "OCI: CPU별 이미지의 목록",
+      "url": "https://github.com/opencontainers/image-spec/blob/main/image-index.md",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Amazon ECS: runtimePlatform, user, readonlyRootFilesystem",
+      "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_definition_parameters.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Docker: 빌드 인자와 ENV가 이미지에 남는 곳",
+      "url": "https://docs.docker.com/build/building/variables/",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Node.js 공식 이미지: 시작 스크립트",
+      "url": "https://github.com/nodejs/docker-node/blob/main/docker-entrypoint.sh",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Amazon ECS: 볼륨의 주인과 권한",
+      "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/bind-mounts.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Amazon ECS: CannotPullContainer 오류",
+      "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_cannot_pull_image.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "AWS re:Post: exec format 오류",
+      "url": "https://repost.aws/knowledge-center/ecs-task-exec-format-error",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "리눅스: execve의 ENOEXEC",
+      "url": "https://man7.org/linux/man-pages/man2/execve.2.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "리눅스: ELF 파일의 CPU 표시",
+      "url": "https://man7.org/linux/man-pages/man5/elf.5.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "리눅스: 라이브러리를 찾는 순서",
+      "url": "https://man7.org/linux/man-pages/man8/ld.so.8.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "리눅스: root가 건너뛰는 권한 검사",
+      "url": "https://man7.org/linux/man-pages/man7/capabilities.7.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Node.js 공식 이미지: slim, alpine",
+      "url": "https://github.com/nodejs/docker-node/blob/main/README.md",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Node.js 공식 이미지: node 사용자",
+      "url": "https://github.com/nodejs/docker-node/blob/main/docs/BestPractices.md",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Node.js: glibc와 musl의 지원 등급",
+      "url": "https://github.com/nodejs/node/blob/v26.x/BUILDING.md",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "distroless: 셸이 없는 이미지",
+      "url": "https://github.com/GoogleContainerTools/distroless/blob/main/README.md",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "distroless: Node.js 이미지",
+      "url": "https://github.com/GoogleContainerTools/distroless/blob/main/nodejs/README.md",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "sharp: 설치와 CPU, C 라이브러리",
+      "url": "https://sharp.pixelplumbing.com/install/",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "npm: npm ci",
+      "url": "https://docs.npmjs.com/cli/v11/commands/npm-ci",
+      "version": "2026-12 확인"
+    }
+  ]
+}
