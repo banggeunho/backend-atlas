@@ -621,7 +621,7 @@
   {"term": "자식 프로세스(child process)", "aliases": ["자식 프로세스"], "is": "다른 프로세스가 만든 프로세스입니다. 만든 쪽을 부모 프로세스라고 합니다.", "chapter": "linux/01-process-thread"},
   {"term": "자체 서명 인증서", "aliases": ["자체 서명 인증서", "자체 서명"], "is": "인증 기관을 거치지 않고 스스로 서명한 인증서입니다. 따로 등록하지 않으면 클라이언트가 믿지 않으므로 주로 시험에 씁니다.", "chapter": "network/06-tls-certificates"},
   {"term": "작업 큐(queue)", "aliases": ["작업 큐"], "is": "할 일을 차례로 쌓아 두고, 처리하는 프로그램이 하나씩 꺼내 가는 곳입니다. 일이 몰려도 정한 속도로 처리할 수 있습니다.", "chapter": "transactions/02-lost-update"},
-  {"term": "작업자(worker)", "aliases": ["작업자"], "is": "큐에서 할 일을 꺼내 처리하는 프로그램입니다. 수를 정해 두면 동시에 처리하는 양도 정해집니다.", "chapter": "aws-network/08-nat-ports", "only": ["aws-network"]},
+  {"term": "작업자(worker)", "aliases": ["작업자"], "is": "큐에서 할 일을 꺼내 처리하는 프로그램입니다. 수를 정해 두면 동시에 처리하는 양도 정해집니다.", "chapter": "aws-network/08-nat-ports", "only": ["aws-network", "node"]},
   {"term": "장애 전파(cascading failure)", "aliases": ["장애 전파", "cascading failure"], "is": "한 서버의 문제가 그 서버를 부르는 다른 서버로 차례차례 번지는 일입니다.", "chapter": "network/05-timeouts-retries"},
   {"term": "장애 조치(failover)", "aliases": ["장애 조치", "failover", "장애 전환"], "is": "쓰던 서버나 데이터베이스가 멈췄을 때 준비해 둔 다른 것이 역할을 넘겨받는 일입니다.", "chapter": "network/00-request-path"},
   {"term": "재검증(revalidation)", "aliases": ["재검증"], "is": "저장 시간이 끝난 응답을 버리기 전에, 바뀌었는지 원본 서버에 확인하는 일입니다. 그대로라면 본문을 다시 받지 않습니다.", "chapter": "aws-network/02-cloudfront-cache"},
@@ -834,5 +834,12 @@
   {"term": "drain", "aliases": ["drain"], "is": "스트림의 내부 버퍼가 비어 다시 써도 된다고 알리는 이벤트입니다.", "chapter": "node/06-streams", "only": ["node"]},
   {"term": "pipeline", "aliases": ["pipeline"], "is": "스트림을 이어 속도를 맞추고, 하나가 실패하면 나머지도 멈추게 하는 Node.js의 함수입니다.", "chapter": "node/06-streams", "only": ["node"]},
   {"term": "비동기 제너레이터", "aliases": ["비동기 제너레이터"], "is": "값을 하나 내주고 멈췄다가, 다음 값을 달라고 하면 이어서 실행하는 비동기 함수입니다.", "chapter": "node/06-streams"},
-  {"term": "DB 커서", "aliases": ["DB 커서", "커서"], "is": "쿼리 결과의 위치를 DB에 두고 정한 건수씩 가져오는 기능입니다.", "chapter": "node/06-streams", "only": ["node"]}
+  {"term": "DB 커서", "aliases": ["DB 커서", "커서"], "is": "쿼리 결과의 위치를 DB에 두고 정한 건수씩 가져오는 기능입니다.", "chapter": "node/06-streams", "only": ["node"]},
+  {"term": "새 영역", "aliases": ["새 영역", "young generation"], "is": "V8이 새로 만든 객체를 두는 작은 힙 영역입니다.", "chapter": "node/07-garbage-collection"},
+  {"term": "오래된 영역", "aliases": ["오래된 영역", "old generation"], "is": "Scavenge를 두 번 살아남은 객체를 두는 힙 영역입니다.", "chapter": "node/07-garbage-collection"},
+  {"term": "Scavenge", "aliases": ["Scavenge"], "is": "새 영역에서 쓰는 객체만 옮기고 나머지 자리를 비우는 가비지 컬렉션입니다.", "chapter": "node/07-garbage-collection"},
+  {"term": "Mark-Compact", "aliases": ["Mark-Compact"], "is": "힙 전체에서 쓰는 객체를 표시하고 나머지 자리를 되찾는 가비지 컬렉션입니다.", "chapter": "node/07-garbage-collection"},
+  {"term": "semi-space", "aliases": ["semi-space"], "is": "새 객체를 놓는 자리를 똑같이 둘로 나눈 절반입니다. 한쪽이 차면 쓰는 것만 다른 쪽으로 복사합니다.", "chapter": "node/07-garbage-collection"},
+  {"term": "힙 한도", "aliases": ["힙 한도"], "is": "V8의 힙이 커질 수 있는 최대 크기입니다. 오래된 영역의 한도에 새 영역의 몫을 더한 값입니다.", "chapter": "node/07-garbage-collection"},
+  {"term": "write barrier", "aliases": ["write barrier"], "is": "객체에 값을 쓸 때 함께 실행해, 오래된 객체가 새 객체를 가리키게 된 자리를 적어 두는 코드입니다.", "chapter": "node/07-garbage-collection"}
 ]
