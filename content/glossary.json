@@ -867,6 +867,8 @@
   {"term": "semi-space", "aliases": ["semi-space"], "is": "새 객체를 놓는 자리를 똑같이 둘로 나눈 절반입니다. 한쪽이 차면 쓰는 것만 다른 쪽으로 복사합니다.", "chapter": "node/07-garbage-collection"},
   {"term": "힙 한도", "aliases": ["힙 한도"], "is": "V8의 힙이 커질 수 있는 최대 크기입니다. 오래된 영역의 한도에 새 영역의 몫을 더한 값입니다.", "chapter": "node/07-garbage-collection"},
   {"term": "write barrier", "aliases": ["write barrier"], "is": "객체에 값을 쓸 때 함께 실행해, 오래된 객체가 새 객체를 가리키게 된 자리를 적어 두는 코드입니다.", "chapter": "node/07-garbage-collection"},
+  {"term": "sharp", "aliases": ["sharp"], "is": "Node.js에서 사진의 크기와 형식을 바꿀 때 쓰는 라이브러리입니다. 계산은 C 라이브러리 libvips가 메인 스레드 밖에서 합니다.", "chapter": "node/12-design-practice"},
+  {"term": "오토스케일링(auto scaling)", "aliases": ["오토스케일링"], "is": "지표나 정한 시각에 맞춰 서버나 컨테이너의 수를 저절로 늘리고 줄이는 기능입니다.", "chapter": "node/12-design-practice"},
   {"term": "진단 보고서(diagnostic report)", "aliases": ["진단 보고서", "diagnostic report"], "is": "그 순간의 스택, 힙 통계, 열린 연결, CPU 사용량을 JSON 파일 하나에 적는 Node.js의 기능입니다.", "chapter": "node/11-diagnosis"},
   {"term": "진행 중인 요청 수", "aliases": ["진행 중인 요청 수"], "is": "받았지만 아직 답하지 않은 요청의 수입니다.", "chapter": "node/11-diagnosis"},
   {"term": "풀 확인", "aliases": ["풀 확인"], "is": "금방 끝나는 파일 작업을 스레드 풀에 맡겨 돌아올 때까지 걸린 시간입니다. 길면 앞에 밀린 일이 있습니다.", "chapter": "node/11-diagnosis"},

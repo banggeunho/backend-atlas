@@ -1,0 +1,38 @@
+# 주문과 사진 변환을 어디에 두는지에 따라 주문의 응답 시간과 변환량을 잰다. 호스트 포트는 열지 않는다.
+# 실행: ./run.sh test | solo | usual | event | big
+x-node: &node
+  image: node:26.15.1-slim
+  init: true
+  working_dir: /lab
+  volumes: ['.:/lab:ro']
+  command: timeout 100 node server.mjs
+  mem_limit: 512m
+  memswap_limit: 512m
+  pids_limit: 100
+services:
+  server:
+    <<: *node
+    container_name: ${PREFIX:-node-design-practice}-server
+    cpus: ${SERVER_CPUS:-1}
+    environment: { MODE: '${MODE:-none}', SIZE: '${SIZE:-1}', ROUNDS: '4' }
+    restart: ${RESTART:-no}
+  converter:
+    <<: *node
+    container_name: ${PREFIX:-node-design-practice}-converter
+    cpus: ${CONVERTER_CPUS:-1}
+    environment: { ROLE: '${ROLE:-converter}', SIZE: '${SIZE:-1}', ROUNDS: '4' }
+    restart: ${RESTART:-no}
+    profiles: [converter]
+  queue:
+    <<: *node
+    container_name: ${PREFIX:-node-design-practice}-queue
+    cpus: 1
+    environment: { ROLE: queue }
+    profiles: [queue]
+  load:
+    <<: *node
+    container_name: ${PREFIX:-node-design-practice}-load
+    cpus: 2
+    command: ['true']
+    environment: { HOSTS: '${HOSTS:-server}', QUEUE: '${QUEUE:-}' }
+    profiles: [load]
