@@ -866,5 +866,11 @@
   {"term": "Mark-Compact", "aliases": ["Mark-Compact"], "is": "힙 전체에서 쓰는 객체를 표시하고 나머지 자리를 되찾는 가비지 컬렉션입니다.", "chapter": "node/07-garbage-collection"},
   {"term": "semi-space", "aliases": ["semi-space"], "is": "새 객체를 놓는 자리를 똑같이 둘로 나눈 절반입니다. 한쪽이 차면 쓰는 것만 다른 쪽으로 복사합니다.", "chapter": "node/07-garbage-collection"},
   {"term": "힙 한도", "aliases": ["힙 한도"], "is": "V8의 힙이 커질 수 있는 최대 크기입니다. 오래된 영역의 한도에 새 영역의 몫을 더한 값입니다.", "chapter": "node/07-garbage-collection"},
-  {"term": "write barrier", "aliases": ["write barrier"], "is": "객체에 값을 쓸 때 함께 실행해, 오래된 객체가 새 객체를 가리키게 된 자리를 적어 두는 코드입니다.", "chapter": "node/07-garbage-collection"}
+  {"term": "write barrier", "aliases": ["write barrier"], "is": "객체에 값을 쓸 때 함께 실행해, 오래된 객체가 새 객체를 가리키게 된 자리를 적어 두는 코드입니다.", "chapter": "node/07-garbage-collection"},
+  {"term": "진단 보고서(diagnostic report)", "aliases": ["진단 보고서", "diagnostic report"], "is": "그 순간의 스택, 힙 통계, 열린 연결, CPU 사용량을 JSON 파일 하나에 적는 Node.js의 기능입니다.", "chapter": "node/11-diagnosis"},
+  {"term": "진행 중인 요청 수", "aliases": ["진행 중인 요청 수"], "is": "받았지만 아직 답하지 않은 요청의 수입니다.", "chapter": "node/11-diagnosis"},
+  {"term": "풀 확인", "aliases": ["풀 확인"], "is": "금방 끝나는 파일 작업을 스레드 풀에 맡겨 돌아올 때까지 걸린 시간입니다. 길면 앞에 밀린 일이 있습니다.", "chapter": "node/11-diagnosis"},
+  {"term": "연결 대기", "aliases": ["연결 대기"], "is": "커넥션 풀에서 연결을 빌릴 때까지 기다린 시간입니다.", "chapter": "node/11-diagnosis"},
+  {"term": "pg_stat_activity", "aliases": ["pg_stat_activity"], "is": "PostgreSQL의 연결마다 지금 무엇을 하는지 보여 주는 뷰입니다.", "chapter": "node/11-diagnosis"},
+  {"term": "idle in transaction", "aliases": ["idle in transaction"], "is": "트랜잭션을 연 채 다음 명령을 기다리는 PostgreSQL 연결의 상태입니다.", "chapter": "node/11-diagnosis"}
 ]
