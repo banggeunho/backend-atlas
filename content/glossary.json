@@ -494,7 +494,7 @@
   {"term": "배포(distribution)", "aliases": ["CloudFront 배포", "distribution"], "is": "CloudFront 설정 하나의 단위입니다. 어떤 도메인으로 받아 어느 원본 서버로 보낼지를 묶어 둡니다. 새 코드를 내보내는 배포와는 다릅니다.", "chapter": "aws-network/02-cloudfront-cache"},
   {"term": "백분위(percentile)", "aliases": ["백분위"], "is": "값을 작은 것부터 늘어놓았을 때 어느 위치에 있는 값인지 나타내는 방법입니다. 평균에 묻히는 느린 요청을 볼 때 씁니다.", "chapter": "aws-network/04-alb-5xx"},
   {"term": "버전 컬럼(version column)", "aliases": ["버전 컬럼"], "is": "행을 고칠 때마다 1씩 올리는 숫자를 담은 컬럼입니다. 읽었을 때와 숫자가 다르면 누군가 먼저 고쳤다는 뜻입니다.", "chapter": "transactions/02-lost-update"},
-  {"term": "버킷(bucket)", "aliases": ["버킷"], "is": "S3에서 파일을 담는 가장 큰 단위의 저장 공간입니다. 누가 읽고 쓸 수 있는지를 버킷마다 정할 수 있습니다.", "chapter": "aws-network/11-design-practice"},
+  {"term": "버킷(bucket)", "aliases": ["버킷"], "is": "S3에서 파일을 담는 가장 큰 단위의 저장 공간입니다. 누가 읽고 쓸 수 있는지를 버킷마다 정할 수 있습니다.", "chapter": "aws-network/11-design-practice", "only": ["network", "aws-network", "linux", "node", "containers", "transactions"]},
   {"term": "버퍼(buffer)", "aliases": ["버퍼"], "is": "데이터를 옮기기 전에 잠시 모아 두는 메모리입니다.", "chapter": "linux/00-overview"},
   {"term": "별칭 레코드(alias record)", "aliases": ["별칭 레코드", "별칭(alias) 레코드"], "is": "Route 53에서 AWS 자원을 가리키는 레코드입니다. Route 53이 자원의 주소를 대신 찾아 바로 IP로 답합니다.", "chapter": "aws-network/01-route53"},
   {"term": "병렬도(parallelism)", "aliases": ["병렬도"], "is": "같은 순간에 함께 실행하는 일의 수입니다.", "chapter": "linux/02-cpu-throttling"},
@@ -524,7 +524,7 @@
   {"term": "서비스 디스커버리(service discovery)", "aliases": ["서비스 디스커버리"], "is": "자주 바뀌는 서버 주소를 이름으로 찾는 일입니다. 서버를 늘리거나 교체해도 부르는 쪽의 설정을 고치지 않아도 됩니다.", "chapter": "network/01-dns-and-failover"},
   {"term": "서비스 메시(service mesh)", "aliases": ["서비스 메시"], "is": "서비스 사이의 통신을 옆에 둔 프록시가 대신 맡게 하는 구성입니다. 요청 나누기와 암호화를 코드 밖에서 처리합니다.", "chapter": "network/08-grpc"},
   {"term": "서비스 수준 목표(SLO)", "aliases": ["서비스 수준 목표", "SLO"], "is": "서비스가 지키기로 정한 품질의 목표값입니다. “요청의 99.9%를 1초 안에 끝낸다”처럼 숫자로 정합니다.", "chapter": "network/05-timeouts-retries"},
-  {"term": "세그먼트와 MSS", "aliases": ["세그먼트", "MSS"], "is": "세그먼트는 TCP가 데이터를 나눠 보내는 한 조각입니다. MSS는 그 한 조각에 담을 수 있는 데이터의 최대 크기입니다.", "chapter": "network/03-throughput"},
+  {"term": "세그먼트와 MSS", "aliases": ["세그먼트", "MSS"], "is": "세그먼트는 TCP가 데이터를 나눠 보내는 한 조각입니다. MSS는 그 한 조각에 담을 수 있는 데이터의 최대 크기입니다.", "chapter": "network/03-throughput", "only": ["network", "aws-network", "linux", "node"]},
   {"term": "세마포어(semaphore)", "aliases": ["세마포어", "semaphore"], "is": "동시에 들어갈 수 있는 수를 정해 두는 장치입니다. 자리가 없으면 누가 나올 때까지 기다립니다.", "chapter": "linux/05-locks"},
   {"term": "세션 ID(sid)", "aliases": ["세션 ID", "sid"], "is": "서버가 연결이나 로그인 상태를 구분하려고 발급하는 식별자입니다. 이후 요청은 이 값으로 자기 상태를 가리킵니다.", "chapter": "network/09-websocket"},
   {"term": "세션 재개(session resumption)", "aliases": ["세션 재개", "session resumption"], "is": "전에 접속한 서버에 다시 연결할 때 지난번 정보를 이용해 상대 확인 절차를 줄이는 기능입니다.", "chapter": "network/06-tls-certificates"},
@@ -948,5 +948,10 @@
   {"term": "대기 시간(cooldown)", "aliases": ["cooldown"], "is": "태스크 수를 바꾼 뒤, 그 효과가 지표에 나타날 때까지 다음 변경을 제한하는 시간입니다.", "chapter": "containers/07-auto-scaling"},
   {"term": "태스크당 요청 수", "aliases": ["ALBRequestCountPerTarget"], "is": "대상 그룹이 받은 요청 수를 정상인 태스크 수로 나눈 평균입니다. 정상인 태스크가 없으면 등록된 전체 수로 나눕니다.", "chapter": "containers/07-auto-scaling"},
   {"term": "예약 확장(scheduled scaling)", "aliases": ["예약 확장"], "is": "정한 시각에 태스크 수의 최소와 최대를 바꾸는 확장 방식입니다.", "chapter": "containers/07-auto-scaling"},
-  {"term": "Service Quotas", "aliases": ["Service Quotas"], "is": "AWS 계정의 한도를 보고 늘려 달라고 신청하는 서비스입니다.", "chapter": "containers/07-auto-scaling"}
+  {"term": "Service Quotas", "aliases": ["Service Quotas"], "is": "AWS 계정의 한도를 보고 늘려 달라고 신청하는 서비스입니다.", "chapter": "containers/07-auto-scaling"},
+  {"term": "대상 상태(target health)", "aliases": ["대상 상태"], "is": "로드 밸런서가 대상 그룹의 서버마다 매기는 상태입니다. 요청을 받을 수 있으면 healthy입니다.", "chapter": "containers/10-diagnosis"},
+  {"term": "확장 활동(scaling activity)", "aliases": ["확장 활동"], "is": "자동 확장이 태스크 수를 늘리거나 줄인 일과 그 까닭을 적은 기록입니다.", "chapter": "containers/10-diagnosis"},
+  {"term": "Fargate 유지 보수(task retirement)", "aliases": ["Fargate 유지 보수"], "is": "AWS가 Fargate의 바탕 시스템을 새것으로 바꾸려고 실행 중인 태스크를 멈추고 교체하는 일입니다.", "chapter": "containers/10-diagnosis"},
+  {"term": "가용 영역 재분배(Availability Zone rebalancing)", "aliases": ["가용 영역 재분배"], "is": "태스크가 한 가용 영역에 몰렸을 때, 적은 영역에 새로 띄우고 많은 영역의 것을 멈추는 ECS의 기능입니다.", "chapter": "containers/10-diagnosis"},
+  {"term": "AWS Health", "aliases": ["AWS Health"], "is": "내 AWS 자원에 영향을 주는 장애와 유지 보수를 알려 주는 AWS의 서비스입니다.", "chapter": "containers/10-diagnosis"}
 ]
