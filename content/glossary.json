@@ -1253,5 +1253,6 @@
   {"term": "크롤링(crawling)", "aliases": ["크롤링"], "is": "공개된 웹페이지를 프로그램으로 읽어 필요한 내용을 모으는 일입니다.", "chapter": "data-collection/01-source-choice"},
   {"term": "호출 한도(rate limit)", "aliases": ["호출 한도"], "is": "정해진 시간에 API로 보낼 수 있는 요청의 수나 양입니다. 넘으면 상대가 거절합니다.", "chapter": "data-collection/02-call-budget"},
   {"term": "액세스 토큰(access token)", "aliases": ["액세스 토큰"], "is": "API를 부를 때 함께 내는, 기한이 있는 증명입니다. 기한이 지나면 새로 받아야 합니다.", "chapter": "data-collection/02-call-budget"},
-  {"term": "갱신 토큰(refresh token)", "aliases": ["갱신 토큰", "refresh token"], "is": "액세스 토큰의 기한이 끝났을 때 새것을 받으려고 내는 증명입니다. 한 번 쓰면 바뀌는 상대도 있습니다.", "chapter": "data-collection/02-call-budget"}
+  {"term": "갱신 토큰(refresh token)", "aliases": ["갱신 토큰", "refresh token"], "is": "액세스 토큰의 기한이 끝났을 때 새것을 받으려고 내는 증명입니다. 한 번 쓰면 바뀌는 상대도 있습니다.", "chapter": "data-collection/02-call-budget"},
+  {"term": "페이지 커서(cursor)", "aliases": ["커서"], "is": "목록에서 다음에 이어 받을 위치를 가리키는 값입니다. 앞 쪽의 답에 담겨 오고, 다음 요청에 그대로 넣습니다.", "chapter": "data-collection/03-moving-list", "only": ["data-collection"]}
 ]
