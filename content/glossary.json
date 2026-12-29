@@ -1141,5 +1141,6 @@
   {"term": "pg_terminate_backend", "aliases": ["pg_terminate_backend"], "is": "다른 세션의 연결을 끊는 PostgreSQL 함수입니다. 커밋하지 않은 변경은 롤백됩니다.", "chapter": "transactions/16-diagnosis"},
   {"term": "pg_read_all_stats", "aliases": ["pg_read_all_stats"], "is": "다른 사용자의 세션과 통계까지 볼 수 있게 하는 PostgreSQL의 역할입니다.", "chapter": "transactions/16-diagnosis"},
   {"term": "log_lock_waits", "aliases": ["log_lock_waits"], "is": "deadlock_timeout보다 오래 락을 기다리면 서버 로그에 남기는 PostgreSQL의 설정입니다. 19부터 기본으로 켜져 있습니다.", "chapter": "transactions/16-diagnosis"},
-  {"term": "pg_stat_lock", "aliases": ["pg_stat_lock"], "is": "락을 기다린 횟수와 시간을 락의 종류마다 쌓는 통계입니다. PostgreSQL 19부터 있습니다.", "chapter": "transactions/16-diagnosis"}
+  {"term": "pg_stat_lock", "aliases": ["pg_stat_lock"], "is": "락을 기다린 횟수와 시간을 락의 종류마다 쌓는 통계입니다. PostgreSQL 19부터 있습니다.", "chapter": "transactions/16-diagnosis"},
+  {"term": "대조(reconciliation)", "aliases": ["대조", "reconciliation"], "is": "따로 적힌 두 기록이 서로 맞는지 견주는 일입니다. 어긋난 것을 찾아 고치는 데 씁니다.", "chapter": "transactions/17-design-practice", "only": ["transactions"]}
 ]
