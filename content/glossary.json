@@ -1188,5 +1188,6 @@
   {"term": "포이즌 메시지(poison message)", "aliases": ["포이즌 메시지"], "is": "몇 번을 다시 해도 처리하지 못하는 메시지입니다. 그대로 두면 같은 파티션의 뒤가 모두 기다립니다.", "chapter": "kafka/10-poison-messages", "only": ["kafka"]},
   {"term": "DLQ(dead letter queue)", "aliases": ["DLQ"], "is": "처리하지 못한 메시지를 따로 옮겨 두는 토픽입니다. 뒤의 메시지를 계속 처리하고 나중에 살펴봅니다.", "chapter": "kafka/10-poison-messages", "only": ["kafka"]},
   {"term": "재시도 토픽", "aliases": ["재시도 토픽"], "is": "지금 실패한 메시지를 옮겨 두었다가 얼마 뒤 다시 처리하게 하는 토픽입니다. 뒤의 메시지가 앞질러 갑니다.", "chapter": "kafka/10-poison-messages", "only": ["kafka"]},
-  {"term": "발행기(outbox relay)", "aliases": ["발행기"], "is": "outbox 테이블에 저장된 이벤트를 읽어 Kafka에 보내는 프로그램입니다.", "chapter": "kafka/05-outbox-relay", "only": ["kafka"]}
+  {"term": "발행기(outbox relay)", "aliases": ["발행기"], "is": "outbox 테이블에 저장된 이벤트를 읽어 Kafka에 보내는 프로그램입니다.", "chapter": "kafka/05-outbox-relay", "only": ["kafka"]},
+  {"term": "Kafka 트랜잭션", "aliases": ["Kafka 트랜잭션"], "is": "여러 메시지를 보내는 일과 읽은 위치를 적는 일을 하나로 묶는 기능입니다. DB에 쓰는 일은 묶지 못합니다.", "chapter": "kafka/11-exactly-once", "only": ["kafka"]}
 ]
