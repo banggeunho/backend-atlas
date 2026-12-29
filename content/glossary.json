@@ -1185,5 +1185,8 @@
   {"term": "리밸런스(rebalance)", "aliases": ["리밸런스"], "is": "그룹의 컨슈머가 바뀌었을 때 파티션을 누가 맡을지 다시 나누는 일입니다.", "chapter": "kafka/08-rebalance", "only": ["kafka"]},
   {"term": "즉시 방식과 협력적 방식", "aliases": ["즉시 방식", "협력적 방식"], "is": "파티션을 다시 나누는 방법입니다. 즉시 방식은 모두 내려놓고 다시 받고, 협력적 방식은 옮길 것만 내려놓습니다.", "chapter": "kafka/08-rebalance", "only": ["kafka"]},
   {"term": "정적 멤버(static membership)", "aliases": ["정적 멤버"], "is": "컨슈머에 정해 둔 이름을 붙여, 잠깐 껐다 켜도 파티션을 다시 나누지 않게 하는 방법입니다.", "chapter": "kafka/08-rebalance", "only": ["kafka"]},
+  {"term": "포이즌 메시지(poison message)", "aliases": ["포이즌 메시지"], "is": "몇 번을 다시 해도 처리하지 못하는 메시지입니다. 그대로 두면 같은 파티션의 뒤가 모두 기다립니다.", "chapter": "kafka/10-poison-messages", "only": ["kafka"]},
+  {"term": "DLQ(dead letter queue)", "aliases": ["DLQ"], "is": "처리하지 못한 메시지를 따로 옮겨 두는 토픽입니다. 뒤의 메시지를 계속 처리하고 나중에 살펴봅니다.", "chapter": "kafka/10-poison-messages", "only": ["kafka"]},
+  {"term": "재시도 토픽", "aliases": ["재시도 토픽"], "is": "지금 실패한 메시지를 옮겨 두었다가 얼마 뒤 다시 처리하게 하는 토픽입니다. 뒤의 메시지가 앞질러 갑니다.", "chapter": "kafka/10-poison-messages", "only": ["kafka"]},
   {"term": "발행기(outbox relay)", "aliases": ["발행기"], "is": "outbox 테이블에 저장된 이벤트를 읽어 Kafka에 보내는 프로그램입니다.", "chapter": "kafka/05-outbox-relay", "only": ["kafka"]}
 ]
