@@ -1192,5 +1192,6 @@
   {"term": "Kafka 트랜잭션", "aliases": ["Kafka 트랜잭션"], "is": "여러 메시지를 보내는 일과 읽은 위치를 적는 일을 하나로 묶는 기능입니다. DB에 쓰는 일은 묶지 못합니다.", "chapter": "kafka/11-exactly-once", "only": ["kafka"]},
   {"term": "멱등 컨슈머(idempotent consumer)", "aliases": ["멱등 컨슈머"], "is": "같은 메시지가 두 번 와도 결과가 한 번 처리한 것과 같은 컨슈머입니다.", "chapter": "kafka/12-idempotent-consumer", "only": ["kafka"]},
   {"term": "처리 기록", "aliases": ["처리 기록"], "is": "어떤 이벤트를 처리했는지 결과와 같은 트랜잭션에 적어 두는 테이블입니다. 다시 온 이벤트를 거릅니다.", "chapter": "kafka/12-idempotent-consumer", "only": ["kafka"]},
-  {"term": "스키마 레지스트리(schema registry)", "aliases": ["스키마 레지스트리"], "is": "메시지의 형식과 그 버전을 모아 두고, 읽는 쪽을 깨뜨리는 변경인지 검사하는 서버입니다.", "chapter": "kafka/14-event-schema", "only": ["kafka"]}
+  {"term": "스키마 레지스트리(schema registry)", "aliases": ["스키마 레지스트리"], "is": "메시지의 형식과 그 버전을 모아 두고, 읽는 쪽을 깨뜨리는 변경인지 검사하는 서버입니다.", "chapter": "kafka/14-event-schema", "only": ["kafka"]},
+  {"term": "컨트롤러(Kafka)", "aliases": ["컨트롤러"], "is": "파티션의 리더를 정하고 그 결정을 기록하는 Kafka 서버입니다. 대개 셋을 둡니다.", "chapter": "kafka/15-broker-failover", "only": ["kafka"]}
 ]
