@@ -1152,5 +1152,7 @@
   {"term": "메모리 조각화(fragmentation)", "aliases": ["조각화", "메모리 조각화"], "is": "빈자리가 여러 페이지에 흩어져 있어, 쓰는 양보다 차지한 메모리가 훨씬 큰 상태입니다.", "chapter": "redis/05-memory-layout"},
   {"term": "listpack", "aliases": ["listpack"], "is": "작은 해시나 집합의 원소를 한 줄로 이어 붙여 메모리를 아끼는 저장 모양입니다.", "chapter": "redis/05-memory-layout"},
   {"term": "인코딩(Redis)", "aliases": ["인코딩"], "is": "같은 자료형을 메모리에 놓는 모양입니다. 원소의 수와 크기에 따라 캐시 서버가 고릅니다.", "chapter": "redis/05-memory-layout", "only": ["redis"]},
+  {"term": "만료(expiration)", "aliases": ["만료"], "is": "정한 시각이 지나 키가 없는 것으로 다뤄지는 일입니다. 메모리에서 지워지는 때는 그보다 늦을 수 있습니다.", "chapter": "redis/06-ttl", "only": ["redis"]},
+  {"term": "축출 정책(maxmemory-policy)", "aliases": ["축출 정책"], "is": "메모리 한도를 넘었을 때 어떤 키를 후보로 삼고 무엇부터 지울지 정한 규칙입니다.", "chapter": "redis/06-ttl"},
   {"term": "대조(reconciliation)", "aliases": ["대조", "reconciliation"], "is": "따로 적힌 두 기록이 서로 맞는지 견주는 일입니다. 어긋난 것을 찾아 고치는 데 씁니다.", "chapter": "transactions/17-design-practice", "only": ["transactions"]}
 ]
