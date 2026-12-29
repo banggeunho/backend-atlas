@@ -1,0 +1,1653 @@
+{
+  "number": 3,
+  "title": "한 사람에게 2개까지인데 왜 4개가 팔렸을까",
+  "symptom": "회원마다 2개까지만 사게 막았는데, 한 회원의 주문 내역에 같은 상품이 4개 있습니다. 오류는 없습니다.",
+  "situation": {
+    "story": [
+      "쇼핑몰에서 한정 상품을 팝니다. 한 회원이 2개까지만 살 수 있습니다. 서버는 주문을 받으면 그 회원이 이미 산 수량을 세고, 이번 수량을 더해 2개 이하일 때만 주문을 저장합니다.",
+      "이 상품을 처음 사는 회원이 휴대전화와 컴퓨터에서 거의 동시에 2개씩 주문했습니다. 두 주문 모두 성공했고 4개가 팔렸습니다. 세고 저장하는 일은 트랜잭션 하나로 묶여 있었습니다.",
+      "두 주문은 서로 다른 행이라 덮어쓴 값이 없습니다. 이 장은 재고 차감을 빼고 구매 한도만 봅니다. 규칙이 왜 깨졌는지, 두 요청을 어디에서 만나게 할지 따라갑니다."
+    ],
+    "facts": [
+      {
+        "label": "구매 한도",
+        "value": "회원마다 2개"
+      },
+      {
+        "label": "두 주문이 센 값",
+        "value": "0개, 0개"
+      },
+      {
+        "label": "팔린 수량",
+        "value": "4개"
+      },
+      {
+        "label": "저장된 주문",
+        "value": "서로 다른 2건"
+      }
+    ]
+  },
+  "concepts": [
+    {
+      "term": "트랜잭션(transaction)",
+      "is": "여러 문장을 묶어 모두 반영하거나 모두 취소하게 하는 단위입니다.",
+      "here": "구매 수량을 세는 일과 주문을 저장하는 일을 하나로 묶었습니다."
+    },
+    {
+      "term": "격리 수준",
+      "is": "동시에 실행되는 트랜잭션의 변경을 어디까지 볼지 정하는 설정입니다.",
+      "here": "기본값인 READ COMMITTED와, 한 시점만 보는 REPEATABLE READ를 견줍니다."
+    },
+    {
+      "term": "행 락",
+      "is": "한 트랜잭션이 고치거나 잠근 행을 끝날 때까지 다른 트랜잭션이 고치지 못하게 하는 장치입니다.",
+      "here": "두 주문은 서로 다른 행을 넣어 이 락에서 만나지 않았습니다."
+    },
+    {
+      "term": "기본 키",
+      "is": "행 하나를 가리키는 값입니다. 같은 값을 가진 행이 둘 생기지 못합니다.",
+      "here": "회원과 상품을 묶어 기본 키로 삼으면 둘이 만날 행이 하나로 정해집니다."
+    },
+    {
+      "term": "CHECK 제약",
+      "is": "저장하려는 행 하나가 지켜야 할 조건입니다. 어긋나면 오류로 끝납니다.",
+      "here": "합계가 0에서 2 사이인지 지킵니다. 다른 행은 보지 못합니다."
+    }
+  ],
+  "predict": {
+    "question": "회원의 두 주문이 모두 0개를 센 뒤 2개씩 저장합니다. 재고는 고치지 않습니다. 격리 수준을 REPEATABLE READ로 올리면 어떻게 될까요?",
+    "options": [
+      {
+        "text": "둘 다 성공해 4개가 팔린다",
+        "correct": true,
+        "why": "고치는 행이 겹치지 않아 오류를 낼 곳이 없습니다. 둘 다 처음 본 0개를 믿고 끝납니다."
+      },
+      {
+        "text": "둘째가 40001로 실패한다",
+        "why": "이 오류는 내 시점 뒤에 바뀐 행을 고칠 때 납니다. 두 주문은 저마다 새 행을 넣었습니다."
+      },
+      {
+        "text": "둘째가 첫째를 기다린다",
+        "why": "기다리려면 같은 행에서 만나야 합니다. 세는 `SELECT`는 행을 잠그지 않습니다."
+      }
+    ]
+  },
+  "animation": {
+    "type": "sequence",
+    "label": "한 회원의 두 주문이 구매 한도를 확인하고 저장하는 순서",
+    "actors": [
+      {
+        "id": "p",
+        "label": "휴대전화"
+      },
+      {
+        "id": "d",
+        "label": "DB"
+      },
+      {
+        "id": "q",
+        "label": "컴퓨터"
+      }
+    ],
+    "states": [
+      {
+        "id": "race",
+        "label": "세고 저장하기",
+        "captions": [
+          "휴대전화 주문이 산 수량을 셉니다. 0개입니다. 센 것만으로는 행이 잠기지 않습니다.",
+          "컴퓨터 주문도 셉니다. 역시 0개입니다. 기다릴 것이 없습니다.",
+          "휴대전화가 0 + 2는 2 이하라고 보고 주문을 넣습니다. 쥔 것은 자기가 넣은 행뿐입니다.",
+          "컴퓨터도 같은 판단으로 다른 행을 넣습니다. 겹치는 행이 없어 멈추지 않습니다.",
+          "둘 다 커밋합니다. 한도는 2개인데 4개가 팔렸고 오류는 없습니다."
+        ],
+        "events": [
+          {
+            "type": "message",
+            "from": "p",
+            "to": "d",
+            "at": 0.2,
+            "arrive": 0.6,
+            "label": "세기",
+            "step": 1
+          },
+          {
+            "type": "message",
+            "from": "d",
+            "to": "p",
+            "at": 1,
+            "arrive": 1.4,
+            "label": "0개",
+            "step": 1
+          },
+          {
+            "type": "message",
+            "from": "q",
+            "to": "d",
+            "at": 1.6,
+            "arrive": 2.0,
+            "label": "세기",
+            "step": 2
+          },
+          {
+            "type": "message",
+            "from": "d",
+            "to": "q",
+            "at": 2.4,
+            "arrive": 2.8,
+            "label": "0개",
+            "step": 2,
+            "tone": "warn"
+          },
+          {
+            "type": "message",
+            "from": "p",
+            "to": "d",
+            "at": 3.2,
+            "arrive": 3.6,
+            "label": "주문 2개",
+            "step": 3
+          },
+          {
+            "type": "band",
+            "actor": "p",
+            "at": 3.7,
+            "until": 5.6,
+            "label": "쥔 것: 내 주문 행",
+            "step": 3
+          },
+          {
+            "type": "message",
+            "from": "q",
+            "to": "d",
+            "at": 4.2,
+            "arrive": 4.6,
+            "label": "주문 2개",
+            "step": 4,
+            "tone": "warn"
+          },
+          {
+            "type": "band",
+            "actor": "q",
+            "at": 4.7,
+            "until": 6.4,
+            "label": "쥔 것: 내 주문 행",
+            "step": 4
+          },
+          {
+            "type": "message",
+            "from": "p",
+            "to": "d",
+            "at": 5.6,
+            "arrive": 6.0,
+            "label": "커밋",
+            "step": 5
+          },
+          {
+            "type": "message",
+            "from": "q",
+            "to": "d",
+            "at": 6.4,
+            "arrive": 6.8,
+            "label": "커밋",
+            "step": 5
+          },
+          {
+            "type": "mark",
+            "actor": "d",
+            "at": 7.3,
+            "label": "4개 팔림",
+            "step": 5,
+            "tone": "bad"
+          }
+        ]
+      },
+      {
+        "id": "turn",
+        "label": "차례로 했다면",
+        "captions": [
+          "휴대전화 주문이 0개를 세고 2개를 넣은 뒤 커밋까지 마칩니다.",
+          "그 뒤에 컴퓨터 주문이 셉니다. 이제 2개가 보입니다.",
+          "2 + 2는 2를 넘습니다. 앱이 저장하지 않고 한도 초과로 답합니다. 팔린 것은 2개입니다."
+        ],
+        "events": [
+          {
+            "type": "message",
+            "from": "p",
+            "to": "d",
+            "at": 0.2,
+            "arrive": 0.6,
+            "label": "세기",
+            "step": 1
+          },
+          {
+            "type": "message",
+            "from": "d",
+            "to": "p",
+            "at": 1,
+            "arrive": 1.4,
+            "label": "0개",
+            "step": 1
+          },
+          {
+            "type": "message",
+            "from": "p",
+            "to": "d",
+            "at": 1.8,
+            "arrive": 2.2,
+            "label": "주문 2개, 커밋",
+            "step": 1
+          },
+          {
+            "type": "message",
+            "from": "q",
+            "to": "d",
+            "at": 3.2,
+            "arrive": 3.6,
+            "label": "세기",
+            "step": 2
+          },
+          {
+            "type": "message",
+            "from": "d",
+            "to": "q",
+            "at": 4,
+            "arrive": 4.4,
+            "label": "2개",
+            "step": 2
+          },
+          {
+            "type": "mark",
+            "actor": "q",
+            "at": 4.9,
+            "label": "한도 초과",
+            "step": 3,
+            "tone": "ok"
+          },
+          {
+            "type": "mark",
+            "actor": "d",
+            "at": 5.8,
+            "label": "2개 팔림",
+            "step": 3,
+            "tone": "ok"
+          }
+        ]
+      },
+      {
+        "id": "meet",
+        "label": "합계 행에서 만나기",
+        "captions": [
+          "휴대전화가 합계 행에 2를 넣습니다. 첫 구매라 행이 새로 생깁니다. 아직 커밋하지 않았습니다.",
+          "컴퓨터도 같은 회원, 같은 상품의 합계 행을 넣으려 합니다. 기본 키가 같아 휴대전화의 끝을 기다립니다.",
+          "휴대전화가 주문까지 넣고 커밋합니다. 합계 2가 확정됩니다.",
+          "컴퓨터의 문장이 이어집니다. 최신 합계 2에 2를 더하면 한도를 넘어 0줄로 끝납니다.",
+          "컴퓨터는 롤백하고 한도 초과로 답합니다. 팔린 것은 2개입니다."
+        ],
+        "events": [
+          {
+            "type": "message",
+            "from": "p",
+            "to": "d",
+            "at": 0.2,
+            "arrive": 0.6,
+            "label": "합계에 2 더하기",
+            "step": 1
+          },
+          {
+            "type": "band",
+            "actor": "p",
+            "at": 0.7,
+            "until": 3.6,
+            "label": "쥔 것: 합계 행",
+            "step": 1
+          },
+          {
+            "type": "message",
+            "from": "q",
+            "to": "d",
+            "at": 1.2,
+            "arrive": 1.6,
+            "label": "합계에 2 더하기",
+            "step": 2
+          },
+          {
+            "type": "band",
+            "actor": "q",
+            "at": 1.7,
+            "until": 4.4,
+            "label": "휴대전화를 기다림",
+            "step": 2,
+            "tone": "warn"
+          },
+          {
+            "type": "message",
+            "from": "p",
+            "to": "d",
+            "at": 3.6,
+            "arrive": 4.0,
+            "label": "주문, 커밋",
+            "step": 3
+          },
+          {
+            "type": "mark",
+            "actor": "d",
+            "at": 4.4,
+            "label": "합계 2",
+            "step": 3
+          },
+          {
+            "type": "message",
+            "from": "d",
+            "to": "q",
+            "at": 5.2,
+            "arrive": 5.6,
+            "label": "0줄",
+            "step": 4,
+            "tone": "warn"
+          },
+          {
+            "type": "message",
+            "from": "q",
+            "to": "d",
+            "at": 6.1,
+            "arrive": 6.5,
+            "label": "롤백",
+            "step": 5
+          },
+          {
+            "type": "mark",
+            "actor": "d",
+            "at": 7,
+            "label": "2개 팔림",
+            "step": 5,
+            "tone": "ok"
+          }
+        ]
+      },
+      {
+        "id": "back",
+        "label": "첫째가 롤백하면",
+        "captions": [
+          "휴대전화가 합계 행에 2를 넣고 아직 커밋하지 않았습니다.",
+          "컴퓨터가 같은 합계 행에서 휴대전화의 끝을 기다립니다.",
+          "휴대전화의 결제 수단에 문제가 있어 롤백합니다. 넣은 합계 행도 없던 일이 됩니다.",
+          "컴퓨터의 문장은 부딪힐 행이 없어 새로 넣습니다. 1줄이 돌아오고 주문을 마칩니다."
+        ],
+        "events": [
+          {
+            "type": "message",
+            "from": "p",
+            "to": "d",
+            "at": 0.2,
+            "arrive": 0.6,
+            "label": "합계에 2 더하기",
+            "step": 1
+          },
+          {
+            "type": "band",
+            "actor": "p",
+            "at": 0.7,
+            "until": 3.2,
+            "label": "쥔 것: 합계 행",
+            "step": 1
+          },
+          {
+            "type": "message",
+            "from": "q",
+            "to": "d",
+            "at": 1.2,
+            "arrive": 1.6,
+            "label": "합계에 2 더하기",
+            "step": 2
+          },
+          {
+            "type": "band",
+            "actor": "q",
+            "at": 1.7,
+            "until": 4,
+            "label": "휴대전화를 기다림",
+            "step": 2,
+            "tone": "warn"
+          },
+          {
+            "type": "message",
+            "from": "p",
+            "to": "d",
+            "at": 3.2,
+            "arrive": 3.6,
+            "label": "롤백",
+            "step": 3,
+            "tone": "warn"
+          },
+          {
+            "type": "mark",
+            "actor": "d",
+            "at": 4,
+            "label": "합계 행 없음",
+            "step": 3
+          },
+          {
+            "type": "message",
+            "from": "d",
+            "to": "q",
+            "at": 4.8,
+            "arrive": 5.2,
+            "label": "1줄, 합계 2",
+            "step": 4,
+            "tone": "ok"
+          },
+          {
+            "type": "message",
+            "from": "q",
+            "to": "d",
+            "at": 5.7,
+            "arrive": 6.1,
+            "label": "주문, 커밋",
+            "step": 4
+          },
+          {
+            "type": "mark",
+            "actor": "d",
+            "at": 6.6,
+            "label": "2개 팔림",
+            "step": 4,
+            "tone": "ok"
+          }
+        ]
+      }
+    ]
+  },
+  "conclusion": "READ COMMITTED에서 여러 행을 세어 규칙을 지키려면, 겹친 요청이 같은 행에서 만나 차례로 확인하게 합니다.",
+  "sections": [
+    {
+      "title": "둘 다 0개를 보고 저장했습니다",
+      "blocks": [
+        {
+          "text": "주문을 저장하는 코드입니다. 취소하지 않은 주문에서 이 회원이 산 수량을 세고, 앱이 이번 수량을 더해 한도와 견줍니다."
+        },
+        {
+          "code": {
+            "title": "세고 나서 저장하기",
+            "source": "BEGIN;\nSELECT coalesce(sum(i.quantity), 0)\n  FROM orders o\n  JOIN order_item i ON i.order_id = o.id\n WHERE o.customer_id = 42\n   AND i.product_id = 7\n   AND o.status <> 'cancelled';\n-- 앱이 0 + 2 <= 2를 확인하고 저장한다\nINSERT INTO orders VALUES (90001, 42,\n  now(), now(), 1, 30000, 'paid',\n  'ORD-90001');\nINSERT INTO order_item\nVALUES (90001, 90001, 7, 2, 15000);\nCOMMIT;"
+          }
+        },
+        {
+          "text": "두 주문이 읽은 것과 쓴 것을 나란히 놓아 봅니다. 2장의 재고에서는 두 주문이 같은 행에 썼습니다. 이번에는 읽은 것은 같고 **쓴 행은 다릅니다**."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "두 주문은 무엇을 읽고 무엇을 썼을까?",
+            "note": "둘 다 상대가 커밋하기 전에 셌습니다. 상대가 쓴 행은 내가 센 결과를 바꾸는 행입니다.",
+            "diagram": {
+              "type": "table",
+              "label": "두 주문이 읽은 것과 쓴 것",
+              "columns": [
+                "휴대전화",
+                "컴퓨터"
+              ],
+              "rows": [
+                {
+                  "label": "읽은 것",
+                  "cells": [
+                    "산 수량 0개",
+                    "산 수량 0개"
+                  ]
+                },
+                {
+                  "label": "앱의 판단",
+                  "cells": [
+                    "0 + 2, 통과",
+                    "0 + 2, 통과"
+                  ]
+                },
+                {
+                  "label": "쓴 것",
+                  "cells": [
+                    "주문 90001",
+                    "주문 90002"
+                  ]
+                },
+                {
+                  "label": "기다린 것",
+                  "cells": [
+                    "없음",
+                    "없음"
+                  ]
+                },
+                {
+                  "label": "커밋 뒤 합계",
+                  "cells": [
+                    {
+                      "text": "4개",
+                      "tone": "bad"
+                    },
+                    {
+                      "text": "4개",
+                      "tone": "bad"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "컴퓨터가 0개를 센 순간에는 0개가 맞았습니다. 그런데 휴대전화의 주문이 커밋되면서 그 답은 옛것이 됐습니다. 휴대전화 쪽에서 봐도 똑같습니다. **서로가 상대의 판단 근거를 바꿨습니다.**"
+        },
+        {
+          "text": "이 결과가 틀렸다는 것은 순서를 놓아 보면 분명합니다. 휴대전화가 다 끝난 뒤 컴퓨터가 시작했다면 컴퓨터는 2개를 봤을 것입니다. 두 주문을 어떤 순서로 하나씩 실행해도 4개는 나오지 않습니다."
+        },
+        {
+          "text": "이렇게 서로의 판단 근거를 바꾸는 쓰기를 **서로 다른 행**에 해서, 차례로 실행했다면 나올 수 없는 결과가 되는 현상을 **write skew**라고 합니다. 2장의 갱신 손실은 같은 행을 덮어써서 생겼습니다. 여기서는 덮어쓴 값이 없습니다."
+        },
+        {
+          "card": {
+            "term": "write skew를 알아보는 법",
+            "summary": "구매 한도 말고 어디에서 생길까",
+            "body": [
+              "저마다 읽은 것으로 조건을 확인하고, **상대가 읽은 것**을 바꾸는 쓰기를 합니다. 갱신 손실과 구분할 때는 두 트랜잭션이 **같은 행**을 덮어썼는지 봅니다.",
+              "당직자가 둘일 때 한 명씩 빠지는 예가 자주 쓰입니다. 두 사람이 동시에 빠지겠다고 하면 둘 다 \"아직 한 명이 남는다\"를 보고 자기 행만 고칩니다. 결과는 0명입니다. 새 행을 넣지 않고 있는 행을 고쳐도 생깁니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "갱신 손실과 write skew는 어디가 다를까?",
+              "note": "둘 다 읽은 것이 옛것이 된 줄 모르고 쓴다는 점은 같습니다.",
+              "diagram": {
+                "type": "table",
+                "label": "갱신 손실과 write skew의 차이",
+                "columns": [
+                  "갱신 손실",
+                  "write skew"
+                ],
+                "rows": [
+                  {
+                    "label": "쓰는 행",
+                    "cells": [
+                      "같은 행",
+                      "서로 다른 행"
+                    ]
+                  },
+                  {
+                    "label": "잃는 것",
+                    "cells": [
+                      "앞사람의 변경",
+                      "여러 행의 규칙"
+                    ]
+                  },
+                  {
+                    "label": "예",
+                    "cells": [
+                      "재고 덮어쓰기",
+                      "구매 한도 초과"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "REPEATABLE READ도 막지 못합니다",
+      "blocks": [
+        {
+          "text": "담당자는 먼저 REPEATABLE READ를 떠올렸습니다. 이 수준에서는 내 시점 뒤에 바뀐 행을 고치려 하면 직렬화 실패(`40001`)로 끝나기 때문입니다(1장). 그런데 두 주문은 저마다 새 행을 넣을 뿐, 상대가 바꾼 행을 고치지 않습니다."
+        },
+        {
+          "experiment": {
+            "setup": "처음 사는 회원의 두 주문이 모두 0개를 센 뒤 2개씩 저장하고, 첫째와 둘째를 차례로 커밋했습니다. `재고까지`는 두 주문이 같은 상품의 재고 행도 고치게 한 것입니다. 이때 둘째는 재고 행에서 첫째의 커밋을 기다렸습니다.",
+            "output": "격리 수준, 고친 것\t둘째 주문\t팔린 수량\nREAD COMMITTED, 주문만\t커밋됨\t4개\nREPEATABLE READ, 주문만\t커밋됨\t4개\nREAD COMMITTED, 재고까지\t커밋됨\t4개\nREPEATABLE READ, 재고까지\t오류 40001\t2개",
+            "reading": "고치는 행이 겹치지 않으면 두 수준 모두 4개가 팔립니다. 셋째 줄의 둘째 주문은 기다렸지만, 0개를 센 것은 기다리기 **전**이고 다시 세지 않습니다. 넷째 줄은 한도가 아니라 **재고 행의 충돌**로 실패했습니다."
+          }
+        },
+        {
+          "text": "넷째 줄을 보고 한도가 지켜졌다고 여기면 안 됩니다. 재고를 창고마다 나눠 두 주문이 다른 창고에서 빠지면 만날 행이 다시 없어집니다. 이 두 수준에서 규칙을 지키는 한 가지 방법은 **그 규칙 때문에** 만나는 행을 두는 것입니다."
+        },
+        {
+          "myth": {
+            "wrong": "트랜잭션 안에서 세었으니 저장할 때까지 안전하다.",
+            "right": "트랜잭션은 내 변경을 모두 반영하거나 모두 취소해 줄 뿐입니다. 센 뒤에 다른 주문이 들어오는 것은 막지 않습니다."
+          }
+        },
+        {
+          "text": "센 행을 잠그는 방법도 이 사고에는 통하지 않습니다. `sum` 같은 집계 조회에는 `FOR UPDATE`를 붙일 수 없습니다. 세기 전에 주문 상품 행을 따로 잠그더라도, 첫 구매라 잠글 행이 없습니다. 그래서 두 요청이 만날 행을 **미리 정해 둡니다**."
+        }
+      ]
+    },
+    {
+      "title": "합계 행 하나에서 만나게 합니다",
+      "blocks": [
+        {
+          "text": "회원과 상품마다 산 수량의 합계를 한 행에 둡니다. 주문을 저장하는 트랜잭션이 이 행도 함께 고치면, 같은 회원의 두 주문은 반드시 여기에서 만납니다. 다른 회원은 다른 행을 고치므로 서로 기다리지 않습니다."
+        },
+        {
+          "figure": {
+            "kind": "트래픽 흐름도",
+            "answers": "두 주문은 어느 행에서 만날까?",
+            "note": "주문은 저마다 다른 행이지만, 회원과 상품이 같으면 합계 행은 하나입니다.",
+            "diagram": {
+              "type": "flow",
+              "label": "합계 행을 두기 전과 뒤에 두 주문이 고치는 행",
+              "nodes": [
+                {
+                  "id": "p",
+                  "label": "휴대전화",
+                  "col": 0,
+                  "row": 0
+                },
+                {
+                  "id": "q",
+                  "label": "컴퓨터",
+                  "col": 2,
+                  "row": 0
+                },
+                {
+                  "id": "t",
+                  "label": "합계 행",
+                  "sub": "42번, 상품 7",
+                  "col": 1,
+                  "row": 1
+                },
+                {
+                  "id": "o1",
+                  "label": "주문 90001",
+                  "col": 0,
+                  "row": 2
+                },
+                {
+                  "id": "o2",
+                  "label": "주문 90002",
+                  "col": 2,
+                  "row": 2
+                }
+              ],
+              "edges": [
+                {
+                  "id": "a",
+                  "from": "p",
+                  "to": "o1"
+                },
+                {
+                  "id": "b",
+                  "from": "q",
+                  "to": "o2"
+                },
+                {
+                  "id": "x",
+                  "from": "p",
+                  "to": "t"
+                },
+                {
+                  "id": "y",
+                  "from": "q",
+                  "to": "t"
+                }
+              ],
+              "states": [
+                {
+                  "id": "before",
+                  "label": "주문만 저장",
+                  "note": "두 길이 끝까지 만나지 않습니다. 멈출 곳도, 다시 확인할 곳도 없습니다.",
+                  "nodes": {
+                    "t": {
+                      "tone": "muted",
+                      "sub": "아직 없음"
+                    },
+                    "o1": {
+                      "tone": "warn"
+                    },
+                    "o2": {
+                      "tone": "warn"
+                    }
+                  },
+                  "edges": {
+                    "x": {
+                      "hidden": true
+                    },
+                    "y": {
+                      "hidden": true
+                    }
+                  }
+                },
+                {
+                  "id": "after",
+                  "label": "합계도 고치기",
+                  "note": "둘째는 합계 행에서 첫째의 끝을 기다린 뒤, 최신 합계로 한도를 다시 확인합니다.",
+                  "nodes": {
+                    "t": {
+                      "tone": "ok"
+                    },
+                    "o2": {
+                      "tone": "muted"
+                    }
+                  },
+                  "edges": {
+                    "x": {
+                      "tone": "ok"
+                    },
+                    "y": {
+                      "tone": "warn"
+                    },
+                    "b": {
+                      "hidden": true
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "code": {
+            "title": "회원과 상품마다 합계 한 행",
+            "source": "CREATE TABLE purchase_total (\n  customer_id bigint,\n  product_id bigint,\n  quantity integer NOT NULL\n    CONSTRAINT purchase_limit\n    CHECK (quantity BETWEEN 0 AND 2),\n  PRIMARY KEY (customer_id, product_id));"
+          }
+        },
+        {
+          "text": "이제 합계를 고치면 되는데, 이 회원은 첫 구매라 **아직 행이 없습니다**. 가장 먼저 떠오르는 코드는 \"고쳐 보고 0줄이면 넣기\"입니다. 두 주문이 겹치면 둘 다 0줄을 받고, 둘 다 넣으러 갑니다."
+        },
+        {
+          "text": "이때 기본 키가 있으면 둘째의 `INSERT`는 첫째가 커밋한 뒤 유니크 위반(`23505`)으로 실패합니다. 한도는 지켜지지만, 1개씩 산 정당한 주문도 오류를 받습니다. 기본 키를 두지 않았다면 2개짜리 합계 행이 **둘** 생깁니다. 그래서 만들기와 고치기를 한 문장에 넣습니다."
+        },
+        {
+          "code": {
+            "title": "없으면 넣고, 있으면 더하기",
+            "source": "INSERT INTO purchase_total AS t\nVALUES ($1, $2, $3)\nON CONFLICT (customer_id, product_id)\nDO UPDATE\n   SET quantity =\n       t.quantity + EXCLUDED.quantity\n WHERE t.quantity + EXCLUDED.quantity <= 2\nRETURNING quantity;"
+          }
+        },
+        {
+          "text": "`$1`은 회원, `$2`는 상품, `$3`은 이번 수량입니다. 같은 키의 행이 없으면 넣습니다. 있으면 그 행을 잠그고 `DO UPDATE`로 넘어갑니다. `t`는 이미 있는 행이고 `EXCLUDED`는 넣으려던 줄입니다. 더한 값이 2를 넘으면 `WHERE`가 거짓이라 고치지 않고 0줄을 돌려줍니다."
+        },
+        {
+          "text": "같은 키를 다른 트랜잭션이 넣고 아직 커밋하지 않았다면, 둘째 문장은 그 트랜잭션이 끝나기를 기다립니다. 첫째가 커밋하면 있는 행으로 보고 **최신 합계**에 더합니다. 롤백하면 없는 행으로 보고 새로 넣습니다. 첫 구매가 겹쳐도 둘은 같은 자리에서 만납니다."
+        }
+      ]
+    },
+    {
+      "title": "첫 구매는 CHECK가 지킵니다",
+      "blocks": [
+        {
+          "text": "문장에 `<= 2`가 있으니 한도는 모두 지켜질 것 같습니다. 그런데 처음 사는 회원이 한 번에 3개를 주문하면 어떨까요? 부딪힐 행이 없으니 `DO UPDATE`로 가지 않습니다. 거기에 붙은 `WHERE`도 **보지 않습니다**. 이때는 테이블의 `CHECK`가 막고, 문장은 CHECK 제약 위반(`23514`)으로 끝납니다."
+        },
+        {
+          "figure": {
+            "kind": "순서도",
+            "answers": "한 문장 안에서 한도는 어디에서 걸릴까?",
+            "note": "넣으려는 줄의 `CHECK`가 가장 먼저입니다. `WHERE`는 같은 키의 행이 있을 때만 봅니다.",
+            "diagram": {
+              "type": "flow",
+              "label": "합계 문장이 CHECK, 같은 키 찾기, WHERE를 지나는 순서",
+              "nodes": [
+                {
+                  "id": "in",
+                  "label": "넣을 줄",
+                  "col": 1,
+                  "row": 0
+                },
+                {
+                  "id": "ck",
+                  "label": "CHECK",
+                  "sub": "0에서 2",
+                  "col": 1,
+                  "row": 1
+                },
+                {
+                  "id": "er",
+                  "label": "오류",
+                  "sub": "23514",
+                  "col": 2,
+                  "row": 1
+                },
+                {
+                  "id": "key",
+                  "label": "같은 키?",
+                  "col": 1,
+                  "row": 2
+                },
+                {
+                  "id": "ins",
+                  "label": "새로 넣기",
+                  "sub": "1줄",
+                  "col": 0,
+                  "row": 2
+                },
+                {
+                  "id": "wh",
+                  "label": "WHERE",
+                  "sub": "더해서 2 이하",
+                  "col": 1,
+                  "row": 3
+                },
+                {
+                  "id": "up",
+                  "label": "더하기",
+                  "sub": "1줄",
+                  "col": 0,
+                  "row": 3
+                },
+                {
+                  "id": "ze",
+                  "label": "그대로",
+                  "sub": "0줄",
+                  "col": 2,
+                  "row": 3
+                }
+              ],
+              "edges": [
+                {
+                  "id": "e1",
+                  "from": "in",
+                  "to": "ck"
+                },
+                {
+                  "id": "e2",
+                  "from": "ck",
+                  "to": "er",
+                  "label": "어김"
+                },
+                {
+                  "id": "e3",
+                  "from": "ck",
+                  "to": "key",
+                  "label": "지킴"
+                },
+                {
+                  "id": "e4",
+                  "from": "key",
+                  "to": "ins",
+                  "label": "없음"
+                },
+                {
+                  "id": "e5",
+                  "from": "key",
+                  "to": "wh",
+                  "label": "있음"
+                },
+                {
+                  "id": "e6",
+                  "from": "wh",
+                  "to": "up",
+                  "label": "2 이하"
+                },
+                {
+                  "id": "e7",
+                  "from": "wh",
+                  "to": "ze",
+                  "label": "초과"
+                }
+              ],
+              "states": [
+                {
+                  "id": "f2",
+                  "label": "첫 구매 2개",
+                  "note": "CHECK를 지나고, 같은 키가 없어 바로 넣습니다. WHERE는 보지 않습니다.",
+                  "nodes": {
+                    "in": {
+                      "sub": "2개"
+                    },
+                    "ins": {
+                      "tone": "ok"
+                    },
+                    "er": {
+                      "tone": "muted"
+                    },
+                    "wh": {
+                      "tone": "muted"
+                    },
+                    "up": {
+                      "tone": "muted"
+                    },
+                    "ze": {
+                      "tone": "muted"
+                    }
+                  },
+                  "edges": {
+                    "e2": {
+                      "hidden": true
+                    },
+                    "e5": {
+                      "hidden": true
+                    },
+                    "e6": {
+                      "hidden": true
+                    },
+                    "e7": {
+                      "hidden": true
+                    }
+                  }
+                },
+                {
+                  "id": "f3",
+                  "label": "첫 구매 3개",
+                  "note": "CHECK가 막습니다. 이 제약이 없으면 앞의 길로 지나가 합계 3이 저장됩니다.",
+                  "nodes": {
+                    "in": {
+                      "sub": "3개"
+                    },
+                    "er": {
+                      "tone": "bad"
+                    },
+                    "key": {
+                      "tone": "muted"
+                    },
+                    "ins": {
+                      "tone": "muted"
+                    },
+                    "wh": {
+                      "tone": "muted"
+                    },
+                    "up": {
+                      "tone": "muted"
+                    },
+                    "ze": {
+                      "tone": "muted"
+                    }
+                  },
+                  "edges": {
+                    "e3": {
+                      "hidden": true
+                    },
+                    "e4": {
+                      "hidden": true
+                    },
+                    "e5": {
+                      "hidden": true
+                    },
+                    "e6": {
+                      "hidden": true
+                    },
+                    "e7": {
+                      "hidden": true
+                    }
+                  }
+                },
+                {
+                  "id": "m2",
+                  "label": "2개 있고 2개 더",
+                  "note": "넣으려는 줄은 2개라 CHECK를 지납니다. 더하면 4개라 WHERE가 막습니다.",
+                  "nodes": {
+                    "in": {
+                      "sub": "2개"
+                    },
+                    "er": {
+                      "tone": "muted"
+                    },
+                    "ins": {
+                      "tone": "muted"
+                    },
+                    "up": {
+                      "tone": "muted"
+                    },
+                    "ze": {
+                      "tone": "warn"
+                    }
+                  },
+                  "edges": {
+                    "e2": {
+                      "hidden": true
+                    },
+                    "e4": {
+                      "hidden": true
+                    },
+                    "e6": {
+                      "hidden": true
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "그래서 둘 다 필요합니다. **`CHECK`는 첫 구매를, `WHERE`는 그다음 구매를 지킵니다.** 견주려고 `CHECK`만 뺀 테이블에서는 첫 구매 3개가 그대로 저장됐습니다."
+        },
+        {
+          "experiment": {
+            "setup": "앞의 테이블과 문장을 그대로 썼습니다. `동시에`는 첫째가 합계를 고친 채 열려 있을 때 둘째를 보내고, 둘째가 기다리는 것을 확인한 뒤 첫째를 커밋한 것입니다. 적지 않은 줄의 격리 수준은 READ COMMITTED입니다.",
+            "output": "상황\t결과\t합계\n첫 구매 2개\t1줄\t2\n첫 구매 3개\t23514\t행 없음\n첫 구매 2개씩 동시에\t둘째 0줄\t2\n2개씩 동시에, 첫째 롤백\t둘째 1줄\t2\n1개씩 동시에\t둘 다 1줄\t2\n이미 2개, 1개 더\t0줄\t2\n합계 0인 행, 3개\t23514\t0\n이미 2개, -1개\t23514\t2\n이미 2개, 0개\t1줄\t2\nREPEATABLE READ, 1개씩\t둘째 40001\t1",
+            "reading": "한도를 넘은 답은 **`23514`와 0줄 두 가지**입니다. 합계 0인 행은 산 것을 모두 취소한 회원입니다. 행이 있어도 한 번에 3개면 `CHECK`가 먼저 막습니다. -1개도 넣으려는 줄이 0보다 작아 `CHECK`에서 막히고, 0개는 그냥 성공합니다."
+          }
+        },
+        {
+          "text": "앱은 두 답을 모두 \"한도 초과\"로 바꿔야 합니다. 한 번에 한도보다 많이 사면 `23514`이고, 합쳐서 넘으면 0줄입니다. 다른 `CHECK`도 `23514`를 내므로 제약의 이름까지 확인합니다. 0줄이어도 그 합계 행의 락은 트랜잭션이 끝날 때까지 남으므로 바로 롤백합니다."
+        },
+        {
+          "text": "수량이 1 이상인지는 문장을 보내기 전에 확인합니다. 0개는 합계 문장에서 1줄로 성공했다가 주문 상품을 저장할 때 수량 제약에 걸리고, 음수는 한도를 넘지 않았는데도 `23514`가 납니다. 둘 다 한도 초과가 아니라 **잘못된 요청**입니다."
+        },
+        {
+          "code": {
+            "title": "두 가지 답을 한도 초과로 모으기 (Node.js, pg)",
+            "source": "const isOverLimit = (e) =>\n  e.code === '23514' &&\n  e.constraint === 'purchase_limit';\n\nexport const addTotal =\n  async (tx, row) => {\n  const [, , quantity] = row;\n  if (!(quantity >= 1))\n    throw new RangeError('수량은 1 이상');\n  try {\n    const { rowCount } =\n      await tx.query(ADD_TOTAL, row);\n    return rowCount === 1;\n  } catch (e) {\n    if (!isOverLimit(e)) throw e;\n    return false;\n  }\n};\n// false면 ROLLBACK하고 한도 초과로 답한다"
+          }
+        },
+        {
+          "myth": {
+            "wrong": "`ON CONFLICT … WHERE`가 첫 저장의 수량도 검사한다.",
+            "right": "이 `WHERE`는 같은 키의 행이 있어 `DO UPDATE`로 갔을 때만 봅니다. 첫 저장은 `CHECK`나 넣기 전의 조건이 지켜야 합니다."
+          }
+        },
+        {
+          "text": "REPEATABLE READ나 SERIALIZABLE에서는 둘째가 최신 합계로 넘어가지 못하고 `40001`로 끝납니다. 한도는 지켜지지만 1개씩 산 정당한 주문도 실패하므로 트랜잭션을 처음부터 다시 실행해야 합니다."
+        },
+        {
+          "card": {
+            "term": "장바구니에 같은 상품이 두 줄",
+            "summary": "여러 상품을 한 문장으로 더해도 될까",
+            "body": [
+              "됩니다. `VALUES`에 상품마다 한 줄씩, 상품 번호순으로 적습니다. 순서가 엇갈리면 두 주문이 서로를 기다릴 수 있습니다(6장). 같은 상품이 두 줄이면 한 문장이 같은 합계 행을 두 번 바꾸려다 카디널리티 위반(`21000`)이 날 수 있으므로, 미리 수량을 합칩니다. 돌아온 줄이 보낸 줄보다 적으면 전체를 롤백합니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "장바구니의 모양에 따라 무엇이 돌아올까?",
+              "note": "1개씩 두 줄을 한 문장으로 보냈습니다. 이미 2개를 샀다면 두 줄 모두 바꿀 것이 없어 `21000`도 나지 않습니다.",
+              "diagram": {
+                "type": "table",
+                "label": "한 문장으로 보낸 장바구니와 결과",
+                "columns": [
+                  "결과",
+                  "할 일"
+                ],
+                "rows": [
+                  {
+                    "label": "다른 상품 두 줄",
+                    "cells": [
+                      {
+                        "text": "2줄",
+                        "tone": "ok"
+                      },
+                      "그대로 진행"
+                    ]
+                  },
+                  {
+                    "label": "같은 상품 두 줄",
+                    "cells": [
+                      {
+                        "text": "21000",
+                        "tone": "bad"
+                      },
+                      "미리 합치기"
+                    ]
+                  },
+                  {
+                    "label": "같은 상품, 이미 2개",
+                    "cells": [
+                      {
+                        "text": "0줄",
+                        "tone": "warn"
+                      },
+                      "한도 초과로 답하기"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "취소와 다른 한도",
+      "blocks": [
+        {
+          "text": "합계 행을 두면 구매한 수량이 두 곳에 적힙니다. 주문이 바뀔 때 합계도 **같은 트랜잭션에서** 바꾸지 않으면 어긋납니다. 취소가 그 자리입니다. 앞의 문장에 음수를 넣으면 `CHECK`가 넣으려는 줄부터 보고 막으므로, 취소에는 `UPDATE`를 씁니다."
+        },
+        {
+          "code": {
+            "title": "취소하면서 합계 줄이기",
+            "source": "WITH cancelled AS (\n  UPDATE orders\n     SET status = 'cancelled'\n   WHERE id = 90001 AND status = 'paid'\n  RETURNING customer_id\n)\nUPDATE purchase_total t\n   SET quantity = t.quantity - 2\n  FROM cancelled c\n WHERE t.customer_id = c.customer_id\n   AND t.product_id = 7;"
+          }
+        },
+        {
+          "text": "`AND status = 'paid'`가 취소 버튼을 두 번 누른 경우를 거릅니다. 둘째 취소는 `cancelled`가 0줄이라 이어지는 합계도 0줄이 바뀝니다. 한 문장이라 둘 사이에서 멈출 일도 없습니다. 이 확인이 없으면 합계가 두 번 줄어, 회원이 한도보다 많이 살 수 있습니다."
+        },
+        {
+          "text": "합계가 0줄이면 **트랜잭션을 롤백합니다.** 이미 취소한 주문이면 잃을 것이 없습니다. 합계 행이 없어서 0줄이라면 주문만 취소되고 합계와 어긋나는 일을 막습니다. 그때는 아래 진단으로 어긋난 까닭을 찾습니다."
+        },
+        {
+          "text": "상품마다 한도가 다르면 `CHECK`에 숫자 2를 적어 둘 수 없습니다. 제약에는 `quantity >= 0`만 남기고, 넣는 길에도 한도를 확인하는 조건을 답니다. 아래 문장에서 `$4`는 이 상품의 한도입니다. 주문을 처리하는 동안 한도는 바뀌지 않는다고 가정합니다."
+        },
+        {
+          "code": {
+            "title": "상품마다 한도가 다를 때",
+            "source": "INSERT INTO purchase_total AS t\nSELECT $1, $2, $3\n WHERE $3 BETWEEN 1 AND $4\nON CONFLICT (customer_id, product_id)\nDO UPDATE\n   SET quantity =\n       t.quantity + EXCLUDED.quantity\n WHERE t.quantity + EXCLUDED.quantity\n       <= $4\nRETURNING quantity;"
+          }
+        },
+        {
+          "text": "한도가 5일 때 첫 구매 6개도, 3개씩 겹친 둘째 주문도 0줄입니다. 한도를 넘은 답이 하나로 모입니다. `BETWEEN 1 AND`이므로 0과 음수도 0줄이 됩니다. 앱이 수량을 먼저 확인하는 것은 여기서도 같습니다."
+        },
+        {
+          "text": "한도가 1개라면 셀 필요가 없습니다. 구매 테이블의 수량을 `NOT NULL CHECK (quantity = 1)`로 묶고 회원과 상품에 유니크 제약을 걸면 둘째 구매가 유니크 위반(`23505`)으로 막힙니다. 같은 값의 행이 하나인지만 볼 수 있어, 2개 이상을 나눠 사는 한도에는 쓸 수 없습니다."
+        },
+        {
+          "card": {
+            "term": "취소한 뒤 다시 살 수 있는 유니크 제약",
+            "summary": "한도가 1개일 때 취소는 어떻게 다룰까",
+            "body": [
+              "취소한 사람은 다시 살 수 있어야 합니다. 취소하지 않은 행에만 거는 부분 유니크 인덱스(`WHERE status <> 'cancelled'`)로 만들면, 취소한 뒤의 구매는 통과하고 유효한 구매 둘은 막힙니다. 수량은 `CHECK (quantity = 1)`로 묶고, 네 컬럼 모두 `NOT NULL`로 둡니다. NULL은 이 인덱스와 `CHECK`를 빠져나갑니다.",
+              "회원, 상품, 상태가 **한 테이블**에 있어야 이 인덱스를 만들 수 있습니다. 주문과 주문 상품이 나뉘어 있으면 구매 테이블을 따로 둡니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "부분 유니크 인덱스는 어떤 구매를 막을까?",
+              "note": "같은 회원이 같은 상품을 사는 경우입니다. 수량은 `CHECK`로 1에 묶었습니다.",
+              "diagram": {
+                "type": "table",
+                "label": "부분 유니크 인덱스가 받는 구매와 막는 구매",
+                "columns": [
+                  "이미 있는 구매",
+                  "결과"
+                ],
+                "rows": [
+                  {
+                    "label": "첫 구매",
+                    "cells": [
+                      "없음",
+                      {
+                        "text": "저장됨",
+                        "tone": "ok"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "한 번 더",
+                    "cells": [
+                      "유효함",
+                      {
+                        "text": "23505",
+                        "tone": "bad"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "취소 뒤 다시",
+                    "cells": [
+                      "취소됨",
+                      {
+                        "text": "저장됨",
+                        "tone": "ok"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "한 번에 2개",
+                    "cells": [
+                      "없음",
+                      {
+                        "text": "23514",
+                        "tone": "bad"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "이미 있는 행을 잠글 수도 있습니다",
+      "blocks": [
+        {
+          "text": "합계 테이블을 새로 만들지 않는 방법도 있습니다. 두 주문이 모두 찾는 행은 이미 있습니다. **상품 행**입니다. 세기 전에 이 행을 잠그면 둘째는 첫째가 끝날 때까지 세지 못합니다."
+        },
+        {
+          "code": {
+            "title": "상품 행을 잠그고 세기 (Node.js, pg)",
+            "source": "const LOCK_PRODUCT = `\n  SELECT id FROM product\n   WHERE id = $1 FOR UPDATE`;\nconst COUNT_BOUGHT = `\n  SELECT coalesce(sum(i.quantity), 0)\n         AS bought\n    FROM orders o\n    JOIN order_item i ON i.order_id = o.id\n   WHERE o.customer_id = $1\n     AND i.product_id = $2\n     AND o.status <> 'cancelled'`;\n\nconst buy = (client, order) =>\n  commitIf(client, async () => {\n    const { customer, product } = order;\n    await client.query(LOCK_PRODUCT,\n      [product]);\n    // 앞의 주문을 기다린 뒤 따로 센다\n    const { rows: [{ bought }] } =\n      await client.query(COUNT_BOUGHT,\n        [customer, product]);\n    const total =\n      Number(bought) + order.quantity;\n    // 한도 초과. 주문을 넣지 않는다\n    if (total > 2) return false;\n    await saveOrder(client, order);\n    return true;\n  });"
+          }
+        },
+        {
+          "text": "`commitIf`는 2장에서 만든 함수입니다. `BEGIN`을 보낸 뒤 안의 함수가 `true`를 돌려주면 커밋하고, `false`거나 오류가 나면 롤백합니다. 그래서 한도를 넘으면 주문이 남지 않습니다."
+        },
+        {
+          "figure": {
+            "kind": "타임라인",
+            "answers": "상품 행을 기다린 둘째는 몇 개를 셀까?",
+            "note": "둘 다 같은 코드를 보냅니다. 막대는 그동안 쥐거나 기다리는 것입니다.",
+            "diagram": {
+              "type": "sequence",
+              "label": "상품 행을 잠근 뒤 세는 두 주문",
+              "actors": [
+                {
+                  "id": "p",
+                  "label": "휴대전화"
+                },
+                {
+                  "id": "d",
+                  "label": "상품 행"
+                },
+                {
+                  "id": "q",
+                  "label": "컴퓨터"
+                }
+              ],
+              "states": [
+                {
+                  "id": "rc",
+                  "label": "READ COMMITTED",
+                  "note": "락을 얻은 뒤 보낸 조회가 새 시점으로 셉니다. 2개를 보고 한도 초과로 답합니다.",
+                  "events": [
+                    {
+                      "type": "message",
+                      "from": "p",
+                      "to": "d",
+                      "at": 0.2,
+                      "arrive": 0.6,
+                      "label": "잠그기"
+                    },
+                    {
+                      "type": "band",
+                      "actor": "p",
+                      "at": 0.7,
+                      "until": 3.2,
+                      "label": "쥔 것: 상품 행"
+                    },
+                    {
+                      "type": "message",
+                      "from": "q",
+                      "to": "d",
+                      "at": 1.2,
+                      "arrive": 1.6,
+                      "label": "잠그기"
+                    },
+                    {
+                      "type": "band",
+                      "actor": "q",
+                      "at": 1.7,
+                      "until": 4,
+                      "label": "휴대전화를 기다림",
+                      "tone": "warn"
+                    },
+                    {
+                      "type": "message",
+                      "from": "p",
+                      "to": "d",
+                      "at": 3.2,
+                      "arrive": 3.6,
+                      "label": "주문 2개, 커밋"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "q",
+                      "at": 4.8,
+                      "label": "2개를 셈",
+                      "tone": "ok"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "q",
+                      "at": 5.7,
+                      "label": "한도 초과",
+                      "tone": "ok"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "d",
+                      "at": 6.6,
+                      "label": "2개 팔림",
+                      "tone": "ok"
+                    }
+                  ]
+                },
+                {
+                  "id": "rr",
+                  "label": "REPEATABLE READ",
+                  "note": "기다리기 전에 시점이 정해졌습니다. 락을 얻고도 0개를 세어 4개가 팔리고 오류도 없습니다.",
+                  "events": [
+                    {
+                      "type": "message",
+                      "from": "p",
+                      "to": "d",
+                      "at": 0.2,
+                      "arrive": 0.6,
+                      "label": "잠그기"
+                    },
+                    {
+                      "type": "band",
+                      "actor": "p",
+                      "at": 0.7,
+                      "until": 3.2,
+                      "label": "쥔 것: 상품 행"
+                    },
+                    {
+                      "type": "message",
+                      "from": "q",
+                      "to": "d",
+                      "at": 1.2,
+                      "arrive": 1.6,
+                      "label": "잠그기"
+                    },
+                    {
+                      "type": "band",
+                      "actor": "q",
+                      "at": 1.7,
+                      "until": 4,
+                      "label": "휴대전화를 기다림",
+                      "tone": "warn"
+                    },
+                    {
+                      "type": "message",
+                      "from": "p",
+                      "to": "d",
+                      "at": 3.2,
+                      "arrive": 3.6,
+                      "label": "주문 2개, 커밋"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "q",
+                      "at": 4.8,
+                      "label": "0개를 셈",
+                      "tone": "bad"
+                    },
+                    {
+                      "type": "message",
+                      "from": "q",
+                      "to": "d",
+                      "at": 5.6,
+                      "arrive": 6.0,
+                      "label": "주문 2개, 커밋",
+                      "tone": "bad"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "d",
+                      "at": 6.5,
+                      "label": "4개 팔림",
+                      "tone": "bad"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "이 방법에는 조건이 셋 붙습니다. 첫째, 주문을 저장하는 **모든 경로**가 같은 행을 먼저 잠가야 합니다. 관리자 화면 하나라도 잠그지 않고 저장하면 다시 4개가 팔립니다. 둘째, 잠근 뒤 따로 보낸 문장으로 세고, 격리 수준은 READ COMMITTED여야 합니다. REPEATABLE READ에서는 기다리기 전에 시점이 정해져, 락을 얻고도 0개를 셉니다."
+        },
+        {
+          "text": "셋째, 상품 행은 하나라서 이 상품을 사는 **다른 회원까지** 차례로 기다립니다. 판매가 몰리는 상품일수록 기다림이 길어집니다. 합계 행은 규칙과 락의 범위가 같아 이 문제가 없습니다. 잠그는 세기는 5장에서 고릅니다."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "세 방법은 누구를 기다리게 하고 무엇을 요구할까?",
+            "note": "모두 READ COMMITTED에서 쓰는 경우입니다.",
+            "diagram": {
+              "type": "table",
+              "label": "구매 한도를 지키는 세 방법",
+              "columns": [
+                "함께 기다리는 쪽",
+                "지킬 조건"
+              ],
+              "rows": [
+                {
+                  "label": "합계 행",
+                  "cells": [
+                    {
+                      "text": "같은 회원",
+                      "tone": "ok"
+                    },
+                    "취소도 합계 고침"
+                  ]
+                },
+                {
+                  "label": "유니크 제약",
+                  "cells": [
+                    {
+                      "text": "같은 회원",
+                      "tone": "ok"
+                    },
+                    "한도가 1개일 때"
+                  ]
+                },
+                {
+                  "label": "상품 행 잠그기",
+                  "cells": [
+                    {
+                      "text": "모든 회원",
+                      "tone": "warn"
+                    },
+                    "모든 경로가 잠그기"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "이미 넘은 회원을 찾고 고치기",
+      "blocks": [
+        {
+          "text": "팀은 합계 행을 골랐습니다. 한도가 2개라 유니크 제약으로는 부족했고, 한정 상품은 판매를 시작한 순간에 주문이 몰려 상품 행을 잠그기는 부담스러웠습니다. 테이블을 만들기 전에 이미 한도를 넘은 회원부터 찾았습니다."
+        },
+        {
+          "code": {
+            "title": "한도를 넘은 회원 찾기",
+            "source": "SELECT o.customer_id,\n       sum(i.quantity) AS bought,\n       count(DISTINCT o.id) AS orders,\n       max(o.created_at)\n         - min(o.created_at) AS gap\n  FROM orders o\n  JOIN order_item i ON i.order_id = o.id\n WHERE i.product_id = 7\n   AND o.status <> 'cancelled'\n GROUP BY o.customer_id\nHAVING sum(i.quantity) > 2;"
+          }
+        },
+        {
+          "steps": [
+            {
+              "symptom": "1. 한도를 넘은 회원이 있는지 봅니다",
+              "look": "위 조회를 실행합니다. `orders`와 `order_item`을 읽을 권한이 필요합니다.",
+              "judge": "0줄이면 지금 유효한 주문으로 한도를 넘은 회원은 없습니다. 주문이 겹친 적이 있는지, 코드가 안전한지는 이 결과로 알 수 없습니다. 줄이 있으면 2번으로 갑니다."
+            },
+            {
+              "symptom": "2. 주문이 겹쳤는지 가립니다",
+              "look": "결과에서 그 회원의 주문 수(`orders`)와 첫 주문부터 마지막 주문까지의 간격(`gap`)을 봅니다.",
+              "judge": "한 건으로 넘었으면 수량 검사가 빠진 것입니다. 여러 건이고 간격이 아주 짧으면 겹친 주문을 의심합니다. 간격이 길면 한도를 확인하지 않는 다른 경로가 있는지 찾습니다."
+            },
+            {
+              "symptom": "3. 합계 행을 둔 뒤에는 둘을 맞춰 봅니다",
+              "look": "아래의 어긋난 합계 찾기를 실행합니다.",
+              "judge": "0줄이어야 정상입니다. 줄이 있으면 주문과 합계가 어긋난 것입니다. 관리자 화면과 취소 처리, 처음에 합계를 채운 작업, 손으로 고친 데이터를 차례로 확인합니다."
+            }
+          ]
+        },
+        {
+          "code": {
+            "title": "주문과 어긋난 합계 찾기",
+            "source": "WITH bought AS (\n  SELECT o.customer_id,\n         sum(i.quantity) AS n\n    FROM orders o\n    JOIN order_item i ON i.order_id = o.id\n   WHERE i.product_id = 7\n     AND o.status <> 'cancelled'\n   GROUP BY o.customer_id\n), total AS (\n  SELECT customer_id, quantity\n    FROM purchase_total\n   WHERE product_id = 7\n)\nSELECT customer_id, n, quantity\n  FROM bought FULL JOIN total\n USING (customer_id)\n WHERE coalesce(n, 0)\n    <> coalesce(quantity, 0);"
+          }
+        },
+        {
+          "text": "주문과 합계를 한 트랜잭션에서 고치고 한 문장으로 읽으므로, 주문이 들어오는 중에 실행해도 처리 중인 주문이 어긋난 것으로 나오지 않습니다."
+        },
+        {
+          "text": "그다음 이 상품의 주문을 잠시 멈추고, 지금까지의 구매를 합계 테이블에 채웠습니다. 채우지 않으면 전에 2개를 산 회원이 0개부터 다시 시작합니다. 이미 4개를 산 회원이 남아 있으면 채우는 문장이 `23514`로 끝나므로, 초과한 주문을 먼저 정리해야 했습니다."
+        },
+        {
+          "text": "새 코드는 합계 문장을 먼저 보내고, 1줄이 돌아왔을 때만 주문을 넣습니다. 같은 회원이 두 기기에서 2개씩 주문하자 하나는 성공하고 하나는 \"한도 초과\"를 받았습니다. 합계는 2였습니다. 1개씩 주문했을 때는 둘 다 성공했습니다."
+        },
+        {
+          "text": "이번에는 만날 행을 쉽게 정할 수 있었습니다. 여러 조건이 얽혀 그런 행을 만들기 어려운 규칙이라면 격리 수준 SERIALIZABLE을 봅니다. DB가 트랜잭션마다 읽은 것과 쓴 것을 견줘, 하나씩 실행한 결과와 달라질 위험이 있으면 한쪽을 `40001`로 끝냅니다. 관련된 트랜잭션이 모두 이 수준을 쓰고, 실패하면 처음부터 다시 실행해야 합니다. 4장에서 봅니다."
+        }
+      ]
+    }
+  ],
+  "explain": {
+    "prompt": "동료가 \"트랜잭션으로 묶고 세어 봤는데 왜 한도를 넘었죠?\"라고 묻습니다. 30초 안에 설명해 보세요.",
+    "answer": "두 주문이 서로의 저장을 보기 전에 0개를 세었고, 서로 다른 행을 넣어 부딪힐 곳이 없었습니다. 이런 문제를 write skew라고 합니다. 회원과 상품마다 합계 행을 하나 두고 한 문장으로 넣거나 더하면 둘째가 그 행에서 기다린 뒤 최신 합계로 다시 확인합니다. 첫 구매의 수량은 `CHECK`가 지킵니다. 한도를 넘은 답은 `23514`와 0줄 두 가지입니다."
+  },
+  "sources": [
+    {
+      "title": "PostgreSQL: 트랜잭션 격리 수준",
+      "url": "https://www.postgresql.org/docs/19/transaction-iso.html",
+      "version": "PostgreSQL 19"
+    },
+    {
+      "title": "PostgreSQL: INSERT와 ON CONFLICT",
+      "url": "https://www.postgresql.org/docs/19/sql-insert.html",
+      "version": "PostgreSQL 19"
+    },
+    {
+      "title": "PostgreSQL: CHECK와 유니크 제약",
+      "url": "https://www.postgresql.org/docs/19/ddl-constraints.html",
+      "version": "PostgreSQL 19"
+    },
+    {
+      "title": "PostgreSQL: 부분 인덱스",
+      "url": "https://www.postgresql.org/docs/19/indexes-partial.html",
+      "version": "PostgreSQL 19"
+    },
+    {
+      "title": "PostgreSQL: 행 락",
+      "url": "https://www.postgresql.org/docs/19/explicit-locking.html",
+      "version": "PostgreSQL 19"
+    },
+    {
+      "title": "PostgreSQL: 앱에서 데이터의 규칙 지키기",
+      "url": "https://www.postgresql.org/docs/19/applevel-consistency.html",
+      "version": "PostgreSQL 19"
+    },
+    {
+      "title": "PostgreSQL: 오류 코드",
+      "url": "https://www.postgresql.org/docs/19/errcodes-appendix.html",
+      "version": "PostgreSQL 19"
+    },
+    {
+      "title": "A Critique of ANSI SQL Isolation Levels (write skew의 정의)",
+      "url": "https://arxiv.org/abs/cs/0701157",
+      "version": "1995년 논문"
+    }
+  ],
+  "place": [
+    "트랜잭션",
+    "행·테이블"
+  ],
+  "practice": {
+    "question": "겹친 요청이 규칙을 깨뜨릴 수 있는 상황입니다. 상황마다 가장 알맞은 방법을 골라 보세요.",
+    "options": [
+      {
+        "id": "total",
+        "label": "합계 행 하나에 모으기"
+      },
+      {
+        "id": "lock",
+        "label": "공통 행을 잠그고 세기"
+      },
+      {
+        "id": "unique",
+        "label": "유니크 제약"
+      },
+      {
+        "id": "ser",
+        "label": "SERIALIZABLE로 올리기"
+      }
+    ],
+    "cases": [
+      {
+        "label": "회원마다 5개까지",
+        "conditions": [
+          "회원마다 한 상품을 5개까지 삽니다. 여러 번 나눠 살 수 있습니다.",
+          "수천 명이 같은 상품을 한꺼번에 사므로 다른 회원을 기다리게 하면 안 됩니다.",
+          "트랜잭션을 다시 실행하는 코드가 없습니다."
+        ],
+        "judge": {
+          "total": {
+            "fit": "best",
+            "why": "같은 회원의 주문만 합계 행에서 만나고, 기다린 뒤 최신 합계로 확인합니다."
+          },
+          "lock": {
+            "fit": "poor",
+            "why": "상품 행을 잠그면 관계없는 회원까지 차례로 기다립니다."
+          },
+          "unique": {
+            "fit": "poor",
+            "why": "행이 하나인지만 볼 수 있어 나눠 산 5개를 세지 못합니다."
+          },
+          "ser": {
+            "fit": "poor",
+            "why": "충돌하면 `40001`로 끝나는데 다시 실행하는 코드가 없습니다."
+          }
+        }
+      },
+      {
+        "label": "쿠폰은 한 장씩",
+        "conditions": [
+          "회원마다 같은 쿠폰을 한 장만 받습니다. 한 번에 한 장만 발급합니다.",
+          "발급 기록이 한 테이블에 있고 회원과 쿠폰 번호가 함께 있습니다.",
+          "테이블을 더 만들고 싶지 않습니다."
+        ],
+        "judge": {
+          "total": {
+            "fit": "ok",
+            "why": "지켜지지만 한 장인지 보려고 합계 테이블을 더 두게 됩니다."
+          },
+          "lock": {
+            "fit": "poor",
+            "why": "쿠폰 행을 잠그면 받는 사람이 모두 한 줄로 기다립니다."
+          },
+          "unique": {
+            "fit": "best",
+            "why": "회원과 쿠폰에 걸면 둘째 발급이 `23505`로 막힙니다. 셀 것도, 더 만들 테이블도 없습니다."
+          },
+          "ser": {
+            "fit": "poor",
+            "why": "제약 하나로 끝날 일에 다시 실행하는 코드까지 필요해집니다."
+          }
+        }
+      },
+      {
+        "label": "진행 중인 행사",
+        "conditions": [
+          "상품마다 아직 끝나지 않은 행사를 세 개까지 둡니다. 시간이 지나 끝나면 저절로 빠집니다.",
+          "등록은 하루 몇 건이고 저장하는 코드는 한 곳뿐입니다.",
+          "격리 수준은 기본값이고 다시 실행하는 코드는 없습니다."
+        ],
+        "judge": {
+          "total": {
+            "fit": "poor",
+            "why": "행사는 아무도 저장하지 않아도 끝납니다. 그때 합계를 줄여 줄 트랜잭션이 없습니다."
+          },
+          "lock": {
+            "fit": "best",
+            "why": "상품 행을 잠근 뒤 지금 진행 중인 것을 셉니다. 등록이 드물어 기다림도 짧습니다."
+          },
+          "unique": {
+            "fit": "poor",
+            "why": "세 개까지 허용하는 규칙은 유니크 제약으로 적을 수 없습니다."
+          },
+          "ser": {
+            "fit": "poor",
+            "why": "규칙은 지키지만 `40001`을 받아 다시 실행하는 코드가 없습니다."
+          }
+        }
+      },
+      {
+        "label": "얽힌 심사 규칙",
+        "conditions": [
+          "주문, 환불, 신고를 함께 읽어 조건 여덟 개를 확인합니다. 조건은 매달 바뀝니다.",
+          "확인할 때마다 읽는 행이 달라 공통으로 잠글 행을 정할 수 없습니다.",
+          "관련 트랜잭션은 모두 한 서비스에 있고, 실패하면 처음부터 다시 실행합니다."
+        ],
+        "judge": {
+          "total": {
+            "fit": "poor",
+            "why": "조건이 여덟 개이고 매달 바뀌어 합계 하나로 옮길 수 없습니다."
+          },
+          "lock": {
+            "fit": "poor",
+            "why": "공통으로 잠글 행을 정할 수 없다고 했습니다."
+          },
+          "unique": {
+            "fit": "poor",
+            "why": "여러 테이블을 함께 보는 조건은 유니크 제약으로 적을 수 없습니다."
+          },
+          "ser": {
+            "fit": "best",
+            "why": "DB가 읽은 것과 쓴 것의 충돌을 살핍니다. 모두가 이 수준을 쓰고 다시 실행하는 코드도 있습니다."
+          }
+        }
+      }
+    ],
+    "rule": "하나뿐이면 유니크 제약, 더해서 지키면 합계 행, 그때그때 세어야 하면 공통 행 잠그기, 만날 행을 정할 수 없으면 SERIALIZABLE을 봅니다."
+  }
+}
