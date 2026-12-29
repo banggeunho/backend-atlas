@@ -55,15 +55,15 @@ export const committedOf = async (groupId, topic) => {
   const [found] = await withAdmin((admin) => admin.fetchOffsets({ groupId, topics: [topic] }));
   return Object.fromEntries((found?.partitions ?? []).map(({ partition, offset }) => [partition, Number(offset) < 0 ? null : Number(offset)]));
 };
-export const offsetsOf = async (topic) => {
-  const found = await withAdmin((admin) => admin.fetchTopicOffsets(topic));
+export const offsetsOf = async (topic, servers = brokers) => {
+  const found = await withAdmin((admin) => admin.fetchTopicOffsets(topic), kafkaOf('confluent', { brokers: servers }));
   return Object.fromEntries(found.map(({ partition, low, high }) => [partition, { low: Number(low), high: Number(high) }]));
 };
 
 const toRecord = ({ partition, offset, key, value, headers }) => ({ partition, offset: Number(offset), key: key?.toString() ?? null, value: value?.toString() ?? null, headers });
 // 그룹에 가입하지 않고 처음부터 지금의 끝까지 읽는다. 끝은 브로커가 알려 주므로 잠자는 시간에 기대지 않는다.
 export const readAll = async (topic, { isolation = 'read_uncommitted', servers = brokers, limit = 30_000 } = {}) => {
-  const partitions = Object.keys(await offsetsOf(topic)).map(Number);
+  const partitions = Object.keys(await offsetsOf(topic, servers)).map(Number);
   const consumer = new confluent.KafkaConsumer({
     'bootstrap.servers': servers.join(','), 'group.id': `read-all-${topic}`, 'enable.auto.commit': false,
     'enable.partition.eof': true, 'isolation.level': isolation,

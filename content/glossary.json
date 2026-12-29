@@ -455,7 +455,7 @@
   {"term": "락(데이터베이스)", "aliases": ["락"], "is": "한 작업이 쓰는 데이터를 다른 작업이 동시에 바꾸지 못하게 막는 장치입니다. 다른 작업은 풀릴 때까지 기다립니다.", "chapter": "transactions/02-lost-update", "only": ["network", "aws-network", "transactions", "data-structures", "postgresql"]},
   {"term": "런타임(runtime)", "aliases": ["런타임"], "is": "언어로 쓴 코드를 실행하고 메모리와 스레드를 관리해 주는 프로그램입니다.", "chapter": "linux/02-cpu-throttling"},
   {"term": "레이블(label)", "aliases": ["레이블"], "is": "웹 방화벽의 규칙이 조건에 맞은 요청에 붙이는 이름표입니다. 뒤에 있는 규칙이 이 이름표를 보고 막을지 정할 수 있습니다.", "chapter": "aws-network/03-waf", "only": ["aws-network"]},
-  {"term": "레플리카(replica)", "aliases": ["레플리카"], "is": "원본 데이터베이스의 변경을 받아 같은 데이터를 유지하는 복제본입니다. 읽기를 나누거나 원본이 멈췄을 때 대신합니다.", "chapter": "network/00-request-path"},
+  {"term": "레플리카(replica)", "aliases": ["레플리카"], "is": "원본 데이터베이스의 변경을 받아 같은 데이터를 유지하는 복제본입니다. 읽기를 나누거나 원본이 멈췄을 때 대신합니다.", "chapter": "network/00-request-path", "only": ["network", "linux", "aws-network", "node", "postgresql", "transactions", "redis", "data-structures", "containers"]},
   {"term": "로그인 대입 공격", "aliases": ["로그인 대입 공격"], "is": "계정과 비밀번호 조합을 바꿔 가며 계속 로그인을 시도하는 공격입니다. 다른 곳에서 유출된 정보를 넣어 보기도 합니다.", "chapter": "aws-network/03-waf"},
   {"term": "로그인 세션", "aliases": ["로그인 세션"], "is": "누가 로그인했는지 서버가 기억해 두는 정보입니다. 브라우저는 보통 이 정보를 찾는 값을 쿠키로 보냅니다.", "chapter": "aws-network/07-load-balancing"},
   {"term": "로드 밸런서 노드", "aliases": ["ALB 노드", "ALB의 노드"], "is": "로드 밸런서가 가용 영역마다 두는, 요청을 실제로 받는 장비입니다. 클라이언트는 이 가운데 하나에 접속합니다.", "chapter": "aws-network/07-load-balancing"},
@@ -478,7 +478,7 @@
   {"term": "메모리 누수(memory leak)", "aliases": ["메모리 누수", "객체 누수"], "is": "다 쓴 메모리를 놓아주지 않아 사용량이 계속 늘어나는 문제입니다.", "chapter": "linux/06-virtual-memory"},
   {"term": "메모리 단편화(fragmentation)", "aliases": ["메모리 단편화", "단편화"], "is": "쓰는 조각과 빈 조각이 섞여, 빈자리가 많아도 돌려주거나 크게 쓰지 못하는 상태입니다.", "chapter": "linux/06-virtual-memory"},
   {"term": "메모리 할당자(allocator)", "aliases": ["메모리 할당자", "할당자"], "is": "커널에서 메모리를 크게 받아 프로그램에 잘게 나눠 주는 부분입니다. C의 malloc이 대표적입니다.", "chapter": "linux/06-virtual-memory", "only": ["linux"]},
-  {"term": "메타데이터(metadata)", "aliases": ["메타데이터"], "is": "본래 데이터에 덧붙이는 부가 정보입니다. gRPC에서는 HTTP 헤더처럼 호출에 붙이는 값을 가리킵니다.", "chapter": "network/08-grpc"},
+  {"term": "메타데이터(metadata)", "aliases": ["메타데이터"], "is": "본래 데이터에 덧붙이는 부가 정보입니다. gRPC에서는 호출에 붙이는 값을, Kafka에서는 파티션마다 리더가 누구인지 적은 목록을 가리킵니다.", "chapter": "network/08-grpc"},
   {"term": "멱등성(idempotency)", "aliases": ["멱등성", "멱등하다", "멱등한", "멱등하지"], "is": "같은 요청을 여러 번 보내도 서버에 남는 결과가 한 번 보낸 것과 같은 성질입니다.", "chapter": "network/04-idle-timeout-502"},
   {"term": "멱등키(idempotency key)", "aliases": ["멱등키", "idempotency key"], "is": "같은 요청임을 알리려고 붙이는 고유한 값입니다. 서버는 같은 키가 다시 오면 새로 처리하지 않고 저장한 결과를 돌려줍니다.", "chapter": "network/04-idle-timeout-502"},
   {"term": "무상태(stateless)", "aliases": ["무상태"], "is": "서버가 요청 사이의 상태를 직접 보관하지 않는 구성입니다. 어느 서버가 요청을 받아도 되므로 서버를 쉽게 늘리고 뺄 수 있습니다.", "chapter": "network/00-request-path"},
@@ -1171,5 +1171,10 @@
   {"term": "랙(consumer lag)", "aliases": ["랙"], "is": "컨슈머가 읽을 수 있는 끝에서 그룹이 커밋한 위치를 뺀 값입니다. 얼마나 뒤처졌는지 보여 줍니다.", "chapter": "kafka/01-log-offsets", "only": ["kafka"]},
   {"term": "보존 기간(retention)", "aliases": ["보존 기간"], "is": "메시지를 지워도 되는지 가르는 시간입니다. Kafka의 기본은 7일이고, 세그먼트의 가장 늦은 메시지로 판단합니다.", "chapter": "kafka/01-log-offsets", "only": ["kafka"]},
   {"term": "세그먼트(로그)", "aliases": ["세그먼트"], "is": "파티션의 로그를 나눠 담는 파일입니다. 메시지를 지울 때는 이 파일을 통째로 지웁니다.", "chapter": "kafka/01-log-offsets", "only": ["kafka"]},
-  {"term": "파티셔너(partitioner)", "aliases": ["파티셔너"], "is": "메시지가 갈 파티션을 고르는 프로듀서의 부분입니다. 대개 키의 해시를 파티션 수로 나눈 나머지를 씁니다.", "chapter": "kafka/02-partition-keys", "only": ["kafka"]}
+  {"term": "파티셔너(partitioner)", "aliases": ["파티셔너"], "is": "메시지가 갈 파티션을 고르는 프로듀서의 부분입니다. 대개 키의 해시를 파티션 수로 나눈 나머지를 씁니다.", "chapter": "kafka/02-partition-keys", "only": ["kafka"]},
+  {"term": "레플리카(Kafka)", "aliases": ["레플리카"], "is": "같은 파티션을 여러 브로커에 하나씩 둔 것입니다. 하나가 리더이고 나머지는 리더를 따라 적습니다.", "chapter": "kafka/03-replication", "only": ["kafka"]},
+  {"term": "리더와 팔로워(Kafka)", "aliases": ["리더", "팔로워"], "is": "파티션의 레플리카 가운데 읽기와 쓰기를 맡는 하나가 리더입니다. 팔로워는 리더의 로그를 가져가 똑같이 적습니다.", "chapter": "kafka/03-replication", "only": ["kafka"]},
+  {"term": "ISR(in-sync replicas)", "aliases": ["ISR"], "is": "리더와, 리더를 제때 따라오는 팔로워의 묶음입니다. acks=all은 이 묶음만 기다립니다.", "chapter": "kafka/03-replication", "only": ["kafka"]},
+  {"term": "확정 지점(high watermark)", "aliases": ["확정 지점", "high watermark"], "is": "컨슈머에게 보여 줄 수 있는 구간의 끝입니다. ISR이 하한 이상이고 모두 가져갔을 때 나아갑니다.", "chapter": "kafka/03-replication", "only": ["kafka"]},
+  {"term": "강제 선출(unclean leader election)", "aliases": ["강제 선출"], "is": "안전하게 이어받을 레플리카가 없을 때 뒤처진 레플리카를 리더로 올리는 일입니다. 확정된 메시지를 잃을 수 있습니다.", "chapter": "kafka/03-replication", "only": ["kafka"]}
 ]
