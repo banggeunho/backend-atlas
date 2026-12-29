@@ -1,0 +1,8 @@
+{
+  "name": "redis-local-remote",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "lru-cache": "11.6.8"
+  }
+}
