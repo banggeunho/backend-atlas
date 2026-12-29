@@ -365,7 +365,7 @@
       "when": "여러 행을 고치는 두 요청이 서로를 기다리다, 하나가 데드락 오류로 실패합니다.",
       "how": "같은 행들을 잠그는 모든 코드가 상품 번호순처럼 바뀌지 않는 한 가지 순서를 따릅니다.",
       "caution": "한 곳이라도 순서를 어기면 다시 생깁니다. 약한 락을 더 센 락으로 바꾸다 행 하나에서도 날 수 있어, 데드락 오류를 받으면 트랜잭션을 처음부터 다시 실행합니다.",
-      "chapters": [{ "chapter": "linux/05-locks" }, { "chapter": "transactions/02-lost-update" }, { "upcoming": "트랜잭션과 동시성 6장" }],
+      "chapters": [{ "chapter": "linux/05-locks" }, { "chapter": "transactions/02-lost-update" }, { "chapter": "transactions/06-deadlock" }],
       "related": ["summary-row", "conditional-update"]
     },
     {
