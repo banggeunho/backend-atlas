@@ -130,7 +130,7 @@
   {"term": "Lua 스크립트", "aliases": ["Lua 스크립트"], "is": "Lua는 작은 프로그래밍 언어입니다. Redis는 Lua로 쓴 여러 명령을 중간에 다른 명령이 끼어들지 못하게 한 번에 실행합니다.", "chapter": "network/09-websocket"},
   {"term": "MSS clamping", "aliases": ["MSS clamping"], "is": "중간 장비가 TCP 한 조각의 최대 크기를 줄여 적어, 좁은 구간을 지날 수 있는 패킷만 보내게 하는 방법입니다.", "chapter": "network/03-throughput"},
   {"term": "MTU", "aliases": ["MTU"], "is": "네트워크 한 구간이 한 번에 나를 수 있는 패킷의 최대 크기입니다. 흔한 값은 1,500바이트입니다.", "chapter": "network/03-throughput"},
-  {"term": "MVCC(다중 버전 동시성 제어)", "aliases": ["MVCC"], "is": "행을 고칠 때 옛 버전을 남겨 두어, 읽는 작업과 쓰는 작업이 서로 기다리지 않게 하는 방식입니다.", "chapter": "transactions/02-lost-update"},
+  {"term": "MVCC(다중 버전 동시성 제어)", "aliases": ["MVCC"], "is": "행을 고칠 때 옛 버전을 남겨 두어, 읽는 작업과 쓰는 작업이 서로 기다리지 않게 하는 방식입니다.", "chapter": "transactions/01-snapshot"},
   {"term": "MiB", "aliases": ["MiB"], "is": "메모리와 파일의 크기를 나타내는 단위입니다. 1MiB는 1,048,576바이트이고, 1KiB는 1,024바이트입니다.", "chapter": "linux/00-overview"},
   {"term": "NAT", "aliases": ["NAT"], "is": "패킷이 지나갈 때 IP 주소를 다른 것으로 바꾸는 기술입니다. 내부 주소만 가진 여러 서버가 공인 IP 하나로 인터넷에 나갈 때 씁니다.", "chapter": "aws-network/05-vpc-routing"},
   {"term": "NAT 게이트웨이", "aliases": ["NAT 게이트웨이"], "is": "내부 주소만 있는 서버를 인터넷으로 내보내 주는 AWS의 자원입니다. 인터넷에서 먼저 서버로 연결할 수는 없습니다.", "chapter": "aws-network/05-vpc-routing"},
@@ -1106,5 +1106,6 @@
   {"term": "EntityManager", "aliases": ["EntityManager"], "is": "TypeORM에서 조회와 저장을 맡는 객체입니다. 트랜잭션 콜백이 넘겨주는 것은 연결 하나에 묶여 있습니다.", "chapter": "transactions/11-orm-transaction"},
   {"term": "QueryRunner", "aliases": ["QueryRunner"], "is": "TypeORM에서 연결 하나를 빌려 쥐고 SQL을 보내는 객체입니다. 직접 만들면 롤백과 연결 반환도 직접 해야 합니다.", "chapter": "transactions/11-orm-transaction"},
   {"term": "AsyncLocalStorage", "aliases": ["AsyncLocalStorage"], "is": "Node.js에서 요청 하나를 처리하며 이어지는 비동기 호출끼리 값을 함께 보게 하는 저장 공간입니다.", "chapter": "transactions/11-orm-transaction"},
+  {"term": "직렬화 실패(serialization failure)", "aliases": ["직렬화 실패", "serialization failure"], "is": "트랜잭션을 차례로 실행한 것과 같은 결과나 한 시점의 데이터를 보장할 수 없어 데이터베이스가 끝낸 오류입니다. PostgreSQL의 오류 코드는 40001이고, 트랜잭션을 처음부터 다시 실행합니다.", "chapter": "transactions/01-snapshot"},
   {"term": "비트맵 스캔", "aliases": ["비트맵 스캔"], "is": "인덱스에서 맞는 행의 자리를 먼저 모은 뒤, 테이블에 놓인 자리 순서로 읽는 PostgreSQL의 실행 방법입니다.", "chapter": "postgresql/05-scan-choice"}
 ]
