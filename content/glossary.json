@@ -1229,5 +1229,6 @@
   {"term": "결과 모름", "aliases": ["결과 모름"], "is": "요청을 보냈지만 답을 받지 못해, 됐는지 안 됐는지 아직 모르는 상태입니다. 실패와 다르게 다룹니다.", "chapter": "distributed-transactions/01-unknown-result", "only": ["distributed-transactions"]},
   {"term": "이중 쓰기(dual write)", "aliases": ["이중 쓰기", "dual write"], "is": "따로 커밋되는 두 곳에 같은 일을 차례로 적는 것입니다. 사이에서 멈추면 한쪽에만 남습니다.", "chapter": "distributed-transactions/02-dual-write"},
   {"term": "두 단계 커밋(two-phase commit)", "aliases": ["두 단계 커밋", "2PC"], "is": "여러 DB에 커밋할 준비가 됐는지 먼저 묻고, 모두 됐다고 하면 함께 커밋하는 방법입니다.", "chapter": "distributed-transactions/03-two-phase-commit"},
-  {"term": "조정자(coordinator)", "aliases": ["조정자"], "is": "두 단계 커밋에서 모두의 답을 모아 커밋할지 되돌릴지 정하는 쪽입니다.", "chapter": "distributed-transactions/03-two-phase-commit", "only": ["distributed-transactions"]}
+  {"term": "조정자(coordinator)", "aliases": ["조정자"], "is": "두 단계 커밋에서 모두의 답을 모아 커밋할지 되돌릴지 정하는 쪽입니다.", "chapter": "distributed-transactions/03-two-phase-commit", "only": ["distributed-transactions"]},
+  {"term": "TCC(Try-Confirm-Cancel)", "aliases": ["TCC"], "is": "먼저 예약하고, 나중에 확정하거나 취소하는 세 요청을 서비스마다 두는 방법입니다.", "chapter": "distributed-transactions/04-tcc"}
 ]
