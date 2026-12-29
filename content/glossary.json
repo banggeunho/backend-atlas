@@ -1102,5 +1102,9 @@
   {"term": "pg_stat_statements", "aliases": ["pg_stat_statements"], "is": "같은 모양의 쿼리를 묶어 부른 횟수, 걸린 시간, 접근한 페이지를 더해 두는 PostgreSQL 확장입니다.", "chapter": "postgresql/12-diagnosis"},
   {"term": "대기 이벤트(wait event)", "aliases": ["대기 이벤트"], "is": "연결이 지금 무엇을 기다리는지 적은 이름입니다. 락, 디스크, WAL 저장처럼 종류가 나뉩니다.", "chapter": "postgresql/12-diagnosis"},
   {"term": "auto_explain", "aliases": ["auto_explain"], "is": "정한 시간을 넘긴 쿼리의 실행 계획을 로그에 남기는 PostgreSQL 모듈입니다.", "chapter": "postgresql/12-diagnosis"},
+  {"term": "자동 커밋(autocommit)", "aliases": ["자동 커밋", "autocommit"], "is": "트랜잭션을 따로 열지 않고 보낸 문장을 DB가 하나의 트랜잭션으로 다루고, 성공하면 바로 커밋하는 방식입니다.", "chapter": "transactions/11-orm-transaction"},
+  {"term": "EntityManager", "aliases": ["EntityManager"], "is": "TypeORM에서 조회와 저장을 맡는 객체입니다. 트랜잭션 콜백이 넘겨주는 것은 연결 하나에 묶여 있습니다.", "chapter": "transactions/11-orm-transaction"},
+  {"term": "QueryRunner", "aliases": ["QueryRunner"], "is": "TypeORM에서 연결 하나를 빌려 쥐고 SQL을 보내는 객체입니다. 직접 만들면 롤백과 연결 반환도 직접 해야 합니다.", "chapter": "transactions/11-orm-transaction"},
+  {"term": "AsyncLocalStorage", "aliases": ["AsyncLocalStorage"], "is": "Node.js에서 요청 하나를 처리하며 이어지는 비동기 호출끼리 값을 함께 보게 하는 저장 공간입니다.", "chapter": "transactions/11-orm-transaction"},
   {"term": "비트맵 스캔", "aliases": ["비트맵 스캔"], "is": "인덱스에서 맞는 행의 자리를 먼저 모은 뒤, 테이블에 놓인 자리 순서로 읽는 PostgreSQL의 실행 방법입니다.", "chapter": "postgresql/05-scan-choice"}
 ]
