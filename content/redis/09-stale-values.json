@@ -1,0 +1,2067 @@
+{
+  "number": 9,
+  "title": "캐시를 지웠는데 왜 옛 가격이 다시 나오나",
+  "symptom": "가격을 내리고 캐시도 지웠는데, 몇 초 뒤 옛 가격이 다시 나타나 10분 동안 남았습니다.",
+  "place": [
+    "키와 메모리",
+    "DB"
+  ],
+  "situation": {
+    "story": [
+      "한 쇼핑몰은 상품 정보를 캐시 서버에 10분 동안 저장해 두고 씁니다. 캐시 서버는 Redis나 Valkey처럼 값을 메모리에 두는 별도의 서버입니다. 가격을 바꾸면 DB에 저장한 뒤 캐시를 지웁니다.",
+      "운영자가 42번 운동화의 가격을 12,000원에서 10,000원으로 내렸습니다. DB에는 10,000원이 저장됐고, 캐시를 지웠다는 기록도 남았습니다.",
+      "그런데 몇 초 뒤 상세 화면에 12,000원이 다시 나왔고 10분 동안 그대로였습니다. 상세 화면이 고쳐진 뒤에도 신발 목록에는 12,000원이 보였습니다.",
+      "이 장에서는 지운 캐시에 옛 가격이 어떻게 다시 들어갔는지 한 줄씩 따라갑니다. 그 길을 막는 방법과, 이 상품이 든 목록까지 고치는 방법을 봅니다."
+    ],
+    "facts": [
+      {
+        "label": "바꾼 가격",
+        "value": "12,000원 → 10,000원"
+      },
+      {
+        "label": "상품 키의 TTL",
+        "value": "10분"
+      },
+      {
+        "label": "캐시 지우기",
+        "value": "성공"
+      },
+      {
+        "label": "옛 가격이 보인 시간",
+        "value": "약 10분"
+      }
+    ]
+  },
+  "concepts": [
+    {
+      "term": "캐시 채우기",
+      "is": "캐시에 값이 없을 때(미스) 원본에서 읽어 캐시에 넣는 일입니다.",
+      "here": "저장하는 코드가 아니라 조회하는 코드가 채웁니다."
+    },
+    {
+      "term": "무효화(invalidation)",
+      "is": "저장해 둔 값을 더는 쓰지 못하게 하는 일입니다. 키를 지우는 것이 가장 흔합니다.",
+      "here": "가격을 바꾼 뒤 `DEL product:42`로 지웁니다."
+    },
+    {
+      "term": "커밋(commit)",
+      "is": "트랜잭션에서 바꾼 내용을 확정하는 일입니다. 보통은 확정한 뒤에야 다른 연결이 바뀐 값을 봅니다.",
+      "here": "커밋하기 전에는 다른 조회가 DB에서 12,000원을 읽습니다."
+    }
+  ],
+  "predict": {
+    "question": "조회 A가 DB에서 12,000원을 읽고 멈췄습니다. 그사이 저장 B가 10,000원으로 커밋하고 캐시를 지웠습니다. A가 다시 움직여 캐시에 값을 넣으면 어떻게 될까요?",
+    "options": [
+      {
+        "text": "캐시가 옛 값인 것을 알고 거절한다",
+        "why": "캐시 서버는 DB를 보지 않습니다. 키가 비어 있든 아니든 받은 값을 그대로 넣습니다."
+      },
+      {
+        "text": "12,000원이 들어가 만료될 때까지 남는다",
+        "correct": true,
+        "why": "B의 지우기는 이미 끝났습니다. 그 뒤에 들어온 값을 다시 지울 사람이 없습니다."
+      },
+      {
+        "text": "A가 DB의 새 값을 알아채고 10,000원을 넣는다",
+        "why": "A는 이미 읽은 값을 들고 있습니다. 다시 읽지 않으면 바뀐 것을 알 수 없습니다."
+      }
+    ]
+  },
+  "animation": {
+    "type": "sequence",
+    "label": "조회 A의 늦은 채우기와 저장 B가 겹치는 순서",
+    "actors": [
+      {
+        "id": "a",
+        "label": "조회 A"
+      },
+      {
+        "id": "r",
+        "label": "캐시"
+      },
+      {
+        "id": "db",
+        "label": "DB"
+      },
+      {
+        "id": "b",
+        "label": "저장 B"
+      }
+    ],
+    "states": [
+      {
+        "id": "delete",
+        "label": "지우기만",
+        "captions": [
+          "조회 A가 캐시에서 찾지 못하고 DB에서 12,000원을 읽습니다.",
+          "A가 캐시에 넣기 전에 멈춥니다. 캐시는 비었고 DB는 12,000원입니다.",
+          "저장 B가 DB를 10,000원으로 고치고 커밋합니다.",
+          "B가 캐시를 지웁니다. 캐시는 이미 비어 있습니다. B의 일은 여기서 끝납니다.",
+          "A가 다시 움직여 들고 있던 12,000원을 넣습니다. DB는 10,000원, 캐시는 12,000원입니다."
+        ],
+        "events": [
+          {
+            "type": "message",
+            "from": "db",
+            "to": "a",
+            "at": 0.3,
+            "arrive": 0.7,
+            "label": "12,000",
+            "step": 1,
+            "labelAt": 0.7
+          },
+          {
+            "type": "band",
+            "actor": "a",
+            "at": 0.9,
+            "until": 5.4,
+            "label": "A 멈춤",
+            "step": 2,
+            "tone": "warn",
+            "max": 40
+          },
+          {
+            "type": "message",
+            "from": "b",
+            "to": "db",
+            "at": 1.9,
+            "arrive": 2.3,
+            "label": "10,000",
+            "step": 3
+          },
+          {
+            "type": "mark",
+            "actor": "db",
+            "at": 2.6,
+            "label": "커밋",
+            "step": 3,
+            "tone": "ok"
+          },
+          {
+            "type": "message",
+            "from": "b",
+            "to": "r",
+            "at": 3.8,
+            "arrive": 4.2,
+            "label": "지우기",
+            "step": 4,
+            "labelAt": 0.3
+          },
+          {
+            "type": "mark",
+            "actor": "r",
+            "at": 4.5,
+            "label": "비어 있음",
+            "step": 4
+          },
+          {
+            "type": "message",
+            "from": "a",
+            "to": "r",
+            "at": 5.7,
+            "arrive": 6.1,
+            "label": "12,000",
+            "step": 5,
+            "tone": "bad"
+          },
+          {
+            "type": "mark",
+            "actor": "r",
+            "at": 6.5,
+            "label": "12,000 남음",
+            "step": 5,
+            "tone": "bad"
+          }
+        ]
+      },
+      {
+        "id": "twice",
+        "label": "한 번 더 지우기",
+        "captions": [
+          "조회 A가 DB에서 12,000원을 읽고 멈춥니다. 캐시는 비어 있습니다.",
+          "저장 B가 DB를 10,000원으로 커밋하고 캐시를 지웁니다.",
+          "A가 늦게 12,000원을 넣습니다. 이때부터 옛 값이 보입니다.",
+          "잠시 뒤 B가 한 번 더 지웁니다. 캐시가 비고, 다음 조회는 DB에서 10,000원을 읽습니다.",
+          "다른 경우입니다. A가 3단계가 아니라 둘째 지우기보다도 늦게 넣었다면 막지 못합니다."
+        ],
+        "events": [
+          {
+            "type": "message",
+            "from": "db",
+            "to": "a",
+            "at": 0.3,
+            "arrive": 0.7,
+            "label": "12,000",
+            "step": 1,
+            "labelAt": 0.7
+          },
+          {
+            "type": "band",
+            "actor": "a",
+            "at": 0.9,
+            "until": 3.3,
+            "label": "A 멈춤",
+            "step": 1,
+            "tone": "warn",
+            "max": 40
+          },
+          {
+            "type": "message",
+            "from": "b",
+            "to": "db",
+            "at": 1.1,
+            "arrive": 1.5,
+            "label": "10,000",
+            "step": 2
+          },
+          {
+            "type": "mark",
+            "actor": "db",
+            "at": 1.8,
+            "label": "커밋",
+            "step": 2,
+            "tone": "ok"
+          },
+          {
+            "type": "message",
+            "from": "b",
+            "to": "r",
+            "at": 2.5,
+            "arrive": 2.9,
+            "label": "지우기",
+            "step": 2,
+            "labelAt": 0.3
+          },
+          {
+            "type": "message",
+            "from": "a",
+            "to": "r",
+            "at": 3.5,
+            "arrive": 3.9,
+            "label": "12,000",
+            "step": 3,
+            "tone": "bad"
+          },
+          {
+            "type": "mark",
+            "actor": "r",
+            "at": 4.3,
+            "label": "12,000",
+            "step": 3,
+            "tone": "bad"
+          },
+          {
+            "type": "message",
+            "from": "b",
+            "to": "r",
+            "at": 5.4,
+            "arrive": 5.8,
+            "label": "또 지우기",
+            "step": 4,
+            "labelAt": 0.3,
+            "tone": "ok"
+          },
+          {
+            "type": "mark",
+            "actor": "r",
+            "at": 6.2,
+            "label": "비어 있음",
+            "step": 4,
+            "tone": "ok"
+          },
+          {
+            "type": "message",
+            "from": "a",
+            "to": "r",
+            "at": 7.3,
+            "arrive": 7.7,
+            "label": "다른 경우",
+            "step": 5,
+            "tone": "bad",
+            "dash": true
+          },
+          {
+            "type": "mark",
+            "actor": "r",
+            "at": 8.1,
+            "label": "12,000 남음",
+            "step": 5,
+            "tone": "bad"
+          }
+        ]
+      },
+      {
+        "id": "version",
+        "label": "버전 견주기",
+        "captions": [
+          "조회 A가 DB에서 12,000원과 버전 1을 읽고 멈춥니다.",
+          "저장 B가 DB를 10,000원, 버전 2로 커밋합니다.",
+          "B는 캐시를 지우지 않고 10,000원과 버전 2를 넣습니다.",
+          "A가 버전 1을 넣으려 합니다. 캐시의 버전 2가 더 크므로 거절됩니다.",
+          "캐시와 DB가 모두 10,000원입니다. 캐시에 버전 2가 남아 있어서 막을 수 있었습니다."
+        ],
+        "events": [
+          {
+            "type": "message",
+            "from": "db",
+            "to": "a",
+            "at": 0.3,
+            "arrive": 0.7,
+            "label": "버전 1",
+            "step": 1,
+            "labelAt": 0.7
+          },
+          {
+            "type": "band",
+            "actor": "a",
+            "at": 0.9,
+            "until": 4.2,
+            "label": "A 멈춤",
+            "step": 1,
+            "tone": "warn",
+            "max": 40
+          },
+          {
+            "type": "message",
+            "from": "b",
+            "to": "db",
+            "at": 1.4,
+            "arrive": 1.8,
+            "label": "버전 2",
+            "step": 2
+          },
+          {
+            "type": "mark",
+            "actor": "db",
+            "at": 2.1,
+            "label": "커밋",
+            "step": 2,
+            "tone": "ok"
+          },
+          {
+            "type": "message",
+            "from": "b",
+            "to": "r",
+            "at": 3,
+            "arrive": 3.4,
+            "label": "버전 2",
+            "step": 3,
+            "labelAt": 0.3
+          },
+          {
+            "type": "mark",
+            "actor": "r",
+            "at": 3.7,
+            "label": "10,000 (2)",
+            "step": 3,
+            "tone": "ok"
+          },
+          {
+            "type": "message",
+            "from": "a",
+            "to": "r",
+            "at": 4.8,
+            "arrive": 5.2,
+            "label": "버전 1",
+            "step": 4,
+            "tone": "warn"
+          },
+          {
+            "type": "mark",
+            "actor": "r",
+            "at": 5.6,
+            "label": "1 < 2, 거절",
+            "step": 4,
+            "tone": "ok"
+          },
+          {
+            "type": "mark",
+            "actor": "r",
+            "at": 6.9,
+            "label": "10,000 그대로",
+            "step": 5,
+            "tone": "ok"
+          }
+        ]
+      },
+      {
+        "id": "marker",
+        "label": "표식",
+        "captions": [
+          "조회 A가 캐시에서 찾지 못하자, 빈 키에 자기만의 표식 m1을 남깁니다.",
+          "A가 DB에서 12,000원을 읽고 멈춥니다. 캐시에는 m1이 있습니다.",
+          "저장 B가 DB를 10,000원으로 커밋하고 캐시 키를 지웁니다. m1도 함께 사라집니다.",
+          "A가 “아직 m1이면 12,000원을 넣어라”라고 합니다. m1이 없으므로 거절됩니다.",
+          "캐시는 비어 있습니다. 다음 조회가 새 표식을 남기고 DB의 10,000원을 넣습니다."
+        ],
+        "events": [
+          {
+            "type": "message",
+            "from": "a",
+            "to": "r",
+            "at": 0.3,
+            "arrive": 0.7,
+            "label": "표식 m1",
+            "step": 1
+          },
+          {
+            "type": "mark",
+            "actor": "r",
+            "at": 1,
+            "label": "m1",
+            "step": 1
+          },
+          {
+            "type": "message",
+            "from": "db",
+            "to": "a",
+            "at": 2,
+            "arrive": 2.4,
+            "label": "12,000",
+            "step": 2,
+            "labelAt": 0.7
+          },
+          {
+            "type": "band",
+            "actor": "a",
+            "at": 2.6,
+            "until": 5.2,
+            "label": "A 멈춤",
+            "step": 2,
+            "tone": "warn",
+            "max": 40
+          },
+          {
+            "type": "message",
+            "from": "b",
+            "to": "db",
+            "at": 2.8,
+            "arrive": 3.2,
+            "label": "10,000",
+            "step": 3
+          },
+          {
+            "type": "mark",
+            "actor": "db",
+            "at": 3.5,
+            "label": "커밋",
+            "step": 3,
+            "tone": "ok"
+          },
+          {
+            "type": "message",
+            "from": "b",
+            "to": "r",
+            "at": 4.2,
+            "arrive": 4.6,
+            "label": "지우기",
+            "step": 3,
+            "labelAt": 0.3
+          },
+          {
+            "type": "mark",
+            "actor": "r",
+            "at": 4.9,
+            "label": "m1도 사라짐",
+            "step": 3,
+            "tone": "ok"
+          },
+          {
+            "type": "message",
+            "from": "a",
+            "to": "r",
+            "at": 5.9,
+            "arrive": 6.3,
+            "label": "m1이면 넣기",
+            "step": 4,
+            "tone": "warn"
+          },
+          {
+            "type": "mark",
+            "actor": "r",
+            "at": 6.7,
+            "label": "m1 없음, 거절",
+            "step": 4,
+            "tone": "ok"
+          },
+          {
+            "type": "mark",
+            "actor": "r",
+            "at": 7.7,
+            "label": "다음 조회: 10,000",
+            "step": 5,
+            "tone": "ok"
+          }
+        ]
+      }
+    ]
+  },
+  "conclusion": "캐시를 지워도 그 전에 DB를 읽은 조회가 늦게 넣으면 옛 값이 남으므로, 채울 때도 확인이 필요합니다.",
+  "sections": [
+    {
+      "title": "지운 캐시에 누가 옛 값을 넣었나",
+      "blocks": [
+        {
+          "text": "캐시를 채우는 것은 저장하는 코드가 아니라 **조회하는 코드**입니다. 캐시에 없으면 DB에서 읽어 넣습니다. 흔히 쓰는 이 방식을 cache-aside라고 합니다. 저장하는 코드는 DB를 고친 뒤 캐시를 지우기만 합니다."
+        },
+        {
+          "code": {
+            "title": "흔히 쓰는 조회와 저장",
+            "source": "async function findProduct(id) {\n  const key = `product:${id}`;\n  let text = await client.get(key);\n  if (!text) {\n    const row = await db.find(id);\n    if (!row) return null;\n    text = JSON.stringify(row);\n    // 여기서 늦어지면 옛 값을 넣는다\n    await client.set(\n      key, text, { EX: 600 });\n  }\n  return JSON.parse(text);\n}\n\nasync function changePrice(id, price) {\n  // 커밋까지 끝낸 뒤에 지운다\n  await db.updatePrice(id, price);\n  await client.del(`product:${id}`);\n}"
+          }
+        },
+        {
+          "text": "순서를 따라가 봅시다. 캐시는 비어 있고 DB의 가격은 12,000원입니다. 조회 A가 DB에서 12,000원을 읽습니다. 캐시에 넣기 직전에 A의 앱 서버가 잠시 멈춥니다. 다른 일에 밀렸거나 네트워크가 늦은 것입니다."
+        },
+        {
+          "text": "그사이 저장 B가 가격을 10,000원으로 커밋하고 캐시를 지웁니다. 다시 움직인 A는 들고 있던 12,000원을 넣습니다. A는 가격이 바뀐 것을 모르고, 캐시도 값이 옛것인지 모릅니다. 이렇게 지운 뒤에 도착하는 채우기를 이 장에서는 **늦은 채우기**라고 부릅니다."
+        },
+        {
+          "figure": {
+            "kind": "트래픽 흐름도",
+            "answers": "옛 값은 어느 길로 캐시에 들어갈까?",
+            "note": "저장이 지나는 길에는 문제가 없습니다. 옛 값은 조회가 캐시를 채우는 길로 들어옵니다.",
+            "diagram": {
+              "type": "flow",
+              "label": "조회와 저장이 캐시와 DB를 지나는 길",
+              "nodes": [
+                {
+                  "id": "a",
+                  "label": "조회 A",
+                  "col": 0,
+                  "row": 0,
+                  "round": true
+                },
+                {
+                  "id": "b",
+                  "label": "저장 B",
+                  "col": 1,
+                  "row": 0,
+                  "round": true
+                },
+                {
+                  "id": "r",
+                  "label": "캐시",
+                  "sub": "product:42",
+                  "col": 0,
+                  "row": 1
+                },
+                {
+                  "id": "db",
+                  "label": "DB",
+                  "sub": "원본",
+                  "col": 1,
+                  "row": 1
+                }
+              ],
+              "edges": [
+                {
+                  "id": "ar",
+                  "from": "a",
+                  "to": "r",
+                  "labelShift": -14
+                },
+                {
+                  "id": "ba",
+                  "from": "b",
+                  "to": "db"
+                },
+                {
+                  "id": "fill",
+                  "from": "db",
+                  "to": "r"
+                },
+                {
+                  "id": "del",
+                  "from": "b",
+                  "to": "r",
+                  "labelShift": 10
+                }
+              ],
+              "states": [
+                {
+                  "id": "hit",
+                  "label": "캐시 히트",
+                  "nodes": {
+                    "r": {
+                      "tone": "ok",
+                      "sub": "12,000"
+                    },
+                    "db": {
+                      "sub": "12,000"
+                    },
+                    "b": {
+                      "tone": "muted"
+                    }
+                  },
+                  "edges": {
+                    "ar": {
+                      "tone": "ok",
+                      "label": "읽기"
+                    },
+                    "ba": {
+                      "tone": "muted"
+                    },
+                    "fill": {
+                      "tone": "muted"
+                    },
+                    "del": {
+                      "tone": "muted"
+                    }
+                  },
+                  "note": "캐시에서 끝납니다. DB에는 가지 않습니다."
+                },
+                {
+                  "id": "miss",
+                  "label": "캐시 미스",
+                  "nodes": {
+                    "r": {
+                      "sub": "비어 있음 → 12,000"
+                    },
+                    "db": {
+                      "sub": "12,000"
+                    },
+                    "b": {
+                      "tone": "muted"
+                    }
+                  },
+                  "edges": {
+                    "ar": {
+                      "label": "없음"
+                    },
+                    "ba": {
+                      "tone": "muted"
+                    },
+                    "fill": {
+                      "label": "채움"
+                    },
+                    "del": {
+                      "tone": "muted"
+                    }
+                  },
+                  "note": "A가 DB에서 읽어 캐시에 넣습니다. 이 길이 채우기입니다."
+                },
+                {
+                  "id": "save",
+                  "label": "저장",
+                  "nodes": {
+                    "a": {
+                      "tone": "muted"
+                    },
+                    "r": {
+                      "sub": "비어 있음"
+                    },
+                    "db": {
+                      "tone": "ok",
+                      "sub": "10,000"
+                    }
+                  },
+                  "edges": {
+                    "ar": {
+                      "tone": "muted"
+                    },
+                    "ba": {
+                      "tone": "ok",
+                      "label": "커밋"
+                    },
+                    "fill": {
+                      "tone": "muted"
+                    },
+                    "del": {
+                      "label": "지우기"
+                    }
+                  },
+                  "note": "B가 DB를 고치고 캐시를 지웁니다. 다음 조회가 새 값을 채웁니다."
+                },
+                {
+                  "id": "late",
+                  "label": "늦은 채우기",
+                  "nodes": {
+                    "r": {
+                      "tone": "bad",
+                      "sub": "12,000"
+                    },
+                    "db": {
+                      "tone": "ok",
+                      "sub": "10,000"
+                    }
+                  },
+                  "edges": {
+                    "ar": {
+                      "label": "① 없음"
+                    },
+                    "ba": {
+                      "tone": "ok",
+                      "label": "② 커밋"
+                    },
+                    "fill": {
+                      "tone": "bad",
+                      "label": "④ 옛 값"
+                    },
+                    "del": {
+                      "label": "③ 지우기"
+                    }
+                  },
+                  "note": "B가 지운 뒤에, A가 전에 읽은 12,000원이 들어갑니다."
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "오류는 어디에도 없습니다. DB 저장도, 캐시 지우기도, 캐시 채우기도 모두 성공했습니다. 틀린 것은 **순서**입니다. 그래서 “캐시를 지웠다”는 기록만으로는 원인을 찾을 수 없습니다."
+        }
+      ]
+    },
+    {
+      "title": "커밋 전에 지우면 틈이 더 넓다",
+      "blocks": [
+        {
+          "text": "늦은 채우기는 A가 하필 그때 멈춰야 생깁니다. 그런데 아무도 멈추지 않아도 옛 값이 들어가는 코드가 있습니다. **DB 트랜잭션이 커밋되기 전에** 캐시를 지우는 코드입니다."
+        },
+        {
+          "code": {
+            "title": "커밋하기 전에 지우는 실수",
+            "source": "await db.transaction(async (tx) => {\n  await tx.updatePrice(42, 10_000);\n  // 아직 커밋 전이다\n  await client.del('product:42');\n});"
+          }
+        },
+        {
+          "text": "커밋되기 전에는 다른 연결에서 새 가격을 볼 수 없습니다. 캐시가 지워진 뒤에 온 조회 C는 DB에서 여전히 12,000원을 읽어 캐시에 넣습니다. 그다음 커밋이 끝납니다. C는 늦지도 않았고 평소대로 움직였을 뿐입니다."
+        },
+        {
+          "figure": {
+            "kind": "순서도",
+            "answers": "커밋 전에 지우면 왜 평범한 조회도 옛 값을 넣을까?",
+            "note": "트랜잭션이 길수록 지운 때부터 커밋까지의 틈도 길어집니다.",
+            "diagram": {
+              "type": "sequence",
+              "label": "캐시를 지우는 때와 커밋의 순서",
+              "actors": [
+                {
+                  "id": "c",
+                  "label": "조회 C"
+                },
+                {
+                  "id": "r",
+                  "label": "캐시"
+                },
+                {
+                  "id": "db",
+                  "label": "DB"
+                },
+                {
+                  "id": "b",
+                  "label": "저장 B"
+                }
+              ],
+              "states": [
+                {
+                  "id": "before",
+                  "label": "커밋 전에 지우기",
+                  "events": [
+                    {
+                      "type": "message",
+                      "from": "b",
+                      "to": "db",
+                      "at": 0.2,
+                      "arrive": 0.6,
+                      "label": "10,000"
+                    },
+                    {
+                      "type": "band",
+                      "actor": "db",
+                      "at": 0.7,
+                      "until": 5,
+                      "label": "커밋 전",
+                      "tone": "warn",
+                      "max": 62
+                    },
+                    {
+                      "type": "message",
+                      "from": "b",
+                      "to": "r",
+                      "at": 1.2,
+                      "arrive": 1.6,
+                      "label": "지우기",
+                      "labelAt": 0.25
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "r",
+                      "at": 1.9,
+                      "label": "비어 있음"
+                    },
+                    {
+                      "type": "message",
+                      "from": "db",
+                      "to": "c",
+                      "at": 3.5,
+                      "arrive": 3.9,
+                      "label": "12,000",
+                      "labelAt": 0.75
+                    },
+                    {
+                      "type": "message",
+                      "from": "c",
+                      "to": "r",
+                      "at": 4.2,
+                      "arrive": 4.6,
+                      "label": "12,000",
+                      "tone": "bad"
+                    },
+                    {
+                      "type": "message",
+                      "from": "b",
+                      "to": "db",
+                      "at": 5,
+                      "arrive": 5.4,
+                      "label": "커밋"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "r",
+                      "at": 5.9,
+                      "label": "12,000 남음",
+                      "tone": "bad"
+                    }
+                  ],
+                  "note": "C는 멈춘 적이 없습니다. 지운 뒤 커밋되기 전에 읽었을 뿐입니다."
+                },
+                {
+                  "id": "after",
+                  "label": "커밋 뒤에 지우기",
+                  "events": [
+                    {
+                      "type": "message",
+                      "from": "b",
+                      "to": "db",
+                      "at": 0.2,
+                      "arrive": 0.6,
+                      "label": "10,000"
+                    },
+                    {
+                      "type": "message",
+                      "from": "b",
+                      "to": "db",
+                      "at": 1.2,
+                      "arrive": 1.6,
+                      "label": "커밋"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "db",
+                      "at": 1.9,
+                      "label": "10,000",
+                      "tone": "ok"
+                    },
+                    {
+                      "type": "message",
+                      "from": "b",
+                      "to": "r",
+                      "at": 2.9,
+                      "arrive": 3.3,
+                      "label": "지우기",
+                      "labelAt": 0.25
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "r",
+                      "at": 3.6,
+                      "label": "비어 있음"
+                    },
+                    {
+                      "type": "message",
+                      "from": "db",
+                      "to": "c",
+                      "at": 4.7,
+                      "arrive": 5.1,
+                      "label": "10,000",
+                      "labelAt": 0.75
+                    },
+                    {
+                      "type": "message",
+                      "from": "c",
+                      "to": "r",
+                      "at": 5.5,
+                      "arrive": 5.9,
+                      "label": "10,000",
+                      "tone": "ok"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "r",
+                      "at": 6.2,
+                      "label": "10,000",
+                      "tone": "ok"
+                    }
+                  ],
+                  "note": "지운 뒤에 미스가 나서 프라이머리 DB에서 새로 읽는 조회는 새 값을 봅니다."
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "그래서 지우기는 **커밋이 끝난 것을 확인한 뒤**에 합니다. 프라이머리 DB에서 새로 읽는다면, 이제 문제가 되는 조회는 “커밋 전에 DB를 읽고, 지운 뒤에 넣는” 것으로 좁아집니다. 드물어질 뿐 사라지지는 않습니다. 남은 틈은 다음 절부터 막습니다."
+        }
+      ]
+    },
+    {
+      "title": "시간만 줄이는 두 방법",
+      "blocks": [
+        {
+          "text": "첫째는 **만료 시간**입니다. TTL은 옛 값이 들어가는 것을 막지 않습니다. 들어간 값이 머무는 시간만 정합니다. 상황의 가격이 10분 동안 틀렸던 것은 TTL이 10분이었기 때문입니다."
+        },
+        {
+          "text": "게다가 TTL은 **캐시에 넣은 때부터** 셉니다(1장). A가 커밋보다 30초 늦게 넣었다면 옛 값은 커밋부터 10분 30초까지 보입니다."
+        },
+        {
+          "myth": {
+            "wrong": "TTL이 있으니 캐시와 DB는 결국 맞는다. 정합성은 걱정하지 않아도 된다.",
+            "right": "TTL은 틀린 값이 머무는 시간을 줄일 뿐입니다. 그동안 틀린 값을 보여 줘도 되는지는 데이터마다 따로 정해야 합니다."
+          }
+        },
+        {
+          "text": "둘째는 **잠시 뒤 한 번 더 지우기**(delayed double delete)입니다. 조회가 DB를 읽고 캐시에 넣기까지 걸리는 시간보다 길게 기다립니다. 첫 지우기와 둘째 지우기 사이에 들어온 옛 값은 치워집니다. 하지만 둘째보다도 늦게 들어온 값은 남습니다. 기다리는 동안 앱 서버가 꺼지면 둘째 지우기가 아예 실행되지 않습니다."
+        },
+        {
+          "text": "두 방법은 코드를 거의 바꾸지 않고 틀린 시간을 줄입니다. 옛 값이 들어가는 것 자체를 막으려면, 채우는 쪽이 **넣어도 되는지 확인하고** 넣어야 합니다."
+        }
+      ]
+    },
+    {
+      "title": "버전을 견줘 더 새것만 남기기",
+      "blocks": [
+        {
+          "text": "DB의 행에 고칠 때마다 1씩 커지는 버전 컬럼을 둡니다. 캐시에도 값과 버전을 함께 넣고, **캐시에 든 버전보다 클 때만** 쓰게 합니다. 값과 버전을 따로 꺼내 견주려고 상품 키를 해시(4장)로 바꿉니다."
+        },
+        {
+          "text": "견주는 명령과 쓰는 명령 사이에 다른 명령이 끼어들면 안 되므로, 둘을 짧은 Lua 스크립트 하나에 넣습니다(까닭은 13장). 전에 문자열로 쓰던 키에 부르면 자료형이 달라 `WRONGTYPE` 오류가 납니다. 그래서 키 이름도 새로 정합니다."
+        },
+        {
+          "code": {
+            "title": "버전이 더 클 때만 쓰기",
+            "source": "-- KEYS[1] 상품 키\n-- ARGV: 버전, 값, 만료(초)\nlocal old = redis.call(\n  'HGET', KEYS[1], 'v')\nif old and\n  tonumber(old) >= tonumber(ARGV[1])\nthen\n  return 0\nend\nredis.call('HSET', KEYS[1],\n  'v', ARGV[1], 'body', ARGV[2])\nredis.call('EXPIRE', KEYS[1], ARGV[3])\nreturn 1"
+          }
+        },
+        {
+          "text": "저장 B는 커밋한 뒤에 캐시를 **지우지 않고, 같은 스크립트로 새 버전을 씁니다.** 지우면 견줄 버전도 사라지기 때문입니다. B가 버전 2를 써 두었다면 버전 1을 든 A의 늦은 채우기는 거절됩니다. 두 저장이 겹쳐 도착한 순서가 뒤바뀌어도 큰 버전이 남습니다."
+        },
+        {
+          "myth": {
+            "wrong": "지우지 말고 새 값을 바로 쓰면 옛 값이 들어갈 틈이 없다.",
+            "right": "버전 없이 쓰면 두 저장이 겹쳤을 때 먼저 커밋한 옛 값이 나중에 도착해 새 값을 덮을 수 있습니다. 조회의 늦은 채우기도 그대로 새 값을 덮습니다."
+          }
+        },
+        {
+          "text": "약한 곳은 버전이 **사라졌을 때**입니다. 버전 2가 만료되거나 메모리가 모자라 지워지면 캐시는 비어 있습니다. 이때 A의 버전 1이 도착하면 견줄 것이 없어 그대로 들어갑니다."
+        },
+        {
+          "text": "그래서 캐시에 쓴 쪽은 쓴 뒤에 **DB의 버전을 다시 확인합니다.** 그사이 올랐으면 새 값을 같은 스크립트로 쓰고, 쓴 버전과 DB의 버전이 같을 때까지 되풀이합니다. 다섯 번 안에 같아지지 않거나 행이 지워졌으면 캐시를 비웁니다. 행을 지운 쪽도 커밋한 뒤 키를 지웁니다."
+        },
+        {
+          "code": {
+            "title": "DB와 버전이 같을 때까지 다시 쓰기",
+            "source": "// put은 위의 스크립트, drop은 DEL\nasync function putNewest(id, row) {\n  for (let i = 0; i < 5; i += 1) {\n    await put(id, row);\n    const now = await db.find(id);\n    if (!now) break;\n    if (now.version === row.version)\n      return;\n    // 그사이 올랐으면 새 값으로 다시 쓴다\n    row = now;\n  }\n  // 행이 없거나 계속 바뀌면 비워 둔다\n  await drop(id);\n}"
+          }
+        },
+        {
+          "text": "조회뿐 아니라 **저장도** 이렇게 써야 합니다. 저장 둘이 버전 2와 3을 커밋했다고 해 봅시다. 먼저 쓴 버전 3이 캐시에서 사라지면, 늦게 도착한 버전 2가 빈 키에 들어갑니다."
+        },
+        {
+          "text": "캐시에 쓸 때마다 DB를 한 번 더 읽는 셈입니다. 확인하기 전에 앱 서버가 꺼지면 옛 값이 만료될 때까지 남습니다. 키가 만료되거나 축출될 수 있다면 다음 절의 방법이 더 단순합니다. 사라졌을 때 넣지 않기 때문입니다."
+        }
+      ]
+    },
+    {
+      "title": "표식이 그대로일 때만 채우기",
+      "blocks": [
+        {
+          "text": "버전 컬럼이 없어도 되는 방법이 있습니다. 미스가 난 조회는 DB에 가기 전에 빈 키에 **표식**을 남깁니다. DB를 읽고 돌아와서는 그 표식이 그대로일 때만 값으로 바꿉니다. 저장하는 쪽은 전처럼 커밋한 뒤 키를 지우기만 합니다. 이렇게 채울 권한을 잠시 맡기는 방식을 **리스**(lease)라고 합니다."
+        },
+        {
+          "code": {
+            "title": "표식을 남기고 조회하기",
+            "source": "// node-redis 6. FILL은 아래의 스크립트\nasync function findProduct(id) {\n  const key = `product:${id}`;\n  const saved = await client.get(key);\n  if (saved?.startsWith('{')) {\n    return JSON.parse(saved);\n  }\n  const mark = `fill:${randomUUID()}`;\n  const mine = await client.set(\n    key, mark,\n    { condition: 'NX', EX: 10 });\n\n  // 표식을 남긴 뒤에 DB를 읽는다\n  const row = await db.find(id);\n  if (!row) return null;\n  const text = JSON.stringify(row);\n  if (mine) {\n    await client.eval(FILL, {\n      keys: [key],\n      arguments: [mark, text, '50'],\n    });\n  }\n  return JSON.parse(text);\n}"
+          }
+        },
+        {
+          "text": "표식은 값이 들어갈 **바로 그 키**에 넣습니다. 그래서 읽은 글자가 `{`로 시작하면 값이고, 아니면 누군가의 표식이므로 미스처럼 다룹니다. 표식의 10초와 값의 50초를 고른 까닭은 마지막 절에서 계산합니다."
+        },
+        {
+          "code": {
+            "title": "내 표식일 때만 값으로 바꾸기",
+            "source": "-- KEYS[1] 상품 키\n-- ARGV: 내 표식, 값, 만료(초)\nif redis.call('GET', KEYS[1])\n  ~= ARGV[1]\nthen\n  return 0\nend\nredis.call('SET', KEYS[1],\n  ARGV[2], 'EX', ARGV[3])\nreturn 1"
+          }
+        },
+        {
+          "text": "B가 키를 지우면 표식도 사라집니다. 그래서 A의 늦은 채우기는 실패합니다. 표식이 만료되거나 축출돼도 결과는 같습니다. **확인할 것이 없으면 넣지 않으므로**, 버전 방식과 달리 사라졌을 때 안전한 쪽으로 기웁니다. A는 캐시를 채우지 못했을 뿐 자기 요청에는 답합니다."
+        },
+        {
+          "text": "표식은 `NX`(키가 없을 때만 쓰기)로 먼저 온 조회 하나가 차지합니다. 그사이 온 다른 조회는 DB에서 읽고, 캐시는 채우지 않습니다. 이런 조회까지 하나로 모아 DB를 지키는 방법은 11장에서 다룹니다."
+        }
+      ]
+    },
+    {
+      "title": "표식이 지켜야 할 세 조건",
+      "blocks": [
+        {
+          "text": "표식은 “내가 DB를 읽기 시작한 뒤로 아무도 이 키를 지우지 않았다”는 증거입니다. 이 말이 참이 되려면 세 가지를 지켜야 합니다. 첫째, 표식은 **시도마다 달라야** 합니다. 모두 같은 글자면, B가 지운 뒤 조회 C가 남긴 표식을 A가 자기 것으로 압니다."
+        },
+        {
+          "text": "둘째, 표식을 **남긴 다음에** DB를 읽습니다. 먼저 읽으면, A가 12,000원을 읽고 B가 지운 다음에 A의 표식이 빈 키에 들어갑니다. 그 표식은 그대로이므로 12,000원이 통과합니다."
+        },
+        {
+          "text": "셋째, **커밋한 다음에** 지웁니다. 먼저 지우면, 그 뒤에 온 조회 C가 표식을 남기고 아직 12,000원인 DB를 읽습니다. 이제 C의 표식을 지울 사람이 없어 12,000원이 통과합니다."
+        },
+        {
+          "figure": {
+            "kind": "순서도",
+            "answers": "표식은 언제 막고 언제 뚫릴까?",
+            "note": "캐시가 확인하는 것은 “표식이 있는가”가 아니라 “내가 남긴 표식인가”여야 합니다.",
+            "diagram": {
+              "type": "sequence",
+              "label": "표식을 쓰는 네 순서",
+              "actors": [
+                {
+                  "id": "a",
+                  "label": "조회 A"
+                },
+                {
+                  "id": "r",
+                  "label": "캐시"
+                },
+                {
+                  "id": "c",
+                  "label": "조회 C"
+                }
+              ],
+              "states": [
+                {
+                  "id": "unique",
+                  "label": "모두 지킴",
+                  "events": [
+                    {
+                      "type": "message",
+                      "from": "a",
+                      "to": "r",
+                      "at": 0.2,
+                      "arrive": 0.6,
+                      "label": "표식 m1"
+                    },
+                    {
+                      "type": "band",
+                      "actor": "a",
+                      "at": 0.9,
+                      "until": 4,
+                      "label": "12,000을 든 채 멈춤",
+                      "tone": "warn",
+                      "max": 60
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "r",
+                      "at": 1.3,
+                      "label": "B가 커밋하고 지움"
+                    },
+                    {
+                      "type": "message",
+                      "from": "c",
+                      "to": "r",
+                      "at": 2.4,
+                      "arrive": 2.8,
+                      "label": "표식 m2"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "r",
+                      "at": 3.1,
+                      "label": "m2"
+                    },
+                    {
+                      "type": "message",
+                      "from": "a",
+                      "to": "r",
+                      "at": 4.2,
+                      "arrive": 4.6,
+                      "label": "m1이면 12,000",
+                      "tone": "warn"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "r",
+                      "at": 5,
+                      "label": "m2 ≠ m1, 거절",
+                      "tone": "ok"
+                    },
+                    {
+                      "type": "message",
+                      "from": "c",
+                      "to": "r",
+                      "at": 6,
+                      "arrive": 6.4,
+                      "label": "m2면 10,000",
+                      "tone": "ok"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "r",
+                      "at": 6.8,
+                      "label": "10,000",
+                      "tone": "ok"
+                    }
+                  ],
+                  "note": "A는 거절되고, 새 값을 읽은 C만 채웁니다."
+                },
+                {
+                  "id": "same",
+                  "label": "같은 표식",
+                  "events": [
+                    {
+                      "type": "message",
+                      "from": "a",
+                      "to": "r",
+                      "at": 0.2,
+                      "arrive": 0.6,
+                      "label": "표식 m"
+                    },
+                    {
+                      "type": "band",
+                      "actor": "a",
+                      "at": 0.9,
+                      "until": 4,
+                      "label": "12,000을 든 채 멈춤",
+                      "tone": "warn",
+                      "max": 60
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "r",
+                      "at": 1.3,
+                      "label": "B가 커밋하고 지움"
+                    },
+                    {
+                      "type": "message",
+                      "from": "c",
+                      "to": "r",
+                      "at": 2.4,
+                      "arrive": 2.8,
+                      "label": "표식 m"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "r",
+                      "at": 3.1,
+                      "label": "m (C가 남김)"
+                    },
+                    {
+                      "type": "message",
+                      "from": "a",
+                      "to": "r",
+                      "at": 4.2,
+                      "arrive": 4.6,
+                      "label": "m이면 12,000",
+                      "tone": "bad"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "r",
+                      "at": 5,
+                      "label": "12,000 남음",
+                      "tone": "bad"
+                    },
+                    {
+                      "type": "message",
+                      "from": "c",
+                      "to": "r",
+                      "at": 6,
+                      "arrive": 6.4,
+                      "label": "m이면 10,000",
+                      "tone": "warn"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "r",
+                      "at": 6.8,
+                      "label": "m 없음, 거절"
+                    }
+                  ],
+                  "note": "A의 옛 값이 통과하고, 새 값을 든 C가 거꾸로 거절됩니다."
+                },
+                {
+                  "id": "late",
+                  "label": "읽은 뒤에 남김",
+                  "events": [
+                    {
+                      "type": "band",
+                      "actor": "a",
+                      "at": 0.2,
+                      "until": 2.4,
+                      "label": "DB에서 12,000을 읽음",
+                      "tone": "warn",
+                      "max": 60
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "r",
+                      "at": 1.3,
+                      "label": "B가 커밋하고 지움"
+                    },
+                    {
+                      "type": "message",
+                      "from": "a",
+                      "to": "r",
+                      "at": 2.7,
+                      "arrive": 3.1,
+                      "label": "표식 m1"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "r",
+                      "at": 3.4,
+                      "label": "m1"
+                    },
+                    {
+                      "type": "message",
+                      "from": "a",
+                      "to": "r",
+                      "at": 4.5,
+                      "arrive": 4.9,
+                      "label": "m1이면 12,000",
+                      "tone": "bad"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "r",
+                      "at": 5.3,
+                      "label": "12,000 남음",
+                      "tone": "bad"
+                    }
+                  ],
+                  "note": "표식을 남기기 전에 지나간 지우기는 표식으로 알 수 없습니다."
+                },
+                {
+                  "id": "early",
+                  "label": "커밋 전에 지움",
+                  "events": [
+                    {
+                      "type": "mark",
+                      "actor": "r",
+                      "at": 0.3,
+                      "label": "B가 지움, 커밋 전"
+                    },
+                    {
+                      "type": "message",
+                      "from": "c",
+                      "to": "r",
+                      "at": 1.4,
+                      "arrive": 1.8,
+                      "label": "표식 m1"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "r",
+                      "at": 2.1,
+                      "label": "m1"
+                    },
+                    {
+                      "type": "band",
+                      "actor": "c",
+                      "at": 2.3,
+                      "until": 4.4,
+                      "label": "DB에서 12,000을 읽음",
+                      "tone": "warn",
+                      "max": 60
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "r",
+                      "at": 3.4,
+                      "label": "B가 DB에 커밋"
+                    },
+                    {
+                      "type": "message",
+                      "from": "c",
+                      "to": "r",
+                      "at": 4.7,
+                      "arrive": 5.1,
+                      "label": "m1이면 12,000",
+                      "tone": "bad"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "r",
+                      "at": 5.5,
+                      "label": "12,000 남음",
+                      "tone": "bad"
+                    }
+                  ],
+                  "note": "B의 지우기는 이미 끝났으므로 C의 표식을 지울 사람이 없습니다."
+                }
+              ]
+            }
+          }
+        },
+        {
+          "experiment": {
+            "setup": "순서는 셋입니다. ① 조회가 12,000원을 채운 뒤 저장이 캐시를 고침 ② 저장이 캐시를 고친 뒤 늦은 채우기가 도착함 ③ 캐시에 12,000원이 든 채 저장이 커밋만 하고 앱 서버가 꺼짐. “캐시 고침”은 지우기나 새 버전 쓰기이고, 표는 다음 조회의 가격입니다. DB는 순서를 정하려고 만든 모형입니다.",
+            "output": "방법\t① 뒤에 고침\t② 먼저 고침\t③ 못 고침\n지우기만\t10,000\t12,000\t12,000\n한 번 더 지우기\t10,000\t10,000, 늦으면 12,000\t12,000\n버전 견주기\t10,000\t10,000\t12,000\n표식\t10,000\t10,000\t12,000",
+            "reading": "캐시에 견줄 것이 남아 있는 이 순서들에서 늦은 채우기를 막은 것은 버전과 표식입니다. 한 번 더 지우기는 둘째 지우기보다 늦으면 뚫렸습니다. 커밋한 뒤 캐시에 아무것도 보내지 못하면 네 방법 모두 옛 값이 남습니다. 이때는 TTL만 남습니다."
+          }
+        },
+        {
+          "text": "이제 견줄 것이 사라지는 경우와, 표식의 세 조건을 하나씩 어긴 경우를 봅니다."
+        },
+        {
+          "experiment": {
+            "setup": "버전과 표식에서 조건을 하나씩 바꿨습니다. 저장은 모두 10,000원으로 커밋됐습니다. 가운데 칸은 12,000원을 든 조회의 채우기가 캐시에 받아들여졌는지, 끝 칸은 그 뒤의 조회가 돌려준 가격입니다. DB는 모형입니다.",
+            "output": "바꾼 조건\t옛 값 채우기\t다음 조회\n버전: 캐시의 새 버전이 지워짐\t들어감\t12,000\n버전: 지워졌지만 DB를 다시 읽음\t들어갔다 바뀜\t10,000\n표식: 먼저 만료됨\t거절\t10,000\n표식: 모두 같은 글자\t들어감\t12,000\n표식: DB를 읽은 뒤에 남김\t들어감\t12,000\n표식: 커밋 전에 키를 지움\t들어감\t12,000",
+            "reading": "버전은 사라지면 옛 값이 들어가고, 표식은 사라지면 채우기가 실패합니다. 버전을 다시 읽어 이 순서는 고쳤지만, 저장이 겹치면 저장하는 쪽도 다시 읽어야 합니다. 표식의 나머지 세 줄은 모두 뚫렸으므로 세 조건이 모두 필요합니다."
+          }
+        },
+        {
+          "text": "조건이 붙은 쓰기는 이제 명령 하나로도 됩니다. Valkey 8.1과 Redis 8.4부터 `SET`에 `IFEQ`를 붙이면, 지금 값이 정한 글자와 같을 때만 씁니다. 키가 없으면 만들지 않으므로 위의 Lua 스크립트와 결과가 같습니다."
+        },
+        {
+          "code": {
+            "title": "SET의 IFEQ로 줄이기",
+            "source": "SET product:42 새값 IFEQ fill:m1 EX 50\n# OK    → 표식이 그대로여서 채웠다\n# (nil) → 그사이 지워졌거나 바뀌었다"
+          }
+        },
+        {
+          "text": "표식의 만료는 DB 조회가 걸리는 시간보다 넉넉히 길게 둡니다. 짧으면 돌아올 때마다 표식이 사라져 **캐시가 채워지지 않고** 모든 조회가 DB로 갑니다. 그 키를 읽는 코드는 모두 표식을 값으로 읽지 않아야 하므로, 읽는 코드를 먼저 배포합니다."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "네 방법은 무엇이 남고 무엇을 치를까?",
+            "note": "네 방법 모두 커밋한 뒤 캐시를 고치지 못했을 때를 위해 TTL을 함께 둡니다.",
+            "diagram": {
+              "type": "table",
+              "label": "옛 값을 막는 네 방법의 남는 위험과 치를 것",
+              "columns": [
+                "옛 값이 남는 때",
+                "치르는 것"
+              ],
+              "rows": [
+                {
+                  "label": "만료만",
+                  "cells": [
+                    {
+                      "text": "바뀔 때마다",
+                      "tone": "bad"
+                    },
+                    {
+                      "text": "거의 없음",
+                      "tone": "ok"
+                    }
+                  ]
+                },
+                {
+                  "label": "한 번 더 지우기",
+                  "cells": [
+                    {
+                      "text": "더 늦게 채울 때",
+                      "tone": "warn"
+                    },
+                    "미룬 일의 관리"
+                  ]
+                },
+                {
+                  "label": "버전 견주기",
+                  "cells": [
+                    {
+                      "text": "다시 확인하기 전에 꺼질 때",
+                      "tone": "warn"
+                    },
+                    "버전 컬럼, 조회와 저장 모두 다시 읽기"
+                  ]
+                },
+                {
+                  "label": "표식",
+                  "cells": [
+                    {
+                      "text": "프라이머리에서 새로 읽고 세 조건을 지키면 없음",
+                      "tone": "ok"
+                    },
+                    "미스마다 왕복 하나 더"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "목록에 든 옛 가격은 어떻게 지우나",
+      "blocks": [
+        {
+          "text": "상세를 고친 뒤에도 신발 목록에는 12,000원이 남았습니다. 목록 캐시는 상품 여러 개를 한 값에 담은 **다른 키**이기 때문입니다. 상품 42번이 어느 목록에 들어 있는지는 캐시가 알려 주지 않습니다. 그렇다고 `KEYS list:*`로 찾으면 모든 키를 훑는 동안 다른 명령이 멈춥니다(2장)."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "상품 하나가 바뀌면 목록은 어떻게 따라올까?",
+            "note": "가격처럼 자주 바뀌는 값은 상세 키 한 곳에만 두는 것이 가장 단순합니다.",
+            "diagram": {
+              "type": "table",
+              "label": "목록 캐시를 다루는 세 방법",
+              "columns": [
+                "가격이 바뀌면",
+                "조심할 점"
+              ],
+              "rows": [
+                {
+                  "label": "번호만 담기",
+                  "cells": [
+                    {
+                      "text": "상세 키만 지움",
+                      "tone": "ok"
+                    },
+                    "상세를 모아 읽기"
+                  ]
+                },
+                {
+                  "label": "짧은 만료",
+                  "cells": [
+                    {
+                      "text": "만료까지 옛 값",
+                      "tone": "warn"
+                    },
+                    "허용할 시간 정하기"
+                  ]
+                },
+                {
+                  "label": "세대 번호",
+                  "cells": [
+                    {
+                      "text": "목록을 모두 버림",
+                      "tone": "ok"
+                    },
+                    {
+                      "text": "한꺼번에 미스",
+                      "tone": "warn"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "**번호만 담기**는 목록에 `[42, 7, 9]`만 두고 이름과 가격은 상세 키에서 읽습니다. 가격이 바뀌면 상세 키 하나만 지우면 됩니다. 상세 여러 개는 `MGET`으로 모아 읽습니다(3장). 목록에 든 상품과 그 순서는 여전히 목록의 만료를 따릅니다. `fillList`는 DB에서 번호를 읽어 만료와 함께 넣는 함수입니다. 클러스터에서는 상품 키가 여러 슬롯에 흩어지므로 `MGET`을 나눠 보냅니다(3장)."
+        },
+        {
+          "code": {
+            "title": "번호 목록에서 상세를 모아 읽기",
+            "source": "const list = 'list:shoes';\nconst found = await client.get(list);\n// 없으면 DB에서 번호를 읽어 채운다\nconst ids = found\n  ? JSON.parse(found)\n  : await fillList(list);\n\nconst keys = ids.map(\n  (id) => `product:${id}`);\nconst saved = keys.length\n  ? await client.mGet(keys) : [];\n\n// 없거나 표식이면 하나씩 채운다\nconst all = await Promise.all(\n  ids.map((id, i) =>\n    saved[i]?.startsWith('{')\n      ? JSON.parse(saved[i])\n      : findProduct(id)));\n// 지워진 상품은 뺀다\nconst products = all.filter(Boolean);"
+          }
+        },
+        {
+          "text": "목록 전체를 한 값으로 두어야 한다면 키 이름에 **세대 번호**를 넣습니다. 세대 번호는 지금 쓸 목록들을 한꺼번에 가리키는 값입니다. 가격을 커밋한 뒤 이 값만 바꾸면, 다음 조회부터 새 이름의 키를 찾습니다. 옛 목록은 아무도 읽지 않고 만료로 사라집니다."
+        },
+        {
+          "code": {
+            "title": "세대 번호로 목록을 한꺼번에 버리기",
+            "source": "const GEN = 'list:gen';\n\nasync function listKey(category) {\n  let gen = await client.get(GEN);\n  if (!gen) {\n    await client.set(GEN, randomUUID(),\n      { condition: 'NX' });\n    gen = await client.get(GEN);\n  }\n  // 그사이 또 사라졌으면 null이다\n  return gen && `list:${gen}:${category}`;\n}\n\nasync function dropLists() {\n  // 상품을 커밋한 뒤에 부른다\n  await client.set(GEN, randomUUID());\n}"
+          }
+        },
+        {
+          "text": "조회는 `listKey`로 **키 이름을 정한 다음** DB를 읽습니다. 이름이 `null`이면 이번에는 캐시를 쓰지 않고 DB에서 답합니다. 그러면 늦은 채우기는 옛 세대의 키에 들어가 보이지 않습니다. DB를 먼저 읽고 이름을 정하면 옛 목록이 새 세대에 들어갑니다. 옛 목록이 스스로 사라지도록 목록 키에는 TTL을 꼭 둡니다."
+        },
+        {
+          "text": "세대 값은 1, 2, 3으로 세지 않고 겹치지 않는 값을 새로 뽑습니다. 세대를 담은 키가 지워져 1부터 다시 세면 아직 만료되지 않은 옛 목록이 되살아납니다. 상품 하나만 바뀌어도 모든 목록이 미스로 시작하므로, 세대를 분류마다 따로 두면 한 번에 버리는 목록이 줄어듭니다."
+        },
+        {
+          "figure": {
+            "kind": "내부 구조도",
+            "answers": "세대를 바꾼 뒤 옛 목록은 어디에 있을까?",
+            "note": "세대 번호를 담은 키도 만료나 축출로 지워질 수 있습니다.",
+            "diagram": {
+              "type": "table",
+              "label": "세대 번호를 담은 키와 신발 목록 키의 상태",
+              "columns": [
+                "목록의 가격",
+                "조회가 읽나"
+              ],
+              "states": [
+                {
+                  "id": "one",
+                  "label": "바꾸기 전",
+                  "rows": [
+                    {
+                      "label": "세대 = a1",
+                      "cells": [
+                        "지금 세대",
+                        "이름에 씀"
+                      ]
+                    },
+                    {
+                      "label": "목록 a1",
+                      "cells": [
+                        "12,000",
+                        {
+                          "text": "읽음",
+                          "tone": "ok"
+                        }
+                      ]
+                    }
+                  ],
+                  "note": "모든 조회가 a1이 붙은 목록을 읽습니다."
+                },
+                {
+                  "id": "two",
+                  "label": "바꾼 뒤",
+                  "rows": [
+                    {
+                      "label": "세대 = b7",
+                      "cells": [
+                        "지금 세대",
+                        "이름에 씀"
+                      ]
+                    },
+                    {
+                      "label": "목록 a1",
+                      "cells": [
+                        "12,000",
+                        {
+                          "text": "읽지 않음",
+                          "tone": "muted"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "목록 b7",
+                      "cells": [
+                        "10,000",
+                        {
+                          "text": "읽음",
+                          "tone": "ok"
+                        }
+                      ]
+                    }
+                  ],
+                  "note": "옛 목록은 남아 있지만 이름을 아는 조회가 없습니다."
+                },
+                {
+                  "id": "restart",
+                  "label": "숫자로 세다 잃음",
+                  "rows": [
+                    {
+                      "label": "세대 = 1",
+                      "cells": [
+                        "2가 지워져 다시 1",
+                        "이름에 씀"
+                      ]
+                    },
+                    {
+                      "label": "목록 1",
+                      "cells": [
+                        "12,000",
+                        {
+                          "text": "다시 읽음",
+                          "tone": "bad"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "목록 2",
+                      "cells": [
+                        "10,000",
+                        {
+                          "text": "읽지 않음",
+                          "tone": "muted"
+                        }
+                      ]
+                    }
+                  ],
+                  "note": "세대 키가 사라져 1부터 다시 세면 만료되지 않은 옛 목록이 되살아납니다."
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "허용할 시간을 정하고 원인 찾기",
+      "blocks": [
+        {
+          "text": "어느 방법을 쓸지는 옛 값을 얼마나 견딜 수 있는지에서 나옵니다. 상품 설명은 10분 늦어도 되고, 목록의 가격은 1분까지 됩니다. 결제할 금액과 재고는 틀리면 안 되므로 캐시가 아니라 DB에서 다시 확인합니다."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "데이터마다 옛 값을 얼마나 견딜 수 있을까?",
+            "note": "시간은 이 쇼핑몰이 정한 예입니다. 한 키에 여러 값을 담으면 가장 짧은 시간을 따릅니다.",
+            "diagram": {
+              "type": "table",
+              "label": "데이터마다 허용할 옛 값의 시간과 방법",
+              "columns": [
+                "허용할 시간",
+                "방법"
+              ],
+              "rows": [
+                {
+                  "label": "상품 설명",
+                  "cells": [
+                    "10분",
+                    "지우기와 만료"
+                  ]
+                },
+                {
+                  "label": "화면의 가격",
+                  "cells": [
+                    {
+                      "text": "1분",
+                      "tone": "warn"
+                    },
+                    "표식, 지우기, 만료"
+                  ]
+                },
+                {
+                  "label": "결제 금액, 재고",
+                  "cells": [
+                    {
+                      "text": "없음",
+                      "tone": "bad"
+                    },
+                    "DB에서 다시 확인"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "표식을 쓰면 지우기가 실패했을 때의 상한도 계산할 수 있습니다. 옛 가격을 읽은 조회는 커밋 전에 표식을 남겼고, 표식은 10초 안에만 유효합니다. 그 안에 들어간 값은 50초 뒤 만료됩니다. 그래서 커밋한 때부터 길어도 **10초 + 50초 = 60초**입니다. 늦은 채우기에 없던 상한이 표식의 만료로 생겼습니다."
+        },
+        {
+          "text": "이 60초는 캐시에서 옛 값을 **새로 읽을 수 없게 되는 때**입니다. 표식이 사라진 조회도 캐시에 넣지 못할 뿐, 이미 읽은 옛 가격으로 답합니다. 그 답이 나가는 때까지 제한하려면 요청의 제한 시간을 따로 정합니다."
+        },
+        {
+          "figure": {
+            "kind": "타임라인",
+            "answers": "지우기가 실패해도 옛 값은 언제 사라질까?",
+            "note": "커밋 직전에 표식을 남기고 DB를 읽은, 가장 늦은 경우의 계산입니다. 프라이머리 DB에서 읽는다고 놓았습니다.",
+            "diagram": {
+              "type": "bars",
+              "label": "커밋한 때부터 옛 값이 사라질 때까지",
+              "max": 80,
+              "rows": [
+                {
+                  "label": "표식이 유효한 동안",
+                  "start": 0,
+                  "value": 10,
+                  "display": "0~10초",
+                  "tone": "warn"
+                },
+                {
+                  "label": "늦게 채운 옛 값",
+                  "start": 10,
+                  "value": 50,
+                  "display": "10~60초",
+                  "tone": "bad"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "이 상한은 **모든 앱 서버가 표식 코드로 바뀌고**, 옛 코드가 넣은 값까지 만료된 다음부터 맞습니다. 옛 TTL이 10분이면 배포가 끝나고 10분 뒤입니다. 더 빨리 맞추려면 배포가 끝난 뒤 상품 키를 `SCAN`으로 나눠 찾아 한 번 지웁니다."
+        },
+        {
+          "text": "이 계산은 쓰기를 받는 **프라이머리 DB에서** 읽을 때만 맞습니다. 조회를 레플리카로 보내면 요청이 겹치지 않아도 옛 값이 들어갑니다. 캐시를 지운 뒤에도 레플리카에는 아직 옛 가격이 있을 수 있기 때문입니다. 캐시를 채우는 조회는 프라이머리에서 읽거나, 복제 지연을 상한에 더합니다."
+        },
+        {
+          "text": "`REPEATABLE READ` 트랜잭션 안에서 읽을 때도 같습니다. 트랜잭션이 먼저 잡은 시점의 값을 읽으므로(트랜잭션 권 1장), 표식을 남긴 뒤에 읽어도 옛 가격이 나옵니다. 캐시를 채우는 조회는 이런 트랜잭션 밖에서 합니다."
+        },
+        {
+          "card": {
+            "term": "지우기가 실패하면",
+            "summary": "커밋은 됐는데 캐시를 지우지 못했을 때 무엇을 할까",
+            "body": [
+              "DB와 캐시 서버를 한 트랜잭션에 함께 넣을 수는 없습니다. 커밋한 직후 앱 서버가 꺼지거나 캐시 서버와의 연결이 끊기면 지우기가 빠집니다. 대부분의 화면 값은 짧은 TTL로 머무는 시간을 제한하면 충분합니다.",
+              "꼭 지워야 하면 가격을 고치는 트랜잭션에서 “42번 캐시 지우기”라는 할 일도 DB에 함께 저장합니다. 다른 작업이 이 기록을 읽어 성공할 때까지 지웁니다. 이 방식을 트랜잭셔널 아웃박스(transactional outbox)라고 합니다."
+            ],
+            "figure": {
+              "kind": "순서도",
+              "answers": "할 일을 DB에 남기면 무엇이 달라질까?",
+              "note": "같은 키를 두 번 지워도 괜찮으므로 다시 시도하기 쉽습니다.",
+              "diagram": {
+                "type": "sequence",
+                "label": "캐시를 지울 일을 DB에 함께 저장하는 순서",
+                "actors": [
+                  {
+                    "id": "b",
+                    "label": "저장 B"
+                  },
+                  {
+                    "id": "db",
+                    "label": "DB"
+                  },
+                  {
+                    "id": "w",
+                    "label": "지우는 작업"
+                  },
+                  {
+                    "id": "r",
+                    "label": "캐시"
+                  }
+                ],
+                "events": [
+                  {
+                    "type": "message",
+                    "from": "b",
+                    "to": "db",
+                    "at": 0.2,
+                    "arrive": 0.6,
+                    "label": "가격+할 일"
+                  },
+                  {
+                    "type": "mark",
+                    "actor": "db",
+                    "at": 0.9,
+                    "label": "함께 커밋",
+                    "tone": "ok"
+                  },
+                  {
+                    "type": "mark",
+                    "actor": "b",
+                    "at": 1.9,
+                    "label": "앱 서버 꺼짐",
+                    "tone": "bad"
+                  },
+                  {
+                    "type": "message",
+                    "from": "db",
+                    "to": "w",
+                    "at": 2.6,
+                    "arrive": 3,
+                    "label": "할 일"
+                  },
+                  {
+                    "type": "message",
+                    "from": "w",
+                    "to": "r",
+                    "at": 3.4,
+                    "arrive": 3.8,
+                    "label": "지우기",
+                    "tone": "warn",
+                    "lost": true
+                  },
+                  {
+                    "type": "message",
+                    "from": "w",
+                    "to": "r",
+                    "at": 4.6,
+                    "arrive": 5,
+                    "label": "다시",
+                    "tone": "ok"
+                  },
+                  {
+                    "type": "mark",
+                    "actor": "r",
+                    "at": 5.3,
+                    "label": "비어 있음",
+                    "tone": "ok"
+                  },
+                  {
+                    "type": "message",
+                    "from": "w",
+                    "to": "db",
+                    "at": 6.3,
+                    "arrive": 6.7,
+                    "label": "끝냄 표시"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "card": {
+            "term": "cache-aside의 이웃",
+            "summary": "read-through, write-through, write-behind는 무엇이 다른가",
+            "body": [
+              "이 장은 앱 코드가 캐시를 직접 채우는 cache-aside를 다뤘습니다. 이름이 비슷한 방식들은 **누가 DB를 읽고 쓰는지**로 나뉩니다.",
+              "write-behind는 캐시에만 쓰고 DB에는 나중에 옮깁니다. 저장은 빨라지지만, 옮기기 전에 캐시가 사라지면 저장도 잃습니다(8장)."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "캐시와 DB를 누가 언제 고칠까?",
+              "note": "이름이 달라도 여러 요청이 겹치면 순서를 확인해야 하는 것은 같습니다.",
+              "diagram": {
+                "type": "table",
+                "label": "캐시를 쓰는 네 방식의 차이",
+                "columns": [
+                  "하는 일",
+                  "맡는 쪽"
+                ],
+                "rows": [
+                  {
+                    "label": "cache-aside",
+                    "cells": [
+                      "미스면 DB에서 채움",
+                      "앱 코드"
+                    ]
+                  },
+                  {
+                    "label": "read-through",
+                    "cells": [
+                      "미스면 DB에서 채움",
+                      "캐시 계층"
+                    ]
+                  },
+                  {
+                    "label": "write-through",
+                    "cells": [
+                      "DB와 캐시를 함께 씀",
+                      "캐시 계층"
+                    ]
+                  },
+                  {
+                    "label": "write-behind",
+                    "cells": [
+                      {
+                        "text": "캐시 먼저, DB는 나중",
+                        "tone": "warn"
+                      },
+                      "캐시 계층"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "text": "이미 옛 값이 보인다면 그 값이 **가격을 저장하기 전에 채워졌는지, 뒤에 채워졌는지**부터 가립니다. 남은 TTL을 보면 채운 때를 거꾸로 계산할 수 있습니다."
+        },
+        {
+          "code": {
+            "title": "캐시를 채운 때 알아내기",
+            "source": "# 그사이 바뀌지 않게 한 번에 읽는다\n# 버전 방식의 해시는 HGET 키 body\nMULTI\nGET product:42\nTTL product:42\nEXEC\n# 채운 때 = 지금 - (정한 TTL - 남은 TTL)\n# 정한 TTL은 그 값을 넣은 코드의 것\n# 남은 TTL이 -1이나 -2면 계산하지 않는다\n\n# Redis 7.0부터: 만료될 시각(초)\nEXPIRETIME product:42"
+          }
+        },
+        {
+          "steps": [
+            {
+              "symptom": "캐시의 값이 정말 옛 값인지 봅니다",
+              "look": "`GET product:42`를 프라이머리 DB의 가격과 견줍니다. 화면이 목록이면 목록 키의 값도 따로 봅니다.",
+              "judge": "`fill:`로 시작하면 채우는 중이고 `nil`이면 비어 있는 것이라, 둘 다 옛 값이 아닙니다. DB와 같은데 화면만 옛 값이면 목록 키나 앱 서버의 로컬 캐시(1장)를 봅니다. DB와 다르면 다음 단계로 갑니다."
+            },
+            {
+              "symptom": "언제 채운 값인지 계산합니다",
+              "look": "`TTL product:42`로 채운 때를 구해 DB의 수정 시각과 견줍니다. 수정 시각이 커밋이 아니라 트랜잭션을 시작한 때인지, 두 서버의 시계가 얼마나 다른지도 봅니다.",
+              "judge": "수정하기 전에 채운 값이면 지우기가 빠진 것부터 의심합니다. 수정한 뒤에 채운 옛 값이면 늦은 채우기, 커밋 전에 지우기, 레플리카나 먼저 잡은 시점에서 읽기를 차례로 봅니다. 차이가 작으면 이것만으로 가르지 않고, 커밋과 지우기 기록을 함께 봅니다."
+            },
+            {
+              "symptom": "지우는 코드의 자리를 봅니다",
+              "look": "`DEL`을 부르는 줄이 트랜잭션 함수 안에 있는지, 커밋한 뒤에 있는지 봅니다. `DEL`의 오류 기록도 찾습니다.",
+              "judge": "트랜잭션 안이면 커밋 뒤로 옮깁니다. `DEL`이 0을 돌려준 것은 오류가 아닙니다. 지울 키가 없었다는 뜻이고, 늦은 채우기 직전에도 0입니다."
+            },
+            {
+              "symptom": "채우는 조회가 어디를 읽는지 봅니다",
+              "look": "캐시를 채우는 쿼리가 프라이머리와 레플리카 가운데 어디로 가는지, 그 시각의 복제 지연이 얼마였는지 봅니다. `REPEATABLE READ` 트랜잭션 안에서 읽는지도 봅니다.",
+              "judge": "레플리카에서 읽고 지연이 있었다면 표식을 써도 옛 값이 들어갑니다. 먼저 잡은 시점에서 읽어도 같습니다. 둘 다 아니고 지우기도 커밋 뒤에 했다면 늦은 채우기가 남습니다."
+            }
+          ]
+        },
+        {
+          "text": "상황의 팀은 두 가지를 찾았습니다. 옛 가격은 저장한 뒤에 채워져 있었고, 목록은 가격을 따로 담고 있었습니다. 팀은 상세 조회에 **표식**을 넣고 TTL을 50초로 줄였고, 목록에는 번호만 담았습니다. 같은 순서로 겹쳐도 상세와 목록에 모두 10,000원이 나왔습니다. 결제할 금액은 지금처럼 DB에서 읽습니다. 앱 서버의 메모리에 남은 옛 값을 함께 지우는 방법은 10장에서 봅니다."
+        }
+      ]
+    }
+  ],
+  "practice": {
+    "question": "쇼핑몰의 네 가지 값입니다. DB의 값이 바뀔 때 캐시를 어떻게 다룰지 골라 보세요.",
+    "options": [
+      {
+        "id": "ttl",
+        "label": "만료만"
+      },
+      {
+        "id": "delete",
+        "label": "저장 뒤 지우기"
+      },
+      {
+        "id": "marker",
+        "label": "표식으로 조건부 채우기"
+      },
+      {
+        "id": "none",
+        "label": "캐시하지 않음"
+      }
+    ],
+    "cases": [
+      {
+        "label": "판매 순위",
+        "conditions": [
+          "주문이 들어올 때마다 바뀝니다.",
+          "화면에는 몇 분 늦은 순위가 나와도 됩니다.",
+          "순위를 만드는 쿼리가 무거워 매번 실행할 수 없습니다."
+        ],
+        "judge": {
+          "ttl": {
+            "fit": "best",
+            "why": "몇 분 늦어도 되므로 만료를 기다리면 됩니다. 저장하는 코드를 바꾸지 않습니다."
+          },
+          "delete": {
+            "fit": "poor",
+            "why": "주문마다 지우면 캐시가 남아 있을 틈이 없어 무거운 쿼리가 되풀이됩니다."
+          },
+          "marker": {
+            "fit": "poor",
+            "why": "주문마다 표식이 지워져 채우기가 거의 실패합니다. 막을 필요가 없는 늦음을 막는 것입니다."
+          },
+          "none": {
+            "fit": "poor",
+            "why": "볼 때마다 무거운 쿼리를 실행하게 됩니다."
+          }
+        }
+      },
+      {
+        "label": "상품 설명",
+        "conditions": [
+          "고치면 대개 바로 보여야 하지만, 드물게 10분 늦는 것은 괜찮습니다.",
+          "다른 팀의 앱도 같은 키를 읽고, 그 코드는 바꿀 수 없습니다.",
+          "여러 테이블을 합쳐 만들어 DB 조회가 무겁습니다."
+        ],
+        "judge": {
+          "ttl": {
+            "fit": "ok",
+            "why": "채우는 데 걸리는 시간까지 더해 10분 안으로 정할 수는 있지만, 캐시에 옛 값이 남아 있으면 만료까지 늦게 보입니다."
+          },
+          "delete": {
+            "fit": "best",
+            "why": "대개 바로 반영됩니다. 드물게 늦은 채우기가 생겨도 DB를 읽고 캐시에 넣기까지 걸리는 시간과 TTL을 더해 10분 안에 들게 정합니다."
+          },
+          "marker": {
+            "fit": "poor",
+            "why": "다른 팀의 앱이 표식을 상품 설명으로 읽어 깨집니다. 그 코드는 바꿀 수 없습니다."
+          },
+          "none": {
+            "fit": "poor",
+            "why": "무거운 조회가 읽을 때마다 DB로 갑니다."
+          }
+        }
+      },
+      {
+        "label": "화면의 가격",
+        "conditions": [
+          "하루에도 여러 번 바뀝니다. 지우기에 성공했으면 옛 값이 다시 들어가면 안 됩니다.",
+          "지우기가 실패해도 1분 뒤에는 캐시에서 옛 값을 새로 읽을 수 없어야 합니다.",
+          "읽는 코드는 한 곳이고, DB가 모든 조회를 받을 수는 없습니다."
+        ],
+        "judge": {
+          "ttl": {
+            "fit": "poor",
+            "why": "캐시에 옛 값이 남아 있으면 바뀐 뒤에도 만료까지 옛 가격이 보입니다."
+          },
+          "delete": {
+            "fit": "poor",
+            "why": "지운 뒤에 도착한 늦은 채우기가 옛 가격을 다시 넣을 수 있습니다."
+          },
+          "marker": {
+            "fit": "best",
+            "why": "늦은 채우기를 거절합니다. 표식과 값의 만료를 더해 1분 안으로 두면, 지우기가 실패해도 1분 뒤에는 옛 값이 캐시에 없습니다."
+          },
+          "none": {
+            "fit": "poor",
+            "why": "조회가 모두 DB로 가는데 DB가 받을 수 없는 양입니다."
+          }
+        }
+      },
+      {
+        "label": "결제할 재고",
+        "conditions": [
+          "한순간이라도 옛 값으로 판단하면 안 됩니다.",
+          "주문할 때만 기본 키로 한 행을 읽습니다.",
+          "DB에 여유가 있습니다."
+        ],
+        "judge": {
+          "ttl": {
+            "fit": "poor",
+            "why": "만료될 때까지 옛 재고로 주문을 받을 수 있습니다."
+          },
+          "delete": {
+            "fit": "poor",
+            "why": "커밋과 지우기 사이에도 옛 값이 보입니다."
+          },
+          "marker": {
+            "fit": "poor",
+            "why": "늦은 채우기는 막지만, 커밋한 뒤 지우기 전까지는 옛 값이 보입니다."
+          },
+          "none": {
+            "fit": "best",
+            "why": "원본에서 바로 판단합니다. 조회가 가볍고 적어서 캐시로 얻을 것도 없습니다."
+          }
+        }
+      }
+    ],
+    "rule": "옛 값을 한순간도 못 쓰는지, 만료까지 늦어도 되는지, 드물게 옛 값이 다시 들어가도 되는지, 읽는 코드를 모두 바꿀 수 있는지를 차례로 묻습니다."
+  },
+  "explain": {
+    "prompt": "동료가 “캐시를 지웠다는 기록이 있는데 왜 옛 가격이 나오죠?”라고 묻습니다. 30초 안에 설명해 보세요.",
+    "answer": "지우기 전에 DB를 읽은 조회가 있었습니다. 그 조회가 멈췄다가, 지운 뒤에 옛 가격을 캐시에 넣었습니다. 지울 사람은 이미 지나갔으니 TTL이 끝날 때까지 남습니다. 커밋 전에 지우면 이 틈이 더 넓어집니다. 그래서 커밋한 뒤에 지우고, 미스 때 시도마다 다른 표식을 남겨 그대로일 때만 채웁니다. 지우기가 실패할 때를 위해 TTL도 짧게 둡니다."
+  },
+  "sources": [
+    {
+      "title": "Valkey: SET의 NX와 IFEQ",
+      "url": "https://valkey.io/commands/set/",
+      "version": "Valkey 문서, IFEQ는 8.1부터"
+    },
+    {
+      "title": "Redis: SET의 NX와 IFEQ",
+      "url": "https://redis.io/docs/latest/commands/set/",
+      "version": "Redis 문서, IFEQ는 8.4부터"
+    },
+    {
+      "title": "Valkey: 스크립트를 실행하는 동안",
+      "url": "https://valkey.io/topics/eval-intro/",
+      "version": "Valkey 문서"
+    },
+    {
+      "title": "Valkey: EXPIRE와 만료",
+      "url": "https://valkey.io/commands/expire/",
+      "version": "Valkey 문서"
+    },
+    {
+      "title": "Valkey: EXPIRETIME",
+      "url": "https://valkey.io/commands/expiretime/",
+      "version": "Valkey 문서, 7.0부터"
+    },
+    {
+      "title": "Valkey: DEL",
+      "url": "https://valkey.io/commands/del/",
+      "version": "Valkey 문서"
+    },
+    {
+      "title": "Scaling Memcache at Facebook: 채울 때 확인하는 lease",
+      "url": "https://www.usenix.org/system/files/conference/nsdi13/nsdi13-final170_update.pdf",
+      "version": "NSDI 2013, 3.2.1절"
+    },
+    {
+      "title": "AWS: 캐시 전략과 TTL",
+      "url": "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Strategies.html",
+      "version": "ElastiCache 사용 설명서"
+    },
+    {
+      "title": "PostgreSQL: 커밋된 값만 보는 격리 수준",
+      "url": "https://www.postgresql.org/docs/19/transaction-iso.html",
+      "version": "PostgreSQL 19, 13.2.1절"
+    },
+    {
+      "title": "PostgreSQL: 먼저 잡은 시점의 값을 읽는 격리 수준",
+      "url": "https://www.postgresql.org/docs/19/transaction-iso.html",
+      "version": "PostgreSQL 19, 13.2.2절"
+    },
+    {
+      "title": "node-redis: 명령과 스크립트",
+      "url": "https://github.com/redis/node-redis/blob/redis%406.4.0/README.md",
+      "version": "node-redis 6.4.0"
+    }
+  ]
+}
