@@ -1202,5 +1202,6 @@
   {"term": "구간 교체", "aliases": ["구간 교체"], "is": "한 구간의 결과를 모두 지우고 새로 계산한 것을 같은 트랜잭션에서 넣는 저장 방법입니다.", "chapter": "batch/03-rerun-safe", "only": ["batch"]},
   {"term": "재처리(reprocessing)", "aliases": ["재처리"], "is": "고친 코드나 바로잡은 입력으로 지난 구간의 결과를 다시 만드는 일입니다.", "chapter": "batch/03-rerun-safe", "only": ["batch"]},
   {"term": "진행 위치 저장(checkpoint)", "aliases": ["진행 위치"], "is": "어디까지 끝냈는지를 적어 두는 일입니다. 도중에 죽으면 적은 곳의 다음부터 이어서 합니다.", "chapter": "batch/05-resume", "only": ["batch"]},
+  {"term": "실패 표", "aliases": ["실패 표"], "is": "처리하지 못한 행을 까닭과 함께 옮겨 두는 표입니다. 나중에 고쳐서 다시 합니다.", "chapter": "batch/06-partial-failure", "only": ["batch"]},
   {"term": "실행 번호", "aliases": ["실행 번호"], "is": "한 구간을 처음부터 계산할 때 받는 번호입니다. 죽은 뒤 이어서 할 때는 같은 번호를 쓰고, 결과가 어느 실행의 것인지 가립니다.", "chapter": "batch/00-overview", "only": ["batch"]}
 ]
