@@ -1,10 +1,10 @@
-CREATE TABLE products (
-  id integer PRIMARY KEY,
-  stock integer NOT NULL CHECK (stock >= 0),
+CREATE TABLE stock (
+  product_id bigint PRIMARY KEY,
+  quantity integer NOT NULL CHECK (quantity >= 0),
   version integer NOT NULL
 );
 
 CREATE TABLE orders (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  product_id integer NOT NULL REFERENCES products (id)
+  product_id bigint NOT NULL
 );

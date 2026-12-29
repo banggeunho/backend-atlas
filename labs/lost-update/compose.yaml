@@ -1,8 +1,15 @@
+name: node-pg-tx-lost-update
 services:
   db:
-    image: postgres:17.12-alpine
+    image: postgres:19.0-trixie
+    container_name: node-pg-tx-lost-update-db
+    command: timeout 300 docker-entrypoint.sh postgres -c max_wal_size=256MB -c temp_file_limit=512MB
+    network_mode: none
+    mem_limit: 320m
+    memswap_limit: 320m
+    pids_limit: 200
     environment:
-      POSTGRES_PASSWORD: lab
+      POSTGRES_HOST_AUTH_METHOD: trust
     volumes: ['./init.sql:/docker-entrypoint-initdb.d/init.sql:ro']
     healthcheck:
       # 초기화용 임시 서버는 TCP를 열지 않으므로 주소를 지정해야 준비가 끝난 뒤에만 통과한다.
@@ -11,10 +18,16 @@ services:
       retries: 30
   load:
     build: .
+    container_name: node-pg-tx-lost-update-load
+    # DB의 네트워크 공간을 함께 써서 바깥 네트워크 없이 연결한다.
+    network_mode: service:db
+    mem_limit: 192m
+    memswap_limit: 192m
+    pids_limit: 64
     environment:
-      PGHOST: db
+      PGHOST: 127.0.0.1
       PGUSER: postgres
-      PGPASSWORD: lab
+      RUNS: ${RUNS:-1}
     depends_on:
       db: { condition: service_healthy }
     profiles: [load]
