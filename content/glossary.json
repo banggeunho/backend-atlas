@@ -1214,5 +1214,6 @@
   {"term": "timetable", "aliases": ["timetable"], "is": "Airflow가 언제 실행하고 어느 구간을 넘길지 정하는 규칙입니다.", "chapter": "batch/12-airflow-interval", "only": ["batch"]},
   {"term": "backfill", "aliases": ["backfill"], "is": "지난 구간의 실행을 한꺼번에 만들어 채우는 일입니다.", "chapter": "batch/12-airflow-interval", "only": ["batch"]},
   {"term": "catchup", "aliases": ["catchup"], "is": "DAG가 꺼져 있던 동안 지나간 구간의 실행을 켤 때 만들지 정하는 설정입니다.", "chapter": "batch/12-airflow-interval", "only": ["batch"]},
+  {"term": "풀(Airflow pool)", "aliases": ["풀"], "is": "함께 돌 수 있는 태스크의 수를 칸으로 제한하는 장치입니다. 태스크는 빈 칸을 얻어야 시작합니다.", "chapter": "batch/13-airflow-waiting", "only": ["batch"]},
   {"term": "스케줄러(Airflow)", "aliases": ["스케줄러"], "is": "실행할 때가 된 DAG 실행을 만들고, 조건이 맞은 태스크를 골라 시작시키는 Airflow의 프로세스입니다.", "chapter": "batch/12-airflow-interval", "only": ["batch"]}
 ]
