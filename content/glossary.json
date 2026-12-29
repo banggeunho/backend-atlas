@@ -1193,5 +1193,9 @@
   {"term": "멱등 컨슈머(idempotent consumer)", "aliases": ["멱등 컨슈머"], "is": "같은 메시지가 두 번 와도 결과가 한 번 처리한 것과 같은 컨슈머입니다.", "chapter": "kafka/12-idempotent-consumer", "only": ["kafka"]},
   {"term": "처리 기록", "aliases": ["처리 기록"], "is": "어떤 이벤트를 처리했는지 결과와 같은 트랜잭션에 적어 두는 테이블입니다. 다시 온 이벤트를 거릅니다.", "chapter": "kafka/12-idempotent-consumer", "only": ["kafka"]},
   {"term": "스키마 레지스트리(schema registry)", "aliases": ["스키마 레지스트리"], "is": "메시지의 형식과 그 버전을 모아 두고, 읽는 쪽을 깨뜨리는 변경인지 검사하는 서버입니다.", "chapter": "kafka/14-event-schema", "only": ["kafka"]},
-  {"term": "컨트롤러(Kafka)", "aliases": ["컨트롤러"], "is": "파티션의 리더를 정하고 그 결정을 기록하는 Kafka 서버입니다. 대개 셋을 둡니다.", "chapter": "kafka/15-broker-failover", "only": ["kafka"]}
+  {"term": "컨트롤러(Kafka)", "aliases": ["컨트롤러"], "is": "파티션의 리더를 정하고 그 결정을 기록하는 Kafka 서버입니다. 대개 셋을 둡니다.", "chapter": "kafka/15-broker-failover", "only": ["kafka"]},
+  {"term": "배치(정해진 때에 모아 처리하는 작업)", "aliases": ["배치"], "is": "데이터를 모아 두었다가 정해진 때에 한꺼번에 처리하는 작업입니다.", "chapter": "batch/00-overview", "only": ["batch"]},
+  {"term": "예약 도구(scheduler)", "aliases": ["예약 도구"], "is": "정해진 때에 프로그램을 시작하는 도구입니다. cron은 시작만 하고, 전용 도구는 상태를 적고 실패한 것을 다시 시작하기도 합니다.", "chapter": "batch/00-overview", "only": ["batch"]},
+  {"term": "스트림 처리(stream processing)", "aliases": ["스트림 처리"], "is": "끊이지 않고 들어오는 데이터를 모으지 않고 오는 대로 처리하는 방식입니다.", "chapter": "batch/00-overview", "only": ["batch"]},
+  {"term": "실행 번호", "aliases": ["실행 번호"], "is": "한 구간을 처음부터 계산할 때 받는 번호입니다. 죽은 뒤 이어서 할 때는 같은 번호를 쓰고, 결과가 어느 실행의 것인지 가립니다.", "chapter": "batch/00-overview", "only": ["batch"]}
 ]
