@@ -89,7 +89,7 @@
       "when": "여러 클라이언트의 재시도나 여러 키의 캐시 만료가 같은 순간에 겹쳐 요청이 몰립니다.",
       "how": "기다리는 시간이나 만료 시간에 무작위 값을 넣어 요청이 오는 시각을 흩어 놓습니다.",
       "caution": "몰림이 풀리면 재시도가 줄기도 하지만, 요청의 총량에 상한을 두는 방법은 아닙니다. 재시도 횟수는 따로 제한하고, 키 하나에 몰리는 조회는 같은 요청 합치기로 줄입니다.",
-      "chapters": [{ "chapter": "network/05-timeouts-retries" }, { "chapter": "transactions/02-lost-update" }, { "upcoming": "Redis·Valkey와 캐시" }],
+      "chapters": [{ "chapter": "network/05-timeouts-retries" }, { "chapter": "transactions/02-lost-update" }, { "chapter": "redis/11-stampede" }],
       "related": ["exponential-backoff", "request-collapsing"]
     },
     {
@@ -101,7 +101,7 @@
       "when": "인기 있는 키 하나의 캐시가 만료되는 순간, 같은 조회 수백 건이 원본 서버나 DB로 몰립니다.",
       "how": "같은 키의 요청은 하나만 캐시가 값을 받아 오는 원본에 보내고, 나머지는 기다렸다가 그 응답을 나눠 받습니다.",
       "caution": "사용자마다 다른 응답을 합치면 남의 정보가 보일 수 있습니다. 캐시 서버마다 따로 합치면 원본에는 한 건보다 많이 갑니다.",
-      "chapters": [{ "chapter": "aws-network/02-cloudfront-cache" }, { "chapter": "network/11-design-practice" }, { "upcoming": "Redis·Valkey와 캐시" }],
+      "chapters": [{ "chapter": "aws-network/02-cloudfront-cache" }, { "chapter": "network/11-design-practice" }, { "chapter": "redis/11-stampede" }],
       "related": ["stale-while-revalidate", "jitter"]
     },
     {
@@ -113,7 +113,7 @@
       "when": "캐시가 만료된 직후에 온 사용자만 느린 응답을 받습니다.",
       "how": "만료된 값을 정한 시간 동안 먼저 돌려주고, 뒤에서 새 값을 가져와 캐시를 바꿉니다.",
       "caution": "옛 재고나 가격을 보여 주면 안 되는 응답에는 쓰지 않습니다. 그때는 같은 요청 합치기로 새 값을 기다리게 합니다.",
-      "chapters": [{ "chapter": "aws-network/02-cloudfront-cache" }, { "upcoming": "Redis·Valkey와 캐시" }],
+      "chapters": [{ "chapter": "aws-network/02-cloudfront-cache" }, { "chapter": "redis/11-stampede" }],
       "related": ["request-collapsing"]
     },
     {
@@ -173,7 +173,7 @@
       "when": "캐시 서버를 한 대 늘렸더니 키가 대부분 다른 서버로 옮겨져 DB 조회가 몰립니다.",
       "how": "키와 서버를 같은 숫자 고리에 놓고 키마다 다음에 만나는 서버에 맡겨, 서버 수가 바뀌어도 일부 키만 옮깁니다.",
       "caution": "서버마다 자리를 여러 개 두어야 몫이 고르게 나뉩니다. 요청이 키 하나에 몰리는 문제는 풀지 못합니다.",
-      "chapters": [{ "chapter": "data-structures/10-consistent-hashing" }, { "upcoming": "Redis·Valkey와 캐시" }],
+      "chapters": [{ "chapter": "data-structures/10-consistent-hashing" }, { "chapter": "redis/16-sharding" }],
       "related": ["request-collapsing"]
     },
     {
@@ -233,7 +233,7 @@
       "when": "여러 요청이 같은 숫자 하나를 고치느라 서로 기다립니다.",
       "how": "숫자를 여러 칸에 나눠 더하고, 읽을 때 칸을 모두 합칩니다.",
       "caution": "읽을 때마다 합치는 일이 늘어납니다. 재고를 나눠 두면 고른 칸이 비었을 때 다른 칸도 찾아야 합니다.",
-      "chapters": [{ "chapter": "linux/05-locks" }, { "chapter": "transactions/09-hot-row" }, { "upcoming": "Redis·Valkey와 캐시" }],
+      "chapters": [{ "chapter": "linux/05-locks" }, { "chapter": "transactions/09-hot-row" }, { "chapter": "redis/17-hot-keys" }],
       "related": ["group-commit", "summary-row"]
     },
     {
@@ -329,7 +329,7 @@
       "when": "작업을 가져간 작업자가 멈춰 일이 남거나, 늦게 깨어난 작업자가 새 결과를 덮어씁니다.",
       "how": "가져갈 때마다 기한과 더 큰 번호를 적습니다. 기한이 지나면 다른 작업자가 되찾고, 결과를 저장하는 곳은 이미 받은 번호보다 작은 쓰기를 거절합니다.",
       "caution": "번호를 확인하지 않는 저장소에는 늦은 쓰기가 그대로 들어가고, 이미 보낸 메일은 되돌리지 못합니다. 그래서 두 번 해도 결과가 같게 만듭니다. 기한이 짧으면 살아 있는 작업자의 일을 빼앗습니다.",
-      "chapters": [{ "chapter": "transactions/02-lost-update" }, { "chapter": "transactions/08-job-queue" }, { "upcoming": "Redis·Valkey와 캐시" }],
+      "chapters": [{ "chapter": "transactions/02-lost-update" }, { "chapter": "transactions/08-job-queue" }, { "chapter": "redis/14-distributed-lock" }],
       "related": ["skip-locked", "idempotency-key"]
     },
     {
