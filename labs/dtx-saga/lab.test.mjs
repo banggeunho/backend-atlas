@@ -55,3 +55,7 @@ test('내용이 다른 요청과 돌려줄 행이 없는 요청을 성공으로 
 test('옛 순서로 시작한 사가는 적어 둔 순서대로 끝난다', async () => {
   assert.deepEqual(await run('oldOrder'), { mode: 'finished', called: ['point', 'stock', 'card', 'ship'] });
 });
+
+test('새 이름의 단계는 모르는 서버가 건드리지 않고, 결제된 뒤에는 되돌리지 않는다', async () => {
+  assert.deepEqual(await run('newName'), { old: ['forward', 'waiting'], mode: 'forward', charged: 45000, numbers: [9, 7000] });
+});

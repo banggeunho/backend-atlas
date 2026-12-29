@@ -131,6 +131,15 @@ const scenes = {
     const mode = await runner.resume(ID);
     return { mode, last: (await w.order_db.one('SELECT state FROM saga_step WHERE position = 4')).state, numbers: await w.numbers(), charged: w.psp.chargedTo(ID) };
   },
+  // 모르는 이름의 단계는 건드리지 않고, 새 이름의 결제가 된 뒤에도 되돌리지 않는다.
+  async newName() {
+    const w = await world();
+    const steps = ['stock', 'point', 'card_v2', 'ship'];
+    await sagaRunner(book, w.order_db, w.calls).begin(ID, steps);
+    const old = [await sagaRunner(book, w.order_db, w.calls).resume(ID), (await w.order_db.one('SELECT state FROM saga_step WHERE position = 3')).state];
+    const calls = { ...w.calls, card_v2: w.calls.card, ship: { go: async () => 'refused' } };
+    return { old, mode: await sagaRunner(book, w.order_db, calls).resume(ID), charged: w.psp.chargedTo(ID), numbers: await w.numbers() };
+  },
   // 같은 주문 번호에 다른 수량이 오거나 돌려줄 행이 없으면 성공으로 답하지 않는다.
   async guards() {
     const w = await world();

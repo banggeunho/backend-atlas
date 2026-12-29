@@ -25,6 +25,7 @@ export const world = async ({ points = 10000, declined = false } = {}) => {
         const answer = await askCharge(psp.url, `order-${ID}`, { orderId: ID, amount: 45000 });
         return { 200: 'done', 402: 'refused' }[answer?.status] ?? 'unknown';
       },
+      // 404는 앞서 확실히 거절된 결제일 때만 끝난 것으로 볼 수 있다.
       async undo() { return [200, 404].includes(await cancelCharge(psp.url, ID)); },
     },
     ship: { async go() { shipped.add(ID); return 'done'; } },

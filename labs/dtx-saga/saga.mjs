@@ -38,12 +38,12 @@ export const sagaRunner = (book, db, calls, stop = () => {}) => {
   const sql = { ...named(book.codeOf('다음 단계를 시작하고 끝내기')), ...named(book.codeOf('거절되면 되돌리기로 정하기')) };
   const begin = (id, names) => inTransaction(db, async () => {
     await db.rows('INSERT INTO saga (order_id) VALUES ($1)', [id]);
-    for (const [i, name] of names.entries()) await db.rows('INSERT INTO saga_step (order_id, position, name) VALUES ($1, $2, $3)', [id, i + 1, name]);
+    for (const [i, name] of names.entries()) await db.rows('INSERT INTO saga_step (order_id, position, name, no_return) VALUES ($1, $2, $3, $4)', [id, i + 1, name, name.startsWith('card')]);
   });
   const start = (id) => inTransaction(db, async () => {
     if ((await db.one(sql.lockSaga, [id])).mode !== 'forward') return null;
-    const [step] = await db.rows(sql.startStep, [id]);
-    if (!step) await db.rows(`UPDATE saga SET mode = 'finished' WHERE order_id = $1`, [id]);
+    const [step] = await db.rows(sql.startStep, [id, Object.keys(calls)]);
+    if (!step) await db.rows(`UPDATE saga SET mode = 'finished' WHERE order_id = $1 AND NOT EXISTS (SELECT FROM saga_step s WHERE s.order_id = $1 AND s.state IN ('waiting', 'started'))`, [id]);
     return step ?? null;
   });
   const refuse = (id, position) => inTransaction(db, async () => {
