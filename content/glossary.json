@@ -1123,6 +1123,7 @@
   {"term": "엔티티(entity)", "aliases": ["엔티티", "entity"], "is": "ORM에서 테이블의 한 행을 담는 객체입니다.", "chapter": "transactions/12-orm-sql"},
   {"term": "deadlock_timeout", "aliases": ["deadlock_timeout"], "is": "락을 얼마나 기다린 뒤 데드락인지 살필지 정하는 PostgreSQL의 설정입니다. 기본값은 1초입니다.", "chapter": "transactions/06-deadlock"},
   {"term": "비트맵 스캔", "aliases": ["비트맵 스캔"], "is": "인덱스에서 맞는 행의 자리를 먼저 모은 뒤, 테이블에 놓인 자리 순서로 읽는 PostgreSQL의 실행 방법입니다.", "chapter": "postgresql/05-scan-choice"},
+  {"term": "waitingCount", "aliases": ["waitingCount"], "is": "pg의 커넥션 풀에서 빈 연결을 기다리는 요청의 수입니다.", "chapter": "transactions/14-pool-size"},
   {"term": "SIReadLock", "aliases": ["SIReadLock", "읽은 자리의 기억"], "is": "SERIALIZABLE 트랜잭션이 읽은 자리를 적어 둔 기록입니다. 이름과 달리 다른 요청을 막지 않습니다.", "chapter": "transactions/04-serializable"},
   {"term": "시퀀스(sequence)", "aliases": ["시퀀스"], "is": "겹치지 않는 번호를 차례로 내주는 DB의 도구입니다. 롤백해도 내준 번호를 거두지 않습니다.", "chapter": "transactions/00-overview"}
 ]
