@@ -1134,5 +1134,12 @@
   {"term": "시퀀스(sequence)", "aliases": ["시퀀스"], "is": "겹치지 않는 번호를 차례로 내주는 DB의 도구입니다. 롤백해도 내준 번호를 거두지 않습니다.", "chapter": "transactions/00-overview"},
   {"term": "연결 중계(connection pooler)", "aliases": ["연결 중계", "connection pooler"], "is": "앱의 연결을 많이 받고, 적은 수의 DB 연결을 돌려 쓰게 하는 프로그램입니다.", "chapter": "transactions/15-pooler"},
   {"term": "PgBouncer", "aliases": ["PgBouncer"], "is": "PostgreSQL용 연결 중계입니다. DB 연결을 세션, 트랜잭션, 문장 가운데 어느 단위로 나눌지 정할 수 있습니다.", "chapter": "transactions/15-pooler"},
-  {"term": "연결 고정(pinning)", "aliases": ["연결 고정", "pinning"], "is": "RDS Proxy가 앱의 연결 하나와 DB 연결 하나를 끊을 때까지 묶어 두는 것입니다. 묶인 DB 연결은 다른 앱이 쓰지 못합니다.", "chapter": "transactions/15-pooler"}
+  {"term": "연결 고정(pinning)", "aliases": ["연결 고정", "pinning"], "is": "RDS Proxy가 앱의 연결 하나와 DB 연결 하나를 끊을 때까지 묶어 두는 것입니다. 묶인 DB 연결은 다른 앱이 쓰지 못합니다.", "chapter": "transactions/15-pooler"},
+  {"term": "pg_blocking_pids", "aliases": ["pg_blocking_pids"], "is": "한 세션을 막고 있는 세션들의 번호를 돌려주는 PostgreSQL 함수입니다. 줄에서 앞서 기다리는 세션도 나옵니다.", "chapter": "transactions/16-diagnosis"},
+  {"term": "application_name", "aliases": ["application_name"], "is": "PostgreSQL 연결마다 붙이는 이름입니다. pg_stat_activity와 로그에서 어느 앱의 연결인지 구분합니다.", "chapter": "transactions/16-diagnosis"},
+  {"term": "pg_cancel_backend", "aliases": ["pg_cancel_backend"], "is": "다른 세션이 실행 중인 문장을 취소하는 PostgreSQL 함수입니다. 연결은 끊지 않습니다.", "chapter": "transactions/16-diagnosis"},
+  {"term": "pg_terminate_backend", "aliases": ["pg_terminate_backend"], "is": "다른 세션의 연결을 끊는 PostgreSQL 함수입니다. 커밋하지 않은 변경은 롤백됩니다.", "chapter": "transactions/16-diagnosis"},
+  {"term": "pg_read_all_stats", "aliases": ["pg_read_all_stats"], "is": "다른 사용자의 세션과 통계까지 볼 수 있게 하는 PostgreSQL의 역할입니다.", "chapter": "transactions/16-diagnosis"},
+  {"term": "log_lock_waits", "aliases": ["log_lock_waits"], "is": "deadlock_timeout보다 오래 락을 기다리면 서버 로그에 남기는 PostgreSQL의 설정입니다. 19부터 기본으로 켜져 있습니다.", "chapter": "transactions/16-diagnosis"},
+  {"term": "pg_stat_lock", "aliases": ["pg_stat_lock"], "is": "락을 기다린 횟수와 시간을 락의 종류마다 쌓는 통계입니다. PostgreSQL 19부터 있습니다.", "chapter": "transactions/16-diagnosis"}
 ]
