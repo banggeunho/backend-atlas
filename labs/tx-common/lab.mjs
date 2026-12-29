@@ -15,7 +15,7 @@ const flags = (option, values) => Object.entries(values).flatMap(([key, value]) 
 const box = (name, memory, pids) => ['run', '-d', '--rm', '--name', name, '--memory', `${memory}m`, '--memory-swap', `${memory}m`, '--pids-limit', String(pids)];
 
 const checkOptions = ({ name, dbMemory, appMemory }) => {
-  if (!/^node-pg-tx-[a-z0-9-]+$/.test(name)) throw new Error(`컨테이너 이름은 node-pg-tx-로 시작해야 함: ${name}`);
+  if (!/^node-pg-(tx|batch)-[a-z0-9-]+$/.test(name)) throw new Error(`컨테이너 이름은 node-pg-tx-나 node-pg-batch-로 시작해야 함: ${name}`);
   if (dbMemory + appMemory > MEMORY_LIMIT) throw new Error(`두 컨테이너의 메모리가 ${MEMORY_LIMIT}MiB를 넘음`);
   if (!existsSync(MODULES)) throw new Error('패키지가 없음: labs/tx-common에서 npm ci --ignore-scripts를 먼저 실행');
 };
