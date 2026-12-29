@@ -17,7 +17,7 @@
       "when": "오래된 데이터 수백만 건을 한 번에 지우면 작업이 길어지고 다른 요청까지 느려집니다.",
       "how": "바로 숨겨야 하면 먼저 지웠다는 표시만 해 조회에서 뺍니다. 실제 삭제는 뒤에서 정한 건수씩 나눠 커밋합니다.",
       "caution": "표시한 행을 거르는 조건이 한 곳이라도 빠지면 지운 데이터가 보입니다. PostgreSQL에서는 나눠 지워도 파일 크기가 바로 줄지 않습니다.",
-      "chapters": [{ "upcoming": "데이터 분할과 무중단 이전" }, { "upcoming": "Redis·Valkey와 캐시" }],
+      "chapters": [{ "chapter": "redis/06-ttl" }, { "upcoming": "데이터 분할과 무중단 이전" }],
       "related": ["saved-progress", "adaptive-throttling"]
     },
     {
