@@ -53,7 +53,7 @@
       "when": "작업자를 늘려도 모두 같은 작업 앞에서 기다려 빨라지지 않습니다.",
       "how": "작업을 고를 때 다른 작업자가 잠근 행은 기다리지 않고 지나쳐, 작업자마다 다른 작업을 가져갑니다.",
       "caution": "일부러 빠진 결과를 주므로 남은 작업을 세거나 재고를 찾는 조회에는 쓰지 않습니다. 가져간 뒤 멈춘 작업은 따로 되찾아야 합니다.",
-      "chapters": [{ "chapter": "transactions/02-lost-update" }, { "upcoming": "트랜잭션과 동시성 8장" }],
+      "chapters": [{ "chapter": "transactions/02-lost-update" }, { "chapter": "transactions/08-job-queue" }],
       "related": ["lease", "transactional-enqueue"]
     },
     {
@@ -305,7 +305,7 @@
       "when": "DB에는 저장됐는데 메시지 큐나 다른 서비스에 알리기 전에 서버가 멈춰, 다음 처리가 시작되지 않습니다.",
       "how": "보낼 기록을 데이터와 한 트랜잭션으로 저장하고, 따로 도는 작업이 아직 보내지 않은 기록을 큐로 보냅니다.",
       "caution": "보낸 직후 표시하기 전에 멈추면 같은 메시지를 다시 보내므로, 받는 쪽은 두 번 받아도 결과가 같아야 합니다. 같은 DB의 작업자가 처리하면 되는 일은 큐로 옮기지 않아도 됩니다.",
-      "chapters": [{ "chapter": "node/12-design-practice" }, { "upcoming": "트랜잭션과 동시성 8장" }, { "upcoming": "분산 트랜잭션과 일관성" }],
+      "chapters": [{ "chapter": "node/12-design-practice" }, { "chapter": "transactions/08-job-queue" }, { "upcoming": "분산 트랜잭션과 일관성" }],
       "related": ["idempotency-key", "transactional-enqueue"]
     },
     {
@@ -317,7 +317,7 @@
       "when": "주문은 취소됐는데 뒤따르는 작업만 실행되거나, 주문은 남았는데 작업이 빠집니다.",
       "how": "할 일을 같은 DB의 작업 테이블에 데이터와 한 트랜잭션으로 저장하고, 작업자가 그 테이블에서 바로 꺼냅니다.",
       "caution": "함께 커밋되는 것은 작업의 등록뿐입니다. 중단된 작업은 다시 가져갈 수 있게 하고, 두 번 해도 결과가 같게 만듭니다. 다른 서비스나 메시지 큐로 보내야 하면 트랜잭셔널 아웃박스를 씁니다.",
-      "chapters": [{ "upcoming": "트랜잭션과 동시성 8장" }],
+      "chapters": [{ "chapter": "transactions/08-job-queue" }],
       "related": ["skip-locked", "lease", "transactional-outbox"]
     },
     {
@@ -329,7 +329,7 @@
       "when": "작업을 가져간 작업자가 멈춰 일이 남거나, 늦게 깨어난 작업자가 새 결과를 덮어씁니다.",
       "how": "가져갈 때마다 기한과 더 큰 번호를 적습니다. 기한이 지나면 다른 작업자가 되찾고, 결과를 저장하는 곳은 이미 받은 번호보다 작은 쓰기를 거절합니다.",
       "caution": "번호를 확인하지 않는 저장소에는 늦은 쓰기가 그대로 들어가고, 이미 보낸 메일은 되돌리지 못합니다. 그래서 두 번 해도 결과가 같게 만듭니다. 기한이 짧으면 살아 있는 작업자의 일을 빼앗습니다.",
-      "chapters": [{ "chapter": "transactions/02-lost-update" }, { "upcoming": "트랜잭션과 동시성 8장" }, { "upcoming": "Redis·Valkey와 캐시" }],
+      "chapters": [{ "chapter": "transactions/02-lost-update" }, { "chapter": "transactions/08-job-queue" }, { "upcoming": "Redis·Valkey와 캐시" }],
       "related": ["skip-locked", "idempotency-key"]
     },
     {
