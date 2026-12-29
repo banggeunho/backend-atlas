@@ -1237,5 +1237,7 @@
   {"term": "상태 머신(state machine)", "aliases": ["상태 머신"], "is": "가질 수 있는 상태와, 상태마다 일어날 수 있는 변화를 정해 둔 것입니다.", "chapter": "distributed-transactions/06-state-machine"},
   {"term": "워크플로 엔진(workflow engine)", "aliases": ["워크플로 엔진"], "is": "여러 단계의 결과를 기록해 두고, 멈추면 끝난 단계는 건너뛰고 이어서 하게 해 주는 프로그램입니다.", "chapter": "distributed-transactions/07-stuck-states"},
   {"term": "웹훅(webhook)", "aliases": ["웹훅", "webhook"], "is": "일이 생겼을 때 상대 서버가 우리가 알려 준 주소로 보내는 요청입니다. 늦거나 겹치거나 오지 않을 수 있습니다.", "chapter": "distributed-transactions/08-external-state", "only": ["distributed-transactions"]},
-  {"term": "카드 승인과 매입", "aliases": ["승인", "매입"], "is": "승인은 카드에서 쓸 금액을 잡아 두는 일이고, 매입은 그 금액을 실제로 청구하는 일입니다. 둘을 한 번에 하기도 합니다.", "chapter": "distributed-transactions/09-cancel-refund", "only": ["distributed-transactions"]}
+  {"term": "카드 승인과 매입", "aliases": ["승인", "매입"], "is": "승인은 카드에서 쓸 금액을 잡아 두는 일이고, 매입은 그 금액을 실제로 청구하는 일입니다. 둘을 한 번에 하기도 합니다.", "chapter": "distributed-transactions/09-cancel-refund", "only": ["distributed-transactions"]},
+  {"term": "거래 원장(ledger)", "aliases": ["거래 원장", "원장"], "is": "돈이나 포인트가 움직일 때마다 한 건씩 더하기만 하는 기록입니다. 적은 것을 고치거나 지우지 않습니다.", "chapter": "distributed-transactions/10-ledger", "only": ["distributed-transactions"]},
+  {"term": "복식부기(double-entry bookkeeping)", "aliases": ["복식부기"], "is": "거래마다 나간 곳과 들어온 곳을 같은 금액으로 함께 적는 방법입니다.", "chapter": "distributed-transactions/10-ledger"}
 ]
