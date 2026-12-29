@@ -1114,6 +1114,8 @@
   {"term": "ACCESS EXCLUSIVE", "aliases": ["ACCESS EXCLUSIVE"], "is": "PostgreSQL에서 가장 센 테이블 락입니다. 쥐고 있는 동안 다른 트랜잭션은 그 테이블을 조회하지도 못합니다.", "chapter": "transactions/10-table-locks"},
   {"term": "NOT VALID", "aliases": ["NOT VALID"], "is": "제약을 더할 때 이미 있는 행의 검사를 나중으로 미루는 PostgreSQL의 옵션입니다. 새로 저장하는 행은 바로 검사합니다.", "chapter": "transactions/10-table-locks"},
   {"term": "CREATE INDEX CONCURRENTLY", "aliases": ["CREATE INDEX CONCURRENTLY"], "is": "테이블의 저장을 막지 않고 인덱스를 만드는 PostgreSQL의 방법입니다. 더 오래 걸리고 트랜잭션 안에서는 쓸 수 없습니다.", "chapter": "transactions/10-table-locks"},
+  {"term": "행 쪼개기", "aliases": ["행 쪼개기"], "is": "값 하나를 여러 행에 나눠 저장해, 고치는 요청이 서로 다른 행을 고치게 하는 방법입니다. 전체 값은 행을 더해서 구합니다.", "chapter": "transactions/09-hot-row"},
+  {"term": "ctid", "aliases": ["ctid"], "is": "PostgreSQL에서 행이 저장된 자리(페이지와 그 안의 순서)를 나타내는 값입니다. 행을 고치면 바뀝니다.", "chapter": "transactions/09-hot-row"},
   {"term": "FOR NO KEY UPDATE", "aliases": ["FOR NO KEY UPDATE"], "is": "행을 고치되 키는 바꾸지 않겠다고 알리며 잠그는 PostgreSQL의 구문입니다. 같은 락끼리는 막고, 외래 키의 확인은 막지 않습니다.", "chapter": "transactions/05-row-locks"},
   {"term": "FOR SHARE", "aliases": ["FOR SHARE"], "is": "여럿이 함께 쥐면서 그 행을 고치거나 지우지 못하게 하는 PostgreSQL의 행 락입니다.", "chapter": "transactions/05-row-locks"},
   {"term": "FOR KEY SHARE", "aliases": ["FOR KEY SHARE"], "is": "행을 지우거나 키를 바꾸는 것만 막는 PostgreSQL의 가장 약한 행 락입니다. 외래 키를 확인할 때 DB가 대신 겁니다.", "chapter": "transactions/05-row-locks"},
