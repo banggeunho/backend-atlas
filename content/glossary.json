@@ -1149,5 +1149,8 @@
   {"term": "pg_read_all_stats", "aliases": ["pg_read_all_stats"], "is": "다른 사용자의 세션과 통계까지 볼 수 있게 하는 PostgreSQL의 역할입니다.", "chapter": "transactions/16-diagnosis"},
   {"term": "log_lock_waits", "aliases": ["log_lock_waits"], "is": "deadlock_timeout보다 오래 락을 기다리면 서버 로그에 남기는 PostgreSQL의 설정입니다. 19부터 기본으로 켜져 있습니다.", "chapter": "transactions/16-diagnosis"},
   {"term": "pg_stat_lock", "aliases": ["pg_stat_lock"], "is": "락을 기다린 횟수와 시간을 락의 종류마다 쌓는 통계입니다. PostgreSQL 19부터 있습니다.", "chapter": "transactions/16-diagnosis"},
+  {"term": "메모리 조각화(fragmentation)", "aliases": ["조각화", "메모리 조각화"], "is": "빈자리가 여러 페이지에 흩어져 있어, 쓰는 양보다 차지한 메모리가 훨씬 큰 상태입니다.", "chapter": "redis/05-memory-layout"},
+  {"term": "listpack", "aliases": ["listpack"], "is": "작은 해시나 집합의 원소를 한 줄로 이어 붙여 메모리를 아끼는 저장 모양입니다.", "chapter": "redis/05-memory-layout"},
+  {"term": "인코딩(Redis)", "aliases": ["인코딩"], "is": "같은 자료형을 메모리에 놓는 모양입니다. 원소의 수와 크기에 따라 캐시 서버가 고릅니다.", "chapter": "redis/05-memory-layout", "only": ["redis"]},
   {"term": "대조(reconciliation)", "aliases": ["대조", "reconciliation"], "is": "따로 적힌 두 기록이 서로 맞는지 견주는 일입니다. 어긋난 것을 찾아 고치는 데 씁니다.", "chapter": "transactions/17-design-practice", "only": ["transactions"]}
 ]
