@@ -1,0 +1,13 @@
+{
+  "name": "kafka-common",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "native": "node install-native.mjs"
+  },
+  "dependencies": {
+    "@confluentinc/kafka-javascript": "1.11.1",
+    "kafkajs": "2.2.4",
+    "pg": "8.23.1"
+  }
+}
