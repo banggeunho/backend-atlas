@@ -126,7 +126,7 @@
   {"term": "Lambda@Edge", "aliases": ["Lambda@Edge"], "is": "CloudFront가 요청과 응답을 처리하는 사이에 내 함수를 실행하게 하는 기능입니다.", "chapter": "aws-network/10-trends"},
   {"term": "Last-Event-ID", "aliases": ["Last-Event-ID"], "is": "브라우저가 다시 연결할 때 마지막으로 받은 소식의 번호를 알리는 HTTP 헤더입니다. 서버는 그다음 것부터 보낼 수 있습니다.", "chapter": "network/09-websocket"},
   {"term": "Logs Insights", "aliases": ["Logs Insights"], "is": "CloudWatch Logs에 쌓인 로그를 쿼리로 검색하고 집계하는 기능입니다.", "chapter": "aws-network/06-security-groups"},
-  {"term": "Lost Update(갱신 손실)", "aliases": ["Lost Update"], "is": "두 작업이 같은 값을 읽고 각자 고쳐 저장할 때, 나중에 저장한 값이 먼저 저장한 변경을 지우는 문제입니다.", "chapter": "transactions/02-lost-update"},
+  {"term": "Lost Update(갱신 손실)", "aliases": ["Lost Update", "갱신 손실"], "is": "두 작업이 같은 값을 읽고 각자 고쳐 저장할 때, 나중에 저장한 값이 먼저 저장한 변경을 지우는 문제입니다.", "chapter": "transactions/02-lost-update"},
   {"term": "Lua 스크립트", "aliases": ["Lua 스크립트"], "is": "Lua는 작은 프로그래밍 언어입니다. Redis는 Lua로 쓴 여러 명령을 중간에 다른 명령이 끼어들지 못하게 한 번에 실행합니다.", "chapter": "network/09-websocket"},
   {"term": "MSS clamping", "aliases": ["MSS clamping"], "is": "중간 장비가 TCP 한 조각의 최대 크기를 줄여 적어, 좁은 구간을 지날 수 있는 패킷만 보내게 하는 방법입니다.", "chapter": "network/03-throughput"},
   {"term": "MTU", "aliases": ["MTU"], "is": "네트워크 한 구간이 한 번에 나를 수 있는 패킷의 최대 크기입니다. 흔한 값은 1,500바이트입니다.", "chapter": "network/03-throughput"},
@@ -373,7 +373,7 @@
   {"term": "weighted random", "aliases": ["weighted random"], "is": "정상인 서버 가운데 하나를 무작위로 고르는 방법입니다. ALB에서는 오류가 유난히 많은 서버를 덜 고르게 하는 기능을 함께 켤 수 있습니다.", "chapter": "aws-network/07-load-balancing"},
   {"term": "window scaling", "aliases": ["window scaling"], "is": "TCP에서 받는 쪽이 알리는 양을 65,535바이트보다 크게 적을 수 있게 하는 기능입니다. 연결을 맺을 때 양쪽이 합의합니다.", "chapter": "network/03-throughput"},
   {"term": "write", "aliases": ["write"], "is": "파일이나 연결에 데이터를 쓰는 시스템 콜입니다. 파일은 보통 메모리에 복사하면 성공으로 끝나, 디스크에는 아직 없을 수 있습니다.", "chapter": "linux/08-fsync", "only": ["linux"]},
-  {"term": "write skew", "aliases": ["write skew"], "is": "두 트랜잭션이 같은 규칙을 확인한 뒤 서로 다른 행을 고쳐, 합치면 규칙이 깨지는 문제입니다.", "chapter": "transactions/02-lost-update"},
+  {"term": "write skew", "aliases": ["write skew"], "is": "두 트랜잭션이 상대의 판단 근거를 바꾸는 쓰기를 서로 다른 행에 해서, 하나씩 실행했다면 나올 수 없는 결과가 되는 현상입니다.", "chapter": "transactions/02-lost-update"},
   {"term": "writeback", "aliases": ["writeback"], "is": "메모리에서 고친 파일의 내용을 커널이 나중에 디스크에 쓰는 일입니다.", "chapter": "linux/08-fsync"},
   {"term": "가비지 컬렉션(garbage collection)", "aliases": ["가비지 컬렉션", "가비지 컬렉터"], "is": "프로그램이 더 쓰지 않는 메모리를 런타임이 자동으로 정리하는 일입니다. 정리하는 동안 프로그램이 잠깐 멈추기도 합니다.", "chapter": "network/05-timeouts-retries"},
   {"term": "가상 대기실(virtual waiting room)", "aliases": ["가상 대기실", "virtual waiting room", "대기실"], "is": "방문자가 한꺼번에 몰리면 대기 화면을 보여 주고, 감당할 수 있는 만큼만 차례로 들여보내는 장치입니다.", "chapter": "network/11-design-practice"},
@@ -1101,5 +1101,6 @@
   {"term": "빈 곳 목록(free space map)", "aliases": ["빈 곳 목록", "free space map"], "is": "테이블의 페이지마다 빈 자리가 얼마나 남았는지 적어 둔 PostgreSQL의 파일입니다. 새 행을 넣을 페이지를 찾을 때 봅니다.", "chapter": "postgresql/03-vacuum"},
   {"term": "pg_stat_statements", "aliases": ["pg_stat_statements"], "is": "같은 모양의 쿼리를 묶어 부른 횟수, 걸린 시간, 접근한 페이지를 더해 두는 PostgreSQL 확장입니다.", "chapter": "postgresql/12-diagnosis"},
   {"term": "대기 이벤트(wait event)", "aliases": ["대기 이벤트"], "is": "연결이 지금 무엇을 기다리는지 적은 이름입니다. 락, 디스크, WAL 저장처럼 종류가 나뉩니다.", "chapter": "postgresql/12-diagnosis"},
-  {"term": "auto_explain", "aliases": ["auto_explain"], "is": "정한 시간을 넘긴 쿼리의 실행 계획을 로그에 남기는 PostgreSQL 모듈입니다.", "chapter": "postgresql/12-diagnosis"}
+  {"term": "auto_explain", "aliases": ["auto_explain"], "is": "정한 시간을 넘긴 쿼리의 실행 계획을 로그에 남기는 PostgreSQL 모듈입니다.", "chapter": "postgresql/12-diagnosis"},
+  {"term": "비트맵 스캔", "aliases": ["비트맵 스캔"], "is": "인덱스에서 맞는 행의 자리를 먼저 모은 뒤, 테이블에 놓인 자리 순서로 읽는 PostgreSQL의 실행 방법입니다.", "chapter": "postgresql/05-scan-choice"}
 ]
