@@ -1133,6 +1133,8 @@
   {"term": "입출력 스레드(I/O thread)", "aliases": ["입출력 스레드"], "is": "캐시 서버에서 요청 읽기와 해석, 응답 쓰기를 나눠 맡는 스레드입니다. 명령 실행은 나누지 않습니다.", "chapter": "redis/02-command-loop"},
   {"term": "로컬 캐시(local cache)", "aliases": ["로컬 캐시"], "is": "앱 서버 프로세스의 메모리에 두는 캐시입니다. 앱 서버마다 따로 있고, 다시 시작하면 비워집니다.", "chapter": "redis/01-local-remote"},
   {"term": "원격 캐시(remote cache)", "aliases": ["원격 캐시"], "is": "여러 앱 서버가 네트워크로 함께 쓰는 캐시 서버의 저장 공간입니다.", "chapter": "redis/01-local-remote"},
+  {"term": "비트맵(bitmap)", "aliases": ["비트맵"], "is": "번호 자리마다 0이나 1을 적어 있고 없음을 나타내는 방법입니다. 번호가 듬성듬성하면 빈자리도 메모리를 씁니다.", "chapter": "redis/04-data-types", "only": ["redis"]},
+  {"term": "해시(자료형)", "aliases": ["해시"], "is": "키 하나 안에 이름 붙은 필드를 여러 개 두는 자료형입니다. 필드마다 따로 읽고 고칩니다.", "chapter": "redis/04-data-types", "only": ["redis"]},
   {"term": "waitingCount", "aliases": ["waitingCount"], "is": "pg의 커넥션 풀에서 빈 연결을 기다리는 요청의 수입니다.", "chapter": "transactions/14-pool-size"},
   {"term": "SIReadLock", "aliases": ["SIReadLock", "읽은 자리의 기억"], "is": "SERIALIZABLE 트랜잭션이 읽은 자리를 적어 둔 기록입니다. 이름과 달리 다른 요청을 막지 않습니다.", "chapter": "transactions/04-serializable"},
   {"term": "명령 파이프라인(pipeline)", "aliases": ["파이프라인"], "is": "앞 명령의 응답을 기다리지 않고 같은 연결로 다음 명령을 이어 보내는 방법입니다. 왕복은 줄지만 명령들이 하나로 묶이지는 않습니다.", "chapter": "redis/03-round-trips", "only": ["redis"]},
