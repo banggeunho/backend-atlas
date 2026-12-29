@@ -1189,5 +1189,7 @@
   {"term": "DLQ(dead letter queue)", "aliases": ["DLQ"], "is": "처리하지 못한 메시지를 따로 옮겨 두는 토픽입니다. 뒤의 메시지를 계속 처리하고 나중에 살펴봅니다.", "chapter": "kafka/10-poison-messages", "only": ["kafka"]},
   {"term": "재시도 토픽", "aliases": ["재시도 토픽"], "is": "지금 실패한 메시지를 옮겨 두었다가 얼마 뒤 다시 처리하게 하는 토픽입니다. 뒤의 메시지가 앞질러 갑니다.", "chapter": "kafka/10-poison-messages", "only": ["kafka"]},
   {"term": "발행기(outbox relay)", "aliases": ["발행기"], "is": "outbox 테이블에 저장된 이벤트를 읽어 Kafka에 보내는 프로그램입니다.", "chapter": "kafka/05-outbox-relay", "only": ["kafka"]},
-  {"term": "Kafka 트랜잭션", "aliases": ["Kafka 트랜잭션"], "is": "여러 메시지를 보내는 일과 읽은 위치를 적는 일을 하나로 묶는 기능입니다. DB에 쓰는 일은 묶지 못합니다.", "chapter": "kafka/11-exactly-once", "only": ["kafka"]}
+  {"term": "Kafka 트랜잭션", "aliases": ["Kafka 트랜잭션"], "is": "여러 메시지를 보내는 일과 읽은 위치를 적는 일을 하나로 묶는 기능입니다. DB에 쓰는 일은 묶지 못합니다.", "chapter": "kafka/11-exactly-once", "only": ["kafka"]},
+  {"term": "멱등 컨슈머(idempotent consumer)", "aliases": ["멱등 컨슈머"], "is": "같은 메시지가 두 번 와도 결과가 한 번 처리한 것과 같은 컨슈머입니다.", "chapter": "kafka/12-idempotent-consumer", "only": ["kafka"]},
+  {"term": "처리 기록", "aliases": ["처리 기록"], "is": "어떤 이벤트를 처리했는지 결과와 같은 트랜잭션에 적어 두는 테이블입니다. 다시 온 이벤트를 거릅니다.", "chapter": "kafka/12-idempotent-consumer", "only": ["kafka"]}
 ]
