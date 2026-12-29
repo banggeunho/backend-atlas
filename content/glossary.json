@@ -117,7 +117,7 @@
   {"term": "IP 주소", "aliases": ["IP 주소"], "is": "네트워크에서 서버나 기기를 찾아가는 데 쓰는 주소입니다. `192.0.2.10`처럼 적습니다.", "chapter": "network/00-request-path"},
   {"term": "IPv4와 IPv6", "aliases": ["IPv4", "IPv6"], "is": "IP 주소의 두 버전입니다. IPv4는 `192.0.2.10`처럼 짧고, IPv6는 주소가 모자라지 않게 훨씬 길게 만들었습니다.", "chapter": "network/01-dns-and-failover"},
   {"term": "InnoDB", "aliases": ["InnoDB"], "is": "MySQL이 데이터를 저장하고 읽을 때 기본으로 쓰는 부분입니다.", "chapter": "linux/08-fsync"},
-  {"term": "Kafka", "aliases": ["Kafka"], "is": "서비스끼리 주고받는 메시지를 순서대로 저장하고 전달하는 시스템입니다. 보통 여러 서버에 복제해 둡니다.", "chapter": "linux/08-fsync"},
+  {"term": "Kafka", "aliases": ["Kafka"], "is": "서비스끼리 주고받는 메시지를 순서대로 저장하고 전달하는 시스템입니다. 보통 여러 서버에 복제해 둡니다.", "chapter": "kafka/00-overview"},
   {"term": "Kubernetes", "aliases": ["Kubernetes", "쿠버네티스"], "is": "컨테이너로 만든 프로그램을 여러 서버에 배치하고, 늘리고, 다시 살리는 일을 자동으로 하는 도구입니다.", "chapter": "network/01-dns-and-failover"},
   {"term": "L4 로드 밸런서", "aliases": ["L4 로드 밸런서", "L4 프록시", "L4"], "is": "IP 주소와 포트를 보고 연결 단위로 서버를 고르는 로드 밸런서입니다. 연결 안의 HTTP 요청은 들여다보지 않습니다.", "chapter": "network/08-grpc"},
   {"term": "L7 로드 밸런서", "aliases": ["L7 로드 밸런서", "L7 프록시", "L7"], "is": "HTTP 내용을 해석해 요청 단위로 서버를 고르는 로드 밸런서입니다. URL이나 헤더에 따라 다른 서버로 보낼 수 있습니다.", "chapter": "network/08-grpc"},
@@ -542,7 +542,7 @@
   {"term": "스로틀링(throttling)", "aliases": ["스로틀링", "throttling"], "is": "정해진 시간마다 주어진 CPU 사용량을 다 써서, 다음 차례가 올 때까지 실행을 멈추는 일입니다.", "chapter": "linux/02-cpu-throttling"},
   {"term": "스왑(swap)", "aliases": ["스왑"], "is": "한동안 쓰지 않은 메모리의 내용을 디스크로 옮겨 두는 기능입니다. 다시 쓸 때 디스크에서 읽어 옵니다.", "chapter": "linux/06-virtual-memory"},
   {"term": "스케일 업과 스케일 아웃", "aliases": ["스케일 업", "스케일 아웃"], "is": "스케일 업은 서버의 사양을 올리는 방법이고, 스케일 아웃은 서버 수를 늘리는 방법입니다.", "chapter": "network/00-request-path"},
-  {"term": "스케줄러(scheduler)", "aliases": ["스케줄러"], "is": "어느 스레드가 CPU를 받아 실행될지 차례를 정하는 커널의 부분입니다.", "chapter": "linux/00-overview"},
+  {"term": "스케줄러(scheduler)", "aliases": ["스케줄러"], "is": "어느 스레드가 CPU를 받아 실행될지 차례를 정하는 커널의 부분입니다.", "chapter": "linux/00-overview", "only": ["linux"]},
   {"term": "스키마(schema)", "aliases": ["스키마"], "is": "데이터에 어떤 항목이 있고 각각 어떤 타입인지 정한 약속입니다.", "chapter": "network/08-grpc"},
   {"term": "스택(CloudFormation stack)", "aliases": ["스택"], "is": "CloudFormation이 파일 하나로 만들고 함께 관리하는 AWS 자원의 묶음입니다. 고치거나 지울 때도 이 단위로 합니다.", "chapter": "aws-network/08-nat-ports", "only": ["aws-network"]},
   {"term": "스택(stack)", "aliases": ["스택"], "is": "함수의 지역 변수와 호출한 순서를 두는 메모리입니다. 스레드마다 따로 있습니다.", "chapter": "linux/01-process-thread", "only": ["linux"]},
@@ -1207,5 +1207,12 @@
   {"term": "공개 번호", "aliases": ["공개 번호"], "is": "화면이 읽어야 할 결과가 어느 실행의 것인지 가리키는 번호입니다.", "chapter": "batch/10-verify", "only": ["batch"]},
   {"term": "Write-Audit-Publish", "aliases": ["Write-Audit-Publish"], "is": "결과를 새 자리에 쓰고, 확인하고, 통과한 것만 읽는 쪽에 보여 주는 방식입니다.", "chapter": "batch/10-verify", "only": ["batch"]},
   {"term": "기준 정보(reference data)", "aliases": ["기준 정보"], "is": "계산할 때 함께 읽는 값입니다. 수수료율, 환율, 상품 분류 같은 것입니다.", "chapter": "batch/11-reprocess", "only": ["batch"]},
-  {"term": "세대 번호(배치)", "aliases": ["세대 번호"], "is": "실행을 넘겨받을 때마다 하나씩 올리는 번호입니다. 저장할 때 자기 번호가 지금 것과 다르면 거절됩니다.", "chapter": "batch/07-stuck-run", "only": ["batch"]}
+  {"term": "세대 번호(배치)", "aliases": ["세대 번호"], "is": "실행을 넘겨받을 때마다 하나씩 올리는 번호입니다. 저장할 때 자기 번호가 지금 것과 다르면 거절됩니다.", "chapter": "batch/07-stuck-run", "only": ["batch"]},
+  {"term": "DAG", "aliases": ["DAG"], "is": "Airflow에서 태스크들과 그 앞뒤 순서를 적은 묶음입니다. 배치 하나를 DAG 하나로 적습니다.", "chapter": "batch/12-airflow-interval", "only": ["batch"]},
+  {"term": "DAG 실행(DAG run)", "aliases": ["DAG 실행"], "is": "DAG를 한 구간에 대해 한 번 돌린 것입니다. 안의 태스크들이 끝나면 성공이나 실패로 바뀝니다.", "chapter": "batch/12-airflow-interval", "only": ["batch"]},
+  {"term": "태스크(Airflow)", "aliases": ["태스크"], "is": "DAG를 이루는 일 하나입니다. Airflow가 시작하고, 상태를 적고, 실패하면 다시 하는 단위입니다.", "chapter": "batch/12-airflow-interval", "only": ["batch"]},
+  {"term": "timetable", "aliases": ["timetable"], "is": "Airflow가 언제 실행하고 어느 구간을 넘길지 정하는 규칙입니다.", "chapter": "batch/12-airflow-interval", "only": ["batch"]},
+  {"term": "backfill", "aliases": ["backfill"], "is": "지난 구간의 실행을 한꺼번에 만들어 채우는 일입니다.", "chapter": "batch/12-airflow-interval", "only": ["batch"]},
+  {"term": "catchup", "aliases": ["catchup"], "is": "DAG가 꺼져 있던 동안 지나간 구간의 실행을 켤 때 만들지 정하는 설정입니다.", "chapter": "batch/12-airflow-interval", "only": ["batch"]},
+  {"term": "스케줄러(Airflow)", "aliases": ["스케줄러"], "is": "실행할 때가 된 DAG 실행을 만들고, 조건이 맞은 태스크를 골라 시작시키는 Airflow의 프로세스입니다.", "chapter": "batch/12-airflow-interval", "only": ["batch"]}
 ]
