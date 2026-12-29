@@ -1199,5 +1199,7 @@
   {"term": "스트림 처리(stream processing)", "aliases": ["스트림 처리"], "is": "끊이지 않고 들어오는 데이터를 모으지 않고 오는 대로 처리하는 방식입니다.", "chapter": "batch/00-overview", "only": ["batch"]},
   {"term": "처리 구간(data interval)", "aliases": ["처리 구간"], "is": "배치의 실행 한 번이 맡은 데이터의 범위입니다. 시작 시각은 넣고 끝 시각은 뺍니다.", "chapter": "batch/01-data-interval", "only": ["batch"]},
   {"term": "증분 처리(incremental processing)", "aliases": ["증분 처리"], "is": "전체를 다시 읽지 않고 지난번 뒤로 바뀐 것만 읽어 처리하는 방식입니다.", "chapter": "batch/02-missed-rows", "only": ["batch"]},
+  {"term": "구간 교체", "aliases": ["구간 교체"], "is": "한 구간의 결과를 모두 지우고 새로 계산한 것을 같은 트랜잭션에서 넣는 저장 방법입니다.", "chapter": "batch/03-rerun-safe", "only": ["batch"]},
+  {"term": "재처리(reprocessing)", "aliases": ["재처리"], "is": "고친 코드나 바로잡은 입력으로 지난 구간의 결과를 다시 만드는 일입니다.", "chapter": "batch/03-rerun-safe", "only": ["batch"]},
   {"term": "실행 번호", "aliases": ["실행 번호"], "is": "한 구간을 처음부터 계산할 때 받는 번호입니다. 죽은 뒤 이어서 할 때는 같은 번호를 쓰고, 결과가 어느 실행의 것인지 가립니다.", "chapter": "batch/00-overview", "only": ["batch"]}
 ]
