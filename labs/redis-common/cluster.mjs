@@ -19,7 +19,7 @@ export const openCluster = async (count, { owners = count } = {}) => {
   const clients = await Promise.all(range(count).map((i) => connect({ url: urlOf(i + 1) })));
   const on = (index, ...args) => clients[index - 1].sendCommand(args.map(String));
   const addresses = await Promise.all(range(count).map(async (i) => (await lookup(`s${i + 1}`)).address));
-  for (const i of range(owners)) await on(i + 1, 'CLUSTER', 'ADDSLOTSRANGE', Math.ceil((i * SLOTS) / owners), Math.ceil(((i + 1) * SLOTS) / owners) - 1);
+  for (const i of range(owners)) await on(i + 1, 'CLUSTER', 'ADDSLOTSRANGE', Math.round((i * SLOTS) / owners), Math.round(((i + 1) * SLOTS) / owners) - 1);
   // 같은 번호로 시작하면 주인을 정하는 데 오래 걸리므로 서로 다른 번호를 준다.
   for (const i of range(count)) await on(i + 1, 'CLUSTER', 'SET-CONFIG-EPOCH', i + 1);
   for (const i of range(count - 1)) await on(1, 'CLUSTER', 'MEET', addresses[i + 1], 6379);
