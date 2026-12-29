@@ -1250,5 +1250,8 @@
   {"term": "Raft", "aliases": ["Raft"], "is": "여러 서버가 같은 로그를 같은 순서로 갖게 하는 합의 방법입니다. 리더 하나가 쓰기를 맡습니다.", "chapter": "distributed-transactions/13-consensus"},
   {"term": "판매처", "aliases": ["판매처"], "is": "우리가 상품 정보를 받아 오는 상대 회사입니다. API, 웹훅, 파일, 웹페이지 가운데 하나 이상으로 정보를 줍니다.", "chapter": "data-collection/01-source-choice", "only": ["data-collection"]},
   {"term": "전체 훑기", "aliases": ["전체 훑기"], "is": "바뀌었는지와 상관없이 모든 상품을 한 번씩 확인하는 일입니다. 알림이나 변경 목록에서 빠진 것을 메웁니다.", "chapter": "data-collection/01-source-choice", "only": ["data-collection"]},
-  {"term": "크롤링(crawling)", "aliases": ["크롤링"], "is": "공개된 웹페이지를 프로그램으로 읽어 필요한 내용을 모으는 일입니다.", "chapter": "data-collection/01-source-choice"}
+  {"term": "크롤링(crawling)", "aliases": ["크롤링"], "is": "공개된 웹페이지를 프로그램으로 읽어 필요한 내용을 모으는 일입니다.", "chapter": "data-collection/01-source-choice"},
+  {"term": "호출 한도(rate limit)", "aliases": ["호출 한도"], "is": "정해진 시간에 API로 보낼 수 있는 요청의 수나 양입니다. 넘으면 상대가 거절합니다.", "chapter": "data-collection/02-call-budget"},
+  {"term": "액세스 토큰(access token)", "aliases": ["액세스 토큰"], "is": "API를 부를 때 함께 내는, 기한이 있는 증명입니다. 기한이 지나면 새로 받아야 합니다.", "chapter": "data-collection/02-call-budget"},
+  {"term": "갱신 토큰(refresh token)", "aliases": ["갱신 토큰", "refresh token"], "is": "액세스 토큰의 기한이 끝났을 때 새것을 받으려고 내는 증명입니다. 한 번 쓰면 바뀌는 상대도 있습니다.", "chapter": "data-collection/02-call-budget"}
 ]
