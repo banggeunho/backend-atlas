@@ -1217,5 +1217,8 @@
   {"term": "풀(Airflow pool)", "aliases": ["풀"], "is": "함께 돌 수 있는 태스크의 수를 칸으로 제한하는 장치입니다. 태스크는 빈 칸을 얻어야 시작합니다.", "chapter": "batch/13-airflow-waiting", "only": ["batch"]},
   {"term": "트리거 규칙(trigger rule)", "aliases": ["트리거 규칙"], "is": "앞 태스크들이 어떻게 끝났을 때 이 태스크를 실행할지 정하는 규칙입니다.", "chapter": "batch/14-airflow-hidden-failure", "only": ["batch"]},
   {"term": "teardown", "aliases": ["teardown"], "is": "앞이 실패해도 실행되는 치우는 태스크입니다. DAG 실행의 상태를 정할 때는 빼고 봅니다.", "chapter": "batch/14-airflow-hidden-failure", "only": ["batch"]},
+  {"term": "heartbeat(살아 있다는 신호)", "aliases": ["heartbeat"], "is": "도는 동안 주기적으로 보내는 살아 있다는 신호입니다. 오래 오지 않으면 죽었다고 봅니다.", "chapter": "batch/15-airflow-rerun", "only": ["batch"]},
+  {"term": "clear", "aliases": ["clear"], "is": "끝난 태스크의 상태를 지워 다시 돌게 하는 일입니다.", "chapter": "batch/15-airflow-rerun", "only": ["batch"]},
+  {"term": "task state store", "aliases": ["task state store"], "is": "태스크가 다음 시도에서 읽을 값을 적어 두는 Airflow의 저장소입니다.", "chapter": "batch/15-airflow-rerun", "only": ["batch"]},
   {"term": "스케줄러(Airflow)", "aliases": ["스케줄러"], "is": "실행할 때가 된 DAG 실행을 만들고, 조건이 맞은 태스크를 골라 시작시키는 Airflow의 프로세스입니다.", "chapter": "batch/12-airflow-interval", "only": ["batch"]}
 ]
