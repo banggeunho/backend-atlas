@@ -1242,5 +1242,10 @@
   {"term": "복식부기(double-entry bookkeeping)", "aliases": ["복식부기"], "is": "거래마다 나간 곳과 들어온 곳을 같은 금액으로 함께 적는 방법입니다.", "chapter": "distributed-transactions/10-ledger"},
   {"term": "정산(settlement)", "aliases": ["정산"], "is": "결제사가 받은 돈에서 수수료와 환불을 빼고 우리에게 보내는 일입니다.", "chapter": "distributed-transactions/11-reconciliation", "only": ["distributed-transactions"]},
   {"term": "일관성 모델(consistency model)", "aliases": ["일관성 모델"], "is": "데이터가 여러 곳에 있을 때 어떤 읽기 결과가 나올 수 있고 어떤 것은 나오지 않는지 정한 약속입니다.", "chapter": "distributed-transactions/12-consistency"},
-  {"term": "linearizable", "aliases": ["linearizable", "linearizability"], "is": "데이터가 하나뿐인 것처럼 보이는 약속입니다. 쓰기가 끝난 뒤 시작한 읽기에는 그 값이나 더 새 값이 나옵니다.", "chapter": "distributed-transactions/12-consistency"}
+  {"term": "linearizable", "aliases": ["linearizable", "linearizability"], "is": "데이터가 하나뿐인 것처럼 보이는 약속입니다. 쓰기가 끝난 뒤 시작한 읽기에는 그 값이나 더 새 값이 나옵니다.", "chapter": "distributed-transactions/12-consistency"},
+  {"term": "합의(consensus)", "aliases": ["합의"], "is": "여러 서버가 일부가 멈추거나 끊겨도 하나의 같은 결정에 이르는 일입니다.", "chapter": "distributed-transactions/13-consensus", "only": ["distributed-transactions"]},
+  {"term": "과반(majority)", "aliases": ["과반"], "is": "전체의 절반을 넘는 수입니다. 둘로 갈라져도 양쪽이 함께 과반이 될 수 없습니다.", "chapter": "distributed-transactions/13-consensus", "only": ["distributed-transactions"]},
+  {"term": "임기(term)", "aliases": ["임기"], "is": "Raft에서 리더를 뽑기 시작할 때마다 하나씩 오르는 번호입니다. 옛 리더의 요청을 가려냅니다.", "chapter": "distributed-transactions/13-consensus", "only": ["distributed-transactions"]},
+  {"term": "Raft의 리더", "aliases": ["리더"], "is": "Raft에서 과반의 표를 받아 쓰기를 맡는 서버입니다. 나머지는 리더의 로그를 똑같이 적습니다.", "chapter": "distributed-transactions/13-consensus", "only": ["distributed-transactions"]},
+  {"term": "Raft", "aliases": ["Raft"], "is": "여러 서버가 같은 로그를 같은 순서로 갖게 하는 합의 방법입니다. 리더 하나가 쓰기를 맡습니다.", "chapter": "distributed-transactions/13-consensus"}
 ]
