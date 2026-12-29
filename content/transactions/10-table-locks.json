@@ -1,0 +1,1346 @@
+{
+  "number": 10,
+  "title": "컬럼 하나를 더했는데 왜 조회까지 모두 멈췄을까",
+  "symptom": "배포하면서 주문 테이블에 컬럼 하나를 더했습니다. 시험할 때는 바로 끝났는데, 운영에서는 주문 조회가 모두 멈췄습니다.",
+  "situation": {
+    "story": [
+      "한 쇼핑몰이 선물 메시지 기능을 배포합니다. 새 코드를 올리기 전에 `orders` 테이블에 `gift_message` 컬럼을 더합니다. 시험 서버에서는 실행하자마자 끝난 문장입니다.",
+      "운영에서는 이 문장이 끝나지 않았습니다. 곧이어 주문 내역 화면이 열리지 않았고, 새 주문도 저장되지 않았습니다. 상품 화면은 평소와 같았습니다.",
+      "DB에는 몇 분 전에 시작한 통계 조회가 하나 있었습니다. 배포를 취소하자 주문 화면이 곧바로 돌아왔습니다. 통계 조회를 한 연결은 그때도 열려 있었습니다.",
+      "이 장에서는 조회 하나와 컬럼 추가 하나가 어떻게 뒤에 온 조회까지 세우는지 봅니다. 그리고 서비스를 세우지 않고 테이블을 바꾸는 방법을 고릅니다."
+    ],
+    "facts": [
+      {
+        "label": "배포한 변경",
+        "value": "컬럼 하나 추가"
+      },
+      {
+        "label": "먼저 있던 것",
+        "value": "통계 조회 하나"
+      },
+      {
+        "label": "멈춘 것",
+        "value": "주문 조회와 저장"
+      },
+      {
+        "label": "다시 움직인 때",
+        "value": "컬럼 추가를 취소한 뒤"
+      }
+    ]
+  },
+  "concepts": [
+    {
+      "term": "테이블 락(table lock)",
+      "is": "테이블 전체에 거는 락입니다. 조회나 저장을 하는 문장도 저마다 약한 테이블 락을 얻습니다.",
+      "here": "컬럼을 더하는 문장은 가장 센 락을 원합니다."
+    },
+    {
+      "term": "트랜잭션(transaction)",
+      "is": "여러 작업을 묶어 모두 확정(커밋)하거나 모두 취소(롤백)하게 하는 단위입니다.",
+      "here": "한번 얻은 테이블 락은 보통 트랜잭션이 끝날 때 풀립니다."
+    },
+    {
+      "term": "idle in transaction",
+      "is": "트랜잭션을 연 채 다음 문장을 보내지 않고 있는 DB 연결의 상태입니다.",
+      "here": "통계 조회를 한 연결이 이 상태였습니다. 락은 계속 쥐고 있습니다."
+    },
+    {
+      "term": "마이그레이션(migration)",
+      "is": "테이블 모양을 바꾸는 SQL을 파일로 적어 두고 배포할 때 차례로 실행하는 방식입니다.",
+      "here": "컬럼을 더한 문장도 마이그레이션으로 실행했습니다."
+    }
+  ],
+  "place": [
+    "락",
+    "행·테이블"
+  ],
+  "animation": {
+    "type": "sequence",
+    "label": "통계 조회, 컬럼 추가, 새 주문 조회가 orders 테이블의 락을 얻고 기다리는 순서",
+    "actors": [
+      {
+        "id": "r",
+        "label": "통계 조회"
+      },
+      {
+        "id": "a",
+        "label": "ALTER"
+      },
+      {
+        "id": "o",
+        "label": "orders"
+      },
+      {
+        "id": "s",
+        "label": "주문 조회"
+      }
+    ],
+    "states": [
+      {
+        "id": "forever",
+        "label": "한도 없음",
+        "captions": [
+          "통계 조회가 `orders`를 읽습니다. 조회용 락을 얻었고 트랜잭션은 열려 있습니다.",
+          "`ALTER TABLE`이 가장 센 락을 원합니다. 통계 조회가 쥔 락과 부딪혀 기다립니다.",
+          "새 주문 조회가 옵니다. 통계 조회와는 부딪히지 않지만, 앞에서 기다리는 `ALTER`와 부딪힙니다.",
+          "통계 조회의 트랜잭션이 끝나 락이 풀립니다. `ALTER`가 락을 얻어 컬럼을 더하고 커밋합니다.",
+          "그제야 주문 조회가 락을 얻어 답을 받습니다."
+        ],
+        "events": [
+          {
+            "type": "message",
+            "from": "r",
+            "to": "o",
+            "at": 0.2,
+            "arrive": 0.6,
+            "label": "조회",
+            "step": 1,
+            "tone": "normal"
+          },
+          {
+            "type": "band",
+            "actor": "r",
+            "at": 0.7,
+            "until": 5.3,
+            "label": "락을 쥠",
+            "step": 1,
+            "tone": "normal"
+          },
+          {
+            "type": "message",
+            "from": "a",
+            "to": "o",
+            "at": 1.4,
+            "arrive": 1.8,
+            "label": "컬럼 추가",
+            "step": 2,
+            "tone": "normal"
+          },
+          {
+            "type": "band",
+            "actor": "a",
+            "at": 2,
+            "until": 5.6,
+            "label": "기다림",
+            "step": 2,
+            "tone": "warn"
+          },
+          {
+            "type": "message",
+            "from": "s",
+            "to": "o",
+            "at": 2.8,
+            "arrive": 3.2,
+            "label": "조회",
+            "step": 3,
+            "tone": "normal"
+          },
+          {
+            "type": "band",
+            "actor": "s",
+            "at": 3.4,
+            "until": 7.2,
+            "label": "기다림",
+            "step": 3,
+            "tone": "bad"
+          },
+          {
+            "type": "message",
+            "from": "r",
+            "to": "o",
+            "at": 5,
+            "arrive": 5.4,
+            "label": "커밋",
+            "step": 4,
+            "tone": "ok",
+            "labelAt": 0.25
+          },
+          {
+            "type": "message",
+            "from": "o",
+            "to": "a",
+            "at": 5.8,
+            "arrive": 6.2,
+            "label": "락 얻음",
+            "step": 4,
+            "tone": "ok"
+          },
+          {
+            "type": "message",
+            "from": "a",
+            "to": "o",
+            "at": 6.5,
+            "arrive": 6.9,
+            "label": "커밋",
+            "step": 4,
+            "tone": "ok"
+          },
+          {
+            "type": "message",
+            "from": "o",
+            "to": "s",
+            "at": 7.3,
+            "arrive": 7.7,
+            "label": "답",
+            "step": 5,
+            "tone": "ok"
+          }
+        ]
+      },
+      {
+        "id": "timeout",
+        "label": "lock_timeout",
+        "captions": [
+          "통계 조회가 `orders`를 읽고 트랜잭션을 열어 둡니다. 여기까지는 같습니다.",
+          "`ALTER TABLE`이 통계 조회를 기다립니다. 이번에는 기다릴 시간을 정해 두었습니다.",
+          "새 주문 조회가 `ALTER` 뒤에 섭니다.",
+          "정한 시간이 지나자 `ALTER`가 `55P03`으로 포기하고 롤백합니다. 컬럼은 더해지지 않았습니다.",
+          "통계 조회는 아직 락을 쥐고 있지만, 주문 조회는 바로 지나갑니다."
+        ],
+        "events": [
+          {
+            "type": "message",
+            "from": "r",
+            "to": "o",
+            "at": 0.2,
+            "arrive": 0.6,
+            "label": "조회",
+            "step": 1,
+            "tone": "normal"
+          },
+          {
+            "type": "band",
+            "actor": "r",
+            "at": 0.7,
+            "until": 6.4,
+            "label": "락을 쥠",
+            "step": 1,
+            "tone": "normal"
+          },
+          {
+            "type": "message",
+            "from": "a",
+            "to": "o",
+            "at": 1.4,
+            "arrive": 1.8,
+            "label": "컬럼 추가",
+            "step": 2,
+            "tone": "normal"
+          },
+          {
+            "type": "band",
+            "actor": "a",
+            "at": 2,
+            "until": 4,
+            "label": "기다림",
+            "step": 2,
+            "tone": "warn"
+          },
+          {
+            "type": "message",
+            "from": "s",
+            "to": "o",
+            "at": 2.8,
+            "arrive": 3.2,
+            "label": "조회",
+            "step": 3,
+            "tone": "normal"
+          },
+          {
+            "type": "band",
+            "actor": "s",
+            "at": 3.4,
+            "until": 5,
+            "label": "기다림",
+            "step": 3,
+            "tone": "warn"
+          },
+          {
+            "type": "message",
+            "from": "o",
+            "to": "a",
+            "at": 4.1,
+            "arrive": 4.5,
+            "label": "55P03",
+            "step": 4,
+            "tone": "bad"
+          },
+          {
+            "type": "message",
+            "from": "o",
+            "to": "s",
+            "at": 5.1,
+            "arrive": 5.5,
+            "label": "답",
+            "step": 5,
+            "tone": "ok"
+          },
+          {
+            "type": "mark",
+            "actor": "o",
+            "at": 5.9,
+            "label": "조회가 지나감",
+            "step": 5,
+            "tone": "ok"
+          }
+        ]
+      }
+    ]
+  },
+  "conclusion": "`ACCESS EXCLUSIVE`를 기다리는 `ALTER TABLE`은 락을 새로 얻으려는 조회도 세웁니다. 짧게 기다리다 포기하고 다시 시도합니다.",
+  "predict": {
+    "question": "트랜잭션을 연 통계 조회 때문에 `ALTER TABLE … ADD COLUMN`이 기다리고 있습니다. 이때 온 새 `SELECT`는 어떻게 될까요?",
+    "options": [
+      {
+        "text": "바로 답을 받는다",
+        "why": "통계 조회가 쥔 락과는 부딪히지 않습니다. 하지만 앞에서 기다리는 `ALTER`가 원하는 락과 부딪힙니다."
+      },
+      {
+        "text": "`ALTER`가 끝나거나 포기할 때까지 기다린다",
+        "correct": true,
+        "why": "새 요청은 이미 쥔 락뿐 아니라 앞에서 기다리는 요청과도 견줍니다. 그래서 `ALTER` 뒤에 섭니다."
+      },
+      {
+        "text": "오류로 끝난다",
+        "why": "기본 설정에는 락을 기다리는 한도가 없습니다. 오류 없이 계속 기다립니다."
+      }
+    ]
+  },
+  "sections": [
+    {
+      "title": "조회도 테이블 락을 얻습니다",
+      "blocks": [
+        {
+          "text": "배포한 문장은 한 줄입니다. 기본값이 없는 컬럼을 더하는 일이라 저장된 주문을 하나도 고치지 않습니다. 테이블이 아무리 커도 금방 끝날 일입니다."
+        },
+        {
+          "code": {
+            "title": "배포할 때 실행한 문장",
+            "source": "ALTER TABLE orders\n  ADD COLUMN gift_message text;"
+          }
+        },
+        {
+          "text": "오래 걸린 것은 컬럼을 더하는 일이 아니라 **시작하기 전의 기다림**입니다. PostgreSQL의 문장은 테이블을 쓰기 전에 테이블 락을 얻습니다. 락에는 여러 종류가 있고, 함께 쥘 수 있는 것과 없는 것이 정해져 있습니다."
+        },
+        {
+          "text": "`SELECT`는 가장 약한 `ACCESS SHARE`를 얻습니다. 조회끼리는 물론 `INSERT`, `UPDATE`와도 함께 쥘 수 있습니다. 반대로 컬럼을 더하는 문장은 가장 센 `ACCESS EXCLUSIVE`를 원합니다. 이 락은 **조회까지 포함해** 어떤 락과도 함께 쥘 수 없습니다."
+        },
+        {
+          "text": "그래서 `ALTER TABLE`은 먼저 온 통계 조회가 락을 놓기를 기다립니다. 그런데 락을 놓는 때는 조회가 끝난 때가 아닙니다. 테이블 락은 보통 **트랜잭션이 끝날 때** 풀립니다."
+        },
+        {
+          "text": "`BEGIN` 없이 보낸 `SELECT`는 문장 하나가 트랜잭션 하나라서 끝나면 바로 풀립니다. 이번 통계 조회는 `BEGIN` 안에서 실행됐습니다. 결과를 다 받은 뒤에도 서버가 파일을 만드느라 커밋하지 않았고, 연결은 `idle in transaction` 상태로 락을 쥐고 있었습니다."
+        },
+        {
+          "myth": {
+            "wrong": "컬럼 추가는 바로 끝나는 일이니 언제 실행해도 된다.",
+            "right": "락을 얻은 뒤에는 바로 끝납니다. 얻기까지의 시간은 그 테이블을 쓰는 다른 트랜잭션이 정합니다. 커밋하지 않은 조회 하나가 있으면 끝없이 기다릴 수 있습니다."
+          }
+        },
+        {
+          "card": {
+            "term": "여덟 가지 테이블 락",
+            "summary": "이름에 ROW가 있으면 행 락일까",
+            "body": [
+              "아닙니다. `ROW EXCLUSIVE`도 테이블에 거는 락입니다. `INSERT`, `UPDATE`, `DELETE`가 얻습니다. 이름은 옛날에 붙은 것이고, 여덟 가지의 차이는 어떤 락과 부딪히는지뿐입니다.",
+              "저장하는 문장은 테이블 락과 행 락을 모두 얻습니다. 테이블 락은 테이블 모양이 바뀌지 않게 지키고, 같은 행을 두고 다투는 일은 행 락이 맡습니다. `ROW EXCLUSIVE`끼리는 부딪히지 않아 서로 다른 행을 함께 고칠 수 있습니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "자주 만나는 락은 무엇을 막을까?",
+              "note": "여덟 가지 가운데 자주 만나는 다섯입니다. 락마다 부딪히는 상대가 다릅니다.",
+              "diagram": {
+                "type": "table",
+                "label": "테이블 락의 이름과 얻는 문장, 막는 일",
+                "columns": [
+                  "얻는 문장",
+                  "막는 일"
+                ],
+                "rows": [
+                  {
+                    "label": "ACCESS SHARE",
+                    "cells": [
+                      "SELECT",
+                      "컬럼 추가 같은 구조 변경"
+                    ]
+                  },
+                  {
+                    "label": "ROW EXCLUSIVE",
+                    "cells": [
+                      "INSERT, UPDATE",
+                      "일반 CREATE INDEX, 컬럼 추가"
+                    ]
+                  },
+                  {
+                    "label": "SHARE UPDATE EXCLUSIVE",
+                    "cells": [
+                      "VACUUM, 제약 검사",
+                      "VACUUM끼리, 인덱스 만들기, 구조 변경"
+                    ]
+                  },
+                  {
+                    "label": "SHARE",
+                    "cells": [
+                      "CREATE INDEX",
+                      {
+                        "text": "저장",
+                        "tone": "warn"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "ACCESS EXCLUSIVE",
+                    "cells": [
+                      "ADD COLUMN",
+                      {
+                        "text": "조회와 저장",
+                        "tone": "bad"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "뒤에 온 조회도 줄을 섭니다",
+      "blocks": [
+        {
+          "text": "여기까지면 `ALTER TABLE`만 늦어야 합니다. 새 주문 조회는 통계 조회와 같은 락을 원하니 함께 쥘 수 있습니다. 그런데도 멈춘 까닭은 DB가 **기다리는 줄**까지 보기 때문입니다."
+        },
+        {
+          "text": "새 요청이 오면 DB는 두 가지를 견줍니다. 하나는 이미 쥔 락이고, 다른 하나는 **앞에서 기다리는 요청이 원하는 락**입니다. 둘 가운데 하나라도 부딪히면 줄 뒤에 세웁니다. 주문 조회는 기다리는 `ALTER`와 부딪힙니다."
+        },
+        {
+          "text": "이 규칙이 없으면 `ALTER TABLE`은 락을 영영 얻지 못할 수 있습니다. 조회가 끊이지 않는 테이블에서는 늘 누군가가 약한 락을 쥐고 있기 때문입니다. 대신 `ALTER`가 `ACCESS EXCLUSIVE`를 기다리는 동안, 그 테이블의 락을 **새로 얻으려는** 조회와 저장이 뒤에 섭니다."
+        },
+        {
+          "text": "예외도 있습니다. 이미 필요한 락을 쥔 트랜잭션은 줄을 서지 않고 계속 조회합니다. `ALTER TABLE`이라고 모두 `ACCESS EXCLUSIVE`를 원하는 것도 아닙니다. 더 약한 락을 쓰는 명령은 뒤에서 봅니다."
+        },
+        {
+          "figure": {
+            "kind": "구성도",
+            "answers": "새 조회는 누구 때문에 멈췄을까?",
+            "note": "화살표는 기다리는 쪽에서 막은 쪽으로 향합니다. 줄은 테이블마다 따로 있어 상품 조회는 멈추지 않습니다.",
+            "diagram": {
+              "type": "flow",
+              "label": "orders 테이블의 락을 쥔 통계 조회와 그 뒤에 선 ALTER TABLE, 주문 조회, 주문 저장",
+              "nodes": [
+                {
+                  "id": "r",
+                  "label": "통계 조회",
+                  "sub": "약한 락을 쥠",
+                  "col": 0.5,
+                  "row": 0
+                },
+                {
+                  "id": "a",
+                  "label": "ALTER TABLE",
+                  "sub": "가장 센 락을 원함",
+                  "col": 0.5,
+                  "row": 1
+                },
+                {
+                  "id": "s",
+                  "label": "주문 조회",
+                  "sub": "약한 락을 원함",
+                  "col": 0,
+                  "row": 2
+                },
+                {
+                  "id": "w",
+                  "label": "주문 저장",
+                  "sub": "약한 락을 원함",
+                  "col": 1,
+                  "row": 2
+                }
+              ],
+              "edges": [
+                {
+                  "id": "ar",
+                  "from": "a",
+                  "to": "r"
+                },
+                {
+                  "id": "sa",
+                  "from": "s",
+                  "to": "a"
+                },
+                {
+                  "id": "wa",
+                  "from": "w",
+                  "to": "a"
+                }
+              ],
+              "states": [
+                {
+                  "id": "queue",
+                  "label": "ALTER가 기다림",
+                  "note": "주문 조회와 저장을 막은 것은 통계 조회가 아니라 기다리는 `ALTER`입니다.",
+                  "nodes": {
+                    "a": {
+                      "tone": "warn"
+                    },
+                    "s": {
+                      "tone": "bad"
+                    },
+                    "w": {
+                      "tone": "bad"
+                    }
+                  },
+                  "edges": {
+                    "ar": {
+                      "tone": "warn",
+                      "label": "기다림"
+                    },
+                    "sa": {
+                      "tone": "bad",
+                      "label": "기다림"
+                    },
+                    "wa": {
+                      "tone": "bad",
+                      "label": "기다림"
+                    }
+                  }
+                },
+                {
+                  "id": "gone",
+                  "label": "ALTER가 포기",
+                  "note": "통계 조회는 그대로인데 줄이 사라졌습니다. 셋은 함께 락을 쥘 수 있습니다.",
+                  "nodes": {
+                    "a": {
+                      "tone": "muted",
+                      "sub": "줄에서 빠짐"
+                    },
+                    "s": {
+                      "tone": "ok",
+                      "sub": "지나감"
+                    },
+                    "w": {
+                      "tone": "ok",
+                      "sub": "지나감"
+                    }
+                  },
+                  "edges": {
+                    "ar": {
+                      "hidden": true
+                    },
+                    "sa": {
+                      "hidden": true
+                    },
+                    "wa": {
+                      "hidden": true
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "experiment": {
+            "setup": "통계 조회(표의 ‘통계’)처럼 `BEGIN` 안에서 `orders`를 읽은 연결을 열어 두고 `ALTER TABLE`을 보냈습니다. `ALTER`가 기다리는 것을 확인한 뒤 새 조회 다섯 개를 보냈습니다. `lock_timeout`이 없을 때와 1초일 때를 견줬습니다.",
+            "output": "본 것\t한도 없음\tlock_timeout 1초\n기다린 새 조회\t5개 모두\t5개 모두\n새 조회를 막은 것\tALTER\tALTER\nALTER의 결과\t통계가 커밋한 뒤 성공\t55P03\n새 조회가 지나간 때\tALTER가 끝난 뒤\t통계가 열려 있을 때\n더해진 컬럼\t있음\t없음",
+            "reading": "두 경우 모두 새 조회는 `ALTER` 뒤에 섰습니다. 다른 점은 줄이 풀리는 때입니다. 한도가 없으면 통계 조회의 트랜잭션이 끝나야 했고, 한도가 있으면 `ALTER`가 포기한 뒤 바로 지나갔습니다."
+          }
+        },
+        {
+          "myth": {
+            "wrong": "조회끼리는 서로 막지 않으니, 조회만 하는 화면은 멈추지 않는다.",
+            "right": "조회끼리는 막지 않습니다. 하지만 둘 사이에 `ACCESS EXCLUSIVE`를 기다리는 문장이 끼면 뒤의 조회는 그 문장을 기다립니다."
+          }
+        },
+        {
+          "text": "멈춘 조회는 저마다 DB 연결을 하나씩 쥡니다. 이번에는 배포를 일찍 취소해 상품 화면이 멀쩡했습니다. 줄이 더 길어졌다면 서버의 커넥션 풀이 바닥나, `orders`를 쓰지 않는 요청까지 연결을 얻지 못했을 것입니다. 테이블 하나의 문제가 서비스 전체로 번지는 길입니다."
+        }
+      ]
+    },
+    {
+      "title": "오래 기다리지 말고 포기합니다",
+      "blocks": [
+        {
+          "text": "통계 조회가 언제 끝날지는 알 수 없습니다. 정할 수 있는 것은 `ALTER`가 **얼마나 기다릴지**입니다. `lock_timeout`은 락 하나를 기다리는 한도입니다. 기본값 0은 한도가 없다는 뜻입니다."
+        },
+        {
+          "code": {
+            "title": "2초만 기다리고 포기하기",
+            "source": "BEGIN;\nSET LOCAL lock_timeout = '2s';\nALTER TABLE orders\n  ADD COLUMN gift_message text;\nCOMMIT;"
+          }
+        },
+        {
+          "text": "2초 안에 락을 얻으면 컬럼을 더하고 커밋합니다. 얻지 못하면 `55P03`으로 끝나고 아무것도 바뀌지 않습니다. `SET LOCAL`은 이 트랜잭션에만 적용되어, 같은 연결을 쓰는 다음 작업에 설정이 남지 않습니다."
+        },
+        {
+          "text": "2초는 뒤에 선 조회가 `ALTER` 때문에 더 기다려도 되는 시간으로 정합니다. 주문 화면이 2초 늦는 것도 곤란하면 더 줄입니다. 짧을수록 조회는 덜 멈추고, 대신 실패해서 다시 시도하는 일이 늘어납니다. 한도는 락 하나마다 재므로 조회 전체의 지연 시간까지 보장하지는 않습니다."
+        },
+        {
+          "text": "포기한 뒤에는 **사이를 두고** 다시 시도합니다. 바로 다시 보내면 또 줄의 앞에 서서 조회를 세웁니다. 쉬는 동안 밀린 조회가 지나가고, 앞의 트랜잭션도 끝날 기회를 얻습니다. Node.js의 PostgreSQL 드라이버 `pg`로 쓰면 이렇습니다."
+        },
+        {
+          "code": {
+            "title": "사이를 두고 다시 시도하기 (Node.js, pg)",
+            "source": "export const runDdl = async (\n  client, ddl, sleep, tries = 5,\n) => {\n  for (let n = 1; n <= tries; n += 1) {\n    const ok = await tryOnce(client, ddl);\n    if (ok) return n;\n    if (n < tries) await sleep(n * 1e4);\n  }\n  throw new Error('앞의 트랜잭션을 찾으세요');\n};\n\nconst tryOnce = async (client, ddl) => {\n  try {\n    await client.query('BEGIN');\n    await client.query(\n      \"SET LOCAL lock_timeout = '2s'\");\n    await client.query(ddl);\n    await client.query('COMMIT');\n    return true;\n  } catch (e) {\n    await client.query('ROLLBACK');\n    if (e.code === '55P03') return false;\n    throw e;\n  }\n};"
+          }
+        },
+        {
+          "text": "`client`는 풀에서 빌린 **연결 하나**입니다. `pool.query`를 쓰면 문장마다 다른 연결로 나갈 수 있어 `BEGIN`과 `ALTER`가 갈라집니다. 쉬는 시간은 10초, 20초로 늘립니다. `55P03`이 아닌 오류는 다시 시도하지 않고 그대로 올립니다."
+        },
+        {
+          "text": "몇 번 안에 성공한다는 보장은 없습니다. 다섯 번을 해도 안 되면 한도를 늘리지 말고 **락을 쥔 트랜잭션을 찾습니다**. 하나가 오래 열려 있는지, 짧은 트랜잭션이 계속 겹치는지 봅니다. 찾는 방법은 마지막 절에 있습니다."
+        },
+        {
+          "card": {
+            "term": "자동으로 비켜 주는 autovacuum",
+            "summary": "락을 쥔 것이 autovacuum이면 어떻게 될까",
+            "body": [
+              "죽은 행을 치우는 autovacuum도 `SHARE UPDATE EXCLUSIVE`를 쥡니다. 이 락과 부딪히는 요청이 와서 기다리면 보통 autovacuum이 중단되고 자리를 내줍니다. 치우는 일은 나중에 다시 합니다.",
+              "예외가 있습니다. 트랜잭션 번호가 한 바퀴 돌아 옛 행을 잘못 읽는 일을 막는 작업은 저절로 중단되지 않습니다. `pg_stat_activity`에서 문장 끝에 `(to prevent wraparound)`가 붙습니다. 이때는 끝난 뒤에 다시 시도합니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "앞에서 락을 쥔 것이 비켜 줄까?",
+              "note": "`ALTER TABLE … ADD COLUMN`이 기다릴 때입니다.",
+              "diagram": {
+                "type": "table",
+                "label": "락을 쥔 작업의 종류와 ALTER가 락을 얻는 때",
+                "columns": [
+                  "저절로 비킴",
+                  "ALTER가 얻는 때"
+                ],
+                "rows": [
+                  {
+                    "label": "열린 트랜잭션",
+                    "cells": [
+                      {
+                        "text": "아니요",
+                        "tone": "bad"
+                      },
+                      "커밋이나 롤백 뒤"
+                    ]
+                  },
+                  {
+                    "label": "보통 autovacuum",
+                    "cells": [
+                      {
+                        "text": "예",
+                        "tone": "ok"
+                      },
+                      "중단된 뒤"
+                    ]
+                  },
+                  {
+                    "label": "번호가 도는 것을 막는 작업",
+                    "cells": [
+                      {
+                        "text": "아니요",
+                        "tone": "bad"
+                      },
+                      "작업이 끝난 뒤"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "얻은 뒤에 쥐는 시간도 줄입니다",
+      "blocks": [
+        {
+          "text": "`lock_timeout`은 락을 **얻을 때까지**만 잽니다. 얻은 뒤에 오래 걸리는 일에는 한도가 되지 못합니다. 그동안에도 뒤의 조회는 기다립니다. 그래서 문장이 락을 쥐고 무슨 일을 하는지 따로 봅니다."
+        },
+        {
+          "text": "컬럼 추가도 기본값에 따라 달라집니다. `DEFAULT 0`이면 값을 한 번 계산해 테이블 정보에 적어 두고 끝냅니다. `DEFAULT gen_random_uuid()`처럼 부를 때마다 값이 **달라질 수 있는** 함수면 테이블을 처음부터 다시 씁니다. 그동안 `ACCESS EXCLUSIVE`를 쥡니다."
+        },
+        {
+          "text": "`now()`는 어느 쪽일까요? 트랜잭션이 시작한 시각이라 한 문장 안에서는 값이 바뀌지 않습니다. 그래서 다시 쓰지 않습니다. 부른 순간의 시각을 돌려주는 `clock_timestamp()`는 다시 씁니다. 실제로 테이블 파일이 바뀌었는지 확인해 보니 이렇게 갈렸습니다."
+        },
+        {
+          "text": "제약과 인덱스에는 **더 약한 락으로 나눠서 하는 방법**이 있습니다. 외래 키를 한 번에 더하면 있는 행을 모두 검사하는 동안 두 테이블의 저장이 막힙니다. `NOT VALID`로 먼저 더하면 새로 저장하는 행만 검사하기 시작하고 바로 끝납니다. 있는 행은 다음 문장이 검사합니다."
+        },
+        {
+          "code": {
+            "title": "외래 키를 두 번에 나눠 더하기",
+            "source": "ALTER TABLE order_item\n  ADD CONSTRAINT order_item_order_fk\n  FOREIGN KEY (order_id)\n  REFERENCES orders (id) NOT VALID;\n\n-- 따로 커밋한 뒤에 실행한다\nALTER TABLE order_item\n  VALIDATE CONSTRAINT order_item_order_fk;"
+          }
+        },
+        {
+          "text": "첫 문장도 `order_item`과 `orders` 양쪽에 저장을 막는 락을 얻습니다. 짧게 쥘 뿐이므로 `lock_timeout`은 여전히 필요합니다. 둘을 한 트랜잭션에 넣으면 첫 락을 검사가 끝날 때까지 쥐게 되어 나눈 뜻이 없어집니다."
+        },
+        {
+          "code": {
+            "title": "저장을 막지 않고 인덱스 만들기",
+            "source": "CREATE INDEX CONCURRENTLY\n  orders_seller_idx\n  ON orders (seller_id);"
+          }
+        },
+        {
+          "text": "보통의 `CREATE INDEX`는 만드는 동안 저장을 막습니다. `CONCURRENTLY`를 붙이면 조회도 저장도 지나갑니다. 대신 테이블을 두 번 읽어 더 오래 걸리고, 트랜잭션 안에서는 실행할 수 없다는 오류(`25001`)로 거절됩니다."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "이 명령은 무엇을 막을까?",
+            "note": "쥔 락을 직접 읽고, 그동안 조회와 저장이 지나가는지 확인했습니다. 짧다는 말은 테이블의 크기에 거의 좌우되지 않는다는 뜻입니다.",
+            "diagram": {
+              "type": "table",
+              "label": "테이블을 바꾸는 명령마다 막는 것과 쥐는 시간",
+              "columns": [
+                "막는 것",
+                "쥐는 시간"
+              ],
+              "rows": [
+                {
+                  "label": "ADD COLUMN, DEFAULT 0",
+                  "cells": [
+                    {
+                      "text": "조회와 저장",
+                      "tone": "bad"
+                    },
+                    {
+                      "text": "짧음",
+                      "tone": "ok"
+                    }
+                  ]
+                },
+                {
+                  "label": "ADD COLUMN, 무작위 UUID",
+                  "cells": [
+                    {
+                      "text": "조회와 저장",
+                      "tone": "bad"
+                    },
+                    {
+                      "text": "다시 쓰는 동안",
+                      "tone": "bad"
+                    }
+                  ]
+                },
+                {
+                  "label": "컬럼 타입을 int에서 bigint로",
+                  "cells": [
+                    {
+                      "text": "조회와 저장",
+                      "tone": "bad"
+                    },
+                    {
+                      "text": "다시 쓰는 동안",
+                      "tone": "bad"
+                    }
+                  ]
+                },
+                {
+                  "label": "외래 키 추가",
+                  "cells": [
+                    {
+                      "text": "두 테이블의 저장",
+                      "tone": "warn"
+                    },
+                    {
+                      "text": "검사하는 동안",
+                      "tone": "warn"
+                    }
+                  ]
+                },
+                {
+                  "label": "외래 키, NOT VALID",
+                  "cells": [
+                    {
+                      "text": "두 테이블의 저장",
+                      "tone": "warn"
+                    },
+                    {
+                      "text": "짧음",
+                      "tone": "ok"
+                    }
+                  ]
+                },
+                {
+                  "label": "VALIDATE CONSTRAINT",
+                  "cells": [
+                    {
+                      "text": "막지 않음",
+                      "tone": "ok"
+                    },
+                    "검사하는 동안"
+                  ]
+                },
+                {
+                  "label": "CREATE INDEX",
+                  "cells": [
+                    {
+                      "text": "저장",
+                      "tone": "warn"
+                    },
+                    {
+                      "text": "만드는 동안",
+                      "tone": "warn"
+                    }
+                  ]
+                },
+                {
+                  "label": "CREATE INDEX CONCURRENTLY",
+                  "cells": [
+                    {
+                      "text": "막지 않음",
+                      "tone": "ok"
+                    },
+                    "더 오래"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "card": {
+            "term": "실패한 CONCURRENTLY",
+            "summary": "취소한 인덱스가 왜 남아 있을까",
+            "body": [
+              "이 명령은 테이블을 읽기 전에 **그 테이블을 고친** 트랜잭션이 끝나기를 기다립니다. 두 번째로 읽은 뒤에는 오래된 스냅샷을 쥔 트랜잭션도 기다립니다. 조회를 세우지는 않지만 끝나지 않을 수 있고, 짧은 `lock_timeout`을 걸면 여기서도 `55P03`이 납니다.",
+              "인덱스를 등록한 뒤 실패하면 쓸 수 없는 인덱스가 남습니다. 조회에는 쓰이지 않으면서 저장할 때마다 함께 고쳐질 수 있습니다. `IF NOT EXISTS`를 붙여 다시 실행하면 이름이 있다고 건너뛰어 성공한 것처럼 보입니다. 실패한 것이 맞는지 확인하고 지운 뒤 다시 만듭니다."
+            ],
+            "figure": {
+              "kind": "순서도",
+              "answers": "실패한 뒤에는 무엇을 해야 할까?",
+              "note": "`indisvalid`는 만드는 중에도 `f`입니다. `pg_stat_progress_create_index`에 없고, 만드는 문장이 실패했고, 다시 봐도 `f`일 때만 지웁니다.",
+              "diagram": {
+                "type": "flow",
+                "label": "CONCURRENTLY가 실패한 뒤 남은 인덱스를 확인하고 지운 다음 다시 만드는 순서",
+                "nodes": [
+                  {
+                    "id": "f",
+                    "label": "만들기 실패",
+                    "sub": "인덱스가 남음",
+                    "col": 0,
+                    "row": 0,
+                    "tone": "bad"
+                  },
+                  {
+                    "id": "c",
+                    "label": "indisvalid = f",
+                    "sub": "실패가 맞는지 확인",
+                    "col": 1,
+                    "row": 0,
+                    "tone": "warn"
+                  },
+                  {
+                    "id": "d",
+                    "label": "DROP INDEX",
+                    "sub": "CONCURRENTLY",
+                    "col": 1,
+                    "row": 1
+                  },
+                  {
+                    "id": "n",
+                    "label": "다시 만들기",
+                    "sub": "CONCURRENTLY",
+                    "col": 0,
+                    "row": 1,
+                    "tone": "ok"
+                  }
+                ],
+                "edges": [
+                  {
+                    "id": "fc",
+                    "from": "f",
+                    "to": "c"
+                  },
+                  {
+                    "id": "cd",
+                    "from": "c",
+                    "to": "d"
+                  },
+                  {
+                    "id": "dn",
+                    "from": "d",
+                    "to": "n"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "마이그레이션 도구의 묶음을 봅니다",
+      "blocks": [
+        {
+          "text": "문장을 나눠도 도구가 다시 한 트랜잭션으로 묶으면 소용이 없습니다. 테이블 락은 커밋할 때 풀리므로, 앞에서 얻은 락을 **마지막 문장이 끝날 때까지** 쥡니다. 컬럼 추가 뒤에 오래 걸리는 문장이 이어지면 그동안 조회가 모두 멈춥니다."
+        },
+        {
+          "figure": {
+            "kind": "타임라인",
+            "answers": "묶어서 커밋하면 락을 언제까지 쥘까?",
+            "note": "칸의 길이는 순서를 보이려고 정한 것이며 잰 시간이 아닙니다.",
+            "diagram": {
+              "type": "bars",
+              "label": "두 마이그레이션을 묶을 때와 나눌 때 orders의 가장 센 락을 쥐는 구간",
+              "max": 10,
+              "states": [
+                {
+                  "id": "all",
+                  "label": "한 트랜잭션",
+                  "note": "둘째가 끝나 커밋할 때까지 `orders`의 조회가 멈춥니다.",
+                  "rows": [
+                    {
+                      "label": "1. orders에 컬럼 추가",
+                      "value": 1,
+                      "display": "바로 끝남"
+                    },
+                    {
+                      "label": "2. 다른 테이블을 고침",
+                      "start": 1,
+                      "value": 9,
+                      "display": "오래 걸림"
+                    },
+                    {
+                      "label": "orders의 락을 쥔 구간",
+                      "value": 10,
+                      "display": "끝까지",
+                      "tone": "bad"
+                    }
+                  ]
+                },
+                {
+                  "id": "each",
+                  "label": "하나씩 커밋",
+                  "note": "첫째가 커밋하면서 `orders`의 락을 놓습니다.",
+                  "rows": [
+                    {
+                      "label": "1. orders에 컬럼 추가",
+                      "value": 1,
+                      "display": "바로 끝남"
+                    },
+                    {
+                      "label": "2. 다른 테이블을 고침",
+                      "start": 1,
+                      "value": 9,
+                      "display": "오래 걸림"
+                    },
+                    {
+                      "label": "orders의 락을 쥔 구간",
+                      "value": 1,
+                      "display": "첫째가 끝날 때까지",
+                      "tone": "ok"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "card": {
+            "term": "TypeORM의 마이그레이션",
+            "summary": "파일을 나눴는데 왜 한꺼번에 묶일까",
+            "body": [
+              "TypeORM 1.1.4는 실행할 마이그레이션 **전부를 트랜잭션 하나**에 넣습니다. `migrationsTransactionMode`의 기본값이 `all`이기 때문입니다. `each`로 바꾸면 파일마다 따로 커밋합니다.",
+              "`CREATE INDEX CONCURRENTLY`가 든 파일은 트랜잭션 밖에서 실행해야 합니다. `each`로 둔 뒤 그 클래스에 `transaction = false`를 적습니다. `all`인 채로 한 클래스에만 적으면 마이그레이션 전체가 오류로 끝납니다.",
+              "트랜잭션 없이 실행하는 파일에는 문장을 하나만 둡니다. 둘째 문장에서 실패하면 첫째는 되돌아가지 않기 때문입니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "인덱스 파일은 어떤 설정에서 실행될까?",
+              "note": "`CREATE INDEX CONCURRENTLY`가 든 파일 하나를 실행할 때입니다.",
+              "diagram": {
+                "type": "table",
+                "label": "migrationsTransactionMode와 클래스 설정에 따른 결과",
+                "columns": [
+                  "클래스 설정",
+                  "결과"
+                ],
+                "rows": [
+                  {
+                    "label": "all(기본)",
+                    "cells": [
+                      "없음",
+                      {
+                        "text": "25001",
+                        "tone": "bad"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "all(기본)",
+                    "cells": [
+                      "transaction = false",
+                      {
+                        "text": "전체 거절",
+                        "tone": "bad"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "each",
+                    "cells": [
+                      "없음",
+                      {
+                        "text": "25001",
+                        "tone": "bad"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "each",
+                    "cells": [
+                      "transaction = false",
+                      {
+                        "text": "실행됨",
+                        "tone": "ok"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "text": "앞 절의 방법을 마이그레이션에 옮길 때는 일을 둘로 나눕니다. **기다리는 한도는 파일에**, **다시 시도는 배포 스크립트에** 둡니다. 파일은 `up()`의 첫 줄에서 한도를 정합니다."
+        },
+        {
+          "code": {
+            "title": "마이그레이션 파일에 한도 두기 (TypeORM)",
+            "source": "export class AddGiftMessage1766900000000 {\n  async up(runner) {\n    await runner.query(\n      \"SET LOCAL lock_timeout = '2s'\");\n    await runner.query(`\n      ALTER TABLE orders\n        ADD COLUMN gift_message text`);\n  }\n  // down()에도 같은 한도를 둔다\n}"
+          }
+        },
+        {
+          "text": "한도를 넘으면 `55P03`으로 끝납니다. 실패한 마이그레이션은 롤백되고 실행 기록도 남지 않습니다. 그래서 배포 스크립트는 사이를 두고 마이그레이션 실행을 **통째로 다시 부르면** 됩니다. 이미 적용해 기록된 파일은 건너뜁니다."
+        },
+        {
+          "code": {
+            "title": "마이그레이션을 다시 실행하기 (TypeORM)",
+            "source": "export const migrate = async (\n  db, sleep, tries = 5,\n) => {\n  for (let n = 1; n <= tries; n += 1) {\n    const ok = await runOnce(db);\n    if (ok) return n;\n    if (n < tries) await sleep(n * 1e4);\n  }\n  throw new Error('앞의 트랜잭션을 찾으세요');\n};\n\nconst runOnce = async (db) => {\n  try {\n    await db.runMigrations();\n    return true;\n  } catch (e) {\n    if (e.code === '55P03') return false;\n    throw e;\n  }\n};"
+          }
+        },
+        {
+          "text": "`up()` 안에서 되풀이하지 않는 까닭은 그 안이 이미 트랜잭션이기 때문입니다. 한 문장이 실패하면 트랜잭션이 중단되고 앞에서 얻은 락도 풀립니다. 하지만 롤백하기 전에는 다음 문장을 실행할 수 없고, `all`이면 앞 파일의 변경까지 취소됩니다. `transaction = false`인 파일에서는 `SET LOCAL`이 듣지 않습니다. 이 방법은 트랜잭션 안에서 실행하는 파일에만 씁니다."
+        },
+        {
+          "text": "배포 순서도 나눕니다. 컬럼을 먼저 더하고, 그다음에 그 컬럼을 쓰는 코드를 올립니다. 비어 있어도 되는 컬럼이라 옛 코드는 모르는 채로 잘 동작합니다. 컬럼 추가가 늦어져도 기존 코드는 동작합니다. 다만 시도할 때마다 조회가 잠시 기다릴 수 있습니다."
+        }
+      ]
+    },
+    {
+      "title": "줄의 맨 앞을 찾습니다",
+      "blocks": [
+        {
+          "text": "다시 시도해도 `55P03`이 이어지면 락을 쥔 트랜잭션을 찾습니다. 아래 쿼리는 `orders`에 락을 쥔 연결을 트랜잭션이 오래된 순서로 보여 줍니다. `pg_locks`에는 다른 데이터베이스의 락도 나오고 테이블 번호가 같을 수 있어, 지금 접속한 데이터베이스로 좁힙니다. 배포 전에도 미리 봅니다."
+        },
+        {
+          "code": {
+            "title": "orders의 락을 쥔 트랜잭션 보기",
+            "source": "SELECT a.pid, a.state, l.mode,\n       now() - a.xact_start AS open_for,\n       a.query AS last_query\nFROM pg_locks l\nJOIN pg_stat_activity a ON a.pid = l.pid\nWHERE l.locktype = 'relation'\n  AND l.relation = 'orders'::regclass\n  AND l.database = (\n    SELECT oid FROM pg_database\n    WHERE datname = current_database())\n  AND l.granted\nORDER BY a.xact_start;"
+          }
+        },
+        {
+          "text": "이미 멈춘 때라면 누가 누구를 기다리는지도 봅니다. `pg_blocking_pids`는 락을 쥔 쪽뿐 아니라 **앞에서 기다리는 쪽**도 돌려줍니다. 주문 조회의 상대로 `ALTER`가 나오면 거기서 멈추지 말고, `ALTER`의 상대를 한 번 더 따라갑니다."
+        },
+        {
+          "code": {
+            "title": "기다리는 연결과 막은 연결 보기",
+            "source": "SELECT pid, pg_blocking_pids(pid) AS by,\n       state, query\nFROM pg_stat_activity\nWHERE datname = current_database()\n  AND wait_event_type = 'Lock'\nORDER BY query_start;"
+          }
+        },
+        {
+          "figure": {
+            "kind": "진단 흐름도",
+            "answers": "어느 연결부터 살펴볼까?",
+            "note": "모든 연결의 상세 정보를 보려면 슈퍼유저이거나 `pg_read_all_stats` 권한이 있어야 합니다. 취소하거나 끊는 권한은 따로 있습니다. 번호는 예입니다.",
+            "diagram": {
+              "type": "flow",
+              "label": "멈춘 주문 조회에서 시작해 ALTER를 거쳐 락을 쥔 통계 조회까지 따라가는 순서",
+              "nodes": [
+                {
+                  "id": "s",
+                  "label": "주문 조회들",
+                  "sub": "by = {195}",
+                  "col": 0,
+                  "row": 0,
+                  "tone": "bad"
+                },
+                {
+                  "id": "a",
+                  "label": "195 ALTER",
+                  "sub": "by = {189}",
+                  "col": 0,
+                  "row": 1,
+                  "tone": "warn"
+                },
+                {
+                  "id": "r",
+                  "label": "189 통계",
+                  "sub": "idle in transaction",
+                  "col": 0,
+                  "row": 2
+                }
+              ],
+              "edges": [
+                {
+                  "id": "sa",
+                  "from": "s",
+                  "to": "a",
+                  "label": "막은 쪽"
+                },
+                {
+                  "id": "ar",
+                  "from": "a",
+                  "to": "r",
+                  "label": "막은 쪽"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "steps": [
+            {
+              "symptom": "1. 줄이 생겼는지 봅니다",
+              "look": "위의 둘째 쿼리를 실행합니다. 권한이 없으면 남의 연결은 비어 보여 0행이 나올 수 있습니다.",
+              "judge": "같은 번호를 기다리는 연결이 여럿이고 그 번호가 `ALTER`라면 테이블 락의 줄입니다. 권한이 있는데 0행이면 지금 락을 기다리는 연결이 없는 것이니 다른 원인을 찾습니다."
+            },
+            {
+              "symptom": "2. 서비스부터 살립니다",
+              "look": "`SELECT pg_cancel_backend(<ALTER의 pid>);`로 기다리는 `ALTER`를 취소합니다.",
+              "judge": "뒤에 선 조회가 바로 지나가면 맞습니다. 기다리던 `ALTER`는 아직 아무것도 바꾸지 않았습니다. 이미 락을 얻어 테이블을 다시 쓰는 중이었다면 취소할 때 롤백됩니다."
+            },
+            {
+              "symptom": "3. 맨 앞의 트랜잭션을 봅니다",
+              "look": "위의 첫째 쿼리에서 `state`와 `open_for`, `last_query`를 봅니다.",
+              "judge": "`active`면 아직 실행 중입니다. `idle in transaction`이면 문장은 끝났는데 커밋하지 않은 것입니다. 짧은 주문 요청도 잠깐 나오므로, 몇 초 뒤에도 남아 있는 연결만 의심합니다."
+            },
+            {
+              "symptom": "4. 끝낼지 기다릴지 정합니다",
+              "look": "주인을 확인하고 끝내도 되면 `SELECT pg_terminate_backend(<pid>);`를 실행합니다. 그 연결을 맺은 역할의 멤버이거나 `pg_signal_backend` 권한이 있으면 끊을 수 있습니다. 슈퍼유저의 연결은 슈퍼유저만 끊습니다.",
+              "judge": "`idle in transaction`에는 실행 중인 문장이 없어 `pg_cancel_backend`로는 풀리지 않습니다. `pg_terminate_backend`는 연결을 끊고 커밋하지 않은 변경을 모두 취소합니다. 무엇을 하던 연결인지 모르면 끊지 않습니다."
+            }
+          ]
+        },
+        {
+          "text": "팀은 마이그레이션 파일에 `lock_timeout` 2초를 걸고, 배포 스크립트가 사이를 두고 다시 실행하는 방법을 골랐습니다. 컬럼 추가는 락만 얻으면 바로 끝나고, 배포를 몇십 초 미뤄도 괜찮았기 때문입니다. 통계 조회는 결과를 받자마자 커밋하고 파일을 만들도록 고쳤습니다."
+        },
+        {
+          "text": "다음 배포에서도 통계 조회와 겹쳤습니다. 처음 두 번은 `55P03`으로 포기했고, 통계 조회가 커밋한 뒤 세 번째에 컬럼이 더해졌습니다. 다시 시도하기 전 쉬는 동안에는 주문 조회가 지나갔습니다."
+        },
+        {
+          "text": "지금까지는 DB 안에서 누가 누구를 기다리는지 봤습니다. 이제 코드를 봅니다. 트랜잭션으로 묶었는데 주문만 취소되고 재고는 줄어 있는 문제를 11장에서 다룹니다."
+        }
+      ]
+    }
+  ],
+  "practice": {
+    "question": "운영 중인 테이블을 바꾸는 상황입니다. 조건을 읽고 가장 알맞은 것을 골라 보세요.",
+    "options": [
+      {
+        "id": "retry",
+        "label": "lock_timeout과 다시 시도하기"
+      },
+      {
+        "id": "end",
+        "label": "앞의 긴 트랜잭션 끝내기"
+      },
+      {
+        "id": "weak",
+        "label": "약한 락을 쓰는 명령으로 나누기"
+      },
+      {
+        "id": "window",
+        "label": "점검 시간에 하기"
+      }
+    ],
+    "cases": [
+      {
+        "label": "빈 컬럼 추가",
+        "conditions": [
+          "기본값 없는 컬럼 하나를 더합니다.",
+          "하루 종일 주문이 들어와 서비스를 멈출 수 없습니다.",
+          "가장 긴 트랜잭션도 몇 초면 끝납니다."
+        ],
+        "judge": {
+          "retry": {
+            "fit": "best",
+            "why": "락을 얻으면 바로 끝나는 일입니다. 앞의 트랜잭션도 곧 끝나므로 다시 시도하면 얻을 기회가 생기고, 조회가 `ALTER` 뒤에서 오래 기다리지 않습니다."
+          },
+          "end": {
+            "fit": "poor",
+            "why": "몇 초면 끝날 정상 트랜잭션을 끊습니다. 기다리면 될 일에 요청을 실패시킵니다."
+          },
+          "weak": {
+            "fit": "poor",
+            "why": "컬럼 추가에는 더 약한 락을 쓰는 명령이 없습니다."
+          },
+          "window": {
+            "fit": "poor",
+            "why": "멈출 수 있는 시간이 없습니다. 바로 끝나는 일이라 멈출 까닭도 없습니다."
+          }
+        }
+      },
+      {
+        "label": "계속 실패하는 배포",
+        "conditions": [
+          "2초씩 다섯 번 시도했지만 모두 `55P03`입니다.",
+          "40분째 `idle in transaction`인 연결 하나가 락을 쥐고 있습니다.",
+          "주인이 잊고 둔 조회 창이라며 끊어도 된다고 했습니다."
+        ],
+        "judge": {
+          "retry": {
+            "fit": "poor",
+            "why": "창을 닫기 전까지는 몇 번을 더 해도 같은 연결에 막힙니다."
+          },
+          "end": {
+            "fit": "best",
+            "why": "막고 있는 연결이 확인됐고 잃을 작업도 없습니다. 끊은 뒤 같은 `lock_timeout`으로 다시 실행합니다."
+          },
+          "weak": {
+            "fit": "poor",
+            "why": "열린 트랜잭션은 그대로입니다. 지금 막힌 까닭을 없애지 못합니다."
+          },
+          "window": {
+            "fit": "poor",
+            "why": "점검 시간에도 이 연결이 열려 있으면 똑같이 막힙니다."
+          }
+        }
+      },
+      {
+        "label": "큰 테이블의 인덱스",
+        "conditions": [
+          "주문 1억 건의 테이블에 인덱스를 더합니다.",
+          "만드는 동안에도 주문이 계속 저장돼야 합니다.",
+          "더 오래 걸려도 괜찮고, 긴 트랜잭션은 없습니다."
+        ],
+        "judge": {
+          "retry": {
+            "fit": "poor",
+            "why": "락은 금방 얻습니다. 하지만 얻은 뒤 인덱스를 만드는 동안 저장이 막히고, `lock_timeout`은 그 시간을 줄이지 못합니다."
+          },
+          "end": {
+            "fit": "poor",
+            "why": "끝낼 긴 트랜잭션이 없습니다. 문제는 락을 얻은 뒤입니다."
+          },
+          "weak": {
+            "fit": "best",
+            "why": "`CREATE INDEX CONCURRENTLY`는 조회도 저장도 막지 않습니다. 더 오래 걸리지만 조건에서 허용했습니다."
+          },
+          "window": {
+            "fit": "poor",
+            "why": "멈춘 시간에는 주문을 저장할 수 없어 조건에 어긋납니다."
+          }
+        }
+      },
+      {
+        "label": "사내 도구의 타입 변경",
+        "conditions": [
+          "`integer` 컬럼을 `bigint`로 바꿉니다. 테이블을 다시 씁니다.",
+          "밤 11시부터 아침까지는 아무도 쓰지 않습니다.",
+          "다시 쓰는 데 5분이면 되고, 절차는 단순할수록 좋습니다."
+        ],
+        "judge": {
+          "retry": {
+            "fit": "ok",
+            "why": "락을 기다리는 시간은 줄입니다. 하지만 낮에 하면 얻은 뒤 5분 동안 조회까지 막힙니다."
+          },
+          "end": {
+            "fit": "poor",
+            "why": "앞의 트랜잭션을 끝내도 테이블을 다시 쓰는 5분은 그대로입니다."
+          },
+          "weak": {
+            "fit": "ok",
+            "why": "새 컬럼을 만들어 옮기면 짧게 나눌 수 있습니다. 아무도 쓰지 않는 시간이 있는데 절차만 길어집니다."
+          },
+          "window": {
+            "fit": "best",
+            "why": "아무도 쓰지 않을 때 문장 하나로 끝납니다. 5분 동안 모두 막혀도 기다릴 사람이 없습니다."
+          }
+        }
+      }
+    ],
+    "rule": "락을 얻은 뒤 바로 끝나는 일인가? 오래 걸린다면 약한 락으로 나눌 수 있나? 계속 얻지 못한다면 누가 쥐고 있나? 아무도 쓰지 않는 시간이 있나?"
+  },
+  "explain": {
+    "prompt": "컬럼 하나를 더했는데 주문 조회까지 멈춘 까닭과, 다음 배포에서 피하는 방법을 동료에게 설명해 보세요.",
+    "answer": "통계 조회가 트랜잭션을 연 채 `orders`의 약한 락을 쥐고 있었습니다. `ADD COLUMN`은 가장 센 락을 원해 그 트랜잭션이 끝나기를 기다렸습니다. 새 조회는 통계 조회와는 부딪히지 않지만, 앞에서 기다리는 `ALTER`와 부딪혀 뒤에 섰습니다. 그래서 `lock_timeout`을 짧게 두고, 얻지 못하면 포기한 뒤 사이를 두고 다시 시도합니다. 계속 실패하면 락을 쥔 트랜잭션을 찾습니다. 얻은 뒤 오래 걸리는 일은 `NOT VALID`나 `CONCURRENTLY`처럼 약한 락을 쓰는 방법으로 나눕니다."
+  },
+  "sources": [
+    {
+      "title": "PostgreSQL: 명시적 락(테이블 락의 충돌표, 락이 풀리는 때)",
+      "url": "https://www.postgresql.org/docs/19/explicit-locking.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: ALTER TABLE(명령마다 얻는 락, 기본값, NOT VALID)",
+      "url": "https://www.postgresql.org/docs/19/sql-altertable.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: CREATE INDEX(CONCURRENTLY와 쓸 수 없는 인덱스)",
+      "url": "https://www.postgresql.org/docs/19/sql-createindex.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: 인덱스를 만드는 중인지 보기",
+      "url": "https://www.postgresql.org/docs/19/progress-reporting.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: lock_timeout",
+      "url": "https://www.postgresql.org/docs/19/runtime-config-client.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: autovacuum과 락, 트랜잭션 번호의 순환",
+      "url": "https://www.postgresql.org/docs/19/routine-vacuuming.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: pg_locks",
+      "url": "https://www.postgresql.org/docs/19/view-pg-locks.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: pg_blocking_pids(앞에서 기다리는 쪽도 돌려줌)",
+      "url": "https://www.postgresql.org/docs/19/functions-info.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: pg_cancel_backend와 pg_terminate_backend",
+      "url": "https://www.postgresql.org/docs/19/functions-admin.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: pg_stat_activity와 필요한 권한",
+      "url": "https://www.postgresql.org/docs/19/monitoring-stats.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: 오류 코드",
+      "url": "https://www.postgresql.org/docs/19/errcodes-appendix.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: now()와 clock_timestamp()",
+      "url": "https://www.postgresql.org/docs/19/functions-datetime.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL 소스: 기다리는 요청과도 견주는 규칙",
+      "url": "https://github.com/postgres/postgres/blob/REL_19_0/src/backend/storage/lmgr/README",
+      "version": "REL_19_0, 2026-12-28 확인"
+    },
+    {
+      "title": "TypeORM: 마이그레이션 설정(migrationsTransactionMode)",
+      "url": "https://typeorm.io/docs/migrations/setup/",
+      "version": "2026-12-28 확인"
+    },
+    {
+      "title": "TypeORM 소스: 마이그레이션을 묶는 방식",
+      "url": "https://github.com/typeorm/typeorm/blob/1.1.4/packages/typeorm/src/migration/MigrationExecutor.ts",
+      "version": "1.1.4, 2026-12-28 확인"
+    }
+  ]
+}
