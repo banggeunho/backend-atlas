@@ -1177,5 +1177,6 @@
   {"term": "ISR(in-sync replicas)", "aliases": ["ISR"], "is": "리더와, 리더를 제때 따라오는 팔로워의 묶음입니다. acks=all은 이 묶음만 기다립니다.", "chapter": "kafka/03-replication", "only": ["kafka"]},
   {"term": "확정 지점(high watermark)", "aliases": ["확정 지점", "high watermark"], "is": "컨슈머에게 보여 줄 수 있는 구간의 끝입니다. ISR이 하한 이상이고 모두 가져갔을 때 나아갑니다.", "chapter": "kafka/03-replication", "only": ["kafka"]},
   {"term": "강제 선출(unclean leader election)", "aliases": ["강제 선출"], "is": "안전하게 이어받을 레플리카가 없을 때 뒤처진 레플리카를 리더로 올리는 일입니다. 확정된 메시지를 잃을 수 있습니다.", "chapter": "kafka/03-replication", "only": ["kafka"]},
-  {"term": "멱등 프로듀서(idempotent producer)", "aliases": ["멱등 프로듀서"], "is": "메시지에 순번을 붙여, 라이브러리가 다시 보낸 것을 브로커가 가려내게 하는 프로듀서 설정입니다.", "chapter": "kafka/04-producer-retries", "only": ["kafka"]}
+  {"term": "멱등 프로듀서(idempotent producer)", "aliases": ["멱등 프로듀서"], "is": "메시지에 순번을 붙여, 라이브러리가 다시 보낸 것을 브로커가 가려내게 하는 프로듀서 설정입니다.", "chapter": "kafka/04-producer-retries", "only": ["kafka"]},
+  {"term": "발행기(outbox relay)", "aliases": ["발행기"], "is": "outbox 테이블에 저장된 이벤트를 읽어 Kafka에 보내는 프로그램입니다.", "chapter": "kafka/05-outbox-relay", "only": ["kafka"]}
 ]
