@@ -1158,5 +1158,6 @@
   {"term": "만료(expiration)", "aliases": ["만료"], "is": "정한 시각이 지나 키가 없는 것으로 다뤄지는 일입니다. 메모리에서 지워지는 때는 그보다 늦을 수 있습니다.", "chapter": "redis/06-ttl", "only": ["redis"]},
   {"term": "축출 정책(maxmemory-policy)", "aliases": ["축출 정책"], "is": "메모리 한도를 넘었을 때 어떤 키를 후보로 삼고 무엇부터 지울지 정한 규칙입니다.", "chapter": "redis/06-ttl"},
   {"term": "대조(reconciliation)", "aliases": ["대조", "reconciliation"], "is": "따로 적힌 두 기록이 서로 맞는지 견주는 일입니다. 어긋난 것을 찾아 고치는 데 씁니다.", "chapter": "transactions/17-design-practice", "only": ["transactions"]},
-  {"term": "client-side caching(클라이언트 측 캐싱)", "aliases": ["client-side caching"], "is": "캐시 서버가 연결마다 읽은 키를 기억했다가, 그 키가 바뀌면 알려 앱 서버의 메모리에서 지우게 하는 기능입니다.", "chapter": "redis/10-local-invalidation"}
+  {"term": "client-side caching(클라이언트 측 캐싱)", "aliases": ["client-side caching"], "is": "캐시 서버가 연결마다 읽은 키를 기억했다가, 그 키가 바뀌면 알려 앱 서버의 메모리에서 지우게 하는 기능입니다.", "chapter": "redis/10-local-invalidation"},
+  {"term": "캐시 스탬피드(cache stampede)", "aliases": ["캐시 스탬피드", "스탬피드", "cache stampede"], "is": "캐시의 값이 만료된 순간 많은 요청이 한꺼번에 원본으로 가서 같은 값을 만드는 일입니다.", "chapter": "redis/11-stampede"}
 ]
