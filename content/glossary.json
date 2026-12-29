@@ -1107,6 +1107,8 @@
   {"term": "QueryRunner", "aliases": ["QueryRunner"], "is": "TypeORM에서 연결 하나를 빌려 쥐고 SQL을 보내는 객체입니다. 직접 만들면 롤백과 연결 반환도 직접 해야 합니다.", "chapter": "transactions/11-orm-transaction"},
   {"term": "AsyncLocalStorage", "aliases": ["AsyncLocalStorage"], "is": "Node.js에서 요청 하나를 처리하며 이어지는 비동기 호출끼리 값을 함께 보게 하는 저장 공간입니다.", "chapter": "transactions/11-orm-transaction"},
   {"term": "직렬화 실패(serialization failure)", "aliases": ["직렬화 실패", "serialization failure"], "is": "트랜잭션을 차례로 실행한 것과 같은 결과나 한 시점의 데이터를 보장할 수 없어 데이터베이스가 끝낸 오류입니다. PostgreSQL의 오류 코드는 40001이고, 트랜잭션을 처음부터 다시 실행합니다.", "chapter": "transactions/01-snapshot"},
+  {"term": "SAVEPOINT(저장점)", "aliases": ["SAVEPOINT", "저장점"], "is": "트랜잭션 안에 되돌아갈 지점을 두는 SQL입니다. 그 뒤에 한 일만 취소하고 트랜잭션을 이어서 쓸 수 있습니다.", "chapter": "transactions/07-idempotency-key"},
+  {"term": "ON CONFLICT", "aliases": ["ON CONFLICT"], "is": "저장하려는 행이 유니크 제약과 부딪힐 때 오류 대신 할 일을 정하는 PostgreSQL의 INSERT 구문입니다.", "chapter": "transactions/07-idempotency-key"},
   {"term": "lock_timeout", "aliases": ["lock_timeout"], "is": "락 하나를 기다리는 시간의 한도입니다. 넘기면 문장이 오류로 끝나고, 기본값 0은 한도가 없다는 뜻입니다.", "chapter": "transactions/10-table-locks"},
   {"term": "테이블 락(table lock)", "aliases": ["테이블 락"], "is": "테이블 전체에 거는 락입니다. 조회와 저장도 약한 테이블 락을 얻고, 테이블 모양을 바꾸는 문장은 센 락을 얻습니다.", "chapter": "transactions/10-table-locks"},
   {"term": "ACCESS EXCLUSIVE", "aliases": ["ACCESS EXCLUSIVE"], "is": "PostgreSQL에서 가장 센 테이블 락입니다. 쥐고 있는 동안 다른 트랜잭션은 그 테이블을 조회하지도 못합니다.", "chapter": "transactions/10-table-locks"},

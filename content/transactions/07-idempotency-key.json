@@ -1,0 +1,1762 @@
+{
+  "number": 7,
+  "title": "같은 주문 요청이 동시에 두 번 오면 하나만 저장될까",
+  "symptom": "고객은 주문 버튼을 한 번 눌렀는데 주문이 두 건 저장됐습니다. 서버는 같은 요청인지 매번 먼저 조회합니다.",
+  "situation": {
+    "story": [
+      "한 쇼핑몰의 앱은 주문할 때마다 고유한 값을 하나 만들어 요청에 붙입니다. 이 값이 멱등키입니다. 응답이 오지 않아 다시 보낼 때는 같은 키를 씁니다. 서버는 키를 먼저 조회하고, 없을 때만 주문을 저장합니다.",
+      "어느 날 한 고객의 주문 내역에 똑같은 주문이 두 건 나왔습니다. 주문 번호는 900001과 900002로 달랐지만 상품도 금액도 키도 같았습니다.",
+      "기록을 보니 앱이 응답을 기다리다 같은 요청을 한 번 더 보냈습니다. 두 요청은 서로 다른 서버에 거의 동시에 도착했고, 키를 조회한 결과는 둘 다 ‘없음’이었습니다.",
+      "이 장에서는 조회를 하고도 두 건이 된 까닭을 봅니다. 그리고 같은 키를 하나만 받게 하면 둘째 요청이 언제까지 기다리고 무엇을 받는지 따라갑니다."
+    ],
+    "facts": [
+      {
+        "label": "버튼을 누른 횟수",
+        "value": "1번"
+      },
+      {
+        "label": "서버가 받은 요청",
+        "value": "2번, 같은 키"
+      },
+      {
+        "label": "키를 조회한 결과",
+        "value": "둘 다 없음"
+      },
+      {
+        "label": "저장된 주문",
+        "value": "2건"
+      }
+    ]
+  },
+  "concepts": [
+    {
+      "term": "멱등키(idempotency key)",
+      "is": "같은 요청임을 알리려고 붙이는 고유한 값입니다. 다시 보낼 때도 값을 바꾸지 않습니다.",
+      "here": "고객 번호와 함께 `order_request` 테이블에 저장합니다."
+    },
+    {
+      "term": "유니크 제약(UNIQUE)",
+      "is": "같은 값을 가진 행이 둘 저장되지 못하게 하는 DB의 규칙입니다.",
+      "here": "이 테이블에는 빠져 있었습니다. 더하면 같은 키가 한 줄만 남습니다."
+    },
+    {
+      "term": "트랜잭션(transaction)",
+      "is": "여러 작업을 묶어 모두 확정(커밋)하거나 모두 취소(롤백)하게 하는 단위입니다.",
+      "here": "키와 주문을 하나로 묶습니다."
+    },
+    {
+      "term": "격리 수준(isolation level)",
+      "is": "다른 트랜잭션이 커밋한 변경을 언제부터 볼지 정하는 설정입니다. 기본값인 READ COMMITTED는 문장마다 새로 보고, REPEATABLE READ는 트랜잭션에서 처음 본 시점을 끝까지 씁니다.",
+      "here": "둘째 요청이 받는 답이 이 설정에 따라 달라집니다."
+    }
+  ],
+  "place": [
+    "트랜잭션",
+    "락",
+    "행·테이블"
+  ],
+  "animation": {
+    "type": "sequence",
+    "label": "같은 키를 가진 요청 둘이 서버 두 대에서 DB로 갈 때 일어나는 일의 순서",
+    "actors": [
+      {
+        "id": "a",
+        "label": "서버 1"
+      },
+      {
+        "id": "d",
+        "label": "DB"
+      },
+      {
+        "id": "b",
+        "label": "서버 2"
+      }
+    ],
+    "states": [
+      {
+        "id": "check",
+        "label": "조회 뒤 저장",
+        "captions": [
+          "서버 1이 키를 조회합니다. 아직 아무도 저장하지 않아 0줄입니다.",
+          "서버 2도 같은 키를 조회합니다. 서버 1이 저장하기 전이라 역시 0줄입니다.",
+          "서버 1이 키와 주문 900001을 저장하고 커밋합니다.",
+          "서버 2도 키와 주문 900002를 저장하고 커밋합니다. 아까 본 0줄을 다시 확인하지 않습니다.",
+          "같은 키의 주문이 두 건 남았습니다. 오류는 없습니다."
+        ],
+        "events": [
+          {
+            "type": "message",
+            "from": "a",
+            "to": "d",
+            "at": 0.2,
+            "arrive": 0.6,
+            "label": "키 조회",
+            "step": 1,
+            "tone": "normal"
+          },
+          {
+            "type": "message",
+            "from": "d",
+            "to": "a",
+            "at": 1,
+            "arrive": 1.4,
+            "label": "0줄",
+            "step": 1,
+            "tone": "normal"
+          },
+          {
+            "type": "message",
+            "from": "b",
+            "to": "d",
+            "at": 1.6,
+            "arrive": 2,
+            "label": "키 조회",
+            "step": 2,
+            "tone": "normal"
+          },
+          {
+            "type": "message",
+            "from": "d",
+            "to": "b",
+            "at": 2.4,
+            "arrive": 2.8,
+            "label": "0줄",
+            "step": 2,
+            "tone": "warn"
+          },
+          {
+            "type": "message",
+            "from": "a",
+            "to": "d",
+            "at": 3.2,
+            "arrive": 3.6,
+            "label": "키, 주문 저장",
+            "step": 3,
+            "tone": "normal"
+          },
+          {
+            "type": "message",
+            "from": "a",
+            "to": "d",
+            "at": 4,
+            "arrive": 4.4,
+            "label": "커밋",
+            "step": 3,
+            "tone": "normal"
+          },
+          {
+            "type": "message",
+            "from": "b",
+            "to": "d",
+            "at": 4.9,
+            "arrive": 5.3,
+            "label": "키, 주문 저장",
+            "step": 4,
+            "tone": "bad"
+          },
+          {
+            "type": "message",
+            "from": "b",
+            "to": "d",
+            "at": 5.7,
+            "arrive": 6.1,
+            "label": "커밋",
+            "step": 4,
+            "tone": "bad"
+          },
+          {
+            "type": "mark",
+            "actor": "d",
+            "at": 6.6,
+            "label": "주문 2건",
+            "step": 5,
+            "tone": "bad"
+          }
+        ]
+      },
+      {
+        "id": "commit",
+        "label": "제약, 첫째 커밋",
+        "captions": [
+          "서버 1이 키를 저장합니다. 아직 커밋하지 않았습니다. 이 키는 서버 1의 트랜잭션이 쥐고 있습니다.",
+          "서버 2가 같은 키를 저장하려 합니다. DB가 유니크 인덱스에서 서버 1의 키를 만납니다.",
+          "서버 2의 `INSERT`는 서버 1의 트랜잭션이 끝나기를 기다립니다. 답은 아직 없습니다.",
+          "서버 1이 주문 900001까지 저장하고 커밋합니다.",
+          "서버 2의 `ON CONFLICT DO NOTHING`은 0줄을 받습니다. 다시 조회해 900001을 찾습니다."
+        ],
+        "events": [
+          {
+            "type": "message",
+            "from": "a",
+            "to": "d",
+            "at": 0.2,
+            "arrive": 0.6,
+            "label": "키 저장",
+            "step": 1,
+            "tone": "normal"
+          },
+          {
+            "type": "mark",
+            "actor": "d",
+            "at": 1,
+            "label": "키, 커밋 전",
+            "step": 1,
+            "tone": "normal"
+          },
+          {
+            "type": "message",
+            "from": "b",
+            "to": "d",
+            "at": 2,
+            "arrive": 2.4,
+            "label": "같은 키 저장",
+            "step": 2,
+            "tone": "normal"
+          },
+          {
+            "type": "mark",
+            "actor": "d",
+            "at": 2.8,
+            "label": "같은 키를 만남",
+            "step": 2,
+            "tone": "warn"
+          },
+          {
+            "type": "band",
+            "actor": "b",
+            "at": 3.6,
+            "until": 5.9,
+            "label": "서버 1을 기다림",
+            "step": 3,
+            "tone": "warn"
+          },
+          {
+            "type": "message",
+            "from": "a",
+            "to": "d",
+            "at": 4.1,
+            "arrive": 4.5,
+            "label": "주문 저장",
+            "step": 4,
+            "tone": "ok"
+          },
+          {
+            "type": "message",
+            "from": "a",
+            "to": "d",
+            "at": 4.9,
+            "arrive": 5.3,
+            "label": "커밋",
+            "step": 4,
+            "tone": "ok"
+          },
+          {
+            "type": "message",
+            "from": "d",
+            "to": "b",
+            "at": 6,
+            "arrive": 6.4,
+            "label": "0줄",
+            "step": 5,
+            "tone": "warn"
+          },
+          {
+            "type": "message",
+            "from": "b",
+            "to": "d",
+            "at": 6.8,
+            "arrive": 7.2,
+            "label": "키 조회",
+            "step": 5,
+            "tone": "normal"
+          },
+          {
+            "type": "message",
+            "from": "d",
+            "to": "b",
+            "at": 7.6,
+            "arrive": 8,
+            "label": "900001",
+            "step": 5,
+            "tone": "ok"
+          }
+        ]
+      },
+      {
+        "id": "rollback",
+        "label": "제약, 첫째 롤백",
+        "captions": [
+          "서버 1이 키를 저장합니다. 아직 커밋하지 않았습니다.",
+          "서버 2가 같은 키를 저장하려다 서버 1의 키를 만납니다.",
+          "서버 2는 서버 1의 트랜잭션이 끝나기를 기다립니다. 여기까지는 앞과 같습니다.",
+          "서버 1에서 오류가 나 롤백합니다. 서버 1의 키는 없던 일이 됩니다.",
+          "서버 2의 키가 저장됩니다. 서버 2가 이어서 주문 900002를 저장하고 커밋합니다."
+        ],
+        "events": [
+          {
+            "type": "message",
+            "from": "a",
+            "to": "d",
+            "at": 0.2,
+            "arrive": 0.6,
+            "label": "키 저장",
+            "step": 1,
+            "tone": "normal"
+          },
+          {
+            "type": "mark",
+            "actor": "d",
+            "at": 1,
+            "label": "키, 커밋 전",
+            "step": 1,
+            "tone": "normal"
+          },
+          {
+            "type": "message",
+            "from": "b",
+            "to": "d",
+            "at": 2,
+            "arrive": 2.4,
+            "label": "같은 키 저장",
+            "step": 2,
+            "tone": "normal"
+          },
+          {
+            "type": "mark",
+            "actor": "d",
+            "at": 2.8,
+            "label": "같은 키를 만남",
+            "step": 2,
+            "tone": "warn"
+          },
+          {
+            "type": "band",
+            "actor": "b",
+            "at": 3.6,
+            "until": 5.5,
+            "label": "서버 1을 기다림",
+            "step": 3,
+            "tone": "warn"
+          },
+          {
+            "type": "message",
+            "from": "a",
+            "to": "d",
+            "at": 4.4,
+            "arrive": 4.8,
+            "label": "롤백",
+            "step": 4,
+            "tone": "muted"
+          },
+          {
+            "type": "message",
+            "from": "d",
+            "to": "b",
+            "at": 5.6,
+            "arrive": 6,
+            "label": "1줄, 저장됨",
+            "step": 5,
+            "tone": "ok"
+          },
+          {
+            "type": "message",
+            "from": "b",
+            "to": "d",
+            "at": 6.4,
+            "arrive": 6.8,
+            "label": "주문 저장, 커밋",
+            "step": 5,
+            "tone": "ok"
+          },
+          {
+            "type": "mark",
+            "actor": "d",
+            "at": 7.3,
+            "label": "주문 900002",
+            "step": 5,
+            "tone": "ok"
+          }
+        ]
+      }
+    ]
+  },
+  "conclusion": "같은 키는 유니크 제약으로 하나만 받습니다. 둘째 요청은 첫째가 커밋하거나 롤백할 때까지 기다린 뒤 답을 받습니다.",
+  "predict": {
+    "question": "유니크 제약이 있습니다. 첫째 요청이 키를 저장하고 아직 커밋하지 않았을 때 둘째가 `ON CONFLICT DO NOTHING`으로 같은 키를 넣으면, 바로 어떻게 될까요?",
+    "options": [
+      {
+        "text": "바로 0줄을 받는다",
+        "why": "첫째가 롤백할 수도 있습니다. 지금 0줄이라고 답하면 주문이 한 건도 남지 않을 수 있습니다."
+      },
+      {
+        "text": "첫째가 끝날 때까지 기다린다",
+        "correct": true,
+        "why": "첫째가 커밋하면 0줄이고 롤백하면 저장됩니다. 끝나기 전에는 어느 쪽인지 알 수 없습니다."
+      },
+      {
+        "text": "바로 중복 오류를 받는다",
+        "why": "중복인지 아직 정해지지 않았습니다. 그리고 첫째가 커밋한 뒤에도 이 문장은 중복을 오류로 알리지 않습니다."
+      }
+    ]
+  },
+  "sections": [
+    {
+      "title": "조회와 저장 사이에 틈이 있습니다",
+      "blocks": [
+        {
+          "text": "서버의 코드는 키를 찾아보고, 없으면 키와 주문을 저장합니다. `order_request`는 어느 키로 어느 주문을 만들었는지 적는 테이블입니다. 두 서버가 같은 코드를 실행합니다. 아래는 둘째 서버가 보낸 문장이고, 첫째 서버는 주문 번호만 900001로 다릅니다."
+        },
+        {
+          "code": {
+            "title": "문제가 된 저장 코드",
+            "source": "BEGIN;\nSELECT order_id FROM order_request\nWHERE customer_id = 42\n  AND idem_key = 'k-7f3a';\n-- 앱이 0줄인 것을 보고 저장한다\nINSERT INTO order_request\n  (customer_id, idem_key, order_id)\nVALUES (42, 'k-7f3a', 900002);\n-- 이어서 주문 900002를 저장한다\nCOMMIT;"
+          }
+        },
+        {
+          "text": "요청이 하나씩 오면 잘 동작합니다. 첫째가 커밋한 뒤에 둘째가 조회하면 키가 보이기 때문입니다. 문제는 **둘 다 조회한 뒤에 저장할 때**입니다. 둘째가 본 0줄은 조회한 순간에는 맞았지만 저장할 때는 이미 옛 결과입니다."
+        },
+        {
+          "text": "조회를 저장 바로 앞으로 옮겨도 틈은 남습니다. 첫째가 키를 저장했더라도 커밋하기 전이면 둘째의 조회에는 나오지 않습니다. 다른 트랜잭션이 커밋하지 않은 행은 `SELECT`에 보이지 않습니다."
+        },
+        {
+          "text": "찾은 행을 `SELECT … FOR UPDATE`로 잠그는 방법도 통하지 않습니다. 잠글 행이 아직 없습니다. 격리 수준을 REPEATABLE READ로 올려도 두 건이 저장됐습니다. 서로 다른 행을 새로 넣었으니 DB가 보기에는 부딪힌 것이 없습니다."
+        },
+        {
+          "figure": {
+            "kind": "트래픽 흐름도",
+            "answers": "두 요청은 어디에서 처음 만날까?",
+            "note": "두 서버는 서로의 메모리를 보지 못합니다. 두 요청이 함께 지나는 곳은 DB입니다.",
+            "diagram": {
+              "type": "flow",
+              "label": "앱이 보낸 같은 키의 요청 둘이 서버 두 대를 거쳐 멱등키 테이블에 닿는 길",
+              "nodes": [
+                {
+                  "id": "app",
+                  "label": "고객의 앱",
+                  "sub": "같은 키로 두 번",
+                  "col": 0.5,
+                  "row": 0
+                },
+                {
+                  "id": "s1",
+                  "label": "서버 1",
+                  "col": 0,
+                  "row": 1
+                },
+                {
+                  "id": "s2",
+                  "label": "서버 2",
+                  "col": 1,
+                  "row": 1
+                },
+                {
+                  "id": "k",
+                  "label": "order_request",
+                  "col": 0.5,
+                  "row": 2
+                }
+              ],
+              "edges": [
+                {
+                  "id": "a1",
+                  "from": "app",
+                  "to": "s1",
+                  "label": "첫째"
+                },
+                {
+                  "id": "a2",
+                  "from": "app",
+                  "to": "s2",
+                  "label": "둘째"
+                },
+                {
+                  "id": "k1",
+                  "from": "s1",
+                  "to": "k"
+                },
+                {
+                  "id": "k2",
+                  "from": "s2",
+                  "to": "k"
+                }
+              ],
+              "states": [
+                {
+                  "id": "none",
+                  "label": "제약 없음",
+                  "note": "테이블은 들어오는 대로 받습니다. 아무도 기다리지 않습니다.",
+                  "nodes": {
+                    "k": {
+                      "tone": "bad",
+                      "sub": "같은 키가 두 줄"
+                    }
+                  },
+                  "edges": {
+                    "k1": {
+                      "label": "저장됨"
+                    },
+                    "k2": {
+                      "label": "저장됨",
+                      "tone": "bad"
+                    }
+                  }
+                },
+                {
+                  "id": "unique",
+                  "label": "유니크 제약",
+                  "note": "둘째는 첫째의 트랜잭션이 끝난 뒤에 답을 받습니다.",
+                  "nodes": {
+                    "k": {
+                      "tone": "ok",
+                      "sub": "키마다 한 줄"
+                    }
+                  },
+                  "edges": {
+                    "k1": {
+                      "label": "저장, 커밋 전",
+                      "tone": "ok"
+                    },
+                    "k2": {
+                      "label": "기다림",
+                      "tone": "warn",
+                      "dash": true
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "둘째는 첫째가 끝나기를 기다립니다",
+      "blocks": [
+        {
+          "text": "확인을 DB가 저장하는 순간에 하게 합니다. 고객 번호와 키를 묶어 유니크 제약을 겁니다. 두 컬럼은 모두 `NOT NULL`입니다. 유니크 제약은 보통 NULL끼리 같다고 보지 않아, 비어 있는 키는 막지 못합니다."
+        },
+        {
+          "code": {
+            "title": "같은 키를 하나만 받게 하기",
+            "source": "ALTER TABLE order_request\n  ADD CONSTRAINT order_request_key\n  UNIQUE (customer_id, idem_key);"
+          }
+        },
+        {
+          "text": "운영 중인 테이블에 거는 방법은 마지막 절에서 봅니다. 제약만 걸면 둘째의 `INSERT`는 중복 오류(`23505`)로 끝납니다. 중복을 오류로 받고 싶지 않으면 `ON CONFLICT DO NOTHING`을 붙입니다. 부딪히면 저장하지 않고 넘어가라는 뜻입니다. `RETURNING`을 함께 쓰면 저장했을 때만 1줄이 돌아옵니다."
+        },
+        {
+          "code": {
+            "title": "키를 먼저 저장해 보기",
+            "source": "INSERT INTO order_request\n  (customer_id, idem_key, order_id)\nVALUES (42, 'k-7f3a', 900002)\nON CONFLICT (customer_id, idem_key)\n  DO NOTHING\nRETURNING order_id;"
+          }
+        },
+        {
+          "text": "첫째가 키를 저장하고 아직 커밋하지 않았을 때 둘째가 이 문장을 보냈다고 합시다. 유니크 제약은 인덱스로 지켜지고, DB는 이 인덱스에서 첫째의 키를 찾습니다. 그런데 첫째는 커밋할 수도, 롤백할 수도 있습니다. 그래서 둘째는 **첫째의 트랜잭션이 끝날 때까지** 기다립니다."
+        },
+        {
+          "text": "첫째가 **커밋**하면 키의 주인이 정해집니다. 둘째는 저장하지 않고 0줄을 받습니다. 첫째가 **롤백**하면 첫째의 키는 없던 것이 되고, 둘째가 저장돼 1줄을 받습니다. 그 뒤로는 둘째가 처음 온 요청처럼 주문까지 저장합니다."
+        },
+        {
+          "text": "첫째 서버가 `COMMIT`을 보내기 전에 연결이 끊겨도 롤백과 같습니다. DB가 끊긴 것을 알면 첫째를 취소하고 둘째가 저장됩니다. `COMMIT`을 보낸 뒤 응답을 받지 못했다면 **저장됐는지 알 수 없습니다**. 이때도 같은 키로 다시 보냅니다. 저장됐으면 0줄, 아니면 1줄을 받습니다."
+        },
+        {
+          "experiment": {
+            "setup": "첫째가 키와 주문을 저장한 뒤, 커밋하기 전에 둘째가 같은 키를 넣었습니다. 둘째가 기다리는 것을 확인하고 첫째를 커밋하거나 롤백했습니다. 두 트랜잭션의 격리 수준은 같게 두었습니다.",
+            "output": "둘째의 문장\t격리 수준\t첫째가 커밋\t첫째가 롤백\nDO NOTHING\tREAD COMMITTED\t0줄\t저장됨\nDO NOTHING\tREPEATABLE READ\t40001\t저장됨\n보통의 INSERT\tREAD COMMITTED\t23505\t저장됨\n보통의 INSERT\tREPEATABLE READ\t23505\t저장됨",
+            "reading": "네 줄의 커밋과 롤백, 여덟 경우 모두 둘째는 첫째를 기다렸고, 남은 주문은 한 건이었습니다. 첫째가 롤백하면 늘 둘째가 저장됩니다. 달라지는 것은 첫째가 커밋했을 때 둘째가 받는 답입니다. `40001`은 직렬화 실패, `23505`는 중복 오류이고 뒤에서 하나씩 봅니다."
+          }
+        },
+        {
+          "myth": {
+            "wrong": "`ON CONFLICT DO NOTHING`은 부딪히면 그냥 넘어가니 기다리지 않는다.",
+            "right": "부딪힌 상대가 이미 커밋했을 때만 바로 넘어갑니다. 상대가 아직 커밋하지 않았으면 부딪힌 것인지 정해지지 않았으므로 끝날 때까지 기다립니다."
+          }
+        },
+        {
+          "text": "기다리는 시간은 첫째의 트랜잭션이 정합니다. 그동안 둘째는 DB 연결을 하나 쥐고 있습니다. 끝없이 기다리지 않게 하려면 `lock_timeout`을 둡니다. 넘기면 `55P03`으로 끝나는데, 이미 저장됐다는 뜻이 아니라 **모른 채 그만뒀다**는 뜻입니다. 앱이 같은 키로 다시 보내면 됩니다."
+        },
+        {
+          "card": {
+            "term": "유니크 제약이 보는 행",
+            "summary": "조회에는 없던 행을 제약은 어떻게 찾을까",
+            "body": [
+              "`SELECT`는 정해진 시점까지 커밋된 행만 봅니다. 이 시점의 모습이 스냅샷(snapshot)입니다. 그래서 다른 트랜잭션이 저장하고 아직 커밋하지 않은 키는 보이지 않습니다.",
+              "유니크 제약의 확인은 이 스냅샷을 따르지 않습니다. 인덱스에서 같은 값을 찾고, 그 행을 넣은 트랜잭션이 진행 중이면 끝나기를 기다립니다. 그래서 REPEATABLE READ에서 조회로는 보이지 않는 행과도 부딪힙니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "첫째의 키는 누구에게 보일까?",
+              "note": "첫째가 롤백하면 조회에도 제약의 확인에도 없는 행이 됩니다.",
+              "diagram": {
+                "type": "table",
+                "label": "첫째의 상태에 따라 둘째의 조회와 제약의 확인이 보는 것",
+                "columns": [
+                  "둘째의 SELECT",
+                  "유니크 확인"
+                ],
+                "rows": [
+                  {
+                    "label": "첫째가 커밋 전",
+                    "cells": [
+                      {
+                        "text": "안 보임",
+                        "tone": "warn"
+                      },
+                      {
+                        "text": "보고 기다림",
+                        "tone": "ok"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "커밋됨, 새 스냅샷",
+                    "cells": [
+                      "보임",
+                      "보고 거절"
+                    ]
+                  },
+                  {
+                    "label": "커밋됨, 옛 스냅샷",
+                    "cells": [
+                      {
+                        "text": "안 보임",
+                        "tone": "warn"
+                      },
+                      {
+                        "text": "보고 거절",
+                        "tone": "ok"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "0줄이면 앞의 주문을 찾습니다",
+      "blocks": [
+        {
+          "text": "0줄은 실패가 아닙니다. 이 키를 가진 요청이 **이미 처리됐다**는 답입니다. 둘째 서버는 키로 주문 번호를 조회해 첫째와 같은 번호를 돌려줍니다. 고객에게는 주문 한 건이 성공한 것으로 보입니다."
+        },
+        {
+          "code": {
+            "title": "0줄을 받은 뒤 앞의 주문 찾기",
+            "source": "SELECT order_id FROM order_request\nWHERE customer_id = 42\n  AND idem_key = 'k-7f3a';"
+          }
+        },
+        {
+          "text": "기본 격리 수준인 READ COMMITTED는 **문장마다** 그때까지 커밋된 행을 봅니다. `INSERT`가 기다리는 동안 첫째가 커밋했으므로, 새로 보낸 이 `SELECT`에는 첫째의 키가 보입니다."
+        },
+        {
+          "text": "그래서 두 문장을 하나로 합치면 안 됩니다. `WITH`로 `INSERT`와 `SELECT`를 묶어 한 번에 보내 보니, 겹친 둘째는 **양쪽 모두 0줄**을 받았습니다. 문장 하나가 기다리기 전의 시점으로 조회하기 때문입니다. 겹치지 않을 때는 잘 되어 시험에서 놓치기 쉽습니다."
+        },
+        {
+          "text": "조회까지 0줄이라면 그사이 키가 지워지거나 바뀌었는지 확인합니다. 실험에서는 키를 지웠을 때 이렇게 됐습니다. 오래된 키를 지우는 작업이 있다면, 앱이 다시 보낼 수 있는 기간보다 훨씬 오래 두고 지웁니다. 키가 사라진 뒤에 온 같은 요청은 새 주문이 됩니다."
+        },
+        {
+          "text": "REPEATABLE READ에서는 조회까지 가지 못합니다. 앞에서 본 대로 이 수준은 처음 본 시점을 끝까지 씁니다. 그 시점에 없던 키와 부딪히면 `INSERT` 자체가 직렬화 실패(`40001`)로 끝납니다. 보이지 않는 행을 두고 0줄이라고 답하면 앞뒤가 맞지 않기 때문입니다."
+        },
+        {
+          "text": "`40001`을 받으면 롤백하고 **트랜잭션을 처음부터** 다시 실행합니다. 새 트랜잭션은 첫째의 키를 볼 수 있어, 이번에는 0줄을 받고 조회도 됩니다. 실패한 문장만 다시 보내면 안 됩니다."
+        },
+        {
+          "figure": {
+            "kind": "순서도",
+            "answers": "키를 저장한 뒤 무엇을 해야 할까?",
+            "note": "`ON CONFLICT DO NOTHING RETURNING`을 쓸 때입니다. `40001`은 REPEATABLE READ와 SERIALIZABLE에서 나옵니다.",
+            "diagram": {
+              "type": "flow",
+              "label": "키 INSERT의 결과에 따라 서버가 할 일을 고르는 순서",
+              "nodes": [
+                {
+                  "id": "i",
+                  "label": "키 INSERT",
+                  "col": 1,
+                  "row": 0
+                },
+                {
+                  "id": "one",
+                  "label": "1줄",
+                  "sub": "내가 처음",
+                  "col": 0,
+                  "row": 1
+                },
+                {
+                  "id": "zero",
+                  "label": "0줄",
+                  "sub": "이미 있음",
+                  "col": 1,
+                  "row": 1
+                },
+                {
+                  "id": "ser",
+                  "label": "40001",
+                  "sub": "옛 시점",
+                  "col": 2,
+                  "row": 1
+                },
+                {
+                  "id": "save",
+                  "label": "주문 저장",
+                  "sub": "함께 커밋",
+                  "col": 0,
+                  "row": 2
+                },
+                {
+                  "id": "find",
+                  "label": "번호 조회",
+                  "sub": "새 문장으로",
+                  "col": 1,
+                  "row": 2
+                },
+                {
+                  "id": "re",
+                  "label": "처음부터",
+                  "sub": "새 트랜잭션",
+                  "col": 2,
+                  "row": 2
+                }
+              ],
+              "edges": [
+                {
+                  "id": "a",
+                  "from": "i",
+                  "to": "one"
+                },
+                {
+                  "id": "b",
+                  "from": "i",
+                  "to": "zero"
+                },
+                {
+                  "id": "c",
+                  "from": "i",
+                  "to": "ser"
+                },
+                {
+                  "id": "d",
+                  "from": "one",
+                  "to": "save"
+                },
+                {
+                  "id": "e",
+                  "from": "zero",
+                  "to": "find"
+                },
+                {
+                  "id": "f",
+                  "from": "ser",
+                  "to": "re"
+                }
+              ],
+              "states": [
+                {
+                  "id": "first",
+                  "label": "처음이거나 첫째 롤백",
+                  "note": "주문을 저장하고 키와 함께 커밋합니다.",
+                  "nodes": {
+                    "one": {
+                      "tone": "ok"
+                    },
+                    "zero": {
+                      "tone": "muted"
+                    },
+                    "ser": {
+                      "tone": "muted"
+                    },
+                    "save": {
+                      "tone": "ok"
+                    },
+                    "find": {
+                      "tone": "muted"
+                    },
+                    "re": {
+                      "tone": "muted"
+                    }
+                  },
+                  "edges": {
+                    "a": {
+                      "tone": "ok"
+                    },
+                    "b": {
+                      "tone": "muted"
+                    },
+                    "c": {
+                      "tone": "muted"
+                    },
+                    "d": {
+                      "tone": "ok"
+                    },
+                    "e": {
+                      "tone": "muted"
+                    },
+                    "f": {
+                      "tone": "muted"
+                    }
+                  }
+                },
+                {
+                  "id": "dup",
+                  "label": "첫째가 커밋",
+                  "note": "주문을 새로 만들지 않고 앞의 번호를 돌려줍니다.",
+                  "nodes": {
+                    "one": {
+                      "tone": "muted"
+                    },
+                    "zero": {
+                      "tone": "warn"
+                    },
+                    "ser": {
+                      "tone": "muted"
+                    },
+                    "save": {
+                      "tone": "muted"
+                    },
+                    "find": {
+                      "tone": "warn"
+                    },
+                    "re": {
+                      "tone": "muted"
+                    }
+                  },
+                  "edges": {
+                    "a": {
+                      "tone": "muted"
+                    },
+                    "b": {
+                      "tone": "warn"
+                    },
+                    "c": {
+                      "tone": "muted"
+                    },
+                    "d": {
+                      "tone": "muted"
+                    },
+                    "e": {
+                      "tone": "warn"
+                    },
+                    "f": {
+                      "tone": "muted"
+                    }
+                  }
+                },
+                {
+                  "id": "old",
+                  "label": "옛 시점과 부딪힘",
+                  "note": "다시 실행하면 대개 0줄로 갑니다. 횟수에는 상한을 둡니다.",
+                  "nodes": {
+                    "one": {
+                      "tone": "muted"
+                    },
+                    "zero": {
+                      "tone": "muted"
+                    },
+                    "ser": {
+                      "tone": "bad"
+                    },
+                    "save": {
+                      "tone": "muted"
+                    },
+                    "find": {
+                      "tone": "muted"
+                    },
+                    "re": {
+                      "tone": "bad"
+                    }
+                  },
+                  "edges": {
+                    "a": {
+                      "tone": "muted"
+                    },
+                    "b": {
+                      "tone": "muted"
+                    },
+                    "c": {
+                      "tone": "bad"
+                    },
+                    "d": {
+                      "tone": "muted"
+                    },
+                    "e": {
+                      "tone": "muted"
+                    },
+                    "f": {
+                      "tone": "bad"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "myth": {
+            "wrong": "`ON CONFLICT DO NOTHING`이 0줄을 돌려주면 저장에 실패한 것이니 고객에게 오류를 보낸다.",
+            "right": "같은 키의 주문이 이미 저장됐다는 답입니다. 앞의 주문 번호를 찾아 첫째와 같은 응답을 돌려줍니다."
+          }
+        },
+        {
+          "card": {
+            "term": "ON CONFLICT DO SELECT",
+            "summary": "0줄이면 다시 조회하는 일을 한 문장으로 줄이려면",
+            "body": [
+              "19부터는 `DO NOTHING` 대신 `DO SELECT`를 쓸 수 있습니다. 부딪히면 이미 있던 행을 `RETURNING`으로 돌려줍니다. 충돌 대상과 `RETURNING`을 꼭 적어야 합니다.",
+              "첫째를 기다리는 일과 REPEATABLE READ의 `40001`은 그대로입니다. 늘 1줄이 오므로 새로 저장한 것인지는 돌아온 주문 번호가 내가 넣은 번호와 같은지로 가립니다.",
+              "18까지는 행을 돌려받으려고 같은 값으로 고치는 `DO UPDATE`를 쓰기도 합니다. 값이 그대로여도 새 행 버전을 만들어, 같은 요청이 올 때마다 치울 행이 하나씩 늘어납니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "부딪혔을 때 무엇을 돌려받을까?",
+              "note": "READ COMMITTED에서 첫째가 커밋한 경우입니다. `RETURNING order_id`를 붙였습니다.",
+              "diagram": {
+                "type": "table",
+                "label": "ON CONFLICT의 세 동작이 돌려주는 것과 남기는 것",
+                "columns": [
+                  "돌아온 줄",
+                  "새 행 버전"
+                ],
+                "rows": [
+                  {
+                    "label": "DO NOTHING",
+                    "cells": [
+                      "0줄",
+                      "없음"
+                    ]
+                  },
+                  {
+                    "label": "DO UPDATE",
+                    "cells": [
+                      "앞의 주문",
+                      {
+                        "text": "생김",
+                        "tone": "warn"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "DO SELECT(19)",
+                    "cells": [
+                      {
+                        "text": "앞의 주문",
+                        "tone": "ok"
+                      },
+                      "없음"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "키와 주문을 함께 커밋합니다",
+      "blocks": [
+        {
+          "text": "앞의 번호를 믿고 돌려주려면 조건이 있습니다. 키가 보일 때 주문도 있어야 합니다. 그래서 둘을 **한 트랜잭션**에 넣습니다. 함께 커밋되므로 다른 요청은 둘 다 보거나 둘 다 보지 못합니다."
+        },
+        {
+          "text": "문장은 앱이 하나씩 보내고, 결과를 본 뒤 다음 문장을 정합니다. `saveKey`는 앞의 `INSERT … DO NOTHING`을, `findOrder`는 앞의 주문을 찾는 `SELECT`를 보냅니다. `saveOrder`는 주문을 저장합니다. 뒤의 두 함수는 주문 번호를 돌려줍니다."
+        },
+        {
+          "code": {
+            "title": "키와 주문을 한 트랜잭션에 넣기 (Node.js, pg)",
+            "source": "async function placeOrder(client, req) {\n  await client.query('BEGIN');\n  try {\n    const { rowCount } =\n      await saveKey(client, req);\n    const orderId = rowCount === 1\n      ? await saveOrder(client, req)\n      : await findOrder(client, req);\n    await client.query('COMMIT');\n    return orderId;\n  } catch (e) {\n    await client.query('ROLLBACK');\n    throw e;\n  }\n}"
+          }
+        },
+        {
+          "text": "`saveKey`가 1줄을 받았을 때만 주문을 저장합니다. 0줄이면 앞의 주문을 찾고 트랜잭션을 끝냅니다. 줄 수를 보지 않고 두 `INSERT`를 이어 보내면, 키는 막히는데 주문은 또 저장됩니다."
+        },
+        {
+          "text": "키만 따로 먼저 커밋하면 어떻게 될까요? 키를 커밋한 서버가 주문을 저장하기 전에 죽으면 키만 남습니다. 같은 요청이 다시 오면 0줄을 받고 900001을 찾아 돌려줍니다. 고객은 성공 화면을 보지만 **그 번호의 주문은 없습니다**."
+        },
+        {
+          "figure": {
+            "kind": "상태도",
+            "answers": "첫째 서버가 도중에 죽으면 무엇이 남을까?",
+            "note": "첫째 서버가 키를 저장한 뒤, 주문을 저장하기 전에 죽었습니다.",
+            "diagram": {
+              "type": "flow",
+              "label": "키와 주문을 따로 커밋할 때와 함께 커밋할 때 남는 행과 다시 온 요청의 결과",
+              "nodes": [
+                {
+                  "id": "k",
+                  "label": "키",
+                  "col": 0,
+                  "row": 0
+                },
+                {
+                  "id": "o",
+                  "label": "주문 900001",
+                  "col": 1,
+                  "row": 0
+                },
+                {
+                  "id": "r",
+                  "label": "다시 온 요청",
+                  "col": 0.5,
+                  "row": 1
+                }
+              ],
+              "edges": [
+                {
+                  "id": "kr",
+                  "from": "k",
+                  "to": "r"
+                }
+              ],
+              "states": [
+                {
+                  "id": "apart",
+                  "label": "따로 커밋",
+                  "note": "키는 있는데 주문이 없습니다. 몇 번을 다시 보내도 결과가 같습니다.",
+                  "nodes": {
+                    "k": {
+                      "tone": "bad",
+                      "sub": "커밋됨"
+                    },
+                    "o": {
+                      "tone": "bad",
+                      "sub": "없음"
+                    },
+                    "r": {
+                      "tone": "bad",
+                      "sub": "없는 주문을 안내"
+                    }
+                  },
+                  "edges": {
+                    "kr": {
+                      "tone": "bad",
+                      "label": "0줄"
+                    }
+                  }
+                },
+                {
+                  "id": "together",
+                  "label": "함께 커밋",
+                  "note": "키도 함께 취소됐습니다. 다시 온 요청이 처음처럼 저장합니다.",
+                  "nodes": {
+                    "k": {
+                      "tone": "muted",
+                      "sub": "취소됨"
+                    },
+                    "o": {
+                      "tone": "muted",
+                      "sub": "취소됨"
+                    },
+                    "r": {
+                      "tone": "ok",
+                      "sub": "키와 주문을 저장"
+                    }
+                  },
+                  "edges": {
+                    "kr": {
+                      "tone": "ok",
+                      "label": "1줄"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "순서도 중요합니다. **키를 가장 먼저** 저장합니다. 그러면 둘째는 재고를 줄이거나 주문을 넣기 전에 멈춥니다. 주문을 먼저 넣고 키에서 0줄을 받았다면, 오류가 아니므로 그대로 커밋할 수 있습니다. 실제로 해 보니 키는 한 줄인데 주문은 두 건이 됐습니다."
+        },
+        {
+          "text": "키를 먼저 저장하려면 키 행에 적을 주문 번호가 먼저 있어야 합니다. 그래서 번호는 시퀀스에서 미리 받아 둡니다. 0줄을 받은 둘째의 번호는 쓰이지 않고 비지만 문제가 되지 않습니다. 재고가 모자라 첫째가 롤백했다면 키도 사라집니다. 같은 키로 다시 오면 그때의 재고로 새로 판단합니다."
+        },
+        {
+          "text": "이 방법은 할 일이 모두 **DB 하나 안에** 있을 때 통합니다. 결제사를 부르는 일이 끼면 응답을 기다리는 내내 트랜잭션을 열어 둘 수 없어, 주문을 ‘결제 대기’로 먼저 커밋하게 됩니다. 그사이에 온 같은 키를 다루는 규칙은 13장에서 정합니다."
+        },
+        {
+          "card": {
+            "term": "멱등키의 범위",
+            "summary": "키만으로 유니크 제약을 걸면 안 될까",
+            "body": [
+              "키는 앱이 만들어 보내는 값입니다. 키 하나에만 제약을 걸면, 다른 고객이 우연히 또는 일부러 같은 키를 보냈을 때 남의 주문 번호를 돌려줄 수 있습니다. 로그인한 고객의 번호를 함께 묶습니다.",
+              "키는 주문을 시작할 때 한 번 만듭니다. 요청을 보낼 때마다 새로 만들면 다시 보낸 요청이 새 주문이 됩니다. 반대로 고객이 같은 상품을 정말 한 번 더 주문할 때는 새 키여야 합니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "키를 언제 새로 만들까?",
+              "note": "유니크 제약은 고객 번호와 키를 함께 봅니다.",
+              "diagram": {
+                "type": "table",
+                "label": "상황마다 앱이 보내는 키와 저장되는 결과",
+                "columns": [
+                  "보내는 키",
+                  "결과"
+                ],
+                "rows": [
+                  {
+                    "label": "응답이 없어 다시 보냄",
+                    "cells": [
+                      "앞과 같은 키",
+                      {
+                        "text": "주문 하나",
+                        "tone": "ok"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "한 번 더 주문함",
+                    "cells": [
+                      "새 키",
+                      {
+                        "text": "주문 둘",
+                        "tone": "ok"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "다른 고객이 같은 키",
+                    "cells": [
+                      "우연히 같음",
+                      {
+                        "text": "서로 따로",
+                        "tone": "ok"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "23505를 받으면 되돌아가야 합니다",
+      "blocks": [
+        {
+          "text": "ORM이나 라이브러리가 보통의 `INSERT`만 보내서 `ON CONFLICT`를 붙이지 못할 때가 있습니다. 이때 둘째는 첫째가 커밋한 뒤 중복 오류 `23505`를 받습니다. 오류를 잡아 앞의 주문을 조회하면 될 것 같지만, 그 조회도 실패합니다."
+        },
+        {
+          "text": "PostgreSQL에서는 트랜잭션 안의 한 문장이 오류로 끝나면 **그 트랜잭션은 롤백할 때까지 더 쓸 수 없습니다**. 뒤에 보낸 문장은 모두 `25P02`로 거절됩니다. 앱이 `catch`로 오류를 잡아도 DB의 상태는 그대로입니다."
+        },
+        {
+          "text": "그래서 되돌아갈 지점을 미리 둡니다. `SAVEPOINT`는 트랜잭션 안에 표시를 남기고, `ROLLBACK TO SAVEPOINT`는 그 표시 뒤의 일만 취소합니다. 그러면 트랜잭션을 이어서 쓸 수 있습니다. 아래 함수는 `BEGIN`과 `COMMIT` 사이에서 부릅니다. `insertKey`는 `ON CONFLICT` 없이 키를 저장합니다."
+        },
+        {
+          "code": {
+            "title": "중복 오류 뒤에 이어서 조회하기 (Node.js, pg)",
+            "source": "const isSameKey = (e) =>\n  e.code === '23505' &&\n  e.constraint === 'order_request_key';\n\nasync function saveOrFind(client, req) {\n  await client.query(\n    'SAVEPOINT before_key');\n  try {\n    await insertKey(client, req);\n  } catch (e) {\n    if (!isSameKey(e)) throw e;\n    await client.query(\n      'ROLLBACK TO SAVEPOINT before_key');\n    return findOrder(client, req);\n  }\n  return saveOrder(client, req);\n}"
+          }
+        },
+        {
+          "text": "오류 코드와 함께 **제약의 이름**도 확인합니다. 주문 번호가 겹쳐도 같은 `23505`가 나옵니다. `order_request_key`일 때만 같은 요청으로 다루고, 나머지는 그대로 오류로 올립니다."
+        },
+        {
+          "text": "REPEATABLE READ에서는 되돌아가도 소용이 없습니다. 트랜잭션이 보는 시점은 그대로라, 부딪힌 첫째의 키가 조회에는 나오지 않습니다. 이때는 롤백하고 **새 트랜잭션**에서 조회합니다."
+        },
+        {
+          "figure": {
+            "kind": "타임라인",
+            "answers": "되돌아간 뒤에 첫째의 키가 보일까?",
+            "note": "둘 다 첫째가 커밋하기 전에 둘째의 `INSERT`가 시작했습니다. 저장점은 `SAVEPOINT`로 둔 지점입니다.",
+            "diagram": {
+              "type": "sequence",
+              "label": "둘째 요청이 중복 오류를 받고 저장점으로 되돌아가 조회하는 순서",
+              "actors": [
+                {
+                  "id": "a",
+                  "label": "서버 1"
+                },
+                {
+                  "id": "d",
+                  "label": "DB"
+                },
+                {
+                  "id": "b",
+                  "label": "서버 2"
+                }
+              ],
+              "events": [
+                {
+                  "type": "message",
+                  "from": "a",
+                  "to": "d",
+                  "at": 0.2,
+                  "arrive": 0.6,
+                  "label": "키 저장",
+                  "tone": "normal"
+                },
+                {
+                  "type": "message",
+                  "from": "b",
+                  "to": "d",
+                  "at": 0.9,
+                  "arrive": 1.3,
+                  "label": "저장점, 같은 키",
+                  "tone": "normal"
+                },
+                {
+                  "type": "band",
+                  "actor": "b",
+                  "at": 1.6,
+                  "until": 2.7,
+                  "label": "서버 1을 기다림",
+                  "tone": "warn"
+                },
+                {
+                  "type": "message",
+                  "from": "a",
+                  "to": "d",
+                  "at": 1.9,
+                  "arrive": 2.3,
+                  "label": "커밋",
+                  "tone": "ok"
+                },
+                {
+                  "type": "message",
+                  "from": "d",
+                  "to": "b",
+                  "at": 2.8,
+                  "arrive": 3.2,
+                  "label": "23505",
+                  "tone": "bad"
+                },
+                {
+                  "type": "message",
+                  "from": "b",
+                  "to": "d",
+                  "at": 3.6,
+                  "arrive": 4,
+                  "label": "저장점으로, 조회",
+                  "tone": "normal"
+                }
+              ],
+              "states": [
+                {
+                  "id": "rc",
+                  "label": "READ COMMITTED",
+                  "note": "조회는 새 문장이라 첫째가 커밋한 키를 봅니다.",
+                  "events": [
+                    {
+                      "type": "message",
+                      "from": "d",
+                      "to": "b",
+                      "at": 4.4,
+                      "arrive": 4.8,
+                      "label": "900001",
+                      "tone": "ok"
+                    }
+                  ]
+                },
+                {
+                  "id": "rr",
+                  "label": "REPEATABLE READ",
+                  "note": "처음 본 시점을 계속 씁니다. 새 트랜잭션에서 조회해야 합니다.",
+                  "events": [
+                    {
+                      "type": "message",
+                      "from": "d",
+                      "to": "b",
+                      "at": 4.4,
+                      "arrive": 4.8,
+                      "label": "0줄",
+                      "tone": "bad"
+                    },
+                    {
+                      "type": "message",
+                      "from": "b",
+                      "to": "d",
+                      "at": 5.2,
+                      "arrive": 5.6,
+                      "label": "롤백, 새로 조회",
+                      "tone": "normal"
+                    },
+                    {
+                      "type": "message",
+                      "from": "d",
+                      "to": "b",
+                      "at": 6,
+                      "arrive": 6.4,
+                      "label": "900001",
+                      "tone": "ok"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "저장할 행이 없으면 번호를 잠급니다",
+      "blocks": [
+        {
+          "text": "같은 요청이 겹치지 않게 하고 싶은데 저장할 행이 없을 때도 있습니다. 결과를 남기지 않는 무거운 계산이 그렇습니다. 이때 **advisory lock**을 씁니다. 행이 아니라 앱이 정한 번호에 거는 락이라, 같은 번호를 잠그려는 요청은 앞의 요청을 기다립니다."
+        },
+        {
+          "code": {
+            "title": "고객마다 한 번에 하나씩 실행하기",
+            "source": "BEGIN;\n-- 7은 업무의 번호, 42는 고객 번호\nSELECT pg_advisory_xact_lock(7, 42);\n-- 여기부터는 고객마다 하나씩 지나간다\nCOMMIT;"
+          }
+        },
+        {
+          "text": "번호 둘을 쓸 때는 둘 다 `integer`여야 합니다. 이름에 `xact`가 있는 것은 트랜잭션 단위입니다. 커밋이나 롤백을 하면 저절로 풀립니다. 다만 이 락은 약속일 뿐입니다. 번호를 잠그지 않는 코드가 하나라도 있으면 그냥 지나갑니다. 그래서 중복 저장을 막는 일에서 유니크 제약을 대신하지 않습니다."
+        },
+        {
+          "text": "락을 얻은 뒤 앞의 결과를 조회한다면 격리 수준은 READ COMMITTED여야 합니다. REPEATABLE READ에서는 락을 기다리기 시작할 때 보는 시점이 정해집니다. 앞의 요청이 커밋한 뒤에 락을 얻어도 그 결과가 조회에 나오지 않았습니다."
+        },
+        {
+          "card": {
+            "term": "세션 단위 advisory lock",
+            "summary": "롤백했는데 왜 락이 풀리지 않을까",
+            "body": [
+              "`pg_advisory_lock`은 트랜잭션이 아니라 DB 연결(세션)이 쥐는 락입니다. 롤백해도 남고, `pg_advisory_unlock`을 부르거나 연결이 끊겨야 풀립니다.",
+              "커넥션 풀을 쓰면 위험합니다. 풀에 돌려준 연결은 끊긴 것이 아니라서 락도 그대로입니다. 오류가 나 푸는 코드를 지나치면, 그 연결이 살아 있는 동안 다른 요청이 계속 기다립니다. 요청을 처리할 때는 트랜잭션 단위를 씁니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "이 락은 언제 풀릴까?",
+              "note": "트랜잭션 단위는 `pg_advisory_xact_lock`, 세션 단위는 `pg_advisory_lock`입니다.",
+              "diagram": {
+                "type": "table",
+                "label": "트랜잭션 단위와 세션 단위 advisory lock이 풀리는 때",
+                "columns": [
+                  "트랜잭션 단위",
+                  "세션 단위"
+                ],
+                "rows": [
+                  {
+                    "label": "커밋이나 롤백",
+                    "cells": [
+                      {
+                        "text": "풀림",
+                        "tone": "ok"
+                      },
+                      {
+                        "text": "안 풀림",
+                        "tone": "bad"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "트랜잭션을 연 채 풀에 돌려줌",
+                    "cells": [
+                      {
+                        "text": "안 풀림",
+                        "tone": "bad"
+                      },
+                      {
+                        "text": "안 풀림",
+                        "tone": "bad"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "끝내고 풀에 돌려줌",
+                    "cells": [
+                      {
+                        "text": "이미 풀림",
+                        "tone": "ok"
+                      },
+                      {
+                        "text": "안 풀림",
+                        "tone": "bad"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "연결이 끊김",
+                    "cells": [
+                      "풀림",
+                      "풀림"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "네 방법은 무엇이 다를까?",
+            "note": "둘째는 첫째가 커밋하기 전에 도착한 요청입니다. READ COMMITTED에서 견줬습니다.",
+            "diagram": {
+              "type": "table",
+              "label": "같은 요청이 겹칠 때 네 방법이 막는 것과 둘째가 받는 것",
+              "columns": [
+                "중복 저장",
+                "둘째가 받는 것"
+              ],
+              "rows": [
+                {
+                  "label": "먼저 조회",
+                  "cells": [
+                    {
+                      "text": "못 막음",
+                      "tone": "bad"
+                    },
+                    "0줄, 저장됨"
+                  ]
+                },
+                {
+                  "label": "DO NOTHING",
+                  "cells": [
+                    {
+                      "text": "막음",
+                      "tone": "ok"
+                    },
+                    "0줄, 이어서 조회"
+                  ]
+                },
+                {
+                  "label": "23505 처리",
+                  "cells": [
+                    {
+                      "text": "막음",
+                      "tone": "ok"
+                    },
+                    "오류, 되돌아가서 조회"
+                  ]
+                },
+                {
+                  "label": "advisory lock",
+                  "cells": [
+                    {
+                      "text": "모두 지킬 때만",
+                      "tone": "warn"
+                    },
+                    "기다렸다가 차례대로"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "중복을 정리하고 제약을 겁니다",
+      "blocks": [
+        {
+          "text": "팀은 유니크 제약과 `ON CONFLICT DO NOTHING`을 골랐습니다. 키도 주문도 같은 DB에 있고, SQL을 직접 고칠 수 있었기 때문입니다. 그런데 이미 중복이 있으면 제약을 거는 문장이 `23505`로 실패합니다. 먼저 중복을 찾습니다."
+        },
+        {
+          "code": {
+            "title": "같은 키로 저장된 주문 찾기",
+            "source": "SELECT customer_id, idem_key,\n       count(*),\n       array_agg(order_id\n         ORDER BY order_id) AS orders\nFROM order_request\nGROUP BY customer_id, idem_key\nHAVING count(*) > 1;"
+          }
+        },
+        {
+          "text": "찾은 주문은 고객에게 확인해 하나를 취소하고 키도 한 줄만 남깁니다. 운영 중인 테이블이라면 두 단계로 나눕니다. 먼저 `CONCURRENTLY`를 붙여 **저장을 받으면서** 유니크 인덱스를 만듭니다. 이 문장은 `BEGIN`으로 연 트랜잭션 안에서 쓸 수 없습니다."
+        },
+        {
+          "code": {
+            "title": "유니크 인덱스를 먼저 만들기",
+            "source": "CREATE UNIQUE INDEX CONCURRENTLY\n  order_request_key ON order_request\n  (customer_id, idem_key);"
+          }
+        },
+        {
+          "text": "다음은 이 인덱스를 제약으로 등록합니다. 금방 끝나지만 조회까지 막는 `ACCESS EXCLUSIVE` 락이 **잠시 필요합니다**. 오래 열린 트랜잭션이 있으면 이 문장이 기다리고, 뒤에 온 조회와 저장도 멈춥니다. 그래서 `lock_timeout`을 짧게 둡니다. "
+        },
+        {
+          "code": {
+            "title": "인덱스를 제약으로 등록하기",
+            "source": "BEGIN;\nSET LOCAL lock_timeout = '2s';\nALTER TABLE order_request\n  ADD CONSTRAINT order_request_key\n  UNIQUE USING INDEX order_request_key;\nCOMMIT;"
+          }
+        },
+        {
+          "text": "2초 안에 락을 얻지 못하면 `55P03`이 나고 트랜잭션은 실패 상태가 됩니다. `ROLLBACK`으로 끝낸 뒤, 잠시 뒤에 **이 단계만** `BEGIN`부터 다시 합니다(10장)."
+        },
+        {
+          "text": "인덱스를 만들기 전에 중복이 또 들어올 수도 있습니다. 그러면 인덱스를 만드는 문장이 `23505`로 실패하고 **조회에 쓸 수 없는 인덱스가 남습니다**. 이 인덱스는 제약으로 바꿀 수 없고(`55000`), 만드는 문장을 다시 보내도 같은 이름이 있어 `42P07`로 막힙니다."
+        },
+        {
+          "text": "지우기 전에 `pg_stat_progress_create_index`를 봅니다. 여기 나오면 **아직 만드는 중**입니다. 없으면 만드는 문장의 결과와 `indisvalid`를 다시 확인하고, 실패해 여전히 `f`인 인덱스만 지웁니다. 새 중복을 막고 있었을 수도 있으니 지운 뒤에는 중복부터 다시 찾습니다."
+        },
+        {
+          "code": {
+            "title": "실패한 인덱스를 지우고 다시 하기",
+            "source": "DROP INDEX CONCURRENTLY\n  order_request_key;\n-- 중복을 다시 찾아 정리하고\n-- 인덱스 만들기부터 다시 실행한다"
+          }
+        },
+        {
+          "text": "같은 증상을 다시 만나면 아래 순서로 봅니다. 3번의 쿼리는 기다리는 연결과 막은 상대를 나란히 보여 줍니다. `blocker`가 0이면 연결 없이 남은 준비된 트랜잭션이라 `pg_prepared_xacts`에서 찾습니다."
+        },
+        {
+          "code": {
+            "title": "기다리는 연결과 막은 상대 보기",
+            "source": "SELECT w.pid, w.wait_event, w.query,\n       u.pid AS blocker, b.state,\n       b.xact_start, b.query AS last_query\nFROM pg_stat_activity w\nCROSS JOIN LATERAL\n  unnest(pg_blocking_pids(w.pid)) u(pid)\nLEFT JOIN pg_stat_activity b\n  ON b.pid = u.pid\nWHERE w.wait_event_type = 'Lock';"
+          }
+        },
+        {
+          "steps": [
+            {
+              "symptom": "1. 같은 키의 주문이 둘인지 봅니다",
+              "look": "위의 중복 찾기를 실행합니다. 주문이 두 건인데 키가 서로 다르면 0행입니다. 이때는 두 주문의 키를 직접 견줍니다.",
+              "judge": "행이 나오면 같은 요청이 두 번 저장된 것입니다. 키가 서로 다르면 앱이 다시 보낼 때 키를 새로 만들었거나 고객이 두 번 주문한 것이라, DB의 제약으로는 막지 못합니다."
+            },
+            {
+              "symptom": "2. 막는 제약이 있는지 봅니다",
+              "look": "`SELECT indexrelid::regclass, indisunique, indisvalid, pg_get_indexdef(indexrelid) FROM pg_index WHERE indrelid = 'order_request'::regclass;`",
+              "judge": "고객 번호와 키를 묶은 줄에서 `indisunique`와 `indisvalid`가 모두 `t`여야 합니다. `indisvalid`가 `f`면 만드는 중이거나 실패한 것이니 `pg_stat_progress_create_index`부터 봅니다. `indisunique`가 `f`면 중복을 막지 않습니다."
+            },
+            {
+              "symptom": "3. 저장이 멈췄다면 막은 상대를 봅니다",
+              "look": "위의 쿼리를 실행합니다. 다른 사용자의 연결까지 보려면 `pg_read_all_stats` 권한이 필요합니다. 권한이 있는데 0줄이면 그사이 대기가 풀렸을 수 있으니, 저장이 아직 멈춰 있으면 다시 조회합니다.",
+              "judge": "`wait_event`가 `transactionid`인 `INSERT`이고 상대의 `last_query`가 같은 키의 저장이면 이 장의 기다림이 유력합니다. 행 락의 기다림도 같은 이름이니 두 문장을 견줍니다. `last_query`는 마지막 문장이라, 키를 저장한 뒤 다른 문장을 보냈을 수도 있습니다."
+            },
+            {
+              "symptom": "4. 오류 코드로 할 일을 가릅니다",
+              "look": "앱의 로그에서 오류 코드와 제약의 이름을 함께 봅니다.",
+              "judge": "`23505`는 `order_request_key`일 때만 앞의 주문을 찾고, 다른 제약이면 오류로 올립니다. `40001`은 트랜잭션을 처음부터 다시 합니다. `55P03`은 결과를 모르니 같은 키로 다시 보냅니다. `25P02`는 앞의 오류를 놓친 것입니다."
+            }
+          ]
+        },
+        {
+          "text": "제약을 건 뒤 `placeOrder`로 같은 요청 둘을 겹쳐 보냈습니다. 둘째는 첫째를 기다렸다가 0줄을 받았고, 두 요청이 돌려준 주문 번호는 모두 900001이었습니다. 고객의 앱이 몇 번을 다시 보내도 주문은 한 건입니다. 그런데 주문 뒤에는 확인 메일 같은 일이 따라옵니다. 주문은 저장됐는데 그 일이 빠지는 문제를 8장에서 봅니다."
+        }
+      ]
+    }
+  ],
+  "practice": {
+    "question": "같은 일이 겹치지 않게 하는 방법을 고르는 상황입니다. 조건을 읽고 가장 알맞은 것을 골라 보세요.",
+    "options": [
+      {
+        "id": "check",
+        "label": "먼저 조회하기"
+      },
+      {
+        "id": "nothing",
+        "label": "ON CONFLICT DO NOTHING"
+      },
+      {
+        "id": "error",
+        "label": "오류 23505를 받아 처리하기"
+      },
+      {
+        "id": "lock",
+        "label": "advisory lock"
+      }
+    ],
+    "cases": [
+      {
+        "label": "적립금 지급",
+        "conditions": [
+          "같은 이벤트의 적립은 한 번만 저장해야 합니다.",
+          "중복이면 같은 트랜잭션에서 앞의 기록을 읽어 이어 갑니다.",
+          "SQL을 직접 쓰고 격리 수준은 기본값입니다."
+        ],
+        "judge": {
+          "check": {
+            "fit": "poor",
+            "why": "둘이 함께 없다고 보고 함께 저장할 수 있습니다."
+          },
+          "nothing": {
+            "fit": "best",
+            "why": "중복이어도 오류가 나지 않아 트랜잭션을 그대로 이어 쓸 수 있습니다. 0줄이면 다음 문장으로 앞의 기록을 읽습니다."
+          },
+          "error": {
+            "fit": "ok",
+            "why": "저장은 한 번만 됩니다. 하지만 이어서 읽으려면 저장점을 두고 되돌아가야 합니다."
+          },
+          "lock": {
+            "fit": "ok",
+            "why": "저장하는 코드가 모두 같은 번호를 잠그면 됩니다. 제약 하나로 끝날 일에 지킬 약속이 늘어납니다."
+          }
+        }
+      },
+      {
+        "label": "고칠 수 없는 문장",
+        "conditions": [
+          "외부 라이브러리가 보통의 `INSERT`로 쿠폰을 저장합니다.",
+          "테이블에는 유니크 제약이 이미 있습니다.",
+          "이 저장만 트랜잭션 하나로 실행하고, 중복이면 버립니다."
+        ],
+        "judge": {
+          "check": {
+            "fit": "poor",
+            "why": "먼저 조회해도 겹친 요청은 똑같이 오류를 받습니다. 오류를 처리하는 코드가 여전히 필요합니다."
+          },
+          "nothing": {
+            "fit": "poor",
+            "why": "라이브러리가 보내는 문장이라 `ON CONFLICT`를 붙일 수 없습니다."
+          },
+          "error": {
+            "fit": "best",
+            "why": "제약이 중복을 막고, 앱은 `23505`이면서 쿠폰의 중복을 막는 제약일 때 이미 발급됨으로 바꿉니다. 이어서 쓸 트랜잭션이 없어 저장점도 필요 없습니다."
+          },
+          "lock": {
+            "fit": "ok",
+            "why": "부르기 전에 줄을 세울 수는 있습니다. 하지만 중복은 제약이 이미 막고 있어 할 일만 늘어납니다."
+          }
+        }
+      },
+      {
+        "label": "무거운 정산 미리보기",
+        "conditions": [
+          "판매자마다 계산이 한 번에 하나만 돌아야 합니다.",
+          "결과를 저장하지 않고, 테이블을 새로 만들 수 없습니다.",
+          "계산을 부르는 코드는 한 곳뿐입니다."
+        ],
+        "judge": {
+          "check": {
+            "fit": "poor",
+            "why": "계산 중이라는 기록이 없어 조회할 것이 없습니다."
+          },
+          "nothing": {
+            "fit": "poor",
+            "why": "저장하는 행이 없으니 부딪힐 키도 없습니다."
+          },
+          "error": {
+            "fit": "poor",
+            "why": "저장하는 행이 없어 중복 오류가 나지 않습니다."
+          },
+          "lock": {
+            "fit": "best",
+            "why": "판매자 번호를 잠그면 둘째 계산은 앞의 계산이 끝난 뒤에 시작합니다. 부르는 곳이 하나라 약속을 빠뜨릴 곳도 없습니다."
+          }
+        }
+      },
+      {
+        "label": "중복 주문 안내",
+        "conditions": [
+          "주문 화면에 ‘방금 같은 상품을 주문했습니다’라고 알립니다.",
+          "알리기만 하고 주문은 막지 않습니다.",
+          "동시에 와서 안내가 드물게 빠져도 됩니다."
+        ],
+        "judge": {
+          "check": {
+            "fit": "best",
+            "why": "막을 규칙이 아니라 안내입니다. 드물게 빠져도 되므로 조회 한 번이면 충분합니다."
+          },
+          "nothing": {
+            "fit": "poor",
+            "why": "같은 상품의 두 번째 주문이 저장되지 않습니다. 막지 않는다는 조건에 어긋납니다."
+          },
+          "error": {
+            "fit": "poor",
+            "why": "유니크 제약을 걸어야 나는 오류입니다. 정말 한 번 더 주문한 고객까지 막습니다."
+          },
+          "lock": {
+            "fit": "ok",
+            "why": "안내가 빠지지 않게 할 수는 있습니다. 하지만 빠져도 되는 안내 때문에 주문이 서로를 기다립니다."
+          }
+        }
+      }
+    ],
+    "rule": "중복을 막아야 하나, 알리기만 하면 되나? 저장할 행이 있나? 보내는 문장을 고칠 수 있나? 중복인 것을 안 뒤에도 같은 트랜잭션을 이어 쓰나?"
+  },
+  "explain": {
+    "prompt": "조회를 하고도 주문이 두 건 저장된 까닭과, 유니크 제약을 걸면 둘째 요청이 받는 답을 동료에게 설명해 보세요.",
+    "answer": "두 서버가 모두 저장하기 전에 조회해서 둘 다 키가 없다고 봤습니다. 유니크 제약을 걸면 둘째의 `INSERT`는 첫째의 트랜잭션이 끝날 때까지 기다립니다. 첫째가 커밋하면 `ON CONFLICT DO NOTHING`은 0줄을 받고, 새 문장으로 앞의 주문 번호를 찾아 돌려줍니다. 첫째가 롤백하면 둘째가 저장됩니다. REPEATABLE READ에서는 0줄 대신 `40001`을 받아 처음부터 다시 실행합니다. 키와 주문은 한 트랜잭션에 넣어야 키만 남는 일이 없습니다."
+  },
+  "sources": [
+    {
+      "title": "PostgreSQL: INSERT(ON CONFLICT, DO SELECT, RETURNING)",
+      "url": "https://www.postgresql.org/docs/19/sql-insert.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: 유니크 인덱스의 확인과 기다림",
+      "url": "https://www.postgresql.org/docs/19/index-unique-checks.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: 격리 수준(READ COMMITTED의 문장마다 새 시점, ON CONFLICT)",
+      "url": "https://www.postgresql.org/docs/19/transaction-iso.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: 제약(UNIQUE와 NULL)",
+      "url": "https://www.postgresql.org/docs/19/ddl-constraints.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: 명시적 락(advisory lock, 저장점과 락)",
+      "url": "https://www.postgresql.org/docs/19/explicit-locking.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: advisory lock 함수",
+      "url": "https://www.postgresql.org/docs/19/functions-admin.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: SAVEPOINT",
+      "url": "https://www.postgresql.org/docs/19/sql-savepoint.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: 직렬화 실패와 다시 실행하기",
+      "url": "https://www.postgresql.org/docs/19/mvcc-serialization-failure-handling.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: 오류 코드",
+      "url": "https://www.postgresql.org/docs/19/errcodes-appendix.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: lock_timeout",
+      "url": "https://www.postgresql.org/docs/19/runtime-config-client.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: 시퀀스의 번호는 되돌리지 않음",
+      "url": "https://www.postgresql.org/docs/19/functions-sequence.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: CREATE INDEX CONCURRENTLY",
+      "url": "https://www.postgresql.org/docs/19/sql-createindex.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: ALTER TABLE(인덱스를 제약으로 쓰기)",
+      "url": "https://www.postgresql.org/docs/19/sql-altertable.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: pg_index",
+      "url": "https://www.postgresql.org/docs/19/catalog-pg-index.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: 인덱스를 만드는 중인지 보기",
+      "url": "https://www.postgresql.org/docs/19/progress-reporting.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: 연결이 끊긴 세션의 트랜잭션",
+      "url": "https://www.postgresql.org/docs/19/protocol-flow.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: pg_stat_activity와 필요한 권한",
+      "url": "https://www.postgresql.org/docs/19/monitoring-stats.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: pg_blocking_pids",
+      "url": "https://www.postgresql.org/docs/19/functions-info.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL 19의 변화(ON CONFLICT DO SELECT)",
+      "url": "https://www.postgresql.org/docs/19/release-19.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL 소스: 보이지 않는 행과 부딪힌 DO NOTHING",
+      "url": "https://github.com/postgres/postgres/blob/REL_19_0/src/backend/executor/nodeModifyTable.c",
+      "version": "REL_19_0, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL 소스: 유니크 확인이 진행 중인 트랜잭션을 기다리는 곳",
+      "url": "https://github.com/postgres/postgres/blob/REL_19_0/src/backend/access/nbtree/nbtinsert.c",
+      "version": "REL_19_0, 2026-12-28 확인"
+    }
+  ]
+}
