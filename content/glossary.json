@@ -1129,6 +1129,8 @@
   {"term": "transaction_timeout", "aliases": ["transaction_timeout"], "is": "PostgreSQL 17부터 있는, 트랜잭션 전체 시간의 한도입니다. 넘으면 DB가 롤백하고 연결을 끊습니다. 기본값 0은 한도가 없다는 뜻입니다.", "chapter": "transactions/13-external-call"},
   {"term": "deadlock_timeout", "aliases": ["deadlock_timeout"], "is": "락을 얼마나 기다린 뒤 데드락인지 살필지 정하는 PostgreSQL의 설정입니다. 기본값은 1초입니다.", "chapter": "transactions/06-deadlock"},
   {"term": "비트맵 스캔", "aliases": ["비트맵 스캔"], "is": "인덱스에서 맞는 행의 자리를 먼저 모은 뒤, 테이블에 놓인 자리 순서로 읽는 PostgreSQL의 실행 방법입니다.", "chapter": "postgresql/05-scan-choice"},
+  {"term": "느린 명령 기록(slow log)", "aliases": ["느린 명령 기록", "SLOWLOG"], "is": "실행 시간이 정한 기준을 넘긴 명령을 캐시 서버가 남기는 기록입니다. 줄 선 시간과 네트워크 시간은 들어가지 않습니다.", "chapter": "redis/02-command-loop"},
+  {"term": "입출력 스레드(I/O thread)", "aliases": ["입출력 스레드"], "is": "캐시 서버에서 요청 읽기와 해석, 응답 쓰기를 나눠 맡는 스레드입니다. 명령 실행은 나누지 않습니다.", "chapter": "redis/02-command-loop"},
   {"term": "로컬 캐시(local cache)", "aliases": ["로컬 캐시"], "is": "앱 서버 프로세스의 메모리에 두는 캐시입니다. 앱 서버마다 따로 있고, 다시 시작하면 비워집니다.", "chapter": "redis/01-local-remote"},
   {"term": "원격 캐시(remote cache)", "aliases": ["원격 캐시"], "is": "여러 앱 서버가 네트워크로 함께 쓰는 캐시 서버의 저장 공간입니다.", "chapter": "redis/01-local-remote"},
   {"term": "waitingCount", "aliases": ["waitingCount"], "is": "pg의 커넥션 풀에서 빈 연결을 기다리는 요청의 수입니다.", "chapter": "transactions/14-pool-size"},
