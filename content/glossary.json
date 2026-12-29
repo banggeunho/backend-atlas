@@ -1240,5 +1240,7 @@
   {"term": "카드 승인과 매입", "aliases": ["승인", "매입"], "is": "승인은 카드에서 쓸 금액을 잡아 두는 일이고, 매입은 그 금액을 실제로 청구하는 일입니다. 둘을 한 번에 하기도 합니다.", "chapter": "distributed-transactions/09-cancel-refund", "only": ["distributed-transactions"]},
   {"term": "거래 원장(ledger)", "aliases": ["거래 원장", "원장"], "is": "돈이나 포인트가 움직일 때마다 한 건씩 더하기만 하는 기록입니다. 적은 것을 고치거나 지우지 않습니다.", "chapter": "distributed-transactions/10-ledger", "only": ["distributed-transactions"]},
   {"term": "복식부기(double-entry bookkeeping)", "aliases": ["복식부기"], "is": "거래마다 나간 곳과 들어온 곳을 같은 금액으로 함께 적는 방법입니다.", "chapter": "distributed-transactions/10-ledger"},
-  {"term": "정산(settlement)", "aliases": ["정산"], "is": "결제사가 받은 돈에서 수수료와 환불을 빼고 우리에게 보내는 일입니다.", "chapter": "distributed-transactions/11-reconciliation", "only": ["distributed-transactions"]}
+  {"term": "정산(settlement)", "aliases": ["정산"], "is": "결제사가 받은 돈에서 수수료와 환불을 빼고 우리에게 보내는 일입니다.", "chapter": "distributed-transactions/11-reconciliation", "only": ["distributed-transactions"]},
+  {"term": "일관성 모델(consistency model)", "aliases": ["일관성 모델"], "is": "데이터가 여러 곳에 있을 때 어떤 읽기 결과가 나올 수 있고 어떤 것은 나오지 않는지 정한 약속입니다.", "chapter": "distributed-transactions/12-consistency"},
+  {"term": "linearizable", "aliases": ["linearizable", "linearizability"], "is": "데이터가 하나뿐인 것처럼 보이는 약속입니다. 쓰기가 끝난 뒤 시작한 읽기에는 그 값이나 더 새 값이 나옵니다.", "chapter": "distributed-transactions/12-consistency"}
 ]
