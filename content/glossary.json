@@ -1235,5 +1235,6 @@
   {"term": "보상(compensation)", "aliases": ["보상"], "is": "이미 커밋한 일을 지우지 않고, 그 효과를 없애는 새 일을 더하는 것입니다. 환불이나 재고 돌려주기가 예입니다.", "chapter": "distributed-transactions/05-saga", "only": ["distributed-transactions"]},
   {"term": "상태 전이(state transition)", "aliases": ["상태 전이", "전이"], "is": "한 상태에서 다른 상태로 바뀌는 일입니다. 허용할 것을 정해 두고 나머지는 막습니다.", "chapter": "distributed-transactions/06-state-machine", "only": ["distributed-transactions"]},
   {"term": "상태 머신(state machine)", "aliases": ["상태 머신"], "is": "가질 수 있는 상태와, 상태마다 일어날 수 있는 변화를 정해 둔 것입니다.", "chapter": "distributed-transactions/06-state-machine"},
-  {"term": "워크플로 엔진(workflow engine)", "aliases": ["워크플로 엔진"], "is": "여러 단계의 결과를 기록해 두고, 멈추면 끝난 단계는 건너뛰고 이어서 하게 해 주는 프로그램입니다.", "chapter": "distributed-transactions/07-stuck-states"}
+  {"term": "워크플로 엔진(workflow engine)", "aliases": ["워크플로 엔진"], "is": "여러 단계의 결과를 기록해 두고, 멈추면 끝난 단계는 건너뛰고 이어서 하게 해 주는 프로그램입니다.", "chapter": "distributed-transactions/07-stuck-states"},
+  {"term": "웹훅(webhook)", "aliases": ["웹훅", "webhook"], "is": "일이 생겼을 때 상대 서버가 우리가 알려 준 주소로 보내는 요청입니다. 늦거나 겹치거나 오지 않을 수 있습니다.", "chapter": "distributed-transactions/08-external-state", "only": ["distributed-transactions"]}
 ]
