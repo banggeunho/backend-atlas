@@ -1532,5 +1532,6 @@
   {"term": "상위 호환(forward compatible)", "aliases": ["상위 호환"], "is": "옛것이 새것이 만든 것을 읽을 수 있는 성질입니다.", "chapter": "service-evolution/08-versioning", "only": ["service-evolution"]},
   {"term": "계약 테스트(contract test)", "aliases": ["계약 테스트"], "is": "받는 쪽이 쓰는 모양을 적고, 보내는 쪽의 진짜 결과와 견주는 테스트입니다.", "chapter": "service-evolution/09-contract-test", "only": ["service-evolution"]},
   {"term": "스트랭글러 피그(strangler fig)", "aliases": ["스트랭글러 피그"], "is": "옛 시스템 앞에 갈림길을 두고 기능을 하나씩 새것으로 옮겨 가는 방법입니다.", "chapter": "service-evolution/10-strangler", "only": ["service-evolution"]},
-  {"term": "그림자 실행", "aliases": ["그림자 실행"], "is": "같은 요청을 새것에도 보내 답만 견주고 쓰지는 않는 방법입니다.", "chapter": "service-evolution/10-strangler", "only": ["service-evolution"]}
+  {"term": "그림자 실행", "aliases": ["그림자 실행"], "is": "같은 요청을 새것에도 보내 답만 견주고 쓰지는 않는 방법입니다.", "chapter": "service-evolution/10-strangler", "only": ["service-evolution"]},
+  {"term": "분산 모놀리스(distributed monolith)", "aliases": ["분산 모놀리스"], "is": "서비스는 나뉘었는데 배포와 고장은 하나처럼 함께 움직이는 모습입니다.", "chapter": "service-evolution/12-merge-back", "only": ["service-evolution"]}
 ]
