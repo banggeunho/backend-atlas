@@ -1467,5 +1467,6 @@
   {"term": "NFKC", "aliases": ["NFKC"], "is": "NFC에 더해 전각 글자처럼 모양만 다른 글자도 하나로 맞추는 방법입니다. 원래 모양은 잃습니다.", "chapter": "api-contract/06-text", "only": ["api-contract"]},
   {"term": "PATCH", "aliases": ["PATCH"], "is": "자료의 일부만 고칠 때 쓰는 HTTP 메서드입니다. 보내지 않은 칸은 그대로 둡니다.", "chapter": "api-contract/07-json", "only": ["api-contract"]},
   {"term": "커서(API 목록)", "aliases": ["커서"], "is": "다음 쪽을 어디서 이어 갈지 적은 글자입니다. 받은 쪽은 뜻을 풀지 않고 그대로 돌려줍니다.", "chapter": "api-contract/08-pagination", "only": ["api-contract"]},
-  {"term": "안정된 순서", "aliases": ["안정된 순서"], "is": "같은 값이 있어도 늘 같은 차례가 나오는 정렬입니다. 겹치지 않는 번호를 뒤에 붙여 만듭니다.", "chapter": "api-contract/08-pagination", "only": ["api-contract"]}
+  {"term": "안정된 순서", "aliases": ["안정된 순서"], "is": "같은 값이 있어도 늘 같은 차례가 나오는 정렬입니다. 겹치지 않는 번호를 뒤에 붙여 만듭니다.", "chapter": "api-contract/08-pagination", "only": ["api-contract"]},
+  {"term": "오류의 이름", "aliases": ["오류의 이름"], "is": "프로그램이 읽고 할 일을 정하는, 바뀌지 않는 짧은 글자입니다. 사람이 읽는 문장과 따로 둡니다.", "chapter": "api-contract/09-errors", "only": ["api-contract"]}
 ]
