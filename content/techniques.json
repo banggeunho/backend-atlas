@@ -979,6 +979,42 @@
       "caution": "멈춘 뒤가 비면 하던 일이 어중간하게 남습니다. 어디까지 했는지 적어 두고 사람에게 넘깁니다.",
       "chapters": [{ "chapter": "llm/13-agent" }],
       "related": ["retry-budget", "deadline-propagation"]
+    },
+    {
+      "id": "golden-master",
+      "name": "지금 답을 적어 두고 고치기",
+      "original": "characterization test, golden master",
+      "keywords": ["레거시", "리팩터링", "테스트 없음", "옛 코드", "배송비"],
+      "group": "live",
+      "when": "테스트도 설명도 없는 코드를 고쳐야 하는데, 지금 무엇을 하는지 아는 사람이 없습니다.",
+      "how": "실제로 온 입력과 만든 입력을 넣어 지금의 답을 그대로 적어 둡니다. 고친 코드의 답과 견주고, 다른 것마다 지킬지 고칠지 정합니다.",
+      "caution": "지금의 답에는 버그도 들어 있습니다. 똑같이 옮긴 다음에 버그를 따로 고칩니다. 손님을 알아볼 수 있는 칸은 꺼내지 않습니다.",
+      "chapters": [{ "chapter": "code-structure/14-legacy" }],
+      "related": ["shadow-run", "expand-contract"]
+    },
+    {
+      "id": "property-test",
+      "name": "늘 지켜야 할 규칙으로 시험하기",
+      "original": "property-based testing",
+      "keywords": ["fast-check", "무작위", "환불", "순서", "불변식"],
+      "group": "consistent",
+      "when": "손으로 적은 예는 모두 통과하는데, 생각하지 못한 순서에서 돈이 틀립니다.",
+      "how": "답을 하나씩 적는 대신 언제나 참이어야 할 규칙을 적습니다. 입력과 순서를 수백 가지 만들어 넣고 규칙이 깨지는 것을 찾습니다.",
+      "caution": "규칙이 코드와 같은 뜻으로 틀리면 둘 다 조용합니다. 뜻을 알리는 예도 몇 개 남깁니다.",
+      "chapters": [{ "chapter": "code-structure/12-property" }],
+      "related": ["reconciliation", "golden-master"]
+    },
+    {
+      "id": "forced-order",
+      "name": "겹치는 순서를 정해 보기",
+      "original": "deterministic interleaving",
+      "keywords": ["흔들리는 테스트", "flaky", "동시성", "경쟁 조건", "재고"],
+      "group": "consistent",
+      "when": "둘이 겹칠 때만 틀리는 코드라, 테스트가 스무 번에 한 번만 실패합니다.",
+      "how": "한 요청이 값을 읽은 뒤 멈추게 하고, 그사이 다른 요청을 보낸 다음 멈춘 것을 풉니다. 우연히 겹치기를 기다리지 않습니다.",
+      "caution": "둘째 요청도 읽었거나 락을 기다리는 것을 확인한 뒤 풉니다. 고친 코드에서 끝나지 않을 수 있으니 시간 한도를 둡니다.",
+      "chapters": [{ "chapter": "code-structure/10-flaky" }],
+      "related": ["conditional-update", "lock-ordering"]
     }
   ]
 }
