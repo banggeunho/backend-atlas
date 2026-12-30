@@ -452,10 +452,10 @@
   {"term": "라운드 로빈(round robin)", "aliases": ["round_robin", "round robin"], "is": "여러 서버를 차례로 돌아가며 고르는 분배 방법입니다.", "chapter": "network/08-grpc"},
   {"term": "락 스트라이핑(lock striping)", "aliases": ["락 스트라이핑", "lock striping"], "is": "데이터를 여러 묶음으로 나누고 묶음마다 락을 따로 두는 방법입니다. 서로 기다리는 일이 줄어듭니다.", "chapter": "linux/05-locks"},
   {"term": "락(lock)", "aliases": ["락"], "is": "다른 스레드가 끼어들지 못하게 막는 장치입니다. 누가 쥐고 있으면 놓을 때까지 기다립니다.", "chapter": "linux/05-locks", "only": ["linux"]},
-  {"term": "락(데이터베이스)", "aliases": ["락"], "is": "한 작업이 쓰는 데이터를 다른 작업이 동시에 바꾸지 못하게 막는 장치입니다. 다른 작업은 풀릴 때까지 기다립니다.", "chapter": "transactions/02-lost-update", "only": ["network", "aws-network", "transactions", "data-structures", "postgresql", "distributed-transactions", "data-collection"]},
+  {"term": "락(데이터베이스)", "aliases": ["락"], "is": "한 작업이 쓰는 데이터를 다른 작업이 동시에 바꾸지 못하게 막는 장치입니다. 다른 작업은 풀릴 때까지 기다립니다.", "chapter": "transactions/02-lost-update", "only": ["network", "aws-network", "transactions", "data-structures", "postgresql", "distributed-transactions", "data-collection", "observability", "capacity", "data-split", "reliability", "traffic"]},
   {"term": "런타임(runtime)", "aliases": ["런타임"], "is": "언어로 쓴 코드를 실행하고 메모리와 스레드를 관리해 주는 프로그램입니다.", "chapter": "linux/02-cpu-throttling"},
   {"term": "레이블(label)", "aliases": ["레이블"], "is": "웹 방화벽의 규칙이 조건에 맞은 요청에 붙이는 이름표입니다. 뒤에 있는 규칙이 이 이름표를 보고 막을지 정할 수 있습니다.", "chapter": "aws-network/03-waf", "only": ["aws-network"]},
-  {"term": "레플리카(replica)", "aliases": ["레플리카"], "is": "원본 데이터베이스의 변경을 받아 같은 데이터를 유지하는 복제본입니다. 읽기를 나누거나 원본이 멈췄을 때 대신합니다.", "chapter": "network/00-request-path", "only": ["network", "linux", "aws-network", "node", "postgresql", "transactions", "redis", "data-structures", "containers", "distributed-transactions"]},
+  {"term": "레플리카(replica)", "aliases": ["레플리카"], "is": "원본 데이터베이스의 변경을 받아 같은 데이터를 유지하는 복제본입니다. 읽기를 나누거나 원본이 멈췄을 때 대신합니다.", "chapter": "network/00-request-path", "only": ["network", "linux", "aws-network", "node", "postgresql", "transactions", "redis", "data-structures", "containers", "distributed-transactions", "data-collection", "capacity", "data-split", "reliability", "traffic"]},
   {"term": "로그인 대입 공격", "aliases": ["로그인 대입 공격"], "is": "계정과 비밀번호 조합을 바꿔 가며 계속 로그인을 시도하는 공격입니다. 다른 곳에서 유출된 정보를 넣어 보기도 합니다.", "chapter": "aws-network/03-waf"},
   {"term": "로그인 세션", "aliases": ["로그인 세션"], "is": "누가 로그인했는지 서버가 기억해 두는 정보입니다. 브라우저는 보통 이 정보를 찾는 값을 쿠키로 보냅니다.", "chapter": "aws-network/07-load-balancing"},
   {"term": "로드 밸런서 노드", "aliases": ["ALB 노드", "ALB의 노드"], "is": "로드 밸런서가 가용 영역마다 두는, 요청을 실제로 받는 장비입니다. 클라이언트는 이 가운데 하나에 접속합니다.", "chapter": "aws-network/07-load-balancing"},
@@ -626,7 +626,7 @@
   {"term": "장애 조치(failover)", "aliases": ["장애 조치", "failover", "장애 전환"], "is": "쓰던 서버나 데이터베이스가 멈췄을 때 준비해 둔 다른 것이 역할을 넘겨받는 일입니다.", "chapter": "network/00-request-path"},
   {"term": "재검증(revalidation)", "aliases": ["재검증"], "is": "저장 시간이 끝난 응답을 버리기 전에, 바뀌었는지 원본 서버에 확인하는 일입니다. 그대로라면 본문을 다시 받지 않습니다.", "chapter": "aws-network/02-cloudfront-cache"},
   {"term": "재귀 리졸버(recursive resolver)", "aliases": ["재귀 리졸버", "recursive resolver"], "is": "여러 DNS 서버에 차례로 물어 최종 IP 주소를 찾아 주는 DNS 서버입니다. 찾은 답을 캐시해 다음 질문에 다시 씁니다.", "chapter": "network/01-dns-and-failover"},
-  {"term": "재시도(retry)", "aliases": ["재시도"], "is": "실패한 요청을 다시 보내는 일입니다. 이미 처리된 요청이면 같은 일이 두 번 일어날 수 있습니다.", "chapter": "network/05-timeouts-retries", "only": ["network", "aws-network", "transactions", "postgresql", "distributed-transactions"]},
+  {"term": "재시도(retry)", "aliases": ["재시도"], "is": "실패한 요청을 다시 보내는 일입니다. 이미 처리된 요청이면 같은 일이 두 번 일어날 수 있습니다.", "chapter": "network/05-timeouts-retries", "only": ["network", "aws-network", "transactions", "postgresql", "distributed-transactions", "reliability", "traffic"]},
   {"term": "재암호화(re-encryption)", "aliases": ["재암호화", "re-encryption"], "is": "앞단에서 암호를 푼 요청을 새 암호화 연결로 뒤쪽 서버에 넘기는 방식입니다.", "chapter": "network/06-tls-certificates"},
   {"term": "재전송 공격(replay attack)", "aliases": ["재전송 공격", "replay attack"], "is": "남이 보낸 데이터를 복사해 두었다가 그대로 다시 보내는 공격입니다. 내용을 읽지 못해도 같은 요청이 두 번 실행될 수 있습니다.", "chapter": "network/10-http3"},
   {"term": "재전송 타이머", "aliases": ["재전송 타이머(RTO)", "재전송 타이머"], "is": "받았다는 답을 얼마나 기다렸다가 데이터를 다시 보낼지 재는 타이머입니다. TCP에서는 RTO라고 부릅니다.", "chapter": "network/03-throughput"},
@@ -1039,7 +1039,7 @@
   {"term": "noeviction", "aliases": ["noeviction"], "is": "Redis의 메모리가 한도에 닿았을 때 키를 지우지 않고 메모리가 더 필요한 쓰기 명령을 오류로 거절하는 설정입니다.", "chapter": "data-structures/12-design-practice"},
   {"term": "Top-K(근사)", "aliases": ["근사 Top-K"], "is": "모든 항목을 적지 않고 정해진 크기의 칸과 작은 목록으로 많이 나온 항목 k개를 어림해 고르는 방법입니다.", "chapter": "data-structures/12-design-practice"},
   {"term": "분석용 DB", "aliases": ["분석용 DB"], "is": "서비스의 요청을 처리하는 DB와 따로, 이벤트의 기록을 모아 많은 행을 한꺼번에 집계하는 데 쓰는 DB입니다.", "chapter": "data-structures/12-design-practice"},
-  {"term": "제약(constraint)", "aliases": ["제약"], "is": "저장되는 값이 지켜야 할 규칙을 테이블에 적어 둔 것입니다. 어긋나는 저장은 DB가 거절합니다.", "chapter": "postgresql/01-constraints", "only": ["postgresql", "distributed-transactions"]},
+  {"term": "제약(constraint)", "aliases": ["제약"], "is": "저장되는 값이 지켜야 할 규칙을 테이블에 적어 둔 것입니다. 어긋나는 저장은 DB가 거절합니다.", "chapter": "postgresql/01-constraints", "only": ["postgresql", "distributed-transactions", "traffic"]},
   {"term": "EXCLUDE 제약(exclusion constraint)", "aliases": ["EXCLUDE"], "is": "어떤 두 행도 정한 조건에 함께 걸리지 못하게 하는 PostgreSQL의 제약입니다. 기간이 겹치는 예약을 막을 때 씁니다.", "chapter": "postgresql/01-constraints"},
   {"term": "GiST", "aliases": ["GiST"], "is": "범위가 겹치는지처럼 한 줄로 정렬해서는 찾기 어려운 조건에 쓰는 PostgreSQL의 인덱스입니다.", "chapter": "postgresql/01-constraints"},
   {"term": "참조 무결성(referential integrity)", "aliases": ["참조 무결성"], "is": "다른 행을 가리키는 값이 늘 실제로 있는 행을 가리키는 상태입니다.", "chapter": "postgresql/01-constraints"},
@@ -1329,5 +1329,5 @@
   {"term": "카오스 엔지니어링(chaos engineering)", "aliases": ["카오스 엔지니어링"], "is": "견디는지 보려고 작게 고장을 넣어 확인하는 일입니다.", "chapter": "reliability/13-postmortem", "only": ["reliability"]},
   {"term": "준안정 장애(metastable failure)", "aliases": ["준안정 장애", "스스로 이어지는 장애"], "is": "시작한 까닭이 사라져도 재시도나 쌓인 일이 계속 이어 가는 장애입니다.", "chapter": "reliability/11-recovery", "only": ["reliability"]},
   {"term": "적체(backlog)", "aliases": ["적체"], "is": "처리하지 못하고 쌓인 일입니다.", "chapter": "reliability/11-recovery", "only": ["reliability"]},
-  {"term": "일꾼(worker)", "aliases": ["일꾼"], "is": "큐에서 일을 꺼내 처리하는 프로그램입니다.", "chapter": "reliability/04-bulkhead", "only": ["reliability"]}
+  {"term": "일꾼(worker)", "aliases": ["일꾼"], "is": "큐에서 일을 꺼내 처리하는 프로그램입니다.", "chapter": "reliability/04-bulkhead", "only": ["reliability", "traffic"]}
 ]
