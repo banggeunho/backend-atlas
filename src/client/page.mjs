@@ -1,5 +1,5 @@
 import { reduce, start } from './player-state.mjs';
-import { matches } from './technique-search.mjs';
+import { mountSearch } from './search-list.mjs';
 
 const STEP_MS = 2600;
 
@@ -93,40 +93,13 @@ const mountPractice = (root) => {
   cases.forEach((c) => mountCase(c, onAnswer));
 };
 
-const mountTechniques = (root) => {
-  const search = root.querySelector('[data-search]');
-  const input = search.querySelector('input');
-  const result = root.querySelector('[data-result]');
-  const groups = [...root.querySelectorAll('[data-group]')];
-  const cards = [...root.querySelectorAll('[data-technique]')];
-
-  const paintGroup = (group) => {
-    group.hidden = !group.querySelector('[data-technique]:not([hidden])');
-  };
-
-  const filter = () => {
-    cards.forEach((c) => { c.hidden = !matches(c.dataset.technique, input.value); });
-    groups.forEach(paintGroup);
-    const found = cards.filter((c) => !c.hidden).length;
-    result.textContent = found ? `기법 ${found}개` : '맞는 기법이 없습니다. 더 짧은 낱말로 찾아보세요.';
-  };
-
-  // 검색으로 숨긴 기법을 가리키는 링크도 열리도록, 이동하기 전에 검색을 비운다.
-  const reveal = (hash) => {
-    const target = document.getElementById(hash.slice(1));
-    if (!target) return;
-    if (target.closest('[hidden]')) input.value = '';
-    filter();
-    if (target.matches('details')) target.open = true;
-  };
-
-  input.addEventListener('input', filter);
-  root.querySelectorAll('a[href^="#"]').forEach((a) => a.addEventListener('click', () => reveal(a.hash)));
-  window.addEventListener('hashchange', () => reveal(location.hash));
-  search.hidden = false;
-  filter();
-  reveal(location.hash);
-};
+const mountTechniques = (root) =>
+  mountSearch(root, {
+    item: '[data-technique]',
+    groups: '[data-group]',
+    wordsOf: (card) => card.dataset.technique,
+    say: (found) => (found ? `기법 ${found}개` : '맞는 기법이 없습니다. 더 짧은 낱말로 찾아보세요.'),
+  });
 
 document.querySelectorAll('[data-techniques]').forEach(mountTechniques);
 document.querySelectorAll('[data-practice]').forEach(mountPractice);
