@@ -1599,5 +1599,6 @@
   {"term": "프로젝션(ClickHouse)", "aliases": ["프로젝션"], "is": "같은 표의 파트 안에 다른 순서나 집계로 한 벌 더 저장한 것입니다.", "chapter": "clickhouse/09-second-order", "only": ["clickhouse"]},
   {"term": "해시 조인(ClickHouse)", "aliases": ["해시 조인"], "is": "한쪽 표를 메모리에 올려 번호로 찾게 하고 다른 쪽을 흘려보내며 맞추는 조인입니다.", "chapter": "clickhouse/10-join", "only": ["clickhouse"]},
   {"term": "뮤테이션(ClickHouse)", "aliases": ["뮤테이션"], "is": "이미 쓴 파트를 고친 새 파트로 바꾸는 작업입니다. 표마다 차례로 돌아갑니다.", "chapter": "clickhouse/11-delete", "only": ["clickhouse"]},
-  {"term": "Keeper", "aliases": ["Keeper"], "is": "어떤 파트가 있고 어떤 순서인지 여러 서버가 함께 보는 기록부입니다. 줄 자체는 담지 않습니다.", "chapter": "clickhouse/12-replica", "only": ["clickhouse"]}
+  {"term": "Keeper", "aliases": ["Keeper"], "is": "어떤 파트가 있고 어떤 순서인지 여러 서버가 함께 보는 기록부입니다. 줄 자체는 담지 않습니다.", "chapter": "clickhouse/12-replica", "only": ["clickhouse"]},
+  {"term": "query_log", "aliases": ["query_log"], "is": "서버가 돌린 조회와 읽은 줄, 메모리, 걸린 시간을 남기는 ClickHouse의 표입니다.", "chapter": "clickhouse/13-diagnosis", "only": ["clickhouse"]}
 ]
