@@ -2,7 +2,7 @@
 import { openChapter } from '../kafka-common/manuscript.mjs';
 
 const load = (chapter, title, names, scope = {}) => openChapter(`reliability/${chapter}`).evaluate(title, scope, names);
-const { makeBreaker } = await load('03-breaker', '막고 시험하고 다시 여는 차단기', ['makeBreaker']);
+const { makeBreaker } = await load('03-breaker', '막고 시험하고 다시 푸는 차단기', ['makeBreaker']);
 const { makeLimit } = await load('04-bulkhead', '상대마다 자리 정하기', ['makeLimit']);
 const { openPage } = await load('05-degrade', '없어도 되는 칸을 가려 부르기', ['openPage']);
 const { canOrder } = await load('05-degrade', '모를 때 주문을 받을지 정하기', ['canOrder']);
