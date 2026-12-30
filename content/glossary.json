@@ -1372,5 +1372,7 @@
   {"term": "sub(사용자 번호)", "aliases": ["sub"], "is": "만든 곳에서 그 사람에게 준, 바뀌지 않는 번호를 적는 칸입니다.", "chapter": "security/08-social-login", "only": ["security"]},
   {"term": "행 수준 보안(row-level security)", "aliases": ["행 수준 보안"], "is": "DB가 정한 조건에 맞는 줄만 보이고 고칠 수 있게 하는 기능입니다.", "chapter": "security/09-ownership"},
   {"term": "바인딩(parameter binding)", "aliases": ["바인딩"], "is": "쿼리의 글과 값을 따로 보내는 방법입니다. 값이 쿼리의 문법으로 읽히지 않습니다.", "chapter": "security/10-injection", "only": ["security"]},
-  {"term": "허용 목록(allowlist)", "aliases": ["허용 목록"], "is": "받아들일 것만 적어 둔 목록입니다. 없는 것은 모두 거절합니다.", "chapter": "security/10-injection"}
+  {"term": "허용 목록(allowlist)", "aliases": ["허용 목록"], "is": "받아들일 것만 적어 둔 목록입니다. 없는 것은 모두 거절합니다.", "chapter": "security/10-injection"},
+  {"term": "CSP(Content Security Policy)", "aliases": ["CSP"], "is": "화면에서 어떤 코드와 파일을 쓸 수 있는지 브라우저에 알려 주는 응답 헤더입니다.", "chapter": "security/11-xss"},
+  {"term": "DOM", "aliases": ["DOM"], "is": "브라우저가 읽은 화면을 요소들의 나무로 담아 둔 것입니다. JavaScript가 이것을 고쳐 화면을 바꿉니다.", "chapter": "security/11-xss"}
 ]
