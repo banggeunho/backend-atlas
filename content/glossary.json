@@ -1493,5 +1493,8 @@
   {"term": "의존성 주입(dependency injection)", "aliases": ["의존성 주입"], "is": "코드가 쓸 것을 안에서 만들지 않고 밖에서 받는 방법입니다. 테스트에서는 다른 것을 넣어 줄 수 있습니다.", "chapter": "code-structure/01-injection", "only": ["code-structure"]},
   {"term": "숨은 입력", "aliases": ["숨은 입력"], "is": "인자로 받지 않았는데 결과를 바꾸는 것입니다. 현재 시각, 무작위 값, 환경 변수가 있습니다.", "chapter": "code-structure/01-injection", "only": ["code-structure"]},
   {"term": "유스케이스(use case)", "aliases": ["유스케이스"], "is": "손님이 하려는 일 하나를 순서대로 맡는 코드입니다. 주문하기와 취소하기가 하나씩입니다.", "chapter": "code-structure/02-boundaries", "only": ["code-structure"]},
-  {"term": "도메인(domain)", "aliases": ["도메인"], "is": "프로그램이 다루는 일 자체를 말합니다. 인터넷 주소의 도메인과는 다른 뜻입니다.", "chapter": "code-structure/02-boundaries", "only": ["code-structure"]}
+  {"term": "도메인(domain)", "aliases": ["도메인"], "is": "프로그램이 다루는 일 자체를 말합니다. 인터넷 주소의 도메인과는 다른 뜻입니다.", "chapter": "code-structure/02-boundaries", "only": ["code-structure"]},
+  {"term": "NestJS", "aliases": ["NestJS"], "is": "Node.js에서 서버를 만드는 틀입니다. 모듈로 나누고 필요한 것을 생성자에 넣어 줍니다.", "chapter": "code-structure/03-cycles", "only": ["code-structure"]},
+  {"term": "프로바이더(provider)", "aliases": ["프로바이더"], "is": "NestJS가 만들어 필요한 곳에 넣어 주는 객체입니다.", "chapter": "code-structure/03-cycles", "only": ["code-structure"]},
+  {"term": "순환 의존", "aliases": ["순환 의존"], "is": "두 코드가 서로를 불러 써서 어느 쪽도 먼저 만들 수 없는 상태입니다.", "chapter": "code-structure/03-cycles", "only": ["code-structure"]}
 ]
