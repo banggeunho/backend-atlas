@@ -1318,5 +1318,6 @@
   {"term": "백필(backfill)", "aliases": ["백필"], "is": "새로 만든 컬럼이나 테이블에 이미 있던 데이터를 나중에 채워 넣는 일입니다.", "chapter": "data-split/08-backfill", "only": ["data-split"]},
   {"term": "논리 복제(logical replication)", "aliases": ["논리 복제"], "is": "행이 어떻게 바뀌었는지를 다른 DB로 보내 따라가게 하는 방법입니다. 버전이 다른 DB로도 보낼 수 있습니다.", "chapter": "data-split/09-online-copy", "only": ["data-split"]},
   {"term": "publication", "aliases": ["publication"], "is": "PostgreSQL의 논리 복제에서 내보낼 테이블과 행을 정해 둔 것입니다. 받는 DB가 이것을 구독합니다.", "chapter": "data-split/09-online-copy", "only": ["data-split"]},
-  {"term": "REPLICA IDENTITY", "aliases": ["REPLICA IDENTITY"], "is": "PostgreSQL이 고치거나 지운 행을 받는 쪽에 알릴 때, 어느 컬럼으로 그 행을 가리킬지 정한 것입니다.", "chapter": "data-split/09-online-copy", "only": ["data-split"]}
+  {"term": "REPLICA IDENTITY", "aliases": ["REPLICA IDENTITY"], "is": "PostgreSQL이 고치거나 지운 행을 받는 쪽에 알릴 때, 어느 컬럼으로 그 행을 가리킬지 정한 것입니다.", "chapter": "data-split/09-online-copy", "only": ["data-split"]},
+  {"term": "거꾸로 흘리기", "aliases": ["거꾸로 흘리기"], "is": "저장을 새 DB로 넘긴 뒤 그 변경을 옛 DB로 보내 두는 것입니다. 되돌아가도 새 데이터를 잃지 않습니다.", "chapter": "data-split/10-cutover", "only": ["data-split"]}
 ]
