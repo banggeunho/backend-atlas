@@ -1461,5 +1461,8 @@
   {"term": "일광 절약 시간(DST)", "aliases": ["일광 절약 시간"], "is": "여름에 시계를 한 시간 앞당기는 제도입니다. 바뀌는 날에는 없는 시각과 두 번 오는 시각이 생깁니다.", "chapter": "api-contract/04-future-time", "only": ["api-contract"]},
   {"term": "시간대의 이름(IANA)", "aliases": ["시간대의 이름"], "is": "Asia/Seoul처럼 지역의 시각 규칙을 가리키는 이름입니다. +09:00 같은 차이만 적는 것과 다릅니다.", "chapter": "api-contract/04-future-time", "only": ["api-contract"]},
   {"term": "안전한 정수(safe integer)", "aliases": ["안전한 정수"], "is": "JavaScript의 숫자가 하나도 빠짐없이 적을 수 있는 정수의 범위입니다. 9007199254740991까지입니다.", "chapter": "api-contract/05-identifiers", "only": ["api-contract"]},
-  {"term": "UUID", "aliases": ["UUID"], "is": "서로 묻지 않고 만들어도 겹치지 않을 만큼 긴 번호입니다. 7판은 만든 시각이 앞에 있습니다.", "chapter": "api-contract/05-identifiers", "only": ["api-contract"]}
+  {"term": "UUID", "aliases": ["UUID"], "is": "서로 묻지 않고 만들어도 겹치지 않을 만큼 긴 번호입니다. 7판은 만든 시각이 앞에 있습니다.", "chapter": "api-contract/05-identifiers", "only": ["api-contract"]},
+  {"term": "유니코드(Unicode)", "aliases": ["유니코드"], "is": "세계의 글자마다 번호를 붙인 표준입니다. 보이는 글자 하나가 번호 여러 개일 수 있습니다.", "chapter": "api-contract/06-text", "only": ["api-contract"]},
+  {"term": "NFC", "aliases": ["NFC"], "is": "풀어 적은 글자를 합친 모양으로 맞추는 방법입니다. ㄱ과 ㅏ로 나뉜 것을 가로 만듭니다.", "chapter": "api-contract/06-text", "only": ["api-contract"]},
+  {"term": "NFKC", "aliases": ["NFKC"], "is": "NFC에 더해 전각 글자처럼 모양만 다른 글자도 하나로 맞추는 방법입니다. 원래 모양은 잃습니다.", "chapter": "api-contract/06-text", "only": ["api-contract"]}
 ]
