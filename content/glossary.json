@@ -1260,5 +1260,7 @@
   {"term": "URL 대기열(URL frontier)", "aliases": ["URL 대기열"], "is": "크롤러가 앞으로 요청할 주소와 다시 갈 때를 적어 둔 표입니다.", "chapter": "data-collection/06-crawler-structure"},
   {"term": "사이트맵(sitemap)", "aliases": ["사이트맵", "sitemap"], "is": "사이트가 자기 페이지의 주소를 적어 둔 파일입니다. 검색 엔진과 크롤러가 주소를 찾는 데 씁니다.", "chapter": "data-collection/06-crawler-structure"},
   {"term": "원문", "aliases": ["원문"], "is": "판매처에서 받은 그대로 저장한 답입니다. 바꾸는 코드가 틀렸을 때 여기서 다시 만듭니다.", "chapter": "data-collection/07-raw-storage", "only": ["data-collection"]},
-  {"term": "수집 기록", "aliases": ["수집 기록"], "is": "어느 상품을 언제 무슨 조건으로 물었고 어떤 답을 받았는지 요청마다 한 줄씩 적은 표입니다.", "chapter": "data-collection/07-raw-storage", "only": ["data-collection"]}
+  {"term": "수집 기록", "aliases": ["수집 기록"], "is": "어느 상품을 언제 무슨 조건으로 물었고 어떤 답을 받았는지 요청마다 한 줄씩 적은 표입니다.", "chapter": "data-collection/07-raw-storage", "only": ["data-collection"]},
+  {"term": "공통 모델", "aliases": ["공통 모델"], "is": "판매처마다 이름과 뜻이 다른 값을 우리가 정한 하나의 이름과 뜻으로 맞춘 모양입니다.", "chapter": "data-collection/08-common-model", "only": ["data-collection"]},
+  {"term": "규칙 버전", "aliases": ["규칙 버전"], "is": "원문을 바꾸는 규칙을 고칠 때마다 하나씩 늘리는 번호입니다. 값이 어느 규칙으로 만들어졌는지 알 수 있습니다.", "chapter": "data-collection/08-common-model", "only": ["data-collection"]}
 ]
