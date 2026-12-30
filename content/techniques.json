@@ -77,7 +77,7 @@
       "when": "실패한 요청을 곧바로 되풀이해, 과부하가 걸린 서버가 회복하지 못합니다.",
       "how": "다시 시도할 때마다 기다리는 시간을 일정한 배수로 늘리고 상한을 둡니다. 흔히 두 배씩 늘립니다.",
       "caution": "모두 같은 간격으로 기다리면 또 한순간에 몰리므로 지터를 함께 씁니다. 재시도 횟수와 전체 시간에도 상한을 두고, 다시 해도 같은 오류는 재시도하지 않습니다.",
-      "chapters": [{ "chapter": "network/05-timeouts-retries" }, { "chapter": "transactions/02-lost-update" }, { "chapter": "kafka/10-poison-messages" }, { "chapter": "batch/06-partial-failure" }],
+      "chapters": [{ "chapter": "network/05-timeouts-retries" }, { "chapter": "transactions/02-lost-update" }, { "chapter": "kafka/10-poison-messages" }, { "chapter": "batch/06-partial-failure" }, { "chapter": "reliability/02-retry" }],
       "related": ["jitter", "idempotency-key", "circuit-breaker"]
     },
     {
@@ -149,7 +149,7 @@
       "when": "처리할 수 있는 양보다 요청이 많아 대부분의 응답이 제한 시간을 넘깁니다.",
       "how": "받는 서버가 감당할 양을 정해 두고, 넘는 요청은 더 기다리게 하지 않고 일을 시작하기 전에 거절합니다.",
       "caution": "거절당한 쪽이 곧바로 다시 보내면 더 몰립니다. 언제 다시 보낼지 알려 주고, 헬스 체크는 거절하지 않습니다.",
-      "chapters": [{ "chapter": "capacity/08-headroom" }, { "chapter": "network/11-design-practice" }, { "chapter": "linux/15-design-practice" }, { "upcoming": "대규모 트래픽" }],
+      "chapters": [{ "chapter": "capacity/08-headroom" }, { "chapter": "network/11-design-practice" }, { "chapter": "linux/15-design-practice" }, { "upcoming": "대규모 트래픽" }, { "chapter": "reliability/11-recovery" }],
       "related": ["deadline-propagation", "rate-limit", "backpressure"]
     },
     {
@@ -197,7 +197,7 @@
       "when": "사용자는 이미 기다리기를 그만뒀는데 안쪽 서버는 그 요청을 계속 처리합니다.",
       "how": "언제까지 끝내야 하는지를 다음 서버에 함께 넘기고, 남은 시간이 모자라면 일을 시작하지 않습니다.",
       "caution": "이미 시작한 일은 코드가 확인해 멈춰야 합니다. 밖에서 온 값은 그대로 믿지 않고 자기 상한과 비교합니다.",
-      "chapters": [{ "chapter": "network/05-timeouts-retries" }, { "chapter": "network/08-grpc" }],
+      "chapters": [{ "chapter": "network/05-timeouts-retries" }, { "chapter": "network/08-grpc" }, { "chapter": "reliability/01-cancel" }],
       "related": ["load-shedding", "circuit-breaker"]
     },
     {
@@ -209,7 +209,7 @@
       "when": "계속 실패하는 서버를 부르느라 요청마다 타임아웃까지 기다립니다.",
       "how": "최근 실패가 기준을 넘으면 호출을 잠시 막고 바로 실패시킵니다. 시간이 지나면 몇 건만 보내 회복했는지 봅니다.",
       "caution": "기준이 너무 낮으면 잠깐의 오류에도 기능이 꺼집니다. 이미 보낸 호출은 끊지 못하므로 타임아웃을 따로 둡니다.",
-      "chapters": [{ "chapter": "network/05-timeouts-retries" }, { "upcoming": "안정성과 운영" }],
+      "chapters": [{ "chapter": "network/05-timeouts-retries" }, { "chapter": "reliability/03-breaker" }],
       "related": ["bulkhead", "deadline-propagation", "exponential-backoff"]
     },
     {
@@ -221,7 +221,7 @@
       "when": "부가 기능 하나가 느려지자 같은 커넥션 풀을 쓰는 핵심 기능까지 멈춥니다.",
       "how": "기능마다 커넥션 풀이나 동시 실행 한도를 나눠, 한쪽이 제 몫을 다 써도 다른 쪽의 몫을 남깁니다.",
       "caution": "한쪽이 놀아도 다른 쪽이 그 몫을 쓰지 못합니다. 핵심 기능과 부가 기능부터 나누고, 타임아웃도 함께 둡니다.",
-      "chapters": [{ "chapter": "network/05-timeouts-retries" }, { "chapter": "node/04-async-concurrency" }],
+      "chapters": [{ "chapter": "network/05-timeouts-retries" }, { "chapter": "node/04-async-concurrency" }, { "chapter": "reliability/04-bulkhead" }],
       "related": ["circuit-breaker", "concurrency-limit"]
     },
     {
@@ -293,7 +293,7 @@
       "when": "실패율 경보가 잠깐 튄 것에는 자주 울리고, 며칠씩 이어지는 적은 실패는 놓칩니다.",
       "how": "한 달에 실패해도 되는 양을 정하고 얼마나 빨리 쓰는지 봅니다. 긴 창과 짧은 창이 모두 넘을 때 깨우고, 천천히 쓰면 낮에 봅니다.",
       "caution": "요청이 적으면 한 건의 실패에도 울립니다. 서버가 꺼져 지표가 끊긴 것은 모르니 살아 있다는 신호를 함께 둡니다.",
-      "chapters": [{ "chapter": "observability/10-alarm-choice" }],
+      "chapters": [{ "chapter": "observability/10-alarm-choice" }, { "chapter": "reliability/06-slo" }],
       "related": ["heartbeat", "canary-release"]
     },
     {
@@ -617,7 +617,7 @@
       "when": "시험에서는 괜찮던 새 버전이 실제 요청에서 오류를 냅니다.",
       "how": "새 버전에 요청의 일부만 먼저 보내고, 오류 비율 같은 지표가 괜찮으면 나머지를 옮깁니다.",
       "caution": "그 일부의 사용자는 새 버전의 오류를 겪습니다. 결과만 견주려면 그림자 실행을 씁니다. 받는 요청이 적으면 오류 비율이 크게 흔들리고, 요청을 모두 받아야 드러나는 문제는 놓칠 수 있습니다.",
-      "chapters": [{ "chapter": "containers/11-design-practice" }, { "chapter": "containers/08-rollback" }],
+      "chapters": [{ "chapter": "containers/11-design-practice" }, { "chapter": "containers/08-rollback" }, { "chapter": "reliability/07-rollout" }],
       "related": ["shadow-run", "expand-contract"]
     },
     {
@@ -679,6 +679,66 @@
       "caution": "두 DB가 함께 저장을 받게 두지 않습니다. 시퀀스처럼 복제되지 않는 것은 따로 맞춥니다. 복제가 멈추면 새 DB에 변경 기록이 쌓입니다.",
       "chapters": [{ "chapter": "data-split/10-cutover" }, { "chapter": "data-split/09-online-copy" }],
       "related": ["expand-contract", "owner-check"]
+    },
+    {
+      "id": "retry-budget",
+      "name": "재시도에 예산 두기",
+      "original": "retry budget",
+      "keywords": ["재시도", "재시도 폭증", "장애 증폭", "부하 증가", "retry storm"],
+      "group": "contain",
+      "when": "상대가 아플 때 재시도가 겹쳐 요청이 몇 배로 늘고, 상대가 일어나지 못합니다.",
+      "how": "재시도를 첫 요청의 10~20%까지만 허용합니다. 예산을 다 쓰면 다시 부르지 않고 바로 실패를 돌려줍니다.",
+      "caution": "부르는 층마다 재시도하면 예산을 둬도 곱해집니다. 한 층에서만 합니다. 결제처럼 결과가 남는 일은 결과부터 확인합니다.",
+      "chapters": [{ "chapter": "reliability/02-retry" }, { "chapter": "reliability/11-recovery" }],
+      "related": ["exponential-backoff", "circuit-breaker", "idempotency-key"]
+    },
+    {
+      "id": "graceful-degradation",
+      "name": "없어도 되는 칸 비우기",
+      "original": "graceful degradation",
+      "keywords": ["기능 저하", "대체 응답", "fallback", "추천", "장애 전파", "빈 화면"],
+      "group": "contain",
+      "when": "없어도 되는 기능 하나가 멈췄을 뿐인데 화면 전체가 열리지 않습니다.",
+      "how": "칸마다 꼭 필요한지 미리 정합니다. 없어도 되는 칸이 답하지 않으면 그 칸만 비우고 나머지를 돌려줍니다.",
+      "caution": "모르는 것을 0이나 빈 목록으로 바꾸지 않습니다. 돈과 권한은 모르면 멈춥니다. 대신하는 길이 DB로 몰리지 않는지도 봅니다.",
+      "chapters": [{ "chapter": "reliability/05-degrade" }, { "chapter": "reliability/00-overview" }],
+      "related": ["bulkhead", "circuit-breaker"]
+    },
+    {
+      "id": "error-budget",
+      "name": "실패해도 되는 수 정하기",
+      "original": "error budget",
+      "keywords": ["SLO", "목표", "가용성", "99.9%", "배포 중단", "신뢰성"],
+      "group": "contain",
+      "when": "배포를 더 해도 되는지, 안정화부터 해야 하는지를 매번 말로 다툽니다.",
+      "how": "기간마다 실패해도 되는 요청의 수를 정하고 셉니다. 남으면 새 기능을 내고, 다 쓰면 미리 약속한 일을 멈춥니다.",
+      "caution": "다 썼을 때 무엇을 멈출지 약속하지 않으면 숫자만 남습니다. 요청이 적은 서비스는 몇 건만으로도 크게 흔들립니다.",
+      "chapters": [{ "chapter": "reliability/06-slo" }],
+      "related": ["burn-rate-alert", "canary-release"]
+    },
+    {
+      "id": "last-known-good",
+      "name": "마지막으로 되던 설정 쓰기",
+      "original": "last known good configuration",
+      "keywords": ["설정", "환경 변수", "기능 플래그", "잘못된 설정", "전체 장애"],
+      "group": "contain",
+      "when": "설정 한 줄을 잘못 넣자 모든 서버가 한꺼번에 멈춥니다.",
+      "how": "받는 서버가 형식과 범위를 확인합니다. 틀리면 버리고 마지막으로 되던 값을 계속 씁니다. 새 값은 한 대부터 넣습니다.",
+      "caution": "새 값을 버렸다는 사실을 알려야 합니다. 알리지 않으면 서버마다 다른 설정으로 도는 것을 모릅니다.",
+      "chapters": [{ "chapter": "reliability/08-config-change" }],
+      "related": ["canary-release", "static-stability"]
+    },
+    {
+      "id": "planned-fix",
+      "name": "옛 값을 적고 고치기",
+      "original": "plan, apply, and revert data fixes",
+      "keywords": ["데이터 보정", "대량 수정", "되돌리기", "UPDATE", "잘못된 데이터", "복구"],
+      "group": "consistent",
+      "when": "잘못 들어간 값 수만 개를 한 번에 고쳐야 하는데, 틀리면 되돌릴 길이 없습니다.",
+      "how": "먼저 고칠 행의 옛 값과 새 값을 목록에 적고 건수를 확인합니다. 그사이 안 바뀐 행만 묶음으로 고칩니다.",
+      "caution": "되돌릴 때도 우리가 바꾼 뒤 아무도 건드리지 않은 행만 되돌립니다. 밖으로 나간 알림이나 주문은 되돌아오지 않습니다.",
+      "chapters": [{ "chapter": "reliability/09-bulk-fix" }],
+      "related": ["conditional-update", "batched-delete"]
     }
   ]
 }
