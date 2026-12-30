@@ -1544,5 +1544,7 @@
   {"term": "tainted", "aliases": ["tainted"], "is": "만들었지만 제대로 됐는지 믿을 수 없다는 표시입니다. 다음에 지우고 다시 만듭니다.", "chapter": "infra-code/09-partial", "only": ["infra-code"]},
   {"term": "명시적 거부(explicit deny)", "aliases": ["명시적 거부", "explicit deny"], "is": "정책에 거부라고 적힌 줄이 요청에 맞는 것입니다. 허용이 몇 개 있어도 이깁니다.", "chapter": "infra-code/10-policy", "only": ["infra-code"]},
   {"term": "권한 한도(permissions boundary)", "aliases": ["권한 한도"], "is": "역할이 가질 수 있는 권한의 끝을 정한 정책입니다. 더 적어도 이 밖은 쓸 수 없습니다.", "chapter": "infra-code/10-policy", "only": ["infra-code"]},
-  {"term": "SCP(service control policy)", "aliases": ["SCP"], "is": "조직이 계정마다 할 수 있는 일의 끝을 정한 정책입니다. 권한을 주지는 않습니다.", "chapter": "infra-code/10-policy", "only": ["infra-code"]}
+  {"term": "SCP(service control policy)", "aliases": ["SCP"], "is": "조직이 계정마다 할 수 있는 일의 끝을 정한 정책입니다. 권한을 주지는 않습니다.", "chapter": "infra-code/10-policy", "only": ["infra-code"]},
+  {"term": "신뢰 정책(trust policy)", "aliases": ["신뢰 정책"], "is": "어떤 역할을 누가 맡을 수 있는지 적은 정책입니다.", "chapter": "infra-code/11-roles", "only": ["infra-code"]},
+  {"term": "iam:PassRole", "aliases": ["iam:PassRole", "PassRole"], "is": "역할을 ECS 같은 서비스에 넘겨 쓰게 하는 권한입니다. 넘길 역할의 이름을 적어 좁힙니다.", "chapter": "infra-code/11-roles", "only": ["infra-code"]}
 ]
