@@ -1329,5 +1329,6 @@
   {"term": "카오스 엔지니어링(chaos engineering)", "aliases": ["카오스 엔지니어링"], "is": "견디는지 보려고 작게 고장을 넣어 확인하는 일입니다.", "chapter": "reliability/13-postmortem", "only": ["reliability"]},
   {"term": "준안정 장애(metastable failure)", "aliases": ["준안정 장애", "스스로 이어지는 장애"], "is": "시작한 까닭이 사라져도 재시도나 쌓인 일이 계속 이어 가는 장애입니다.", "chapter": "reliability/11-recovery", "only": ["reliability"]},
   {"term": "적체(backlog)", "aliases": ["적체"], "is": "처리하지 못하고 쌓인 일입니다.", "chapter": "reliability/11-recovery", "only": ["reliability"]},
-  {"term": "일꾼(worker)", "aliases": ["일꾼"], "is": "큐에서 일을 꺼내 처리하는 프로그램입니다.", "chapter": "reliability/04-bulkhead", "only": ["reliability", "traffic"]}
+  {"term": "일꾼(worker)", "aliases": ["일꾼"], "is": "큐에서 일을 꺼내 처리하는 프로그램입니다.", "chapter": "reliability/04-bulkhead", "only": ["reliability", "traffic"]},
+  {"term": "번호표", "aliases": ["번호표"], "is": "줄을 선 차례를 적어 서명한 값입니다. 손님이 가지고 있다가 부른 번호와 견줍니다.", "chapter": "traffic/06-queue-number", "only": ["traffic"]}
 ]
