@@ -1359,5 +1359,9 @@
   {"term": "bcrypt", "aliases": ["bcrypt"], "is": "오래 쓰인 비밀번호 저장용 해시입니다. 느린 정도를 숫자로 정합니다.", "chapter": "security/04-passwords"},
   {"term": "NIST(미국 표준 기술 연구소)", "aliases": ["NIST"], "is": "암호와 인증을 어떻게 할지 지침을 내는 미국의 기관입니다. 여러 나라에서 참고합니다.", "chapter": "security/04-passwords"},
   {"term": "세션(로그인)", "aliases": ["세션"], "is": "로그인한 상태를 서버에 적어 둔 기록입니다. 브라우저는 그 기록의 번호만 갖습니다.", "chapter": "security/05-session-or-token", "only": ["security"]},
-  {"term": "JWT(JSON Web Token)", "aliases": ["JWT"], "is": "누구인지와 기한 같은 값을 적고 서명한 글입니다. 저장소에 묻지 않고 확인할 수 있습니다.", "chapter": "security/05-session-or-token"}
+  {"term": "JWT(JSON Web Token)", "aliases": ["JWT"], "is": "누구인지와 기한 같은 값을 적고 서명한 글입니다. 저장소에 묻지 않고 확인할 수 있습니다.", "chapter": "security/05-session-or-token"},
+  {"term": "쿠키(cookie)", "aliases": ["쿠키"], "is": "서버가 브라우저에 맡기는 작은 값입니다. 브라우저가 그 사이트로 보내는 요청에 저절로 붙입니다.", "chapter": "security/06-cookies"},
+  {"term": "CSRF(사이트 간 요청 위조)", "aliases": ["CSRF"], "is": "다른 사이트가 손님의 브라우저를 시켜 우리 사이트에 요청을 보내게 하는 공격입니다.", "chapter": "security/06-cookies"},
+  {"term": "SameSite", "aliases": ["SameSite"], "is": "다른 사이트에서 시작된 요청에 쿠키를 실을지 정하는 쿠키의 설정입니다.", "chapter": "security/06-cookies"},
+  {"term": "출처(origin)", "aliases": ["출처"], "is": "주소에서 프로토콜, 도메인, 포트를 합친 것입니다. 브라우저가 같은 곳인지 가르는 기준입니다.", "chapter": "security/06-cookies", "only": ["security"]}
 ]

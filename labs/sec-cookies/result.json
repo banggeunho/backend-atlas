@@ -1,0 +1,21 @@
+{
+  "browser": "Chrome 159",
+  "fresh": [
+    {"kind": "다른 사이트의 링크를 누름", "method": "GET", "cookies": ["lax", "none", "unset"], "site": "cross-site"},
+    {"kind": "다른 사이트의 폼이 POST", "method": "POST", "cookies": ["none", "unset"], "site": "cross-site"},
+    {"kind": "다른 사이트의 그림 주소", "method": "GET", "cookies": ["none"], "site": "cross-site"},
+    {"kind": "fetch, text/plain", "method": "POST", "cookies": ["none"], "site": "cross-site"},
+    {"kind": "fetch, application/json", "method": "OPTIONS", "cookies": [], "site": "cross-site"},
+    {"kind": "같은 사이트의 다른 주소가 POST", "method": "POST", "cookies": ["lax", "none", "strict", "unset"], "site": "same-site"},
+    {"kind": "우리 화면이 POST", "method": "POST", "cookies": ["lax", "none", "strict", "unset"], "site": "same-origin"}
+  ],
+  "after130s": [
+    {"kind": "다른 사이트의 링크를 누름", "method": "GET", "cookies": ["lax", "none", "unset"], "site": "cross-site"},
+    {"kind": "다른 사이트의 폼이 POST", "method": "POST", "cookies": ["none"], "site": "cross-site"},
+    {"kind": "다른 사이트의 그림 주소", "method": "GET", "cookies": ["none"], "site": "cross-site"},
+    {"kind": "fetch, text/plain", "method": "POST", "cookies": ["none"], "site": "cross-site"},
+    {"kind": "fetch, application/json", "method": "OPTIONS", "cookies": [], "site": "cross-site"},
+    {"kind": "같은 사이트의 다른 주소가 POST", "method": "POST", "cookies": ["lax", "none", "strict", "unset"], "site": "same-site"},
+    {"kind": "우리 화면이 POST", "method": "POST", "cookies": ["lax", "none", "strict", "unset"], "site": "same-origin"}
+  ]
+}
