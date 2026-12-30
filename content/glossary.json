@@ -1512,5 +1512,7 @@
   {"term": "zod", "aliases": ["zod"], "is": "값의 모양을 적어 두고, 실제로 온 값이 맞는지 돌면서 확인하는 TypeScript 도구입니다.", "chapter": "code-structure/08-runtime-types", "only": ["code-structure"]},
   {"term": "형 단언(type assertion)", "aliases": ["형 단언"], "is": "값을 확인하지 않고 컴파일러에게 이 형이라고 알리는 것입니다. 값은 바뀌지 않습니다.", "chapter": "code-structure/08-runtime-types", "only": ["code-structure"]},
   {"term": "흔들리는 테스트(flaky test)", "aliases": ["흔들리는 테스트"], "is": "코드를 고치지 않아도 통과와 실패가 바뀌는 테스트입니다.", "chapter": "code-structure/10-flaky", "only": ["code-structure"]},
-  {"term": "가짜 시계(fake timer)", "aliases": ["가짜 시계"], "is": "테스트가 마음대로 앞으로 돌릴 수 있는 시계입니다.", "chapter": "code-structure/10-flaky", "only": ["code-structure"]}
+  {"term": "가짜 시계(fake timer)", "aliases": ["가짜 시계"], "is": "테스트가 마음대로 앞으로 돌릴 수 있는 시계입니다.", "chapter": "code-structure/10-flaky", "only": ["code-structure"]},
+  {"term": "속성 기반 테스트(property-based testing)", "aliases": ["속성 기반 테스트"], "is": "늘 지켜야 할 것을 적고 입력은 도구가 만들어 확인하는 테스트입니다.", "chapter": "code-structure/12-property", "only": ["code-structure"]},
+  {"term": "fast-check", "aliases": ["fast-check"], "is": "입력을 만들고 실패한 입력을 짧게 줄여 주는 JavaScript의 속성 기반 테스트 도구입니다.", "chapter": "code-structure/12-property", "only": ["code-structure"]}
 ]
