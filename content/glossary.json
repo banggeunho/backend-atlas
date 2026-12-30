@@ -1496,5 +1496,6 @@
   {"term": "도메인(domain)", "aliases": ["도메인"], "is": "프로그램이 다루는 일 자체를 말합니다. 인터넷 주소의 도메인과는 다른 뜻입니다.", "chapter": "code-structure/02-boundaries", "only": ["code-structure"]},
   {"term": "NestJS", "aliases": ["NestJS"], "is": "Node.js에서 서버를 만드는 틀입니다. 모듈로 나누고 필요한 것을 생성자에 넣어 줍니다.", "chapter": "code-structure/03-cycles", "only": ["code-structure"]},
   {"term": "프로바이더(provider)", "aliases": ["프로바이더"], "is": "NestJS가 만들어 필요한 곳에 넣어 주는 객체입니다.", "chapter": "code-structure/03-cycles", "only": ["code-structure"]},
-  {"term": "순환 의존", "aliases": ["순환 의존"], "is": "두 코드가 서로를 불러 써서 어느 쪽도 먼저 만들 수 없는 상태입니다.", "chapter": "code-structure/03-cycles", "only": ["code-structure"]}
+  {"term": "순환 의존", "aliases": ["순환 의존"], "is": "두 코드가 서로를 불러 써서 어느 쪽도 먼저 만들 수 없는 상태입니다.", "chapter": "code-structure/03-cycles", "only": ["code-structure"]},
+  {"term": "스코프(NestJS)", "aliases": ["스코프"], "is": "객체를 언제 새로 만들지 정하는 설정입니다. 기본은 하나를 만들어 모두가 함께 씁니다.", "chapter": "code-structure/04-scope", "only": ["code-structure"]}
 ]
