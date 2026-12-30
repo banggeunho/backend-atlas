@@ -1280,5 +1280,6 @@
   {"term": "링크(span link)", "aliases": ["링크로"], "is": "부모와 자식은 아니지만 관계있는 구간을 가리키는 연결입니다. 묶어 처리한 메시지마다 하나씩 답니다.", "chapter": "observability/02-async-trace", "only": ["observability"]},
   {"term": "구조화된 로그", "aliases": ["구조화된 로그"], "is": "문장이 아니라 이름과 값의 짝으로 적은 로그입니다. 칸으로 고르고 셀 수 있습니다.", "chapter": "observability/03-searchable-logs", "only": ["observability"]},
   {"term": "끝의 한 줄", "aliases": ["끝의 한 줄"], "is": "요청이 끝날 때 상태, 걸린 시간, 주문 번호 같은 필요한 칸을 모아 한 번만 남기는 로그입니다.", "chapter": "observability/03-searchable-logs", "only": ["observability"]},
-  {"term": "쥔 시간", "aliases": ["쥔 시간"], "is": "연결이나 락을 얻은 때부터 돌려줄 때까지의 시간입니다. 길면 같은 수로 더 적은 요청만 처리합니다.", "chapter": "observability/06-waiting", "only": ["observability"]}
+  {"term": "쥔 시간", "aliases": ["쥔 시간"], "is": "연결이나 락을 얻은 때부터 돌려줄 때까지의 시간입니다. 길면 같은 수로 더 적은 요청만 처리합니다.", "chapter": "observability/06-waiting", "only": ["observability"]},
+  {"term": "끝나는 때를 정한 길(critical path)", "aliases": ["끝나는 때를 정한 길"], "is": "요청이 끝난 때에서 거꾸로, 가장 늦게 끝난 일을 이은 것입니다. 이 길 위의 일을 줄여야 전체가 빨라집니다.", "chapter": "observability/07-reading-traces", "only": ["observability"]}
 ]
