@@ -1606,5 +1606,6 @@
   {"term": "Debezium", "aliases": ["Debezium"], "is": "DB의 변경 로그를 읽어 Kafka 같은 곳으로 보내는 프로그램입니다. 처음에는 표를 통째로 복사하고 그 뒤의 변경을 잇습니다.", "chapter": "data-flow/02-change-log", "only": ["data-flow"]},
   {"term": "Flink(Apache Flink)", "aliases": ["Flink"], "is": "끊이지 않고 들어오는 데이터를 여러 서버에서 나눠 세고 잇는 프로그램입니다. 세던 값을 스스로 저장해 꺼져도 이어서 합니다.", "chapter": "data-flow/01-batch-or-stream", "only": ["data-flow"]},
   {"term": "논리 디코딩(logical decoding)", "aliases": ["논리 디코딩"], "is": "PostgreSQL이 WAL에 적힌 것을 “어느 표의 어느 행이 이렇게 바뀌었다”로 풀어 내보내는 기능입니다.", "chapter": "data-flow/02-change-log", "only": ["data-flow"]},
-  {"term": "진행 기준(watermark)", "aliases": ["진행 기준"], "is": "“이 시각까지의 데이터는 다 왔다고 본다”는 표시입니다. 이 시각이 창의 끝을 지나면 그 창의 결과를 냅니다.", "chapter": "data-flow/05-event-time", "only": ["data-flow"]}
+  {"term": "진행 기준(watermark)", "aliases": ["진행 기준"], "is": "“이 시각까지의 데이터는 다 왔다고 본다”는 표시입니다. 이 시각이 창의 끝을 지나면 그 창의 결과를 냅니다.", "chapter": "data-flow/05-event-time", "only": ["data-flow"]},
+  {"term": "심장 박동(heartbeat)", "aliases": ["심장 박동"], "is": "보낼 데이터가 없을 때도 살아 있다고 알리는 작은 메시지입니다. 조용한 것과 끊긴 것을 가르는 데 씁니다.", "chapter": "data-flow/06-idle", "only": ["data-flow"]}
 ]
