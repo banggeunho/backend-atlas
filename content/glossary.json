@@ -1573,5 +1573,6 @@
   {"term": "낙관적 갱신", "aliases": ["낙관적 갱신"], "is": "성공할 것으로 보고 화면을 먼저 바꾸는 방식입니다. 실패하면 되돌립니다.", "chapter": "web/11-actions", "only": ["web"]},
   {"term": "proxy(Next.js)", "aliases": ["proxy"], "is": "요청이 페이지에 닿기 전에 도는 Next.js의 코드입니다. 예전 이름은 미들웨어입니다.", "chapter": "web/12-exposure", "only": ["web"]},
   {"term": "INP", "aliases": ["INP"], "is": "누른 뒤 화면이 바뀔 때까지의 시간입니다. 방문마다 거의 가장 느린 것을 봅니다.", "chapter": "web/13-bundle", "only": ["web"]},
-  {"term": "긴 작업(long task)", "aliases": ["긴 작업"], "is": "메인 스레드를 0.05초 넘게 한 번에 쓰는 일입니다.", "chapter": "web/13-bundle", "only": ["web"]}
+  {"term": "긴 작업(long task)", "aliases": ["긴 작업"], "is": "메인 스레드를 0.05초 넘게 한 번에 쓰는 일입니다.", "chapter": "web/13-bundle", "only": ["web"]},
+  {"term": "파티션(BigQuery)", "aliases": ["파티션"], "is": "표를 날짜 같은 열의 값마다 나눠 담은 칸입니다. 조건에 맞는 칸만 읽어 읽는 양을 줄입니다.", "chapter": "warehouse/02-partition", "only": ["warehouse"]}
 ]
