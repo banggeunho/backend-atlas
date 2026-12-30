@@ -1363,5 +1363,11 @@
   {"term": "쿠키(cookie)", "aliases": ["쿠키"], "is": "서버가 브라우저에 맡기는 작은 값입니다. 브라우저가 그 사이트로 보내는 요청에 저절로 붙입니다.", "chapter": "security/06-cookies"},
   {"term": "CSRF(사이트 간 요청 위조)", "aliases": ["CSRF"], "is": "다른 사이트가 손님의 브라우저를 시켜 우리 사이트에 요청을 보내게 하는 공격입니다.", "chapter": "security/06-cookies"},
   {"term": "SameSite", "aliases": ["SameSite"], "is": "다른 사이트에서 시작된 요청에 쿠키를 실을지 정하는 쿠키의 설정입니다.", "chapter": "security/06-cookies"},
-  {"term": "출처(origin)", "aliases": ["출처"], "is": "주소에서 프로토콜, 도메인, 포트를 합친 것입니다. 브라우저가 같은 곳인지 가르는 기준입니다.", "chapter": "security/06-cookies", "only": ["security"]}
+  {"term": "출처(origin)", "aliases": ["출처"], "is": "주소에서 프로토콜, 도메인, 포트를 합친 것입니다. 브라우저가 같은 곳인지 가르는 기준입니다.", "chapter": "security/06-cookies", "only": ["security"]},
+  {"term": "OAuth", "aliases": ["OAuth"], "is": "비밀번호를 주지 않고 다른 서비스가 내 정보의 일부를 쓰게 허락하는 프로토콜입니다.", "chapter": "security/08-social-login"},
+  {"term": "OpenID Connect", "aliases": ["OpenID Connect", "OIDC"], "is": "OAuth 위에서 로그인한 사람이 누구인지 서명된 글로 알려 주는 프로토콜입니다.", "chapter": "security/08-social-login"},
+  {"term": "PKCE", "aliases": ["PKCE"], "is": "로그인을 시작한 쪽만 돌아온 코드를 쓸 수 있게 묶는 방법입니다.", "chapter": "security/08-social-login"},
+  {"term": "인가 코드(authorization code)", "aliases": ["인가 코드"], "is": "로그인이 끝난 뒤 돌아오는 짧게 쓰는 코드입니다. 서버가 이것을 내고 토큰을 받습니다.", "chapter": "security/08-social-login"},
+  {"term": "iss(발급자)", "aliases": ["iss"], "is": "토큰을 만든 곳의 주소를 적는 칸입니다.", "chapter": "security/08-social-login", "only": ["security"]},
+  {"term": "sub(사용자 번호)", "aliases": ["sub"], "is": "만든 곳에서 그 사람에게 준, 바뀌지 않는 번호를 적는 칸입니다.", "chapter": "security/08-social-login", "only": ["security"]}
 ]
