@@ -1502,5 +1502,7 @@
   {"term": "가드(guard)", "aliases": ["가드"], "is": "요청을 들여보낼지 정하는 NestJS의 부품입니다. 막으면 인터셉터까지 가지 않습니다.", "chapter": "code-structure/05-pipeline", "only": ["code-structure"]},
   {"term": "인터셉터(interceptor)", "aliases": ["인터셉터"], "is": "처리기를 앞뒤로 감싸는 NestJS의 부품입니다.", "chapter": "code-structure/05-pipeline", "only": ["code-structure"]},
   {"term": "예외 필터(exception filter)", "aliases": ["예외 필터"], "is": "던져진 오류를 받아 답으로 바꾸는 NestJS의 부품입니다.", "chapter": "code-structure/05-pipeline", "only": ["code-structure"]},
-  {"term": "구별되는 유니온(discriminated union)", "aliases": ["구별되는 유니온"], "is": "한 칸의 값을 보고 나머지 칸의 모양이 정해지는 TypeScript의 형입니다.", "chapter": "code-structure/06-domain-model", "only": ["code-structure"]}
+  {"term": "구별되는 유니온(discriminated union)", "aliases": ["구별되는 유니온"], "is": "한 칸의 값을 보고 나머지 칸의 모양이 정해지는 TypeScript의 형입니다.", "chapter": "code-structure/06-domain-model", "only": ["code-structure"]},
+  {"term": "zod", "aliases": ["zod"], "is": "값의 모양을 적어 두고, 실제로 온 값이 맞는지 돌면서 확인하는 TypeScript 도구입니다.", "chapter": "code-structure/08-runtime-types", "only": ["code-structure"]},
+  {"term": "형 단언(type assertion)", "aliases": ["형 단언"], "is": "값을 확인하지 않고 컴파일러에게 이 형이라고 알리는 것입니다. 값은 바뀌지 않습니다.", "chapter": "code-structure/08-runtime-types", "only": ["code-structure"]}
 ]
