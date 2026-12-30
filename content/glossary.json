@@ -1576,5 +1576,7 @@
   {"term": "긴 작업(long task)", "aliases": ["긴 작업"], "is": "메인 스레드를 0.05초 넘게 한 번에 쓰는 일입니다.", "chapter": "web/13-bundle", "only": ["web"]},
   {"term": "파티션(BigQuery)", "aliases": ["파티션"], "is": "표를 날짜 같은 열의 값마다 나눠 담은 칸입니다. 조건에 맞는 칸만 읽어 읽는 양을 줄입니다.", "chapter": "warehouse/02-partition", "only": ["warehouse"]},
   {"term": "클러스터링", "aliases": ["클러스터링"], "is": "표 안의 줄을 정한 열의 차례로 모아 두는 일입니다. 찾는 값이 없는 블록을 건너뛰게 합니다.", "chapter": "warehouse/03-cluster", "only": ["warehouse"]},
-  {"term": "블록(BigQuery)", "aliases": ["블록"], "is": "표의 데이터를 나눠 담은 묶음입니다. 묶음마다 값의 범위를 알고 있어 필요 없는 묶음은 읽지 않습니다.", "chapter": "warehouse/03-cluster", "only": ["warehouse"]}
+  {"term": "블록(BigQuery)", "aliases": ["블록"], "is": "표의 데이터를 나눠 담은 묶음입니다. 묶음마다 값의 범위를 알고 있어 필요 없는 묶음은 읽지 않습니다.", "chapter": "warehouse/03-cluster", "only": ["warehouse"]},
+  {"term": "셔플(shuffle)", "aliases": ["셔플"], "is": "같은 값을 가진 줄을 한 일꾼에게 모으려고 일꾼끼리 데이터를 주고받는 일입니다. 붙이거나 묶을 때 일어납니다.", "chapter": "warehouse/07-skew", "only": ["warehouse"]},
+  {"term": "일꾼(BigQuery)", "aliases": ["일꾼"], "is": "쿼리의 일을 나눠 맡아 읽고 더하는 프로세스입니다. 한 일꾼에게 줄이 몰리면 전체가 그만큼 늦게 끝납니다.", "chapter": "warehouse/07-skew", "only": ["warehouse"]}
 ]
