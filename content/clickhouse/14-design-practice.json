@@ -1,0 +1,801 @@
+{
+  "number": 14,
+  "title": "화면 기록 표를 처음부터 정한다",
+  "symptom": "새 표를 만들려고 합니다. 앞 장의 실수를 되풀이하지 않으려면 무엇부터 정해야 할까요?",
+  "place": [
+    "넣기",
+    "파트",
+    "합치기",
+    "조회"
+  ],
+  "situation": {
+    "story": [
+      "화면 기록을 ClickHouse로 옮긴 지 석 달이 됐습니다. 급히 만든 표라 손볼 곳이 많습니다.",
+      "판매자 화면은 느리고 디스크는 빠르게 찹니다. 가끔 숫자가 실제보다 큽니다.",
+      "팀은 하나씩 고치는 대신 표를 처음부터 다시 정하기로 했습니다.",
+      "이번에는 `CREATE TABLE`을 쓰기 전에 종이에 물음부터 적었습니다."
+    ],
+    "facts": [
+      {
+        "label": "하루 기록",
+        "value": "수천만 줄"
+      },
+      {
+        "label": "급한 물음",
+        "value": "판매자의 하루"
+      },
+      {
+        "label": "원본",
+        "value": "Kafka에 7일"
+      },
+      {
+        "label": "심은 실수",
+        "value": "여섯"
+      }
+    ]
+  },
+  "concepts": [
+    {
+      "term": "정렬 키",
+      "is": "파트 안에서 줄을 놓는 순서입니다.",
+      "here": "가장 자주 급히 묻는 조건이 앞에 옵니다."
+    },
+    {
+      "term": "묶음",
+      "is": "한 번에 넣는 줄들입니다.",
+      "here": "크면 파트가 적고, 똑같으면 다시 보내도 겹치지 않습니다."
+    },
+    {
+      "term": "하루 상태 표",
+      "is": "날마다의 합계와 세던 상태를 모은 표입니다.",
+      "here": "화면은 원본 대신 이 표를 읽습니다."
+    }
+  ],
+  "predict": {
+    "question": "처음 표를 고칠 때 조회가 읽는 줄을 가장 많이 줄이는 것은 무엇일까요?",
+    "options": [
+      {
+        "text": "타입을 숫자로 바꾸기",
+        "why": "크기는 줄지만 여전히 모든 줄을 읽습니다."
+      },
+      {
+        "text": "판매자와 때로 정렬하기",
+        "why": "판매자의 하루가 이어져 그곳만 읽습니다.",
+        "correct": true
+      },
+      {
+        "text": "모아서 넣기",
+        "why": "파트는 줄지만 정렬이 다르면 모두 읽습니다."
+      }
+    ]
+  },
+  "animation": {
+    "type": "sequence",
+    "label": "기록 한 묶음이 화면까지 가는 길",
+    "actors": [
+      {
+        "id": "k",
+        "label": "Kafka"
+      },
+      {
+        "id": "w",
+        "label": "모아 넣는 앱"
+      },
+      {
+        "id": "e",
+        "label": "기록 표"
+      },
+      {
+        "id": "s",
+        "label": "하루 합계"
+      }
+    ],
+    "states": [
+      {
+        "id": "ok",
+        "label": "평소",
+        "captions": [
+          "앱이 줄을 모읍니다. 만 줄이 차거나 몇 초가 지나면 한 묶음으로 보냅니다.",
+          "기록 표에 파트 하나가 생깁니다. 뷰가 하루 합계에도 상태를 넣습니다.",
+          "성공을 받은 뒤에야 Kafka에 어디까지 읽었는지 적습니다."
+        ],
+        "events": [
+          {
+            "type": "message",
+            "from": "k",
+            "to": "w",
+            "at": 0.2,
+            "arrive": 0.6,
+            "label": "만 줄",
+            "step": 1
+          },
+          {
+            "type": "message",
+            "from": "w",
+            "to": "e",
+            "at": 1.6,
+            "arrive": 2.0,
+            "label": "묶음 하나",
+            "step": 2,
+            "tone": "ok"
+          },
+          {
+            "type": "message",
+            "from": "e",
+            "to": "s",
+            "at": 2.6,
+            "arrive": 3.0,
+            "label": "상태를 더함",
+            "step": 2,
+            "tone": "ok"
+          },
+          {
+            "type": "message",
+            "from": "w",
+            "to": "k",
+            "at": 3.8,
+            "arrive": 4.2,
+            "label": "읽은 곳을 적음",
+            "step": 3,
+            "tone": "ok"
+          }
+        ]
+      },
+      {
+        "id": "retry",
+        "label": "답을 못 받음",
+        "captions": [
+          "묶음을 보냈는데 연결이 끊겼습니다. 들어갔는지 모릅니다.",
+          "Kafka에서 같은 줄을 같은 순서로 다시 읽어 똑같은 묶음을 보냅니다.",
+          "ClickHouse가 지문을 보고 건너뜁니다. 합계도 두 번 더하지 않습니다."
+        ],
+        "events": [
+          {
+            "type": "message",
+            "from": "w",
+            "to": "e",
+            "at": 0.2,
+            "arrive": 0.6,
+            "label": "묶음, 끊김",
+            "step": 1,
+            "tone": "warn"
+          },
+          {
+            "type": "message",
+            "from": "k",
+            "to": "w",
+            "at": 1.6,
+            "arrive": 2.0,
+            "label": "같은 만 줄",
+            "step": 2
+          },
+          {
+            "type": "message",
+            "from": "w",
+            "to": "e",
+            "at": 2.8,
+            "arrive": 3.2,
+            "label": "똑같은 묶음",
+            "step": 3,
+            "tone": "warn"
+          },
+          {
+            "type": "mark",
+            "actor": "e",
+            "at": 4.0,
+            "label": "건너뜀",
+            "step": 3,
+            "tone": "ok"
+          }
+        ]
+      }
+    ]
+  },
+  "conclusion": "물음부터 적습니다. 첫 물음이 정렬을, 버릴 단위가 파티션을, 다시 보내는 방법이 묶음을 정합니다.",
+  "sections": [
+    {
+      "title": "물음부터 적습니다",
+      "blocks": [
+        {
+          "text": "표를 만들기 전에 누가 무엇을 얼마나 자주 묻는지 적습니다. ClickHouse에서는 정렬을 나중에 바꾸려면 표를 새로 만들어 옮겨야 합니다. **가장 자주 급히 묻는 하나**가 정렬을 정합니다."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "이 표에 오는 물음은 무엇일까?",
+            "note": "첫 줄이 정렬을, 둘째 줄이 합계 표를 정합니다.",
+            "diagram": {
+              "type": "table",
+              "label": "화면 기록 표",
+              "columns": [
+                "얼마나 자주",
+                "걸려도 되는 시간"
+              ],
+              "rows": [
+                {
+                  "label": "판매자의 하루",
+                  "cells": [
+                    "초마다 수십 번",
+                    {
+                      "text": "0.2초",
+                      "tone": "bad"
+                    }
+                  ]
+                },
+                {
+                  "label": "판매자의 한 달 방문자",
+                  "cells": [
+                    "화면을 열 때마다",
+                    {
+                      "text": "0.5초",
+                      "tone": "bad"
+                    }
+                  ]
+                },
+                {
+                  "label": "손님 한 명의 어제",
+                  "cells": [
+                    "하루 수십 번",
+                    "5초"
+                  ]
+                },
+                {
+                  "label": "분석가의 자유로운 물음",
+                  "cells": [
+                    "하루 수십 번",
+                    {
+                      "text": "몇 분",
+                      "tone": "ok"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "code": {
+            "title": "처음 만든 표",
+            "source": "CREATE TABLE events_first (\n  event_id String,\n  at String,\n  seller_id String,\n  visitor_id String,\n  event String,\n  page String\n) ENGINE = MergeTree\nORDER BY event_id"
+          }
+        },
+        {
+          "text": "처음 만든 표는 다른 DB의 습관대로였습니다. 번호를 기본 키로 두고, 무엇이 올지 몰라 모두 String으로 두고, 기록이 생길 때마다 한 줄씩 넣었습니다. **실수가 여섯** 있습니다. 읽기 전에 찾아보세요."
+        },
+        {
+          "figure": {
+            "kind": "구성도",
+            "answers": "심어 둔 실수 여섯은 무엇일까?",
+            "note": "모두 앞 장에서 한 번씩 본 것입니다.",
+            "diagram": {
+              "type": "table",
+              "label": "처음 만든 표",
+              "columns": [
+                "무엇이 문제인가",
+                "고친 것"
+              ],
+              "rows": [
+                {
+                  "label": "1. 번호로 정렬",
+                  "cells": [
+                    {
+                      "text": "판매자로 물으면 모두 읽음",
+                      "tone": "bad"
+                    },
+                    "판매자와 때로 정렬 (1장)"
+                  ]
+                },
+                {
+                  "label": "2. 모두 String",
+                  "cells": [
+                    {
+                      "text": "크고 바꾸는 계산이 붙음",
+                      "tone": "warn"
+                    },
+                    "맞는 타입 (8장)"
+                  ]
+                },
+                {
+                  "label": "3. 한 줄씩 넣기",
+                  "cells": [
+                    {
+                      "text": "파트가 쌓임",
+                      "tone": "bad"
+                    },
+                    "모아서 넣기 (3장)"
+                  ]
+                },
+                {
+                  "label": "4. 다시 보내면 겹침",
+                  "cells": [
+                    {
+                      "text": "숫자가 커짐",
+                      "tone": "bad"
+                    },
+                    "같은 묶음의 지문 (4장)"
+                  ]
+                },
+                {
+                  "label": "5. 매번 원본에서 셈",
+                  "cells": [
+                    {
+                      "text": "화면마다 다시 읽음",
+                      "tone": "warn"
+                    },
+                    "하루 상태 표 (6, 7장)"
+                  ]
+                },
+                {
+                  "label": "6. 기한이 없음",
+                  "cells": [
+                    {
+                      "text": "디스크가 끝없이 늚",
+                      "tone": "warn"
+                    },
+                    "달마다 나누고 TTL (2, 11장)"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "고친 표",
+      "blocks": [
+        {
+          "code": {
+            "title": "고친 표",
+            "source": "CREATE TABLE events (\n  at DateTime('Asia/Seoul')\n    CODEC(Delta, ZSTD),\n  seller_id UInt32,\n  visitor_id UInt32,\n  event LowCardinality(String),\n  page String CODEC(ZSTD(3))\n) ENGINE = MergeTree\nPARTITION BY toYYYYMM(at)\nORDER BY (seller_id, at)\nTTL at + INTERVAL 13 MONTH\nSETTINGS ttl_only_drop_parts = 1,\n  non_replicated_deduplication_window\n    = 1000"
+          }
+        },
+        {
+          "text": "번호 열은 없앴습니다. 아무도 번호로 묻지 않았고 디스크를 가장 많이 썼습니다. 겹치는 일은 **묶음의 지문**으로 막습니다. 대신 4장처럼 번호로 겹친 줄을 찾을 수는 없어 날마다 원본의 줄 수와 견줍니다. 줄마다 구별해야 하는 표라면 번호를 남기고 5장의 방법을 씁니다."
+        },
+        {
+          "code": {
+            "title": "하루마다의 상태를 모으기",
+            "source": "CREATE TABLE seller_daily (\n  seller_id UInt32,\n  day Date,\n  views SimpleAggregateFunction(\n    sum, UInt64),\n  visitors AggregateFunction(\n    uniq, UInt32)\n) ENGINE = AggregatingMergeTree\nPARTITION BY toYYYYMM(day)\nORDER BY (seller_id, day)\nSETTINGS\n  non_replicated_deduplication_window\n    = 1000;\n\nCREATE MATERIALIZED VIEW seller_daily_view\nTO seller_daily AS\nSELECT seller_id, toDate(at) AS day,\n  count() AS views,\n  uniqState(visitor_id) AS visitors\nFROM events GROUP BY seller_id, day;"
+          }
+        },
+        {
+          "card": {
+            "term": "합계 표에도 지문을 켭니다",
+            "summary": "기록 표에만 켜면 합계만 두 번 더해집니다",
+            "body": [
+              "처음에는 합계 표에 그 설정을 빠뜨렸습니다. 200줄 묶음을 다시 보내자 기록은 200줄 그대로인데 **합계는 400**이 됐습니다. 기록 표가 겹친 묶음을 건너뛰어도 뷰는 그 묶음을 합계 표로 넘기기 때문입니다.",
+              "두 표를 모두 켜자 둘 다 200이었습니다. 복제 표는 이 설정이 처음부터 켜져 있어 겪지 않습니다. 복제하지 않는 표로 시작했다면 뷰가 쓰는 표마다 확인합니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "같은 200줄 묶음을 두 번 보내면?",
+              "note": "오류가 나지 않아 견줘 보기 전에는 모릅니다.",
+              "diagram": {
+                "type": "table",
+                "label": "지문을 켠 곳",
+                "columns": [
+                  "기록 표",
+                  "합계 표"
+                ],
+                "rows": [
+                  {
+                    "label": "기록 표에만",
+                    "cells": [
+                      {
+                        "text": "200",
+                        "tone": "ok"
+                      },
+                      {
+                        "text": "400",
+                        "tone": "bad"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "둘 다",
+                    "cells": [
+                      {
+                        "text": "200",
+                        "tone": "ok"
+                      },
+                      {
+                        "text": "200",
+                        "tone": "ok"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "code": {
+            "title": "방문자를 묻는 조회",
+            "source": "SELECT uniqMerge(visitors)\nFROM seller_daily\nWHERE seller_id = 7\n  AND day >= '2026-12-01'\n  AND day < '2026-12-11'"
+          }
+        },
+        {
+          "experiment": {
+            "setup": "두 표에 같은 100만 줄을 넣고 견줬습니다. 고친 쪽의 디스크에는 하루 합계 표도 들어 있습니다. 200줄은 처음 표에는 한 줄씩, 고친 표에는 한 묶음으로 보냈습니다.",
+            "output": "견준 것\t처음 표\t고친 표\n100만 줄의 디스크\t59MB\t14MB\n판매자의 하루를 셀 때 읽은 줄\t1,000,000\t8,192\n판매자의 열흘 방문자를 셀 때\t1,000,000\t8,192\n200줄이 들어오며 는 파트\t200\t1\n다시 보낸 뒤 겹친 줄\t1\t0",
+            "reading": "가장 큰 차이는 읽은 줄입니다. 판매자의 하루는 **저장한 순서**를 바꾼 덕이고, 열흘 방문자는 하루 합계 표를 읽은 덕입니다. 다시 보낸 한 묶음은 겹치지 않았고, 한 줄씩 넣은 쪽은 다시 보낸 만큼 겹쳤습니다."
+          }
+        }
+      ]
+    },
+    {
+      "title": "정하지 않은 것도 적습니다",
+      "blocks": [
+        {
+          "text": "고친 표도 모든 것을 잘하지는 않습니다. 손님 한 명의 기록을 찾는 물음은 여전히 많이 읽습니다. 하루 수십 번이고 5초까지 괜찮으므로 **그대로 두기로** 했습니다. 잦아지면 9장의 인덱스를 더합니다."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "무엇을 언제 다시 볼까?",
+            "note": "숫자로 적어 두면 다시 볼 때를 놓치지 않습니다.",
+            "diagram": {
+              "type": "table",
+              "label": "미뤄 둔 결정",
+              "columns": [
+                "지금은",
+                "다시 볼 때"
+              ],
+              "rows": [
+                {
+                  "label": "방문자로 찾기",
+                  "cells": [
+                    "모두 읽음",
+                    "하루 천 번을 넘으면 인덱스"
+                  ]
+                },
+                {
+                  "label": "서버 하나",
+                  "cells": [
+                    "망가지면 멈춤",
+                    {
+                      "text": "한 시간 멈춤을 못 견디면 복제",
+                      "tone": "warn"
+                    }
+                  ]
+                },
+                {
+                  "label": "서버를 나눠 담기",
+                  "cells": [
+                    "하지 않음",
+                    "한 서버의 디스크로 모자랄 때"
+                  ]
+                },
+                {
+                  "label": "늦게 온 줄",
+                  "cells": [
+                    "그대로 더함",
+                    {
+                      "text": "하루 넘게 늦은 줄이 1%를 넘으면",
+                      "tone": "warn"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "card": {
+            "term": "지문이 막지 못하는 겹침",
+            "summary": "똑같은 묶음일 때만 듣습니다",
+            "body": [
+              "앱이 다시 켜지며 묶음을 다르게 자르면 지문이 달라져 겹칩니다. Kafka의 **어디서부터 어디까지**로 묶음을 정하고, 다시 보낼 때도 같은 자리에서 자릅니다.",
+              "그래도 하루에 한 번 원본과 견줍니다. Kafka나 PostgreSQL에서 센 줄과 하루 합계를 맞춰 봅니다. 어긋난 날은 Kafka에 남아 있는 **7일 안에** 다시 만듭니다."
+            ],
+            "figure": {
+              "kind": "순서도",
+              "answers": "하루가 어긋났을 때 어떻게 되돌릴까?",
+              "note": "조회하는 화면은 끝까지 옛 숫자를 보다가 한 번에 바뀝니다.",
+              "diagram": {
+                "type": "table",
+                "label": "12월 5일의 합계가 다를 때",
+                "columns": [
+                  "하는 일",
+                  "확인하는 것"
+                ],
+                "rows": [
+                  {
+                    "label": "1. 견주기",
+                    "cells": [
+                      "원본과 그날의 줄 수",
+                      "얼마나 다른지"
+                    ]
+                  },
+                  {
+                    "label": "2. 옆 표에 다시 넣기",
+                    "cells": [
+                      "다른 날은 지금 표에서, 그날은 원본에서 넣음",
+                      {
+                        "text": "그 달의 모든 날이 있는지",
+                        "tone": "warn"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "3. 파티션 바꾸기",
+                    "cells": [
+                      "넣기를 멈추고 REPLACE PARTITION",
+                      "그사이 들어온 줄이 빠지지 않았는지"
+                    ]
+                  },
+                  {
+                    "label": "4. 합계도 바꾸기",
+                    "cells": [
+                      "뷰는 바뀐 줄을 모름",
+                      {
+                        "text": "합계를 따로 다시 만듦",
+                        "tone": "warn"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "myth": {
+            "wrong": "ClickHouse로 옮기면 PostgreSQL은 필요 없다.",
+            "right": "한 줄을 고치고, 두 표를 함께 바꾸고, 바로 다시 읽는 일은 PostgreSQL이 맞습니다. ClickHouse에는 원본에서 다시 만들 수 있는 것만 둔다고 생각하면 결정이 쉬워집니다."
+          }
+        }
+      ]
+    },
+    {
+      "title": "새 표를 만들기 전에",
+      "blocks": [
+        {
+          "steps": [
+            {
+              "symptom": "1. 물음 셋을 적습니다",
+              "look": "누가, 얼마나 자주, 몇 초 안에 묻는지 적습니다.",
+              "judge": "답이 없으면 아직 표를 만들 때가 아닙니다."
+            },
+            {
+              "symptom": "2. 정렬과 나눌 단위를 정합니다",
+              "look": "첫 물음의 조건이 정렬의 앞에 옵니다. 나눌 단위는 버릴 단위입니다.",
+              "judge": "파티션이 수백 개를 넘지 않는지 셉니다."
+            },
+            {
+              "symptom": "3. 넣는 길을 정합니다",
+              "look": "묶음의 크기, 기다릴 시간, 다시 보내는 방법을 적습니다.",
+              "judge": "답을 못 받은 경우를 꼭 시험합니다."
+            },
+            {
+              "symptom": "4. 하루 치로 재 봅니다",
+              "look": "디스크, 읽은 줄, 파트의 수를 적어 둡니다.",
+              "judge": "이 숫자가 13장에서 견줄 처음 값이 됩니다."
+            },
+            {
+              "symptom": "5. 지울 날을 정합니다",
+              "look": "기한과 개인정보를 지우는 방법을 표에 적습니다.",
+              "judge": "백업의 기한도 함께 적습니다."
+            }
+          ]
+        },
+        {
+          "figure": {
+            "kind": "트래픽 흐름도",
+            "answers": "기록 하나는 어떤 길로 판매자에게 닿을까?",
+            "note": "가운데가 멈춰도 원본에서 다시 만들 수 있습니다.",
+            "diagram": {
+              "type": "table",
+              "label": "고친 뒤의 화면 기록",
+              "columns": [
+                "하는 일",
+                "멈추면"
+              ],
+              "rows": [
+                {
+                  "label": "Kafka",
+                  "cells": [
+                    "원본을 7일 둠",
+                    {
+                      "text": "앱이 잠시 들고 있음",
+                      "tone": "warn"
+                    }
+                  ]
+                },
+                {
+                  "label": "모아 넣는 앱",
+                  "cells": [
+                    "묶음으로 보냄",
+                    "다시 켜면 이어서 읽음"
+                  ]
+                },
+                {
+                  "label": "기록 표와 합계",
+                  "cells": [
+                    "정렬해 저장",
+                    {
+                      "text": "7일 안은 Kafka, 그 앞은 백업에서",
+                      "tone": "ok"
+                    }
+                  ]
+                },
+                {
+                  "label": "판매자 화면",
+                  "cells": [
+                    "합계에서 읽음",
+                    {
+                      "text": "마지막 숫자와 그 시각을 보여 줌",
+                      "tone": "ok"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "옮기는 동안에는 두 표에 함께 넣고 일주일 동안 숫자를 견줬습니다. 화면은 판매자 몇 명부터 새 표로 바꿨습니다. 처음 표는 한 달 뒤에 버렸습니다."
+        },
+        {
+          "text": "이 권에서 되풀이된 것은 하나입니다. ClickHouse는 **많이 읽는 일을 덜 읽게** 만드는 DB입니다. 어떤 순서로 저장하고 얼마나 모아 넣는지가 조회의 문장보다 먼저입니다."
+        }
+      ]
+    }
+  ],
+  "practice": {
+    "question": "무엇이 가장 먼저일까요?",
+    "options": [
+      {
+        "id": "order",
+        "label": "정렬을 정하기"
+      },
+      {
+        "id": "batch",
+        "label": "넣는 길을 고치기"
+      },
+      {
+        "id": "rollup",
+        "label": "합계 표 두기"
+      },
+      {
+        "id": "pg",
+        "label": "PostgreSQL에 두기"
+      }
+    ],
+    "cases": [
+      {
+        "label": "장바구니",
+        "conditions": [
+          "손님이 하나씩 고칩니다.",
+          "고친 것이 바로 보여야 합니다.",
+          "한 번에 몇 줄만 읽습니다."
+        ],
+        "judge": {
+          "order": {
+            "fit": "poor",
+            "why": "고치는 일이 많아 정렬로 풀리지 않습니다."
+          },
+          "batch": {
+            "fit": "poor",
+            "why": "바로 보여야 해서 모을 수 없습니다."
+          },
+          "rollup": {
+            "fit": "poor",
+            "why": "한 사람의 몇 줄입니다."
+          },
+          "pg": {
+            "fit": "best",
+            "why": "적은 줄을 고치고 바로 읽는 일입니다."
+          }
+        }
+      },
+      {
+        "label": "새 기기 측정값",
+        "conditions": [
+          "기기마다 1초에 한 번 옵니다.",
+          "기기 하나의 하루를 묻습니다.",
+          "아직 표가 없습니다."
+        ],
+        "judge": {
+          "order": {
+            "fit": "best",
+            "why": "기기와 때의 순서로 두면 하루만 이어 읽습니다."
+          },
+          "batch": {
+            "fit": "ok",
+            "why": "바로 다음에 정할 일입니다."
+          },
+          "rollup": {
+            "fit": "ok",
+            "why": "1년을 그리게 되면 필요합니다."
+          },
+          "pg": {
+            "fit": "poor",
+            "why": "줄이 빠르게 늘고 모아서 읽습니다."
+          }
+        }
+      },
+      {
+        "label": "파트 오류",
+        "conditions": [
+          "너무 많은 파트라며 거절합니다.",
+          "앱마다 한 줄씩 보냅니다.",
+          "조회는 빠릅니다."
+        ],
+        "judge": {
+          "order": {
+            "fit": "poor",
+            "why": "정렬은 문제가 아닙니다."
+          },
+          "batch": {
+            "fit": "best",
+            "why": "모아서 넣으면 파트가 줄어듭니다."
+          },
+          "rollup": {
+            "fit": "poor",
+            "why": "합계 표를 더하면 파트가 더 늡니다."
+          },
+          "pg": {
+            "fit": "ok",
+            "why": "임시로 받아 두었다가 모아 넣을 수는 있습니다."
+          }
+        }
+      },
+      {
+        "label": "1년 그래프",
+        "conditions": [
+          "화면마다 1년을 날마다 그립니다.",
+          "정렬은 물음과 맞습니다.",
+          "초마다 수십 번 엽니다."
+        ],
+        "judge": {
+          "order": {
+            "fit": "poor",
+            "why": "이미 맞습니다."
+          },
+          "batch": {
+            "fit": "poor",
+            "why": "넣는 쪽은 괜찮습니다."
+          },
+          "rollup": {
+            "fit": "best",
+            "why": "합계의 묶음 한두 개면 되는 일을 매번 수백만 줄에서 셉니다."
+          },
+          "pg": {
+            "fit": "ok",
+            "why": "합계만 PostgreSQL에 두는 길도 있지만 옮기는 일이 하나 늘어납니다."
+          }
+        }
+      }
+    ],
+    "rule": "물음을 적고, 정렬을 정하고, 모아 넣고, 자주 묻는 것은 미리 합치고, 버릴 날을 정합니다."
+  },
+  "explain": {
+    "prompt": "새로 온 동료가 “ClickHouse 표는 뭐부터 정해요?”라고 묻습니다. 30초 안에 설명해 보세요.",
+    "answer": "누가 뭘 제일 자주 급하게 묻는지부터 적어요. 판매자의 하루를 제일 많이 물으면 판매자, 시간 순서로 정렬해요. 이 순서가 읽는 양을 거의 다 정하고 나중에 바꾸기도 어려워요. 파티션은 버릴 단위로, 보통 달로 나누고 기한을 적어 둬요. 넣을 때는 모아서 넣고, 답을 못 받으면 똑같은 묶음을 다시 보내요. 화면마다 매번 세는 건 하루 합계 표를 두고요. 그리고 원본이 얼마나 남는지도 봐요. Kafka에 7일만 있으면 그 앞은 다시 못 만드니까 백업을 따로 둬요."
+  },
+  "sources": [
+    {
+      "title": "ClickHouse: 기본 키 고르기",
+      "url": "https://clickhouse.com/docs/concepts/best-practices/choosing-a-primary-key",
+      "version": "2026년 12월 확인"
+    },
+    {
+      "title": "ClickHouse: 넣는 방법 고르기",
+      "url": "https://clickhouse.com/docs/concepts/best-practices/selecting-an-insert-strategy",
+      "version": "2026년 12월 확인"
+    },
+    {
+      "title": "ClickHouse: 파티션 키",
+      "url": "https://clickhouse.com/docs/concepts/best-practices/partitioning-keys",
+      "version": "2026년 12월 확인"
+    },
+    {
+      "title": "ClickHouse: 머티리얼라이즈드 뷰",
+      "url": "https://clickhouse.com/docs/concepts/best-practices/use-materialized-views",
+      "version": "2026년 12월 확인"
+    }
+  ]
+}
