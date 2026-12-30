@@ -1337,6 +1337,8 @@
   {"term": "고유 제약(unique constraint)", "aliases": ["고유 제약"], "is": "같은 값을 가진 행을 두 개 만들지 못하게 하는 DB의 규칙입니다. 어긋나는 저장은 거절됩니다.", "chapter": "traffic/08-fairness", "only": ["traffic"]},
   {"term": "해시 태그(Redis Cluster)", "aliases": ["해시 태그"], "is": "키 이름의 중괄호 안쪽만으로 저장할 서버를 정하게 하는 표시입니다. 여러 키를 한 서버에 모읍니다.", "chapter": "traffic/09-stock-gate", "only": ["traffic"]},
   {"term": "맡아 두기(hold)", "aliases": ["맡아 두기", "맡아 두는"], "is": "결제가 끝날 때까지 물건을 다른 손님에게 팔지 않는 일입니다. 기한이 지나면 돌려놓습니다.", "chapter": "traffic/10-reservation", "only": ["traffic"]},
+  {"term": "접수", "aliases": ["접수"], "is": "주문을 저장해 두고 나중에 처리하겠다고 답하는 일입니다. 아직 산 것이 아닙니다.", "chapter": "traffic/11-accept-async", "only": ["traffic"]},
+  {"term": "202 Accepted", "aliases": ["202"], "is": "요청을 받았지만 처리가 아직 끝나지 않았다는 HTTP 상태 코드입니다.", "chapter": "traffic/11-accept-async", "only": ["traffic"]},
   {"term": "푸시 알림(push notification)", "aliases": ["푸시 알림", "앱 알림"], "is": "앱을 켜지 않아도 휴대전화에 뜨는 알림입니다. 휴대전화 운영체제 회사의 서버를 거쳐 갑니다.", "chapter": "traffic/12-notification", "only": ["traffic"]},
   {"term": "FCM(Firebase Cloud Messaging)", "aliases": ["FCM"], "is": "Google이 운영하는 알림 전달 서비스입니다. 서버가 보낸 알림을 휴대전화에 전합니다.", "chapter": "traffic/12-notification", "only": ["traffic"]},
   {"term": "APNs(Apple Push Notification service)", "aliases": ["APNs"], "is": "Apple이 운영하는 알림 전달 서비스입니다. iPhone으로 가는 알림은 여기를 거칩니다.", "chapter": "traffic/12-notification", "only": ["traffic"]}
