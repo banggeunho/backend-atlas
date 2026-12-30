@@ -1529,5 +1529,6 @@
   {"term": "아웃박스(outbox)", "aliases": ["아웃박스"], "is": "보낼 이벤트를 업무 데이터와 한 트랜잭션에 적어 두는 테이블입니다.", "chapter": "service-evolution/06-sync-or-event", "only": ["service-evolution"]},
   {"term": "CDC(Change Data Capture)", "aliases": ["CDC"], "is": "DB에서 바뀐 행을 읽어 차례로 내보내는 방법입니다.", "chapter": "service-evolution/07-event-design", "only": ["service-evolution"]},
   {"term": "하위 호환(backward compatible)", "aliases": ["하위 호환"], "is": "새것이 옛것이 만든 것을 읽을 수 있는 성질입니다.", "chapter": "service-evolution/08-versioning", "only": ["service-evolution"]},
-  {"term": "상위 호환(forward compatible)", "aliases": ["상위 호환"], "is": "옛것이 새것이 만든 것을 읽을 수 있는 성질입니다.", "chapter": "service-evolution/08-versioning", "only": ["service-evolution"]}
+  {"term": "상위 호환(forward compatible)", "aliases": ["상위 호환"], "is": "옛것이 새것이 만든 것을 읽을 수 있는 성질입니다.", "chapter": "service-evolution/08-versioning", "only": ["service-evolution"]},
+  {"term": "계약 테스트(contract test)", "aliases": ["계약 테스트"], "is": "받는 쪽이 쓰는 모양을 적고, 보내는 쪽의 진짜 결과와 견주는 테스트입니다.", "chapter": "service-evolution/09-contract-test", "only": ["service-evolution"]}
 ]
