@@ -42,13 +42,16 @@ export const guarded = (makeCaller, takeOrder, NOT_SENT, UNKNOWN) => (world, clo
     return answer;
   };
   const lastPage = async () => { const answer = await call('db'); return isMissing(answer) ? '마지막 값' : answer; };
-  const canSell = async (id) => (isMissing(await call('stock')) ? canOrder(seenStock(id), 1, 0) === 'take' : true);
+  const hold = async (id) => (isMissing(await call('stock')) ? canOrder(seenStock(id), 1, 0) === 'take' : true);
   return {
     pick: (line, now) => takeFresh(line, now, 1_000),
     view: async () => openPage([{ name: 'product', need: true, load: lastPage }, { name: 'recommend', need: false, load: () => must('recommend') }]),
     order: async (id) => {
-      const state = await takeOrder(id, { canSell, save: () => must('db'), pay: () => call('pay') });
-      if (state === '잠시 뒤에') throw new Error(state);
+      const pay = async () => { const answer = await call('pay'); return isMissing(answer) ? answer : 'approved'; };
+      // 주문은 모두 처음 온 것이고, 나중에 결제해도 되는 것이라고 놓는다.
+      const begin = async () => { await must('db'); return null; };
+      const state = await takeOrder(id, { hold, begin, pay, canWait: () => true, save: () => must('db') });
+      if (state === '잠시 뒤에' || state === '취소') throw new Error(state);
       return state;
     },
   };
