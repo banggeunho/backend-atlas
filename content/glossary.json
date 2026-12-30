@@ -1449,5 +1449,7 @@
   {"term": "토큰(LLM)", "aliases": ["토큰"], "is": "글을 자주 나오는 덩어리로 자른 조각입니다. 모델이 읽고 쓰는 단위이고, 요금과 한도도 이것으로 셉니다.", "chapter": "llm/02-one-call", "only": ["llm"]},
   {"term": "온도(temperature)", "aliases": ["온도"], "is": "다음 토큰을 고를 때 우연을 얼마나 섞을지 정하는 값입니다. 이 값을 받지 않는 모델도 있습니다.", "chapter": "llm/02-one-call", "only": ["llm"]},
   {"term": "문맥 길이(context window)", "aliases": ["문맥 길이"], "is": "모델이 한 번에 다룰 수 있는 토큰의 한도입니다.", "chapter": "llm/02-one-call", "only": ["llm"]},
-  {"term": "첫 토큰까지의 시간(TTFT)", "aliases": ["첫 토큰까지의 시간"], "is": "모델을 부른 뒤 첫 조각이 나올 때까지 걸린 시간입니다.", "chapter": "llm/03-streaming", "only": ["llm"]}
+  {"term": "첫 토큰까지의 시간(TTFT)", "aliases": ["첫 토큰까지의 시간"], "is": "모델을 부른 뒤 첫 조각이 나올 때까지 걸린 시간입니다.", "chapter": "llm/03-streaming", "only": ["llm"]},
+  {"term": "구조화 출력(structured output)", "aliases": ["구조화 출력"], "is": "정해 준 모양에 맞는 답이 나오게 하는 기능입니다. 값이 사실인지는 확인해 주지 않습니다.", "chapter": "llm/04-structured-output", "only": ["llm"]},
+  {"term": "JSON 스키마(JSON Schema)", "aliases": ["JSON 스키마"], "is": "JSON에 어떤 칸이 있고 값이 어떤 종류인지 적는 표준입니다.", "chapter": "llm/04-structured-output"}
 ]
