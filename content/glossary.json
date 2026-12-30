@@ -1412,5 +1412,8 @@
   {"term": "거르기(filter)", "aliases": ["거르기"], "is": "맞는지 아닌지만 보고 점수는 매기지 않는 조건입니다.", "chapter": "search/05-query-structure", "only": ["search"]},
   {"term": "nested", "aliases": ["nested", "`nested`"], "is": "목록 안의 짝이 섞이지 않게 하나하나를 따로 적는 칸의 종류입니다.", "chapter": "search/05-query-structure", "only": ["search"]},
   {"term": "집계(aggregation)", "aliases": ["집계"], "is": "찾은 문서를 값마다 묶어 수나 합을 내는 일입니다.", "chapter": "search/05-query-structure", "only": ["search"]},
-  {"term": "post_filter", "aliases": ["post_filter", "`post_filter`"], "is": "수를 다 센 뒤에 보여 줄 목록에만 거는 조건입니다.", "chapter": "search/05-query-structure", "only": ["search"]}
+  {"term": "post_filter", "aliases": ["post_filter", "`post_filter`"], "is": "수를 다 센 뒤에 보여 줄 목록에만 거는 조건입니다.", "chapter": "search/05-query-structure", "only": ["search"]},
+  {"term": "묶음 요청(bulk)", "aliases": ["묶음 요청"], "is": "문서 여러 개를 한 번에 넣는 요청입니다. 항목마다 따로 성공하거나 실패합니다.", "chapter": "search/06-sync", "only": ["search"]},
+  {"term": "원본의 버전(external version)", "aliases": ["원본의 버전"], "is": "DB에서 상품이 바뀔 때마다 1씩 늘린 숫자입니다. 엔진은 낮은 버전을 거절합니다.", "chapter": "search/06-sync", "only": ["search"]},
+  {"term": "일꾼(검색)", "aliases": ["일꾼"], "is": "바뀐 상품을 읽어 검색 엔진으로 보내는 프로그램입니다.", "chapter": "search/06-sync", "only": ["search"]}
 ]
