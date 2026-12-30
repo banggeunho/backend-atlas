@@ -1497,5 +1497,9 @@
   {"term": "NestJS", "aliases": ["NestJS"], "is": "Node.js에서 서버를 만드는 틀입니다. 모듈로 나누고 필요한 것을 생성자에 넣어 줍니다.", "chapter": "code-structure/03-cycles", "only": ["code-structure"]},
   {"term": "프로바이더(provider)", "aliases": ["프로바이더"], "is": "NestJS가 만들어 필요한 곳에 넣어 주는 객체입니다.", "chapter": "code-structure/03-cycles", "only": ["code-structure"]},
   {"term": "순환 의존", "aliases": ["순환 의존"], "is": "두 코드가 서로를 불러 써서 어느 쪽도 먼저 만들 수 없는 상태입니다.", "chapter": "code-structure/03-cycles", "only": ["code-structure"]},
-  {"term": "스코프(NestJS)", "aliases": ["스코프"], "is": "객체를 언제 새로 만들지 정하는 설정입니다. 기본은 하나를 만들어 모두가 함께 씁니다.", "chapter": "code-structure/04-scope", "only": ["code-structure"]}
+  {"term": "스코프(NestJS)", "aliases": ["스코프"], "is": "객체를 언제 새로 만들지 정하는 설정입니다. 기본은 하나를 만들어 모두가 함께 씁니다.", "chapter": "code-structure/04-scope", "only": ["code-structure"]},
+  {"term": "미들웨어(middleware)", "aliases": ["미들웨어"], "is": "요청이 처리기에 닿기 전에 지나가는 함수입니다. 가장 바깥에 있습니다.", "chapter": "code-structure/05-pipeline", "only": ["code-structure"]},
+  {"term": "가드(guard)", "aliases": ["가드"], "is": "요청을 들여보낼지 정하는 NestJS의 부품입니다. 막으면 인터셉터까지 가지 않습니다.", "chapter": "code-structure/05-pipeline", "only": ["code-structure"]},
+  {"term": "인터셉터(interceptor)", "aliases": ["인터셉터"], "is": "처리기를 앞뒤로 감싸는 NestJS의 부품입니다.", "chapter": "code-structure/05-pipeline", "only": ["code-structure"]},
+  {"term": "예외 필터(exception filter)", "aliases": ["예외 필터"], "is": "던져진 오류를 받아 답으로 바꾸는 NestJS의 부품입니다.", "chapter": "code-structure/05-pipeline", "only": ["code-structure"]}
 ]
