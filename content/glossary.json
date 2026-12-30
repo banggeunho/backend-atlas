@@ -1322,5 +1322,7 @@
   {"term": "거꾸로 흘리기", "aliases": ["거꾸로 흘리기"], "is": "저장을 새 DB로 넘긴 뒤 그 변경을 옛 DB로 보내 두는 것입니다. 되돌아가도 새 데이터를 잃지 않습니다.", "chapter": "data-split/10-cutover", "only": ["data-split"]},
   {"term": "분산 SQL(distributed SQL)", "aliases": ["분산 SQL"], "is": "여러 노드에 데이터를 나눠 두고 하나의 SQL DB처럼 쓰게 만든 DB입니다.", "chapter": "data-split/11-managed-options", "only": ["data-split"]},
   {"term": "차단기(circuit breaker)", "aliases": ["차단기", "서킷 브레이커"], "is": "실패가 많은 상대를 잠시 부르지 않게 막는 장치입니다. 조금 뒤 몇 번만 불러 돌아왔는지 봅니다.", "chapter": "reliability/03-breaker", "only": ["reliability"]},
-  {"term": "재시도 예산(retry budget)", "aliases": ["재시도 예산"], "is": "다시 보낼 수 있는 요청의 몫입니다. 성공한 요청에 견줘 정하고, 다 쓰면 다시 보내지 않습니다.", "chapter": "reliability/02-retry", "only": ["reliability"]}
+  {"term": "재시도 예산(retry budget)", "aliases": ["재시도 예산"], "is": "다시 보낼 수 있는 요청의 몫입니다. 성공한 요청에 견줘 정하고, 다 쓰면 다시 보내지 않습니다.", "chapter": "reliability/02-retry", "only": ["reliability"]},
+  {"term": "자리(동시에 할 수 있는 일)", "aliases": ["서버의 자리", "자리의 한도"], "is": "요청 하나가 일하는 동안 쥐고 있는 몫입니다. 다 차면 새 요청은 기다리거나 거절됩니다.", "chapter": "reliability/04-bulkhead", "only": ["reliability"]},
+  {"term": "일꾼(worker)", "aliases": ["일꾼"], "is": "큐에서 일을 꺼내 처리하는 프로그램입니다.", "chapter": "reliability/04-bulkhead", "only": ["reliability"]}
 ]
