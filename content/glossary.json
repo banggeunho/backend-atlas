@@ -1470,6 +1470,7 @@
   {"term": "회귀(regression)", "aliases": ["회귀"], "is": "전에 되던 것이 고친 뒤 안 되는 일입니다.", "chapter": "llm/12-evaluation", "only": ["llm"]},
   {"term": "에이전트(LLM)", "aliases": ["에이전트"], "is": "다음에 할 일을 모델이 정하고, 끝날 때까지 도구를 부르며 되풀이하는 방식입니다.", "chapter": "llm/13-agent", "only": ["llm"]},
   {"term": "걸음(에이전트)", "aliases": ["걸음"], "is": "모델이 한 번 정하고 도구를 한 번 부르는 묶음입니다.", "chapter": "llm/13-agent", "only": ["llm"]},
+  {"term": "초안만", "aliases": ["초안만"], "is": "모델이 쓴 답을 손님에게 바로 보내지 않고 사람이 고쳐 보내게 하는 정도입니다.", "chapter": "llm/14-design-practice", "only": ["llm"]},
   {"term": "API 계약", "aliases": ["API 계약"], "is": "주고받는 값의 모양과 뜻, 실패했을 때의 답까지 정한 약속입니다.", "chapter": "api-contract/00-overview", "only": ["api-contract"]},
   {"term": "가장 작은 단위(minor unit)", "aliases": ["가장 작은 단위"], "is": "그 통화에서 더 나누지 않는 단위입니다. 달러는 센트, 원은 1원입니다.", "chapter": "api-contract/01-money", "only": ["api-contract"]},
   {"term": "부동소수(floating point)", "aliases": ["부동소수"], "is": "소수를 2진수로 가깝게 적는 방법입니다. 0.1 같은 값은 정확히 적지 못합니다.", "chapter": "api-contract/01-money", "only": ["api-contract"]},
