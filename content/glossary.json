@@ -1310,6 +1310,7 @@
   {"term": "샤드 키(shard key)", "aliases": ["샤드 키"], "is": "행을 어느 샤드에 담을지 정하는 값입니다. 많이 부르는 요청이 알고 오는 값으로 고릅니다.", "chapter": "data-split/04-shard-key", "only": ["data-split"]},
   {"term": "칸(slot)", "aliases": ["칸 번호", "1,024칸", "128칸"], "is": "값을 샤드에 나누기 전에 먼저 담는, 수가 바뀌지 않는 단위입니다. 샤드가 늘면 칸만 옮깁니다.", "chapter": "data-split/04-shard-key", "only": ["data-split"]},
   {"term": "파티션(테이블)", "aliases": ["파티션"], "is": "한 DB 안에서 테이블을 정한 컬럼의 값에 따라 나눈 조각입니다. 조각 하나를 통째로 떼어 버릴 수 있습니다.", "chapter": "data-split/02-partitioning", "only": ["data-split"]},
+  {"term": "UUIDv4", "aliases": ["UUIDv4"], "is": "서로 묻지 않고 만들어도 거의 겹치지 않는 128비트 번호입니다. 모두 무작위라 만든 순서로 늘어서지 않습니다.", "chapter": "data-split/06-rebalance", "only": ["data-split"]},
   {"term": "UUIDv7", "aliases": ["UUIDv7"], "is": "앞부분에 만든 시각을 넣은 UUID입니다. 늦게 만든 것이 대체로 더 큽니다.", "chapter": "data-split/03-partition-key", "only": ["data-split"]},
   {"term": "유일 제약(unique constraint)", "aliases": ["유일 제약"], "is": "같은 값이 두 번 들어가지 못하게 DB가 지키는 규칙입니다.", "chapter": "data-split/03-partition-key", "only": ["data-split"]},
   {"term": "조회용 테이블", "aliases": ["조회용 테이블"], "is": "원본을 다른 기준으로 나누거나 모양을 바꿔 한 벌 더 둔 테이블입니다. 원본에서 다시 만들 수 있습니다.", "chapter": "data-split/05-cross-shard", "only": ["data-split"]},
