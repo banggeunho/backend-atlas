@@ -1331,5 +1331,8 @@
   {"term": "적체(backlog)", "aliases": ["적체"], "is": "처리하지 못하고 쌓인 일입니다.", "chapter": "reliability/11-recovery", "only": ["reliability"]},
   {"term": "일꾼(worker)", "aliases": ["일꾼"], "is": "큐에서 일을 꺼내 처리하는 프로그램입니다.", "chapter": "reliability/04-bulkhead", "only": ["reliability", "traffic"]},
   {"term": "번호표", "aliases": ["번호표"], "is": "줄을 선 차례를 적어 서명한 값입니다. 손님이 가지고 있다가 부른 번호와 견줍니다.", "chapter": "traffic/06-queue-number", "only": ["traffic"]},
-  {"term": "429 Too Many Requests", "aliases": ["429"], "is": "정한 시간에 너무 많은 요청을 보냈다는 HTTP 상태 코드입니다. 언제 다시 보내면 되는지 함께 알려 줄 수 있습니다.", "chapter": "traffic/07-limiter", "only": ["traffic"]}
+  {"term": "429 Too Many Requests", "aliases": ["429"], "is": "정한 시간에 너무 많은 요청을 보냈다는 HTTP 상태 코드입니다. 언제 다시 보내면 되는지 함께 알려 줄 수 있습니다.", "chapter": "traffic/07-limiter", "only": ["traffic"]},
+  {"term": "추첨", "aliases": ["추첨"], "is": "신청을 모은 뒤 무작위 순서로 살 사람을 정하는 일입니다. 언제 신청했는지는 상관이 없습니다.", "chapter": "traffic/08-fairness", "only": ["traffic"]},
+  {"term": "씨앗(seed)", "aliases": ["씨앗"], "is": "무작위 순서를 만드는 처음 값입니다. 씨앗이 같으면 순서도 같아 결과를 다시 확인할 수 있습니다.", "chapter": "traffic/08-fairness", "only": ["traffic"]},
+  {"term": "고유 제약(unique constraint)", "aliases": ["고유 제약"], "is": "같은 값을 가진 행을 두 개 만들지 못하게 하는 DB의 규칙입니다. 어긋나는 저장은 거절됩니다.", "chapter": "traffic/08-fairness", "only": ["traffic"]}
 ]
