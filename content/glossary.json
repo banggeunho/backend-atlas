@@ -211,7 +211,7 @@
   {"term": "TLS 종료(TLS termination)", "aliases": ["TLS 종료", "TLS termination"], "is": "로드 밸런서 같은 앞단이 암호화된 연결을 받아 풀어 주는 구성입니다. 인증서를 서버마다 두지 않고 한곳에서 관리할 수 있습니다.", "chapter": "network/06-tls-certificates"},
   {"term": "TLS 핸드셰이크", "aliases": ["TLS 핸드셰이크", "핸드셰이크"], "is": "데이터를 주고받기 전에 상대를 확인하고 암호화에 쓸 키를 정하는 절차입니다.", "chapter": "network/06-tls-certificates"},
   {"term": "TTFB(time to first byte)", "aliases": ["TTFB"], "is": "요청을 시작한 때부터 응답의 첫 데이터를 받을 때까지 걸린 시간입니다.", "chapter": "network/00-request-path"},
-  {"term": "TTL(time to live)", "aliases": ["TTL"], "is": "캐시한 값을 몇 초 동안 다시 써도 되는지 정한 시간입니다. 이 시간이 지나면 원본에 다시 묻습니다.", "chapter": "network/01-dns-and-failover"},
+  {"term": "TTL(time to live)", "aliases": ["TTL"], "is": "값이나 줄을 얼마나 오래 둘지 정한 시간입니다. 캐시라면 이 시간이 지난 뒤 원본에 다시 묻고, 표라면 지난 줄을 지웁니다.", "chapter": "network/01-dns-and-failover"},
   {"term": "Target Optimizer", "aliases": ["Target Optimizer"], "is": "서버마다 동시에 받을 요청 수를 정해 두고, 자리가 난 서버에만 요청을 보내는 ALB의 기능입니다.", "chapter": "aws-network/10-trends"},
   {"term": "Transit Gateway", "aliases": ["Transit Gateway"], "is": "여러 VPC와 회사 네트워크를 한곳에 모아 서로 이어 주는 AWS의 라우터입니다. VPC마다 한 번씩만 연결하면 됩니다.", "chapter": "aws-network/09-private-connectivity"},
   {"term": "UDP", "aliases": ["UDP"], "is": "연결을 맺지 않고 데이터를 한 덩어리씩 보내는 통신 프로토콜입니다. 순서를 맞추거나 사라진 데이터를 다시 보내지 않습니다.", "chapter": "network/10-http3"},
@@ -1370,5 +1370,7 @@
   {"term": "인가 코드(authorization code)", "aliases": ["인가 코드"], "is": "로그인이 끝난 뒤 돌아오는 짧게 쓰는 코드입니다. 서버가 이것을 내고 토큰을 받습니다.", "chapter": "security/08-social-login"},
   {"term": "iss(발급자)", "aliases": ["iss"], "is": "토큰을 만든 곳의 주소를 적는 칸입니다.", "chapter": "security/08-social-login", "only": ["security"]},
   {"term": "sub(사용자 번호)", "aliases": ["sub"], "is": "만든 곳에서 그 사람에게 준, 바뀌지 않는 번호를 적는 칸입니다.", "chapter": "security/08-social-login", "only": ["security"]},
-  {"term": "행 수준 보안(row-level security)", "aliases": ["행 수준 보안"], "is": "DB가 정한 조건에 맞는 줄만 보이고 고칠 수 있게 하는 기능입니다.", "chapter": "security/09-ownership"}
+  {"term": "행 수준 보안(row-level security)", "aliases": ["행 수준 보안"], "is": "DB가 정한 조건에 맞는 줄만 보이고 고칠 수 있게 하는 기능입니다.", "chapter": "security/09-ownership"},
+  {"term": "바인딩(parameter binding)", "aliases": ["바인딩"], "is": "쿼리의 글과 값을 따로 보내는 방법입니다. 값이 쿼리의 문법으로 읽히지 않습니다.", "chapter": "security/10-injection", "only": ["security"]},
+  {"term": "허용 목록(allowlist)", "aliases": ["허용 목록"], "is": "받아들일 것만 적어 둔 목록입니다. 없는 것은 모두 거절합니다.", "chapter": "security/10-injection"}
 ]
