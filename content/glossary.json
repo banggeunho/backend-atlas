@@ -1587,6 +1587,7 @@
   {"term": "MERGE", "aliases": ["MERGE"], "is": "열쇠가 같은 줄은 고치고 없는 줄은 넣는 일을 한 번에 하는 SQL입니다.", "chapter": "warehouse/12-incremental", "only": ["warehouse"]},
   {"term": "스냅숏(표)", "aliases": ["스냅숏"], "is": "어느 때의 표를 그대로 남긴 읽기 전용 표입니다. 바꾸기 전의 값을 남기거나 되돌릴 때 씁니다.", "chapter": "warehouse/14-rebuild", "only": ["warehouse"]},
   {"term": "NFC(표)", "aliases": ["NFC"], "is": "유니코드에서 글자를 합친 모양으로 맞추는 방식입니다. 한글 ‘가’를 ㄱ과 ㅏ가 아니라 한 글자로 저장합니다.", "chapter": "warehouse/13-fingerprint", "only": ["warehouse"]},
+  {"term": "파트(ClickHouse)", "aliases": ["파트"], "is": "한 번 넣을 때마다 생기는 정렬된 파일 묶음입니다. 쓴 뒤에는 고치지 않고, 뒤에서 큰 파트로 합칩니다.", "chapter": "clickhouse/03-parts", "only": ["clickhouse"]},
   {"term": "파티션(ClickHouse)", "aliases": ["파티션"], "is": "날이나 달처럼 정한 값으로 파트를 나눈 단위입니다. 통째로 버리거나 바꿀 수 있습니다.", "chapter": "clickhouse/02-partition", "only": ["clickhouse"]},
   {"term": "MergeTree", "aliases": ["MergeTree"], "is": "넣은 줄을 정렬한 파트로 쓰고 뒤에서 합치는 ClickHouse의 기본 표 종류입니다.", "chapter": "clickhouse/01-order-by", "only": ["clickhouse"]}
 ]
