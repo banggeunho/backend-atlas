@@ -1408,5 +1408,9 @@
   {"term": "세그먼트(검색)", "aliases": ["세그먼트"], "is": "역색인을 나눠 적은 파일 묶음입니다. 한번 적으면 고치지 않고, 나중에 여럿을 합칩니다.", "chapter": "search/03-segments", "only": ["search"]},
   {"term": "새로 고침(refresh)", "aliases": ["새로 고침"], "is": "새로 넣은 문서를 검색에 보이게 하는 일입니다. 대개 1초마다 합니다.", "chapter": "search/03-segments", "only": ["search"]},
   {"term": "BM25", "aliases": ["BM25"], "is": "단어가 얼마나 드문지, 몇 번 나오는지, 글이 얼마나 짧은지로 맞는 정도를 매기는 계산입니다.", "chapter": "search/04-ranking"},
-  {"term": "_explain", "aliases": ["`_explain`"], "is": "문서 하나가 왜 그 점수를 받았는지 풀어서 보여 주는 요청입니다.", "chapter": "search/04-ranking", "only": ["search"]}
+  {"term": "_explain", "aliases": ["`_explain`"], "is": "문서 하나가 왜 그 점수를 받았는지 풀어서 보여 주는 요청입니다.", "chapter": "search/04-ranking", "only": ["search"]},
+  {"term": "거르기(filter)", "aliases": ["거르기"], "is": "맞는지 아닌지만 보고 점수는 매기지 않는 조건입니다.", "chapter": "search/05-query-structure", "only": ["search"]},
+  {"term": "nested", "aliases": ["nested", "`nested`"], "is": "목록 안의 짝이 섞이지 않게 하나하나를 따로 적는 칸의 종류입니다.", "chapter": "search/05-query-structure", "only": ["search"]},
+  {"term": "집계(aggregation)", "aliases": ["집계"], "is": "찾은 문서를 값마다 묶어 수나 합을 내는 일입니다.", "chapter": "search/05-query-structure", "only": ["search"]},
+  {"term": "post_filter", "aliases": ["post_filter", "`post_filter`"], "is": "수를 다 센 뒤에 보여 줄 목록에만 거는 조건입니다.", "chapter": "search/05-query-structure", "only": ["search"]}
 ]
