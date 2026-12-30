@@ -1324,5 +1324,6 @@
   {"term": "차단기(circuit breaker)", "aliases": ["차단기", "서킷 브레이커"], "is": "실패가 많은 상대를 잠시 부르지 않게 막는 장치입니다. 조금 뒤 몇 번만 불러 돌아왔는지 봅니다.", "chapter": "reliability/03-breaker", "only": ["reliability"]},
   {"term": "재시도 예산(retry budget)", "aliases": ["재시도 예산"], "is": "다시 보낼 수 있는 요청의 몫입니다. 성공한 요청에 견줘 정하고, 다 쓰면 다시 보내지 않습니다.", "chapter": "reliability/02-retry", "only": ["reliability"]},
   {"term": "자리(동시에 할 수 있는 일)", "aliases": ["서버의 자리", "자리의 한도"], "is": "요청 하나가 일하는 동안 쥐고 있는 몫입니다. 다 차면 새 요청은 기다리거나 거절됩니다.", "chapter": "reliability/04-bulkhead", "only": ["reliability"]},
+  {"term": "SLA(서비스 수준 계약)", "aliases": ["SLA"], "is": "고객사에 약속하고 어기면 요금을 돌려주는 값입니다. 안쪽 목표보다 낮게 적어 여유를 둡니다.", "chapter": "reliability/06-slo", "only": ["reliability"]},
   {"term": "일꾼(worker)", "aliases": ["일꾼"], "is": "큐에서 일을 꺼내 처리하는 프로그램입니다.", "chapter": "reliability/04-bulkhead", "only": ["reliability"]}
 ]
