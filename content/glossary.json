@@ -1325,6 +1325,8 @@
   {"term": "재시도 예산(retry budget)", "aliases": ["재시도 예산"], "is": "다시 보낼 수 있는 요청의 몫입니다. 성공한 요청에 견줘 정하고, 다 쓰면 다시 보내지 않습니다.", "chapter": "reliability/02-retry", "only": ["reliability"]},
   {"term": "자리(동시에 할 수 있는 일)", "aliases": ["서버의 자리", "자리의 한도"], "is": "요청 하나가 일하는 동안 쥐고 있는 몫입니다. 다 차면 새 요청은 기다리거나 거절됩니다.", "chapter": "reliability/04-bulkhead", "only": ["reliability"]},
   {"term": "SLA(서비스 수준 계약)", "aliases": ["SLA"], "is": "고객사에 약속하고 어기면 요금을 돌려주는 값입니다. 안쪽 목표보다 낮게 적어 여유를 둡니다.", "chapter": "reliability/06-slo", "only": ["reliability"]},
+  {"term": "돌아보는 글(postmortem)", "aliases": ["돌아보는 글", "포스트모템"], "is": "장애가 어떻게 났고 무엇을 바꿀지 적은 글입니다. 누가 그랬는지가 아니라 왜 옳아 보였는지를 적습니다.", "chapter": "reliability/13-postmortem", "only": ["reliability"]},
+  {"term": "카오스 엔지니어링(chaos engineering)", "aliases": ["카오스 엔지니어링"], "is": "견디는지 보려고 작게 고장을 넣어 확인하는 일입니다.", "chapter": "reliability/13-postmortem", "only": ["reliability"]},
   {"term": "준안정 장애(metastable failure)", "aliases": ["준안정 장애", "스스로 이어지는 장애"], "is": "시작한 까닭이 사라져도 재시도나 쌓인 일이 계속 이어 가는 장애입니다.", "chapter": "reliability/11-recovery", "only": ["reliability"]},
   {"term": "적체(backlog)", "aliases": ["적체"], "is": "처리하지 못하고 쌓인 일입니다.", "chapter": "reliability/11-recovery", "only": ["reliability"]},
   {"term": "일꾼(worker)", "aliases": ["일꾼"], "is": "큐에서 일을 꺼내 처리하는 프로그램입니다.", "chapter": "reliability/04-bulkhead", "only": ["reliability"]}
