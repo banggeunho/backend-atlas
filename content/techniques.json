@@ -149,7 +149,7 @@
       "when": "처리할 수 있는 양보다 요청이 많아 대부분의 응답이 제한 시간을 넘깁니다.",
       "how": "받는 서버가 감당할 양을 정해 두고, 넘는 요청은 더 기다리게 하지 않고 일을 시작하기 전에 거절합니다.",
       "caution": "거절당한 쪽이 곧바로 다시 보내면 더 몰립니다. 언제 다시 보낼지 알려 주고, 헬스 체크는 거절하지 않습니다.",
-      "chapters": [{ "chapter": "network/11-design-practice" }, { "chapter": "linux/15-design-practice" }, { "upcoming": "대규모 트래픽" }],
+      "chapters": [{ "chapter": "capacity/08-headroom" }, { "chapter": "network/11-design-practice" }, { "chapter": "linux/15-design-practice" }, { "upcoming": "대규모 트래픽" }],
       "related": ["deadline-propagation", "rate-limit", "backpressure"]
     },
     {
@@ -175,6 +175,18 @@
       "caution": "서버마다 자리를 여러 개 두어야 몫이 고르게 나뉩니다. 요청이 키 하나에 몰리는 문제는 풀지 못합니다.",
       "chapters": [{ "chapter": "data-structures/10-consistent-hashing" }, { "chapter": "redis/16-sharding" }],
       "related": ["request-collapsing"]
+    },
+    {
+      "id": "two-choices",
+      "name": "둘을 뽑아 덜 바쁜 곳",
+      "original": "power of two choices",
+      "keywords": ["로드 밸런서", "부하 분산", "쏠림", "최소 연결", "P2C", "한 대만 바쁨"],
+      "group": "split",
+      "when": "요청을 차례대로 나눴는데 무거운 요청이 몰린 서버 한 대만 밀립니다.",
+      "how": "서버를 둘만 무작위로 뽑아, 처리 중인 요청이 적은 쪽으로 보냅니다. 모두를 살피지 않아도 한쪽으로 몰리는 일이 크게 줄어듭니다.",
+      "caution": "곧바로 오류를 내는 서버는 한가해 보여 요청을 더 받습니다. 헬스 체크와 함께 씁니다. 로드 밸런서가 여럿이면 저마다 자기가 보낸 수만 압니다.",
+      "chapters": [{ "chapter": "capacity/06-load-balancing" }],
+      "related": ["consistent-hashing", "concurrency-limit"]
     },
     {
       "id": "deadline-propagation",
@@ -211,6 +223,30 @@
       "caution": "한쪽이 놀아도 다른 쪽이 그 몫을 쓰지 못합니다. 핵심 기능과 부가 기능부터 나누고, 타임아웃도 함께 둡니다.",
       "chapters": [{ "chapter": "network/05-timeouts-retries" }, { "chapter": "node/04-async-concurrency" }],
       "related": ["circuit-breaker", "concurrency-limit"]
+    },
+    {
+      "id": "hedged-request",
+      "name": "늦으면 한 번 더 묻기",
+      "original": "hedged request",
+      "keywords": ["꼬리 지연", "tail latency", "p99", "느린 화면", "중복 요청"],
+      "group": "contain",
+      "when": "평소에는 빠른 조회가 가끔 한 대에서만 늦어 화면 전체가 기다립니다.",
+      "how": "평소의 느린 편에 드는 시간이 지나도 답이 없으면 다른 서버에 같은 조회를 한 번 더 보내고, 먼저 온 답을 씁니다.",
+      "caution": "여러 번 해도 결과가 같은 조회에만 씁니다. 모두가 느릴 때는 요청만 늘려 더 느려지니, 한 번 더 보내는 비율에 한도를 둡니다.",
+      "chapters": [{ "chapter": "capacity/04-fan-out" }],
+      "related": ["deadline-propagation", "exponential-backoff"]
+    },
+    {
+      "id": "static-stability",
+      "name": "잃을 몫까지 미리 두기",
+      "original": "static stability",
+      "keywords": ["가용 영역", "AZ 장애", "여유", "이중화", "자동 확장"],
+      "group": "contain",
+      "when": "서버 일부나 가용 영역 하나를 잃자 남은 서버가 요청을 받지 못하고 이어서 멈춥니다.",
+      "how": "한 곳을 잃어도 남은 서버만으로 버틸 만큼 미리 켜 둡니다. 장애가 난 순간에 새 서버를 띄우지 않아도 됩니다.",
+      "caution": "평소에 노는 서버의 값을 계속 냅니다. 영역 셋이면 필요한 수의 1.5배입니다. 서버만 여유롭고 DB가 한 곳뿐이면 그곳을 잃을 때 함께 멈춥니다.",
+      "chapters": [{ "chapter": "capacity/08-headroom" }, { "chapter": "capacity/13-design-practice" }],
+      "related": ["load-shedding", "bulkhead"]
     },
     {
       "id": "dead-letter-queue",
