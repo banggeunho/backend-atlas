@@ -1524,5 +1524,7 @@
   {"term": "결합도(coupling)", "aliases": ["결합도"], "is": "한쪽을 바꿀 때 다른 쪽도 바꿔야 하는 정도입니다. 낮을수록 따로 배포하기 쉽습니다.", "chapter": "service-evolution/03-cut-line", "only": ["service-evolution"]},
   {"term": "바운디드 컨텍스트(bounded context)", "aliases": ["바운디드 컨텍스트"], "is": "한 낱말이 한 가지 뜻으로 통하는 범위입니다. 서비스를 나눌 선의 후보가 됩니다.", "chapter": "service-evolution/03-cut-line", "only": ["service-evolution"]},
   {"term": "데이터의 주인", "aliases": ["데이터의 주인"], "is": "어떤 데이터를 만들고 고칠 수 있는 단 하나의 서비스입니다. 다른 서비스는 물어보거나 받아 둡니다.", "chapter": "service-evolution/04-data-ownership", "only": ["service-evolution"]},
-  {"term": "BFF(Backend for Frontend)", "aliases": ["BFF"], "is": "화면 하나를 위해 여러 서비스의 답을 모아 주는 서버입니다.", "chapter": "service-evolution/05-reads", "only": ["service-evolution"]}
+  {"term": "BFF(Backend for Frontend)", "aliases": ["BFF"], "is": "화면 하나를 위해 여러 서비스의 답을 모아 주는 서버입니다.", "chapter": "service-evolution/05-reads", "only": ["service-evolution"]},
+  {"term": "동기 호출", "aliases": ["동기 호출"], "is": "답이 올 때까지 기다리는 호출입니다. 상대가 멈추면 부른 쪽도 기다립니다.", "chapter": "service-evolution/06-sync-or-event", "only": ["service-evolution"]},
+  {"term": "아웃박스(outbox)", "aliases": ["아웃박스"], "is": "보낼 이벤트를 업무 데이터와 한 트랜잭션에 적어 두는 테이블입니다.", "chapter": "service-evolution/06-sync-or-event", "only": ["service-evolution"]}
 ]
