@@ -1464,5 +1464,6 @@
   {"term": "UUID", "aliases": ["UUID"], "is": "서로 묻지 않고 만들어도 겹치지 않을 만큼 긴 번호입니다. 7판은 만든 시각이 앞에 있습니다.", "chapter": "api-contract/05-identifiers", "only": ["api-contract"]},
   {"term": "유니코드(Unicode)", "aliases": ["유니코드"], "is": "세계의 글자마다 번호를 붙인 표준입니다. 보이는 글자 하나가 번호 여러 개일 수 있습니다.", "chapter": "api-contract/06-text", "only": ["api-contract"]},
   {"term": "NFC", "aliases": ["NFC"], "is": "풀어 적은 글자를 합친 모양으로 맞추는 방법입니다. ㄱ과 ㅏ로 나뉜 것을 가로 만듭니다.", "chapter": "api-contract/06-text", "only": ["api-contract"]},
-  {"term": "NFKC", "aliases": ["NFKC"], "is": "NFC에 더해 전각 글자처럼 모양만 다른 글자도 하나로 맞추는 방법입니다. 원래 모양은 잃습니다.", "chapter": "api-contract/06-text", "only": ["api-contract"]}
+  {"term": "NFKC", "aliases": ["NFKC"], "is": "NFC에 더해 전각 글자처럼 모양만 다른 글자도 하나로 맞추는 방법입니다. 원래 모양은 잃습니다.", "chapter": "api-contract/06-text", "only": ["api-contract"]},
+  {"term": "PATCH", "aliases": ["PATCH"], "is": "자료의 일부만 고칠 때 쓰는 HTTP 메서드입니다. 보내지 않은 칸은 그대로 둡니다.", "chapter": "api-contract/07-json", "only": ["api-contract"]}
 ]
