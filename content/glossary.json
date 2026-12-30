@@ -1522,5 +1522,6 @@
   {"term": "모듈의 문", "aliases": ["모듈의 문"], "is": "모듈 밖에서 불러도 되는 함수만 모아 내놓은 곳입니다.", "chapter": "service-evolution/02-modules", "only": ["service-evolution"]},
   {"term": "응집도(cohesion)", "aliases": ["응집도"], "is": "한쪽에 모인 것들이 같은 까닭으로 함께 바뀌는 정도입니다. 높을수록 좋습니다.", "chapter": "service-evolution/03-cut-line", "only": ["service-evolution"]},
   {"term": "결합도(coupling)", "aliases": ["결합도"], "is": "한쪽을 바꿀 때 다른 쪽도 바꿔야 하는 정도입니다. 낮을수록 따로 배포하기 쉽습니다.", "chapter": "service-evolution/03-cut-line", "only": ["service-evolution"]},
-  {"term": "바운디드 컨텍스트(bounded context)", "aliases": ["바운디드 컨텍스트"], "is": "한 낱말이 한 가지 뜻으로 통하는 범위입니다. 서비스를 나눌 선의 후보가 됩니다.", "chapter": "service-evolution/03-cut-line", "only": ["service-evolution"]}
+  {"term": "바운디드 컨텍스트(bounded context)", "aliases": ["바운디드 컨텍스트"], "is": "한 낱말이 한 가지 뜻으로 통하는 범위입니다. 서비스를 나눌 선의 후보가 됩니다.", "chapter": "service-evolution/03-cut-line", "only": ["service-evolution"]},
+  {"term": "데이터의 주인", "aliases": ["데이터의 주인"], "is": "어떤 데이터를 만들고 고칠 수 있는 단 하나의 서비스입니다. 다른 서비스는 물어보거나 받아 둡니다.", "chapter": "service-evolution/04-data-ownership", "only": ["service-evolution"]}
 ]
