@@ -1536,5 +1536,8 @@
   {"term": "분산 모놀리스(distributed monolith)", "aliases": ["분산 모놀리스"], "is": "서비스는 나뉘었는데 배포와 고장은 하나처럼 함께 움직이는 모습입니다.", "chapter": "service-evolution/12-merge-back", "only": ["service-evolution"]},
   {"term": "상태 파일(state)", "aliases": ["상태 파일"], "is": "Terraform이 자기가 만든 자원의 번호와 값을 적어 두는 파일입니다. 여기에 없으면 모르는 자원입니다.", "chapter": "infra-code/01-drift", "only": ["infra-code"]},
   {"term": "드리프트(drift)", "aliases": ["드리프트"], "is": "실제 자원이 코드나 상태와 달라진 것입니다. 콘솔에서 손으로 바꾸면 생깁니다.", "chapter": "infra-code/01-drift", "only": ["infra-code"]},
-  {"term": "provisioner", "aliases": ["provisioner"], "is": "자원을 만들거나 지울 때 명령을 함께 돌리는 Terraform의 기능입니다.", "chapter": "infra-code/02-replace", "only": ["infra-code"]}
+  {"term": "provisioner", "aliases": ["provisioner"], "is": "자원을 만들거나 지울 때 명령을 함께 돌리는 Terraform의 기능입니다.", "chapter": "infra-code/02-replace", "only": ["infra-code"]},
+  {"term": "상태의 락", "aliases": ["락"], "is": "한 번에 한 사람만 상태를 고치게 하는 장치입니다. 다른 사람은 풀릴 때까지 적용하지 못합니다.", "chapter": "infra-code/04-state-lock", "only": ["infra-code"]},
+  {"term": "백엔드(Terraform)", "aliases": ["Terraform 백엔드"], "is": "상태를 어디에 두고 어떻게 잠글지 정한 설정입니다.", "chapter": "infra-code/04-state-lock", "only": ["infra-code"]},
+  {"term": "CI(배포 자동화)", "aliases": ["CI"], "is": "코드를 합칠 때마다 검사와 배포를 저절로 돌리는 장치입니다.", "chapter": "infra-code/04-state-lock", "only": ["infra-code"]}
 ]
