@@ -1557,5 +1557,6 @@
   {"term": "클라이언트 컴포넌트", "aliases": ["클라이언트 컴포넌트"], "is": "브라우저에서도 실행하는 컴포넌트입니다. 첫 화면을 만들 때는 서버에서도 실행합니다.", "chapter": "web/03-server-components", "only": ["web"]},
   {"term": "서버 컴포넌트", "aliases": ["서버 컴포넌트"], "is": "서버에서만 실행하고 결과만 브라우저로 보내는 컴포넌트입니다.", "chapter": "web/03-server-components", "only": ["web"]},
   {"term": "memo", "aliases": ["memo"], "is": "props가 앞과 같으면 다시 실행하지 않게 컴포넌트를 감싸는 React의 함수입니다.", "chapter": "web/04-rerender", "only": ["web"]},
-  {"term": "effect", "aliases": ["effect"], "is": "화면을 그린 뒤 API나 타이머 같은 React 바깥의 것과 맞추는 코드입니다.", "chapter": "web/05-effects", "only": ["web"]}
+  {"term": "effect", "aliases": ["effect"], "is": "화면을 그린 뒤 API나 타이머 같은 React 바깥의 것과 맞추는 코드입니다.", "chapter": "web/05-effects", "only": ["web"]},
+  {"term": "waterfall", "aliases": ["waterfall"], "is": "앞의 요청이 끝나야 다음 요청이 시작되는 모양입니다. 걸린 시간이 모두 더해집니다.", "chapter": "web/06-waterfall", "only": ["web"]}
 ]
