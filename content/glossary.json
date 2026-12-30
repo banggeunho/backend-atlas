@@ -1564,5 +1564,6 @@
   {"term": "앞단 캐시(CDN)", "aliases": ["앞단 캐시"], "is": "손님과 서버 사이에서 응답을 간직했다가 대신 주는 곳입니다.", "chapter": "web/08-cache", "only": ["web"]},
   {"term": "이름표(cacheTag)", "aliases": ["이름표", "cacheTag"], "is": "간직한 결과에 다는 이름입니다. 이 이름으로 골라 버립니다.", "chapter": "web/08-cache", "only": ["web"]},
   {"term": "updateTag", "aliases": ["updateTag"], "is": "서버 액션에서 이름표가 달린 것을 바로 버리는 Next.js의 함수입니다.", "chapter": "web/09-revalidate", "only": ["web"]},
-  {"term": "revalidateTag", "aliases": ["revalidateTag"], "is": "이름표가 달린 것을 낡았다고 표시하거나 버리는 Next.js의 함수입니다.", "chapter": "web/09-revalidate", "only": ["web"]}
+  {"term": "revalidateTag", "aliases": ["revalidateTag"], "is": "이름표가 달린 것을 낡았다고 표시하거나 버리는 Next.js의 함수입니다.", "chapter": "web/09-revalidate", "only": ["web"]},
+  {"term": "조회 도구(TanStack Query 등)", "aliases": ["조회 도구"], "is": "서버에서 빌려 온 값에 이름을 붙이고, 언제 다시 물을지 챙기는 라이브러리입니다.", "chapter": "web/10-server-state", "only": ["web"]}
 ]
