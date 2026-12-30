@@ -1306,6 +1306,9 @@
   {"term": "열린 방식", "aliases": ["열린 방식"], "is": "답과 관계없이 정한 속도로 요청을 보내는 부하 시험입니다. 밖에서 계속 오는 손님과 닮았습니다.", "chapter": "capacity/09-load-test-model", "only": ["capacity"]},
   {"term": "coordinated omission", "aliases": ["coordinated omission"], "is": "시험 도구가 느려진 서버를 기다리느라, 느린 때에 보냈어야 할 요청을 빼먹는 일입니다.", "chapter": "capacity/09-load-test-model", "only": ["capacity"]},
   {"term": "예상표", "aliases": ["예상표"], "is": "자원을 늘린 뒤 저마다 얼마나 바빠질지 미리 셈해 적은 표입니다. 실제 값과 어긋난 칸을 찾을 때 씁니다.", "chapter": "capacity/12-diagnosis", "only": ["capacity"]},
+  {"term": "샤드(shard)", "aliases": ["샤드"], "is": "행을 나눠 담은 여러 DB 가운데 하나입니다. 조인과 트랜잭션은 샤드를 넘지 못합니다.", "chapter": "data-split/04-shard-key", "only": ["data-split"]},
+  {"term": "샤드 키(shard key)", "aliases": ["샤드 키"], "is": "행을 어느 샤드에 담을지 정하는 값입니다. 많이 부르는 요청이 알고 오는 값으로 고릅니다.", "chapter": "data-split/04-shard-key", "only": ["data-split"]},
+  {"term": "칸(slot)", "aliases": ["칸 번호", "1,024칸", "128칸"], "is": "값을 샤드에 나누기 전에 먼저 담는, 수가 바뀌지 않는 단위입니다. 샤드가 늘면 칸만 옮깁니다.", "chapter": "data-split/04-shard-key", "only": ["data-split"]},
   {"term": "파티션(테이블)", "aliases": ["파티션"], "is": "한 DB 안에서 테이블을 정한 컬럼의 값에 따라 나눈 조각입니다. 조각 하나를 통째로 떼어 버릴 수 있습니다.", "chapter": "data-split/02-partitioning", "only": ["data-split"]},
   {"term": "UUIDv7", "aliases": ["UUIDv7"], "is": "앞부분에 만든 시각을 넣은 UUID입니다. 늦게 만든 것이 대체로 더 큽니다.", "chapter": "data-split/03-partition-key", "only": ["data-split"]},
   {"term": "유일 제약(unique constraint)", "aliases": ["유일 제약"], "is": "같은 값이 두 번 들어가지 못하게 DB가 지키는 규칙입니다.", "chapter": "data-split/03-partition-key", "only": ["data-split"]}
