@@ -1,0 +1,5 @@
+{
+  "note": "300KB 사진 하나를 메모리 512MB 컨테이너에서 처리. 두 번 모두 같은 결과이고 메모리는 큰 쪽",
+  "fileBytes": 303851,
+  "peakMiB": { "file": null, "stream": 25, "header": 12 }
+}
