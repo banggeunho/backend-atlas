@@ -1,5 +1,6 @@
 {
   "order": 5,
+  "shelf": "infra",
   "title": "컨테이너와 배포",
   "path": [
     "커밋",

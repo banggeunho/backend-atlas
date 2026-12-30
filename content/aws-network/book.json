@@ -1,5 +1,6 @@
 {
   "order": 2,
+  "shelf": "infra",
   "title": "AWS 네트워크와 트래픽",
   "path": [
     "사용자",

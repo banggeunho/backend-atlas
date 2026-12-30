@@ -1,5 +1,6 @@
 {
   "order": 8,
+  "shelf": "storage",
   "title": "트랜잭션과 동시성",
   "path": [
     "서버",

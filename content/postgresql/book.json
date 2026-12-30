@@ -1,5 +1,6 @@
 {
   "order": 7,
+  "shelf": "storage",
   "title": "PostgreSQL 저장과 조회",
   "path": ["쿼리", "실행 계획", "공유 버퍼", "테이블·인덱스", "WAL", "레플리카·백업"]
 }

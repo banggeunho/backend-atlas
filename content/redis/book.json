@@ -1,5 +1,6 @@
 {
   "order": 9,
+  "shelf": "storage",
   "title": "Redis·Valkey와 캐시",
   "path": ["서버 메모리", "네트워크 왕복", "명령 실행", "키와 메모리", "레플리카·샤드", "DB"]
 }
