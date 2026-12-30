@@ -3,3 +3,6 @@ dist/
 .private-words
 .DS_Store
 labs/airflow-common/.providers/
+labs/tf-common/.mirror/
+labs/web-common/app/.sites/
+labs/dw-common/.venv/
