@@ -931,6 +931,54 @@
       "caution": "통화마다 자릿수가 다릅니다. 100을 곱한다고 적어 두면 원과 엔에서 백 배가 틀립니다.",
       "chapters": [{ "chapter": "api-contract/01-money" }, { "chapter": "api-contract/02-currency" }],
       "related": ["append-only-ledger", "reconciliation"]
+    },
+    {
+      "id": "quote-check",
+      "name": "옮긴 구절을 원문에서 찾기",
+      "original": "quote verification, grounding check",
+      "keywords": ["LLM", "지어내기", "환각", "출처", "인용", "RAG"],
+      "group": "contain",
+      "when": "모델이 만든 답에 출처가 적혀 있는데, 그 출처에 없는 말입니다.",
+      "how": "답과 함께 근거로 삼은 문장을 그대로 옮기게 합니다. 서버가 보낸 글에서 그 문장을 찾고, 없으면 내보내지 않습니다.",
+      "caution": "문장을 바르게 옮기고도 답은 틀릴 수 있습니다. 금액과 기한처럼 중요한 값은 서버가 원본에서 읽어 보여 줍니다.",
+      "chapters": [{ "chapter": "llm/06-retrieval" }],
+      "related": ["allowlist", "judged-set"]
+    },
+    {
+      "id": "cheap-first",
+      "name": "쉬운 것은 싼 길로 먼저",
+      "original": "routing, model cascade",
+      "keywords": ["LLM", "비용", "규칙", "작은 모델", "나누기"],
+      "group": "reduce",
+      "when": "규칙이나 조회로 끝날 일까지 모두 비싸고 느린 처리로 보냅니다.",
+      "how": "확실한 것만 규칙이나 싼 처리로 끝내고, 자신이 없는 것만 비싼 쪽으로 넘깁니다.",
+      "caution": "싼 길이 틀리고도 자신 있어 하면 아무도 모릅니다. 싼 길로 끝난 것도 일부를 뽑아 맞는지 봅니다.",
+      "chapters": [{ "chapter": "llm/01-when-to-use" }],
+      "related": ["cheap-gate", "judged-set"]
+    },
+    {
+      "id": "propose-approve",
+      "name": "제안과 실행을 나누기",
+      "original": "human in the loop",
+      "keywords": ["LLM", "도구 호출", "승인", "환불", "권한"],
+      "group": "contain",
+      "when": "프로그램이나 모델의 판단만으로 돈이 나가거나 자료가 지워집니다.",
+      "how": "판단하는 쪽은 할 일을 적기만 합니다. 서버가 권한과 금액을 다시 확인하고, 큰 것은 사람이 누른 뒤에 실행합니다.",
+      "caution": "적은 내용과 실행하는 내용이 같아야 합니다. 승인할 것이 너무 많으면 읽지 않고 누르니 큰 것만 남깁니다.",
+      "chapters": [{ "chapter": "llm/05-tools" }],
+      "related": ["reserve-confirm", "idempotency-key"]
+    },
+    {
+      "id": "step-budget",
+      "name": "되풀이의 끝을 밖에서 정하기",
+      "original": "step limit, loop budget",
+      "keywords": ["LLM", "에이전트", "무한 반복", "한도", "종료"],
+      "group": "contain",
+      "when": "다음에 할 일을 스스로 고르는 프로그램이 같은 일을 되풀이하며 끝나지 않습니다.",
+      "how": "횟수와 시간과 돈의 한도를 밖에 둡니다. 같은 일을 같은 값으로 거듭하면 한도 전이라도 멈춥니다.",
+      "caution": "멈춘 뒤가 비면 하던 일이 어중간하게 남습니다. 어디까지 했는지 적어 두고 사람에게 넘깁니다.",
+      "chapters": [{ "chapter": "llm/13-agent" }],
+      "related": ["retry-budget", "deadline-propagation"]
     }
   ]
 }
