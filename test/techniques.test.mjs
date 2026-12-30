@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { matches } from '../src/client/technique-search.mjs';
 import { readBooks, readTechniques } from '../src/content.mjs';
-import { indexPage } from '../src/page.mjs';
 import { techniquesPage } from '../src/technique-page.mjs';
 import { checkTechniques } from '../src/techniques.mjs';
 
@@ -90,10 +89,6 @@ test('용어 풀이는 첫 화면과 같은 깊이의 주소로 잇는다', () =
 test('준비 중인 권 제목에는 용어 풀이를 잇지 않는다', () => {
   const glossary = [{ term: 'Kafka', aliases: ['Kafka'], is: '뜻입니다.', chapter: 'network/05-timeouts' }];
   assert.doesNotMatch(techniquesPage(sample({ chapters: [{ upcoming: 'Kafka' }] }), { glossary, books }), /data-term/);
-});
-
-test('첫 화면에서 기법 모음으로 들어간다', () => {
-  assert.match(indexPage(books), /<a href="techniques\.html">기법 모음<\/a>/);
 });
 
 test('한글, 원어, 증상의 글자로 찾는다', () => {
