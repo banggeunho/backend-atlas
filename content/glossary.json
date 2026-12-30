@@ -1451,5 +1451,6 @@
   {"term": "문맥 길이(context window)", "aliases": ["문맥 길이"], "is": "모델이 한 번에 다룰 수 있는 토큰의 한도입니다.", "chapter": "llm/02-one-call", "only": ["llm"]},
   {"term": "첫 토큰까지의 시간(TTFT)", "aliases": ["첫 토큰까지의 시간"], "is": "모델을 부른 뒤 첫 조각이 나올 때까지 걸린 시간입니다.", "chapter": "llm/03-streaming", "only": ["llm"]},
   {"term": "구조화 출력(structured output)", "aliases": ["구조화 출력"], "is": "정해 준 모양에 맞는 답이 나오게 하는 기능입니다. 값이 사실인지는 확인해 주지 않습니다.", "chapter": "llm/04-structured-output", "only": ["llm"]},
-  {"term": "JSON 스키마(JSON Schema)", "aliases": ["JSON 스키마"], "is": "JSON에 어떤 칸이 있고 값이 어떤 종류인지 적는 표준입니다.", "chapter": "llm/04-structured-output"}
+  {"term": "JSON 스키마(JSON Schema)", "aliases": ["JSON 스키마"], "is": "JSON에 어떤 칸이 있고 값이 어떤 종류인지 적는 표준입니다.", "chapter": "llm/04-structured-output"},
+  {"term": "도구 호출(tool use)", "aliases": ["도구 호출"], "is": "모델이 부를 함수와 값을 글로 돌려주는 방식입니다. 실행은 우리 서버가 합니다.", "chapter": "llm/05-tools", "only": ["llm"]}
 ]
