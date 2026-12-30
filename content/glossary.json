@@ -1440,5 +1440,7 @@
   {"term": "RRF(reciprocal rank fusion)", "aliases": ["RRF"], "is": "여러 순위를 점수 없이 등수만으로 합치는 방법입니다.", "chapter": "search/13-vector"},
   {"term": "자리 편향(position bias)", "aliases": ["자리 편향"], "is": "위에 있다는 까닭만으로 더 많이 보이고 눌리는 일입니다.", "chapter": "search/14-clicks", "only": ["search"]},
   {"term": "탐색(exploration)", "aliases": ["탐색"], "is": "아직 모르는 것을 일부러 조금씩 보여 주어 기록을 만드는 일입니다.", "chapter": "search/14-clicks", "only": ["search"]},
-  {"term": "function_score", "aliases": ["`function_score`"], "is": "맞는 정도의 점수에 인기 같은 값을 더하거나 곱하는 쿼리입니다.", "chapter": "search/14-clicks", "only": ["search"]}
+  {"term": "function_score", "aliases": ["`function_score`"], "is": "맞는 정도의 점수에 인기 같은 값을 더하거나 곱하는 쿼리입니다.", "chapter": "search/14-clicks", "only": ["search"]},
+  {"term": "pg_trgm", "aliases": ["`pg_trgm`", "세 글자 인덱스"], "is": "글을 세 글자씩 나눠 인덱스에 적는 PostgreSQL의 확장입니다.", "chapter": "search/15-choose-engine"},
+  {"term": "읽기 복제본(read replica)", "aliases": ["읽기 복제본"], "is": "원본을 따라 바뀌는 읽기 전용 DB입니다. 읽는 부담을 나눠 맡습니다.", "chapter": "search/15-choose-engine", "only": ["search"]}
 ]
