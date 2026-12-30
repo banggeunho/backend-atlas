@@ -1288,5 +1288,6 @@
   {"term": "살아 있음(heartbeat)", "aliases": ["살아 있음"], "is": "일이 없어도 정한 때마다 보내는 신호입니다. 끊기면 서버가 꺼졌거나 작업이 돌지 않은 것입니다.", "chapter": "observability/09-alarm-timing", "only": ["observability"]},
   {"term": "오류 예산(error budget)", "aliases": ["오류 예산"], "is": "정한 목표를 지키면서 실패해도 되는 양입니다. 99.9%가 목표면 요청의 0.1%입니다.", "chapter": "observability/10-alarm-choice", "only": ["observability"]},
   {"term": "복합 경보(composite alarm)", "aliases": ["복합 경보"], "is": "다른 경보들의 상태를 조건으로 삼는 경보입니다. 여러 까닭을 묶어 알림 하나로 보냅니다.", "chapter": "observability/10-alarm-choice", "only": ["observability"]},
-  {"term": "이름표(label, dimension)", "aliases": ["이름표"], "is": "지표를 나눠 보려고 붙이는 이름과 값입니다. 값의 조합마다 지표가 하나씩 따로 생깁니다.", "chapter": "observability/11-cost", "only": ["observability"]}
+  {"term": "이름표(label, dimension)", "aliases": ["이름표"], "is": "지표를 나눠 보려고 붙이는 이름과 값입니다. 값의 조합마다 지표가 하나씩 따로 생깁니다.", "chapter": "observability/11-cost", "only": ["observability"]},
+  {"term": "가설", "aliases": ["가설"], "is": "까닭일지도 모른다고 적어 둔 설명입니다. 틀렸다면 무엇이 보일지 함께 적습니다.", "chapter": "observability/12-diagnosis", "only": ["observability"]}
 ]
