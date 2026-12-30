@@ -1608,5 +1608,6 @@
   {"term": "Flink의 체크포인트(checkpoint)", "aliases": ["Flink의 체크포인트"], "is": "읽은 자리와 세던 값을 같은 순간의 것으로 함께 저장한 것입니다. 꺼지면 여기로 돌아가 다시 읽습니다.", "chapter": "data-flow/07-state", "only": ["data-flow"]},
   {"term": "논리 디코딩(logical decoding)", "aliases": ["논리 디코딩"], "is": "PostgreSQL이 WAL에 적힌 것을 “어느 표의 어느 행이 이렇게 바뀌었다”로 풀어 내보내는 기능입니다.", "chapter": "data-flow/02-change-log", "only": ["data-flow"]},
   {"term": "진행 기준(watermark)", "aliases": ["진행 기준"], "is": "“이 시각까지의 데이터는 다 왔다고 본다”는 표시입니다. 이 시각이 창의 끝을 지나면 그 창의 결과를 냅니다.", "chapter": "data-flow/05-event-time", "only": ["data-flow"]},
-  {"term": "심장 박동(heartbeat)", "aliases": ["심장 박동"], "is": "보낼 데이터가 없을 때도 살아 있다고 알리는 작은 메시지입니다. 조용한 것과 끊긴 것을 가르는 데 씁니다.", "chapter": "data-flow/06-idle", "only": ["data-flow"]}
+  {"term": "심장 박동(heartbeat)", "aliases": ["심장 박동"], "is": "보낼 데이터가 없을 때도 살아 있다고 알리는 작은 메시지입니다. 조용한 것과 끊긴 것을 가르는 데 씁니다.", "chapter": "data-flow/06-idle", "only": ["data-flow"]},
+  {"term": "편의점 결제", "aliases": ["편의점 결제"], "is": "번호를 받아 며칠 안에 편의점에서 현금으로 내는 방법입니다. 주문한 때와 돈이 들어온 때가 며칠까지 벌어집니다.", "chapter": "system-design/02-late-payment", "only": ["system-design"]}
 ]
