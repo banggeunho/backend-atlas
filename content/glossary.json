@@ -1421,5 +1421,8 @@
   {"term": "샤드(검색)", "aliases": ["샤드"], "is": "인덱스를 나눈 조각입니다. 단어로 찾을 때는 모든 샤드에 묻습니다.", "chapter": "search/08-shards", "only": ["search"]},
   {"term": "노드(검색)", "aliases": ["노드"], "is": "검색 엔진을 이루는 서버 하나입니다. 샤드와 복제본을 나눠 맡습니다.", "chapter": "search/08-shards", "only": ["search"]},
   {"term": "preference", "aliases": ["`preference`"], "is": "어느 복제본에 물을지 정하는 값입니다. 같은 글자를 주면 같은 곳에 묻습니다.", "chapter": "search/08-shards", "only": ["search"]},
-  {"term": "GiB", "aliases": ["GiB"], "is": "1,024 × 1,024 × 1,024바이트입니다. 1GB보다 조금 큽니다.", "chapter": "search/08-shards", "only": ["search"]}
+  {"term": "GiB", "aliases": ["GiB"], "is": "1,024 × 1,024 × 1,024바이트입니다. 1GB보다 조금 큽니다.", "chapter": "search/08-shards", "only": ["search"]},
+  {"term": "search_after", "aliases": ["`search_after`"], "is": "앞 쪽의 마지막 값을 주고 그다음부터 찾게 하는 방법입니다.", "chapter": "search/09-deep-pages", "only": ["search"]},
+  {"term": "PIT(Point in Time)", "aliases": ["PIT"], "is": "어느 순간의 인덱스를 잠시 붙잡아 두고 그 모습에서만 찾게 하는 것입니다.", "chapter": "search/09-deep-pages", "only": ["search"]},
+  {"term": "shard_size", "aliases": ["`shard_size`"], "is": "상위 몇 개를 셀 때 샤드마다 모아 올 수입니다. 클수록 정확합니다.", "chapter": "search/09-deep-pages", "only": ["search"]}
 ]
