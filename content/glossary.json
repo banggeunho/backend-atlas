@@ -1430,5 +1430,8 @@
   {"term": "정답 자료(judgment list)", "aliases": ["정답 자료", "정답 표"], "is": "검색어마다 상품이 얼마나 맞는지 등급을 매겨 둔 표입니다.", "chapter": "search/11-quality", "only": ["search"]},
   {"term": "정밀도(precision)", "aliases": ["정밀도"], "is": "보여 준 것 가운데 맞는 것의 비율입니다.", "chapter": "search/11-quality", "only": ["search"]},
   {"term": "재현율(recall)", "aliases": ["재현율"], "is": "맞는 것 가운데 보여 준 것의 비율입니다.", "chapter": "search/11-quality", "only": ["search"]},
-  {"term": "nDCG", "aliases": ["nDCG"], "is": "좋은 것이 위에 있을수록 1에 가까워지는 순위의 점수입니다.", "chapter": "search/11-quality"}
+  {"term": "nDCG", "aliases": ["nDCG"], "is": "좋은 것이 위에 있을수록 1에 가까워지는 순위의 점수입니다.", "chapter": "search/11-quality"},
+  {"term": "편집 거리(edit distance)", "aliases": ["편집 거리"], "is": "한 말을 다른 말로 바꾸려고 고쳐야 하는 글자의 수입니다.", "chapter": "search/12-query-understanding", "only": ["search"]},
+  {"term": "동의어(synonym)", "aliases": ["동의어"], "is": "같은 것을 부르는 다른 말입니다. 한쪽으로 찾아도 다른 쪽이 나오게 규칙을 둡니다.", "chapter": "search/12-query-understanding", "only": ["search"]},
+  {"term": "fuzziness", "aliases": ["`fuzziness`"], "is": "몇 글자까지 달라도 맞은 것으로 칠지 정하는 값입니다.", "chapter": "search/12-query-understanding", "only": ["search"]}
 ]
