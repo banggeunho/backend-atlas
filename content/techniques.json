@@ -1351,6 +1351,66 @@
       "caution": "옛 값을 모르면 전에 있던 묶음을 찾을 수 없습니다. 묶음을 적는 일과 꺼내 세는 일이 엇갈려도 빠지지 않게 락을 잡습니다.",
       "chapters": [{ "chapter": "data-flow/09-affected" }],
       "related": ["incremental-processing", "precomputation", "summary-row"]
+    },
+    {
+      "id": "check-at-commit",
+      "name": "보여 줄 땐 늦게, 받을 땐 원본에서",
+      "original": "stale reads with commit-time validation",
+      "keywords": ["품절", "목록", "가격 변경", "캐시", "재고 확인"],
+      "group": "consistent",
+      "when": "목록에는 있던 상품이 누르면 품절입니다. 그렇다고 목록을 열 때마다 원본을 읽기에는 너무 많습니다.",
+      "how": "목록은 정한 시간만큼 늦게 둡니다. 돈을 받기 직전에 원본의 가격을 다시 보고, 재고는 남아 있을 때만 줄입니다.",
+      "caution": "재고를 보기만 하고 돈을 받으면 두 사람이 같은 하나를 삽니다. 값이 달라졌으면 새 값을 보여 주고 다시 누르게 합니다.",
+      "chapters": [{ "chapter": "system-design/06-stale-list" }],
+      "related": ["stale-while-revalidate", "conditional-update", "reserve-confirm"]
+    },
+    {
+      "id": "accept-then-notify",
+      "name": "접수하고, 다 되면 알리기",
+      "original": "asynchronous request-reply",
+      "keywords": ["내려받기", "엑셀", "시간 초과", "진행 상황", "긴 작업"],
+      "group": "split",
+      "when": "내려받기를 누르면 화면이 멈추다 끊깁니다. 양이 많은 사람만 겪습니다.",
+      "how": "요청을 표에 적고 바로 접수 번호를 돌려줍니다. 뒤에서 조각으로 만들고, 어디까지 했는지 보여 주다가 끝나면 알립니다.",
+      "caution": "만드는 중인 같은 요청은 하나로 묶습니다. 짧게 끝나는 양까지 접수시키면 오히려 불편하니 크기로 가릅니다.",
+      "chapters": [{ "chapter": "system-design/08-export" }],
+      "related": ["saved-progress", "request-collapsing", "bounded-accept"]
+    },
+    {
+      "id": "fair-queue",
+      "name": "일이 아니라 사람마다 돌아가며",
+      "original": "fair queuing, per-tenant limit",
+      "keywords": ["큰 판매자", "독차지", "차례", "멀티테넌트", "시끄러운 이웃"],
+      "group": "contain",
+      "when": "한 판매자가 일을 만 개 넣자 다섯 개를 넣은 나머지 판매자가 모두 그 뒤에서 기다립니다.",
+      "how": "기다리는 일을 넣은 사람마다 나눠 한 바퀴에 하나씩 꺼냅니다. 한 사람이 동시에 쓸 수 있는 워커의 수도 정합니다.",
+      "caution": "돌아가며 꺼내기만 하면 오래 걸리는 일이 워커를 하나씩 차지해 결국 모두 막힙니다. 한도를 두면 혼자 있을 때 워커가 놉니다.",
+      "chapters": [{ "chapter": "system-design/09-fair-share" }],
+      "related": ["bulkhead", "concurrency-limit", "rate-limit"]
+    },
+    {
+      "id": "shared-demand",
+      "name": "함께 쓰는 곳의 몫을 더해 보기",
+      "original": "shared resource budgeting, Little's law",
+      "keywords": ["커넥션 풀", "DB 연결", "함께 켜기", "용량", "합계"],
+      "group": "contain",
+      "when": "기능마다 시험을 통과했는데 모두 켠 날 DB 연결이 모자라 주문까지 멈춥니다.",
+      "how": "기능마다 초당 요청에 한 번 쥐는 시간을 곱해 필요한 연결을 구하고 모두 더합니다. 미룰 일에는 쓸 수 있는 끝을 둡니다.",
+      "caution": "느려지면 쥐는 시간이 늘어 합도 커집니다. 두세 배 느려질 때도 셈합니다. 묶은 일이 끝없이 밀리지 않는지 봅니다.",
+      "chapters": [{ "chapter": "system-design/11-shared" }],
+      "related": ["bulkhead", "concurrency-limit", "load-shedding"]
+    },
+    {
+      "id": "restore-drill",
+      "name": "되살리는 데 걸리는 시간 재 보기",
+      "original": "restore drill, RPO and RTO",
+      "keywords": ["백업", "복원", "복제본", "재해 복구", "연습"],
+      "group": "live",
+      "when": "백업은 매일 하는데 되살려 본 적이 없습니다. 얼마나 걸리고 얼마나 잃는지 아무도 모릅니다.",
+      "how": "잃어도 되는 양과 돌아올 시간을 먼저 정합니다. 따로 둔 곳에 실제로 되살리며 걸린 시간을 재고 약속과 견줍니다.",
+      "caution": "복제본은 잘못 지운 것까지 따라 지우니 백업을 대신하지 못합니다. 누가 언제 옮기기로 정하는지도 함께 연습합니다.",
+      "chapters": [{ "chapter": "system-design/12-recover" }],
+      "related": ["static-stability", "last-known-good"]
     }
   ]
 }
