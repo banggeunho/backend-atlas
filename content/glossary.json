@@ -1406,5 +1406,7 @@
   {"term": "n-gram", "aliases": ["n-gram"], "is": "글을 정한 글자 수만큼 겹쳐 가며 자른 조각입니다. 두 글자씩이면 “운동화”는 “운동”과 “동화”입니다.", "chapter": "search/02-analyzer"},
   {"term": "사용자 사전(user dictionary)", "aliases": ["사용자 사전"], "is": "분석기가 하나의 말로 읽어야 할 단어를 우리가 적어 준 목록입니다.", "chapter": "search/02-analyzer", "only": ["search"]},
   {"term": "세그먼트(검색)", "aliases": ["세그먼트"], "is": "역색인을 나눠 적은 파일 묶음입니다. 한번 적으면 고치지 않고, 나중에 여럿을 합칩니다.", "chapter": "search/03-segments", "only": ["search"]},
-  {"term": "새로 고침(refresh)", "aliases": ["새로 고침"], "is": "새로 넣은 문서를 검색에 보이게 하는 일입니다. 대개 1초마다 합니다.", "chapter": "search/03-segments", "only": ["search"]}
+  {"term": "새로 고침(refresh)", "aliases": ["새로 고침"], "is": "새로 넣은 문서를 검색에 보이게 하는 일입니다. 대개 1초마다 합니다.", "chapter": "search/03-segments", "only": ["search"]},
+  {"term": "BM25", "aliases": ["BM25"], "is": "단어가 얼마나 드문지, 몇 번 나오는지, 글이 얼마나 짧은지로 맞는 정도를 매기는 계산입니다.", "chapter": "search/04-ranking"},
+  {"term": "_explain", "aliases": ["`_explain`"], "is": "문서 하나가 왜 그 점수를 받았는지 풀어서 보여 주는 요청입니다.", "chapter": "search/04-ranking", "only": ["search"]}
 ]
