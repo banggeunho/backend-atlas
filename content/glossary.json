@@ -1539,5 +1539,6 @@
   {"term": "provisioner", "aliases": ["provisioner"], "is": "자원을 만들거나 지울 때 명령을 함께 돌리는 Terraform의 기능입니다.", "chapter": "infra-code/02-replace", "only": ["infra-code"]},
   {"term": "상태의 락", "aliases": ["락"], "is": "한 번에 한 사람만 상태를 고치게 하는 장치입니다. 다른 사람은 풀릴 때까지 적용하지 못합니다.", "chapter": "infra-code/04-state-lock", "only": ["infra-code"]},
   {"term": "백엔드(Terraform)", "aliases": ["Terraform 백엔드"], "is": "상태를 어디에 두고 어떻게 잠글지 정한 설정입니다.", "chapter": "infra-code/04-state-lock", "only": ["infra-code"]},
+  {"term": "락 파일(.terraform.lock.hcl)", "aliases": ["락 파일"], "is": "고른 프로바이더의 버전과 해시를 적은 파일입니다. 모듈의 버전은 적지 않습니다.", "chapter": "infra-code/06-modules", "only": ["infra-code"]},
   {"term": "CI(배포 자동화)", "aliases": ["CI"], "is": "코드를 합칠 때마다 검사와 배포를 저절로 돌리는 장치입니다.", "chapter": "infra-code/04-state-lock", "only": ["infra-code"]}
 ]
