@@ -1489,5 +1489,7 @@
   {"term": "호환되는 변경", "aliases": ["호환되는 변경"], "is": "옛 받는 쪽을 고치지 않아도 그대로 되는 변경입니다.", "chapter": "api-contract/11-compatibility", "only": ["api-contract"]},
   {"term": "넓혔다 줄이기(expand and contract)", "aliases": ["넓혔다 줄이기"], "is": "새것을 더해 함께 쓰다가, 옛것을 쓰는 곳이 없을 때 빼는 방법입니다.", "chapter": "api-contract/11-compatibility", "only": ["api-contract"]},
   {"term": "명세(specification)", "aliases": ["명세"], "is": "주소와 요청과 응답의 모양을 기계가 읽을 수 있게 적은 약속입니다.", "chapter": "api-contract/12-spec", "only": ["api-contract"]},
-  {"term": "JSON Schema", "aliases": ["JSON Schema"], "is": "JSON에 어떤 칸이 있고 값이 어떤 형인지 적는 형식입니다.", "chapter": "api-contract/12-spec", "only": ["api-contract"]}
+  {"term": "JSON Schema", "aliases": ["JSON Schema"], "is": "JSON에 어떤 칸이 있고 값이 어떤 형인지 적는 형식입니다.", "chapter": "api-contract/12-spec", "only": ["api-contract"]},
+  {"term": "의존성 주입(dependency injection)", "aliases": ["의존성 주입"], "is": "코드가 쓸 것을 안에서 만들지 않고 밖에서 받는 방법입니다. 테스트에서는 다른 것을 넣어 줄 수 있습니다.", "chapter": "code-structure/01-injection", "only": ["code-structure"]},
+  {"term": "숨은 입력", "aliases": ["숨은 입력"], "is": "인자로 받지 않았는데 결과를 바꾸는 것입니다. 현재 시각, 무작위 값, 환경 변수가 있습니다.", "chapter": "code-structure/01-injection", "only": ["code-structure"]}
 ]
