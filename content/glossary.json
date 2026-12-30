@@ -1582,5 +1582,6 @@
   {"term": "슬롯(BigQuery)", "aliases": ["슬롯"], "is": "BigQuery가 쿼리를 계산하는 데 쓰는 처리 단위입니다. 나눠 쓸 슬롯이 모자라면 쿼리가 기다립니다.", "chapter": "warehouse/08-slots", "only": ["warehouse"]},
   {"term": "증분 모델", "aliases": ["증분 모델"], "is": "처음에는 모두 만들고 다음부터는 바뀐 것만 반영하는 dbt의 모델입니다.", "chapter": "warehouse/12-incremental", "only": ["warehouse"]},
   {"term": "MERGE", "aliases": ["MERGE"], "is": "열쇠가 같은 줄은 고치고 없는 줄은 넣는 일을 한 번에 하는 SQL입니다.", "chapter": "warehouse/12-incremental", "only": ["warehouse"]},
+  {"term": "스냅숏(표)", "aliases": ["스냅숏"], "is": "어느 때의 표를 그대로 남긴 읽기 전용 표입니다. 바꾸기 전의 값을 남기거나 되돌릴 때 씁니다.", "chapter": "warehouse/14-rebuild", "only": ["warehouse"]},
   {"term": "NFC(표)", "aliases": ["NFC"], "is": "유니코드에서 글자를 합친 모양으로 맞추는 방식입니다. 한글 ‘가’를 ㄱ과 ㅏ가 아니라 한 글자로 저장합니다.", "chapter": "warehouse/13-fingerprint", "only": ["warehouse"]}
 ]
