@@ -1397,5 +1397,7 @@
   {"term": "OIDC 연동", "aliases": ["OIDC 연동"], "is": "CI가 서명된 신분을 보이고 클라우드에서 짧은 권한을 받는 방법입니다. 오래 사는 키를 두지 않습니다.", "chapter": "security/16-secrets"},
   {"term": "GitHub Actions", "aliases": ["GitHub Actions"], "is": "GitHub이 제공하는 CI입니다. 저장소에 적은 순서대로 일을 돌립니다.", "chapter": "security/16-secrets"},
   {"term": "위협 모델링(threat modeling)", "aliases": ["위협 모델링"], "is": "무엇을 지키고 누가 어떻게 노리는지 미리 적어 보는 일입니다.", "chapter": "security/17-design-practice"},
-  {"term": "심층 방어(defense in depth)", "aliases": ["심층 방어"], "is": "막는 것이 서로 다른 확인을 여러 겹 두는 방법입니다.", "chapter": "security/17-design-practice"}
+  {"term": "심층 방어(defense in depth)", "aliases": ["심층 방어"], "is": "막는 것이 서로 다른 확인을 여러 겹 두는 방법입니다.", "chapter": "security/17-design-practice"},
+  {"term": "역색인(inverted index)", "aliases": ["역색인"], "is": "단어마다 그 단어가 든 문서의 번호를 적어 둔 목록입니다. 문서를 뒤지지 않고 단어에서 문서로 갑니다.", "chapter": "search/01-inverted-index"},
+  {"term": "LIKE", "aliases": ["LIKE"], "is": "글자의 모양으로 행을 찾는 SQL 조건입니다. 앞에 `%`가 있으면 보통의 인덱스를 쓰지 못합니다.", "chapter": "search/01-inverted-index", "only": ["search"]}
 ]
