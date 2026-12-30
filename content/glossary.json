@@ -1426,5 +1426,9 @@
   {"term": "PIT(Point in Time)", "aliases": ["PIT"], "is": "어느 순간의 인덱스를 잠시 붙잡아 두고 그 모습에서만 찾게 하는 것입니다.", "chapter": "search/09-deep-pages", "only": ["search"]},
   {"term": "shard_size", "aliases": ["`shard_size`"], "is": "상위 몇 개를 셀 때 샤드마다 모아 올 수입니다. 클수록 정확합니다.", "chapter": "search/09-deep-pages", "only": ["search"]},
   {"term": "정규식(regular expression)", "aliases": ["정규식"], "is": "글자의 모양을 기호로 적어 찾는 방법입니다.", "chapter": "search/10-overload", "only": ["search"]},
-  {"term": "query_string", "aliases": ["`query_string`"], "is": "손님의 글 안에 든 기호를 명령으로 읽는 쿼리입니다. 그대로 넘기면 비싼 검색이 될 수 있습니다.", "chapter": "search/10-overload", "only": ["search"]}
+  {"term": "query_string", "aliases": ["`query_string`"], "is": "손님의 글 안에 든 기호를 명령으로 읽는 쿼리입니다. 그대로 넘기면 비싼 검색이 될 수 있습니다.", "chapter": "search/10-overload", "only": ["search"]},
+  {"term": "정답 자료(judgment list)", "aliases": ["정답 자료", "정답 표"], "is": "검색어마다 상품이 얼마나 맞는지 등급을 매겨 둔 표입니다.", "chapter": "search/11-quality", "only": ["search"]},
+  {"term": "정밀도(precision)", "aliases": ["정밀도"], "is": "보여 준 것 가운데 맞는 것의 비율입니다.", "chapter": "search/11-quality", "only": ["search"]},
+  {"term": "재현율(recall)", "aliases": ["재현율"], "is": "맞는 것 가운데 보여 준 것의 비율입니다.", "chapter": "search/11-quality", "only": ["search"]},
+  {"term": "nDCG", "aliases": ["nDCG"], "is": "좋은 것이 위에 있을수록 1에 가까워지는 순위의 점수입니다.", "chapter": "search/11-quality"}
 ]
