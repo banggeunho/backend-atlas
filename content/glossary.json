@@ -1459,5 +1459,7 @@
   {"term": "자릿수(통화)", "aliases": ["자릿수"], "is": "통화의 소수점 아래에 몇 자리를 쓰는지입니다. 원과 엔은 0, 달러는 2입니다.", "chapter": "api-contract/02-currency", "only": ["api-contract"]},
   {"term": "timestamptz", "aliases": ["timestamptz"], "is": "PostgreSQL에서 순간을 적는 형입니다. 시간대의 이름은 저장하지 않고 보여 줄 때 바꿔 줍니다.", "chapter": "api-contract/03-time", "only": ["api-contract"]},
   {"term": "일광 절약 시간(DST)", "aliases": ["일광 절약 시간"], "is": "여름에 시계를 한 시간 앞당기는 제도입니다. 바뀌는 날에는 없는 시각과 두 번 오는 시각이 생깁니다.", "chapter": "api-contract/04-future-time", "only": ["api-contract"]},
-  {"term": "시간대의 이름(IANA)", "aliases": ["시간대의 이름"], "is": "Asia/Seoul처럼 지역의 시각 규칙을 가리키는 이름입니다. +09:00 같은 차이만 적는 것과 다릅니다.", "chapter": "api-contract/04-future-time", "only": ["api-contract"]}
+  {"term": "시간대의 이름(IANA)", "aliases": ["시간대의 이름"], "is": "Asia/Seoul처럼 지역의 시각 규칙을 가리키는 이름입니다. +09:00 같은 차이만 적는 것과 다릅니다.", "chapter": "api-contract/04-future-time", "only": ["api-contract"]},
+  {"term": "안전한 정수(safe integer)", "aliases": ["안전한 정수"], "is": "JavaScript의 숫자가 하나도 빠짐없이 적을 수 있는 정수의 범위입니다. 9007199254740991까지입니다.", "chapter": "api-contract/05-identifiers", "only": ["api-contract"]},
+  {"term": "UUID", "aliases": ["UUID"], "is": "서로 묻지 않고 만들어도 겹치지 않을 만큼 긴 번호입니다. 7판은 만든 시각이 앞에 있습니다.", "chapter": "api-contract/05-identifiers", "only": ["api-contract"]}
 ]
