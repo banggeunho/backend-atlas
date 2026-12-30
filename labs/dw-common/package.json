@@ -1,0 +1,8 @@
+{
+  "name": "dw-lab",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@duckdb/node-api": "2.0.1-r.2"
+  }
+}

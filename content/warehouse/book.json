@@ -1,0 +1,12 @@
+{
+  "order": 27,
+  "shelf": "analytics",
+  "title": "BigQuery와 dbt",
+  "path": [
+    "원천",
+    "저장",
+    "쿼리",
+    "모델",
+    "보고서"
+  ]
+}

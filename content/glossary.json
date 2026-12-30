@@ -719,7 +719,7 @@
   {"term": "프록시(proxy)", "aliases": ["프록시"], "is": "클라이언트와 서버 사이에서 요청과 응답을 대신 전달하는 서버입니다. 로드 밸런서와 CDN도 프록시로 동작할 수 있습니다.", "chapter": "network/00-request-path"},
   {"term": "핑과 퐁(ping, pong)", "aliases": ["핑(ping)", "퐁(pong)"], "is": "연결이 살아 있는지 확인하려고 주고받는 작은 신호입니다. 핑을 보내면 상대가 퐁으로 답합니다.", "chapter": "network/09-websocket"},
   {"term": "하위 서비스(downstream)", "aliases": ["하위 서비스", "하위 서버", "downstream"], "is": "내 서버가 일을 마치려고 부르는 다른 서버입니다. 데이터베이스와 외부 API도 여기에 듭니다.", "chapter": "network/05-timeouts-retries", "only": ["network"]},
-  {"term": "해시(hash)", "aliases": ["해시"], "is": "데이터로 계산한 짧은 고정 길이의 값입니다. 내용이 바뀌면 값도 달라져 같은 내용인지 비교할 때 씁니다.", "chapter": "network/00-request-path", "only": ["network", "aws-network", "linux", "transactions", "distributed-transactions", "data-collection", "traffic", "security"]},
+  {"term": "해시(hash)", "aliases": ["해시"], "is": "데이터로 계산한 짧은 고정 길이의 값입니다. 내용이 바뀌면 값도 달라져 같은 내용인지 비교할 때 씁니다.", "chapter": "network/00-request-path", "only": ["network", "aws-network", "linux", "transactions", "distributed-transactions", "data-collection", "traffic", "security", "warehouse"]},
   {"term": "헬스 체커(health checker)", "aliases": ["헬스 체커"], "is": "서버가 정상인지 확인하려고 주기적으로 요청을 보내는 쪽입니다. 여러 지역에서 함께 확인하기도 합니다.", "chapter": "aws-network/01-route53"},
   {"term": "헬스 체크(health check)", "aliases": ["헬스 체크", "health check"], "is": "서버에 주기적으로 요청을 보내 정상인지 확인하는 일입니다. 실패가 이어지면 그 서버로 요청을 보내지 않게 합니다.", "chapter": "aws-network/04-alb-5xx"},
   {"term": "호스트(host)", "aliases": ["호스트"], "is": "컨테이너가 실행되고 있는 서버 자체를 가리킵니다.", "chapter": "linux/00-overview", "only": ["linux"]},
