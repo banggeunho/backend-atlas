@@ -1560,5 +1560,7 @@
   {"term": "effect", "aliases": ["effect"], "is": "화면을 그린 뒤 API나 타이머 같은 React 바깥의 것과 맞추는 코드입니다.", "chapter": "web/05-effects", "only": ["web"]},
   {"term": "waterfall", "aliases": ["waterfall"], "is": "앞의 요청이 끝나야 다음 요청이 시작되는 모양입니다. 걸린 시간이 모두 더해집니다.", "chapter": "web/06-waterfall", "only": ["web"]},
   {"term": "오류 경계(error boundary)", "aliases": ["오류 경계"], "is": "안쪽에서 난 오류를 받아 그 자리에 대신 보일 것을 그리는 컴포넌트입니다.", "chapter": "web/07-streaming", "only": ["web"]},
-  {"term": "CLS", "aliases": ["CLS"], "is": "화면이 저절로 밀린 정도를 나타내는 값입니다. 작을수록 좋습니다.", "chapter": "web/07-streaming", "only": ["web"]}
+  {"term": "CLS", "aliases": ["CLS"], "is": "화면이 저절로 밀린 정도를 나타내는 값입니다. 작을수록 좋습니다.", "chapter": "web/07-streaming", "only": ["web"]},
+  {"term": "앞단 캐시(CDN)", "aliases": ["앞단 캐시"], "is": "손님과 서버 사이에서 응답을 간직했다가 대신 주는 곳입니다.", "chapter": "web/08-cache", "only": ["web"]},
+  {"term": "이름표(cacheTag)", "aliases": ["이름표", "cacheTag"], "is": "간직한 결과에 다는 이름입니다. 이 이름으로 골라 버립니다.", "chapter": "web/08-cache", "only": ["web"]}
 ]
