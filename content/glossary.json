@@ -1551,5 +1551,7 @@
   {"term": "iam:PassRole", "aliases": ["iam:PassRole", "PassRole"], "is": "역할을 ECS 같은 서비스에 넘겨 쓰게 하는 권한입니다. 넘길 역할의 이름을 적어 좁힙니다.", "chapter": "infra-code/11-roles", "only": ["infra-code"]},
   {"term": "최소 권한(least privilege)", "aliases": ["최소 권한"], "is": "하는 일에 꼭 필요한 권한만 주는 원칙입니다.", "chapter": "infra-code/12-least-privilege", "only": ["infra-code"]},
   {"term": "데이터 이벤트(CloudTrail)", "aliases": ["데이터 이벤트"], "is": "파일을 읽거나 메시지를 꺼낸 일의 기록입니다. 양이 많아 따로 켜야 남습니다.", "chapter": "infra-code/12-least-privilege", "only": ["infra-code"]},
-  {"term": "비밀 저장소", "aliases": ["비밀 저장소"], "is": "비밀번호와 키를 맡아 두고, 허용한 역할에만 꺼내 주며, 꺼낸 기록을 남기는 서비스입니다.", "chapter": "infra-code/13-secrets", "only": ["infra-code"]}
+  {"term": "비밀 저장소", "aliases": ["비밀 저장소"], "is": "비밀번호와 키를 맡아 두고, 허용한 역할에만 꺼내 주며, 꺼낸 기록을 남기는 서비스입니다.", "chapter": "infra-code/13-secrets", "only": ["infra-code"]},
+  {"term": "미리 렌더링(prerendering)", "aliases": ["미리 렌더링"], "is": "요청이 오기 전에 HTML을 만들어 두는 일입니다.", "chapter": "web/01-rendering", "only": ["web"]},
+  {"term": "Suspense", "aliases": ["Suspense"], "is": "준비되지 않은 조각을 가두고 그동안 대신 보여 줄 것을 정하는 React의 경계입니다.", "chapter": "web/01-rendering", "only": ["web"]}
 ]
