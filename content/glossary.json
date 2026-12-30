@@ -1593,5 +1593,6 @@
   {"term": "ReplacingMergeTree", "aliases": ["ReplacingMergeTree"], "is": "파트를 합칠 때 정렬 키가 같은 줄 가운데 마지막 것만 남기는 표 종류입니다.", "chapter": "clickhouse/05-replacing", "only": ["clickhouse"]},
   {"term": "AggregatingMergeTree", "aliases": ["AggregatingMergeTree"], "is": "파트를 합칠 때 정렬 키가 같은 줄의 세던 상태를 합치는 표 종류입니다.", "chapter": "clickhouse/07-states", "only": ["clickhouse"]},
   {"term": "FINAL", "aliases": ["FINAL"], "is": "아직 합쳐지지 않은 줄까지 조회할 때 합쳐서 답하게 하는 말입니다. 더 많이 읽습니다.", "chapter": "clickhouse/05-replacing", "only": ["clickhouse"]},
-  {"term": "머티리얼라이즈드 뷰(ClickHouse)", "aliases": ["머티리얼라이즈드 뷰"], "is": "원본에 넣은 줄을 그때마다 계산해 다른 표에도 넣어 주는 장치입니다. 고치거나 지운 것은 따라가지 않습니다.", "chapter": "clickhouse/06-view", "only": ["clickhouse"]}
+  {"term": "머티리얼라이즈드 뷰(ClickHouse)", "aliases": ["머티리얼라이즈드 뷰"], "is": "원본에 넣은 줄을 그때마다 계산해 다른 표에도 넣어 주는 장치입니다. 고치거나 지운 것은 따라가지 않습니다.", "chapter": "clickhouse/06-view", "only": ["clickhouse"]},
+  {"term": "LowCardinality", "aliases": ["LowCardinality"], "is": "서로 다른 글자를 목록에 모으고 줄에는 번호만 적는 타입입니다.", "chapter": "clickhouse/08-types", "only": ["clickhouse"]}
 ]
