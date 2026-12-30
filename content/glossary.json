@@ -1568,5 +1568,7 @@
   {"term": "조회 도구(TanStack Query 등)", "aliases": ["조회 도구"], "is": "서버에서 빌려 온 값에 이름을 붙이고, 언제 다시 물을지 챙기는 라이브러리입니다.", "chapter": "web/10-server-state", "only": ["web"]},
   {"term": "서버 액션(Server Action)", "aliases": ["서버 액션"], "is": "브라우저에서 함수처럼 부르는 서버의 코드입니다. 실제로는 누구나 보낼 수 있는 POST입니다.", "chapter": "web/11-actions", "only": ["web"]},
   {"term": "낙관적 갱신", "aliases": ["낙관적 갱신"], "is": "성공할 것으로 보고 화면을 먼저 바꾸는 방식입니다. 실패하면 되돌립니다.", "chapter": "web/11-actions", "only": ["web"]},
-  {"term": "proxy(Next.js)", "aliases": ["proxy"], "is": "요청이 페이지에 닿기 전에 도는 Next.js의 코드입니다. 예전 이름은 미들웨어입니다.", "chapter": "web/12-exposure", "only": ["web"]}
+  {"term": "proxy(Next.js)", "aliases": ["proxy"], "is": "요청이 페이지에 닿기 전에 도는 Next.js의 코드입니다. 예전 이름은 미들웨어입니다.", "chapter": "web/12-exposure", "only": ["web"]},
+  {"term": "INP", "aliases": ["INP"], "is": "누른 뒤 화면이 바뀔 때까지의 시간입니다. 방문마다 거의 가장 느린 것을 봅니다.", "chapter": "web/13-bundle", "only": ["web"]},
+  {"term": "긴 작업(long task)", "aliases": ["긴 작업"], "is": "메인 스레드를 0.05초 넘게 한 번에 쓰는 일입니다.", "chapter": "web/13-bundle", "only": ["web"]}
 ]
