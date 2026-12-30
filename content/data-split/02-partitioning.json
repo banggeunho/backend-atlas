@@ -1,0 +1,836 @@
+{
+  "number": 2,
+  "title": "지우는 속도가 쌓이는 속도를 못 따라간다",
+  "symptom": "하루치 9억 건을 지우는 데 25시간이 걸립니다. 삭제 작업이 날마다 한 시간씩 밀립니다.",
+  "place": [
+    "옛 테이블",
+    "새 테이블",
+    "옮기는 작업"
+  ],
+  "situation": {
+    "story": [
+      "접속 기록은 하루 9억 건이 쌓이고 30일이 지나면 버립니다. 테이블에는 270억 건쯤이 있습니다.",
+      "1장의 방법대로 작은 묶음으로 나눠 지웠습니다. 서비스는 느려지지 않았습니다.",
+      "그런데 하루치를 지우는 데 25시간이 걸렸습니다. 한 달이 지나자 하루치가 넘게 밀렸습니다.",
+      "묶음을 키우고 쉬는 시간을 줄이자 이번에는 레플리카가 뒤처지기 시작했습니다."
+    ],
+    "facts": [
+      {
+        "label": "쌓이는 양",
+        "value": "하루 9억 건"
+      },
+      {
+        "label": "남기는 기간",
+        "value": "30일"
+      },
+      {
+        "label": "하루치 삭제",
+        "value": "25시간"
+      },
+      {
+        "label": "밀리는 양",
+        "value": "하루 1시간"
+      }
+    ]
+  },
+  "concepts": [
+    {
+      "term": "파티션",
+      "is": "큰 테이블을 정한 기준으로 나눈 조각입니다.",
+      "here": "조각마다 진짜 테이블이라 통째로 떼어 버릴 수 있습니다."
+    },
+    {
+      "term": "부모 테이블",
+      "is": "조각들을 하나로 보이게 하는 이름입니다.",
+      "here": "서비스는 이 이름만 압니다. 행은 조각에 있습니다."
+    },
+    {
+      "term": "WAL",
+      "is": "바꾼 내용을 먼저 적어 두는 기록입니다(1장).",
+      "here": "행을 하나씩 지우면 그만큼 쌓이고, 떼어 내면 거의 쌓이지 않습니다."
+    },
+    {
+      "term": "테이블 락",
+      "is": "같은 테이블에서 함께 해도 되는 일을 정하는 락입니다.",
+      "here": "조회와 저장도 약한 것을 얻습니다. 가장 센 것과는 함께할 수 없습니다."
+    }
+  ],
+  "predict": {
+    "question": "날짜로 나눈 접속 기록에 내일의 조각이 없습니다. 자정이 지나 새 기록을 저장하면 어떻게 될까요?",
+    "options": [
+      {
+        "text": "DB가 새 조각을 만들어 저장한다",
+        "why": "PostgreSQL은 조각을 스스로 만들지 않습니다."
+      },
+      {
+        "text": "가장 가까운 어제 조각에 저장한다",
+        "why": "범위에 들지 않는 행은 넣지 않습니다."
+      },
+      {
+        "text": "저장이 실패한다",
+        "why": "받아 줄 조각이 없으면 오류를 냅니다.",
+        "correct": true
+      }
+    ]
+  },
+  "animation": {
+    "type": "sequence",
+    "label": "내일 조각이 있을 때와 없을 때",
+    "actors": [
+      {
+        "id": "s",
+        "label": "서비스"
+      },
+      {
+        "id": "p",
+        "label": "접속 기록"
+      },
+      {
+        "id": "m",
+        "label": "관리 작업"
+      }
+    ],
+    "states": [
+      {
+        "id": "ready",
+        "label": "이레치를 미리 만듦",
+        "captions": [
+          "관리 작업이 날마다 앞으로 이레치 조각을 확인하고 모자란 것을 만들어 붙입니다.",
+          "자정이 지나 새 날짜의 기록이 들어옵니다. 만들어 둔 조각에 바로 들어갑니다.",
+          "31일 전 조각을 떼어 내고 버립니다. 9억 건이지만 행을 하나씩 지우지 않습니다."
+        ],
+        "events": [
+          {
+            "type": "message",
+            "from": "m",
+            "to": "p",
+            "at": 0.3,
+            "arrive": 0.7,
+            "label": "빈 조각 붙임",
+            "step": 1
+          },
+          {
+            "type": "message",
+            "from": "s",
+            "to": "p",
+            "at": 2.6,
+            "arrive": 3.0,
+            "label": "새 날짜 저장",
+            "step": 2
+          },
+          {
+            "type": "message",
+            "from": "p",
+            "to": "s",
+            "at": 3.6,
+            "arrive": 4.0,
+            "label": "저장됨",
+            "step": 2,
+            "tone": "ok"
+          },
+          {
+            "type": "message",
+            "from": "m",
+            "to": "p",
+            "at": 5.2,
+            "arrive": 5.6,
+            "label": "떼어 내고 버림",
+            "step": 3
+          },
+          {
+            "type": "mark",
+            "actor": "p",
+            "at": 6.4,
+            "label": "하루치가 사라짐",
+            "step": 3,
+            "tone": "ok"
+          }
+        ]
+      },
+      {
+        "id": "late",
+        "label": "만드는 작업이 멈춤",
+        "captions": [
+          "관리 작업이 며칠째 실패했지만 아무도 몰랐습니다. 남은 조각이 하루씩 줄어듭니다.",
+          "자정이 되자 새 날짜의 기록이 갈 조각이 없습니다. 그 날짜의 저장이 모두 실패합니다.",
+          "조각을 만들어 붙이자 그때부터 저장됩니다. 그사이의 기록은 남지 않았습니다."
+        ],
+        "events": [
+          {
+            "type": "mark",
+            "actor": "m",
+            "at": 0.6,
+            "label": "며칠째 실패",
+            "step": 1,
+            "tone": "warn"
+          },
+          {
+            "type": "message",
+            "from": "s",
+            "to": "p",
+            "at": 2.6,
+            "arrive": 3.0,
+            "label": "새 날짜 저장",
+            "step": 2
+          },
+          {
+            "type": "message",
+            "from": "p",
+            "to": "s",
+            "at": 3.6,
+            "arrive": 4.0,
+            "label": "갈 조각이 없음",
+            "step": 2,
+            "tone": "bad"
+          },
+          {
+            "type": "message",
+            "from": "m",
+            "to": "p",
+            "at": 5.2,
+            "arrive": 5.6,
+            "label": "조각을 붙임",
+            "step": 3
+          },
+          {
+            "type": "message",
+            "from": "p",
+            "to": "s",
+            "at": 6.2,
+            "arrive": 6.6,
+            "label": "저장됨",
+            "step": 3,
+            "tone": "ok"
+          }
+        ]
+      }
+    ]
+  },
+  "conclusion": "통째로 버릴 단위로 테이블을 나누면 삭제가 떼어 내기로 바뀝니다. 새 조각은 넉넉히 미리 만들고, 남은 수가 줄면 사람을 부릅니다.",
+  "sections": [
+    {
+      "title": "버릴 단위로 나눠 둡니다",
+      "blocks": [
+        {
+          "text": "접속 기록은 한 줄씩 버리지 않습니다. 늘 **하루치를 통째로** 버립니다. 그렇다면 처음부터 하루치씩 따로 담아 두고, 버릴 때 그 통을 치우면 됩니다."
+        },
+        {
+          "text": "파티셔닝은 이 생각을 DB가 해 주는 것입니다. 서비스는 `access_log`라는 테이블 하나에 읽고 씁니다. 그 뒤에는 날짜마다 진짜 테이블이 하나씩 있고, DB가 `at`을 보고 알맞은 조각으로 보냅니다."
+        },
+        {
+          "code": {
+            "title": "날짜로 나누는 테이블",
+            "source": "CREATE TABLE access_log (\n  id bigint NOT NULL,\n  member_id int NOT NULL,\n  path text NOT NULL,\n  at timestamptz NOT NULL,\n  PRIMARY KEY (id, at)\n) PARTITION BY RANGE (at);"
+          }
+        },
+        {
+          "figure": {
+            "kind": "내부 구조도",
+            "answers": "접속 기록 하나는 어디에 저장될까?",
+            "note": "부모인 access_log에는 행이 없습니다. 조각이 저마다 파일과 인덱스를 가집니다.",
+            "diagram": {
+              "type": "table",
+              "label": "부모 테이블과 조각",
+              "columns": [
+                "담는 범위",
+                "하는 일"
+              ],
+              "rows": [
+                {
+                  "label": "access_log",
+                  "cells": [
+                    "없음",
+                    "이름과 나누는 규칙"
+                  ]
+                },
+                {
+                  "label": "log_20261130",
+                  "cells": [
+                    "11월 30일 하루",
+                    {
+                      "text": "곧 떼어 냄",
+                      "tone": "warn"
+                    }
+                  ]
+                },
+                {
+                  "label": "log_20261230",
+                  "cells": [
+                    "12월 30일 하루",
+                    "지금 쓰는 조각"
+                  ]
+                },
+                {
+                  "label": "log_20261231",
+                  "cells": [
+                    "12월 31일 하루",
+                    {
+                      "text": "미리 만들어 둠",
+                      "tone": "ok"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "experiment": {
+            "setup": "사흘치 30만 건 가운데 첫날의 10만 건을 없앱니다. 한 테이블에서 `DELETE`로 지울 때와, 날짜로 나눈 테이블에서 조각을 떼어 버릴 때를 견줍니다.",
+            "output": "본 것\tDELETE\t떼어 내고 버리기\n남은 행\t20만 건\t20만 건\nWAL\t5.6MB\t9KB\n차지하는 디스크\t그대로\t3분의 2로 줄어듦",
+            "reading": "떼어 내기는 행을 하나씩 지우지 않고 **목록만 고칩니다.** 떼기만 하면 조각은 따로 남은 테이블이고, `DROP`까지 해야 디스크가 돌아옵니다. 걸리는 시간은 재지 않았습니다. 먼저 열린 트랜잭션과 락을 기다리는 만큼 달라집니다."
+          }
+        }
+      ]
+    },
+    {
+      "title": "떼고 붙일 때의 락",
+      "blocks": [
+        {
+          "text": "목록만 고치는 일이라 금방 끝나지만, 그 목록은 모든 조회가 보는 것입니다. 어떤 명령을 쓰느냐에 따라 부모 테이블에 거는 락이 다릅니다. 가장 센 락을 **기다리는 동안** 뒤에 온 조회까지 줄을 서는 일은 트랜잭션 권의 10장에서 보았습니다."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "조각을 다루는 동안 서비스는 어떻게 될까?",
+            "note": "아래 둘이 서비스가 도는 동안 쓸 명령입니다. 떼고 붙이는 조각 자체와 외래 키로 이어진 테이블은 잠깐 기다릴 수 있습니다.",
+            "diagram": {
+              "type": "table",
+              "label": "명령이 부모 테이블에 얻는 락",
+              "columns": [
+                "부모에 얻는 락",
+                "조회와 저장"
+              ],
+              "rows": [
+                {
+                  "label": "DROP TABLE 조각",
+                  "cells": [
+                    "ACCESS EXCLUSIVE",
+                    {
+                      "text": "막힘",
+                      "tone": "bad"
+                    }
+                  ]
+                },
+                {
+                  "label": "DETACH PARTITION",
+                  "cells": [
+                    "ACCESS EXCLUSIVE",
+                    {
+                      "text": "막힘",
+                      "tone": "bad"
+                    }
+                  ]
+                },
+                {
+                  "label": "CREATE TABLE … PARTITION OF",
+                  "cells": [
+                    "ACCESS EXCLUSIVE",
+                    {
+                      "text": "막힘",
+                      "tone": "bad"
+                    }
+                  ]
+                },
+                {
+                  "label": "DETACH … CONCURRENTLY",
+                  "cells": [
+                    "SHARE UPDATE EXCLUSIVE",
+                    {
+                      "text": "그대로",
+                      "tone": "ok"
+                    }
+                  ]
+                },
+                {
+                  "label": "ATTACH PARTITION",
+                  "cells": [
+                    "SHARE UPDATE EXCLUSIVE",
+                    {
+                      "text": "그대로",
+                      "tone": "ok"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "code": {
+            "title": "하루치 떼어 버리기",
+            "source": "ALTER TABLE access_log\n  DETACH PARTITION log_20261130\n  CONCURRENTLY;\nDROP TABLE log_20261130;"
+          }
+        },
+        {
+          "text": "`CONCURRENTLY`는 이 테이블을 쓰던 트랜잭션이 모두 끝나기를 기다렸다가 떼어 냅니다. `BEGIN` 안에서는 쓸 수 없고, 두 문장을 **한 문자열로 보내도** 실패하니 따로 보냅니다. 끊기면 `pg_inherits`를 봅니다. `inhdetachpending`이 참이면 `CONCURRENTLY` 자리에 `FINALIZE`를 써서 마칩니다. 아직 붙어 있으면 다시 하고, 떨어졌으면 버립니다."
+        },
+        {
+          "code": {
+            "title": "내일 조각을 따로 만들어 붙이기",
+            "source": "CREATE TABLE log_20261231 (\n  LIKE access_log INCLUDING ALL,\n  CHECK (at >= '2026-12-31'\n    AND at < '2027-01-01'));\nALTER TABLE access_log\n  ATTACH PARTITION log_20261231\n  FOR VALUES FROM ('2026-12-31')\n  TO ('2027-01-01');"
+          }
+        },
+        {
+          "text": "붙일 때 DB는 그 안의 행이 정말 범위에 드는지 **처음부터 끝까지** 읽습니다. 같은 뜻의 `CHECK`가 이미 있으면 읽지 않고 믿습니다. 빈 테이블이라면 차이가 없지만, 데이터를 채운 테이블을 붙일 때는 큰 차이가 납니다."
+        },
+        {
+          "card": {
+            "term": "하루의 경계는 시간대가 정합니다",
+            "summary": "`'2026-12-31'`이 언제부터인지는 연결마다 다를 수 있습니다",
+            "body": [
+              "`timestamptz`에 날짜만 적으면 DB는 그 **연결의 시간대**로 자정을 정합니다. 관리 작업이 어제는 UTC로, 오늘은 한국 시간으로 돌았다면 경계가 9시간 어긋납니다.",
+              "한국 시간의 자정이 9시간 이르므로, UTC로 만든 조각 다음에 한국 시간으로 만들면 **겹쳐서** 실패합니다. 거꾸로면 9시간이 **비어서**, 그 시간의 저장이 실패합니다. 작업의 연결에 시간대를 정하거나 `'2026-12-31 00:00+09'`처럼 적습니다."
+            ],
+            "figure": {
+              "kind": "타임라인",
+              "answers": "앞뒤 조각의 시간대가 다르면?",
+              "note": "둘째 줄은 만들 때 아무 오류가 없어 더 위험합니다.",
+              "diagram": {
+                "type": "table",
+                "label": "30일 조각과 31일 조각의 경계",
+                "columns": [
+                  "31일 조각을 만들면",
+                  "남는 문제"
+                ],
+                "rows": [
+                  {
+                    "label": "UTC 다음에 한국 시간",
+                    "cells": [
+                      {
+                        "text": "겹쳐서 실패",
+                        "tone": "warn"
+                      },
+                      "9시간이 겹침"
+                    ]
+                  },
+                  {
+                    "label": "한국 시간 다음에 UTC",
+                    "cells": [
+                      "성공",
+                      {
+                        "text": "9시간의 저장이 실패",
+                        "tone": "bad"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "자정에 저장이 멈추지 않으려면",
+      "blocks": [
+        {
+          "text": "파티셔닝에는 새로운 고장이 하나 따라옵니다. 범위에 맞는 조각이 없으면 **저장이 실패합니다.** 조각을 만드는 작업이 조용히 멈추면, 남은 조각을 다 쓴 날의 자정부터 새 날짜의 저장이 모두 실패합니다."
+        },
+        {
+          "text": "PostgreSQL에는 갈 곳 없는 행을 받는 **기본 파티션**이 있습니다. 안전해 보이지만 얻는 것과 잃는 것이 있습니다."
+        },
+        {
+          "experiment": {
+            "setup": "30일 조각까지만 있는 테이블에 31일의 기록을 저장했습니다. 이어서 31일 조각을 만들고, 옛 조각을 `CONCURRENTLY`로 떼어 보았습니다. 기본 파티션을 둔 때와 두지 않은 때를 견줬습니다.",
+            "output": "한 일\t기본 파티션 없음\t기본 파티션 있음\n31일의 기록 저장\t실패 (23514)\t성공\n뒤늦게 31일 조각 만들기\t성공\t실패 (23514)\nCONCURRENTLY로 떼어 내기\t성공\t실패 (55000)",
+            "reading": "기본 파티션은 저장을 살려 주지만 **그 날짜의 조각**은 만들 수 없게 됩니다. 31일의 행이 이미 거기 들어 있어 먼저 옮겨야 합니다. 비어 있어도 `CONCURRENTLY`를 못 쓰니, 옛 조각을 뗄 때 가장 센 락을 얻어야 합니다."
+          }
+        },
+        {
+          "text": "그래서 날짜로 나누는 테이블에는 기본 파티션을 두기보다 **넉넉히 미리 만들고, 남은 수를 봅니다.** 오늘 것과 앞으로 이레치, 모두 여덟 개를 둡니다. 이레를 내리 실패해도 저장은 됩니다. 내일부터 **끊기지 않고 이어진** 조각이 사흘치보다 적으면 사람을 부릅니다."
+        },
+        {
+          "code": {
+            "title": "만들 것과 떼어 낼 것 고르기",
+            "source": "const planDays = (today, have) => {\n  const oldest = addDays(today, -30);\n  const ahead = [0, 1, 2, 3, 4, 5, 6, 7]\n    .map((n) => addDays(today, n));\n  const gap = ahead.findIndex(\n    (day) => !have.includes(day));\n  return {\n    create: ahead.filter(\n      (day) => !have.includes(day)),\n    drop: have.filter(\n      (day) => day < oldest),\n    // 내일부터 끊기지 않고 이어진 날\n    left: (gap < 0 ? 8 : gap) - 1,\n  };\n};"
+          }
+        },
+        {
+          "text": "`have`는 DB에 지금 있는 조각들이 **맡은 날짜**입니다. 어제 무엇을 했는지 기억하지 않고 **있어야 할 것과 있는 것의 차이**만 봅니다. 사흘을 쉬었다가 돌아도 밀린 것을 한 번에 맞춥니다. `left`는 손대기 전에 남아 있던 수입니다."
+        },
+        {
+          "text": "둘이 겹쳐 돌면 같은 테이블을 만들려다 하나가 실패하니 **한 번에 하나만** 돌립니다. 만들기와 붙이기는 한 트랜잭션에 넣어, 붙지 않은 테이블이 남지 않게 합니다. 이 작업이 꺼지면 경보도 함께 꺼지므로, 남은 수는 **다른 곳에서도** 셉니다."
+        },
+        {
+          "figure": {
+            "kind": "상태도",
+            "answers": "만드는 작업이 멈추면 며칠을 버틸까?",
+            "note": "경보를 저장 실패에 걸면 이미 늦습니다. 남은 수에 겁니다.",
+            "diagram": {
+              "type": "table",
+              "label": "작업이 멈춘 뒤의 날",
+              "columns": [
+                "앞으로 남은 조각",
+                "저장"
+              ],
+              "rows": [
+                {
+                  "label": "멈춘 날",
+                  "cells": [
+                    "7개",
+                    {
+                      "text": "됨",
+                      "tone": "ok"
+                    }
+                  ]
+                },
+                {
+                  "label": "5일 뒤",
+                  "cells": [
+                    {
+                      "text": "2개, 사람을 부름",
+                      "tone": "warn"
+                    },
+                    {
+                      "text": "됨",
+                      "tone": "ok"
+                    }
+                  ]
+                },
+                {
+                  "label": "7일 뒤",
+                  "cells": [
+                    {
+                      "text": "0개",
+                      "tone": "bad"
+                    },
+                    "그날의 기록까지는 됨"
+                  ]
+                },
+                {
+                  "label": "8일 뒤",
+                  "cells": [
+                    {
+                      "text": "없음",
+                      "tone": "bad"
+                    },
+                    {
+                      "text": "모두 실패",
+                      "tone": "bad"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "myth": {
+            "wrong": "파티션을 나누면 옛 데이터는 저절로 지워진다.",
+            "right": "PostgreSQL은 나눠 담기만 합니다. 새 조각을 만들고 옛 조각을 떼는 일은 우리가 돌리는 작업이나 `pg_partman` 같은 확장이 합니다."
+          }
+        }
+      ]
+    },
+    {
+      "title": "지금 있는 테이블을 첫 조각으로",
+      "blocks": [
+        {
+          "text": "보통 테이블을 파티션 테이블로 바꾸는 명령은 없습니다. 새 테이블을 만들어 270억 건을 옮겨야 할까요? 접속 기록처럼 **때가 되면 버리는** 데이터라면 옮기지 않아도 됩니다. 지금 테이블을 통째로 첫 조각으로 붙이면 됩니다. 단, 한 달 뒤 버릴 때까지 **가장 오래된 기록은 60일쯤** 남고 디스크도 그만큼 듭니다. 기한을 꼭 지켜야 하면 옛 테이블에서도 계속 지웁니다."
+        },
+        {
+          "text": "먼저 서비스가 도는 동안 두 가지를 준비합니다. 부모와 같은 모양의 기본 키 인덱스를 `CONCURRENTLY`로 만들고, “이 테이블에는 1월 2일 전의 것만 있다”는 `CHECK`를 걸어 둡니다. `NOT VALID`는 있던 행의 확인만 미룹니다. **새 행은 바로 막습니다.** 인덱스를 만들다 끊기면 쓸 수 없는 인덱스가 남으니 `pg_index.indisvalid`를 보고 지운 뒤 다시 만듭니다. `CONCURRENTLY`는 따로 보냅니다."
+        },
+        {
+          "code": {
+            "title": "미리 준비하기",
+            "source": "CREATE UNIQUE INDEX CONCURRENTLY old_key\n  ON access_log (id, at);\nALTER TABLE access_log\n  ADD CONSTRAINT before_split\n  CHECK (at < '2027-01-02') NOT VALID;\nALTER TABLE access_log\n  VALIDATE CONSTRAINT before_split;"
+          }
+        },
+        {
+          "text": "새 부모는 **다른 테이블**입니다. 서비스 계정의 권한, 트리거, 외래 키, 번호를 매기는 시퀀스는 따라오지 않고, 뷰는 옛 테이블을 계속 봅니다. 기본 키도 `(id, at)`이 되어 `id`만으로는 중복을 막지 못합니다. `ON CONFLICT (id)`를 쓰는 코드를 먼저 고치고, 다시 보낼 때는 처음의 `at`까지 그대로 보냅니다."
+        },
+        {
+          "code": {
+            "title": "이름을 바꿔 끼우기",
+            "source": "BEGIN;\nSET LOCAL lock_timeout = '1s';\nALTER TABLE access_log\n  RENAME TO log_old;\nALTER TABLE log_old\n  DROP CONSTRAINT access_log_pkey,\n  ADD PRIMARY KEY USING INDEX old_key;\nCREATE TABLE access_log (\n  LIKE log_old INCLUDING DEFAULTS,\n  PRIMARY KEY (id, at)\n) PARTITION BY RANGE (at);\nALTER TABLE access_log\n  ATTACH PARTITION log_old\n  FOR VALUES FROM (MINVALUE)\n  TO ('2027-01-02');\nCOMMIT;"
+          }
+        },
+        {
+          "text": "확인을 미리 해 두었으므로 이 트랜잭션은 옛 테이블을 **처음부터 훑지 않습니다.** 끝나면 1월 2일부터의 조각을 만듭니다. 늦어져 1월 2일이 되면 `CHECK` 때문에 지금 서비스의 저장이 막힙니다. 못 끝낼 것 같으면 `CHECK`부터 지웁니다."
+        },
+        {
+          "figure": {
+            "kind": "타임라인",
+            "answers": "옮기지 않고 어떻게 나뉠까?",
+            "note": "한 달 뒤에는 처음부터 나눠 둔 것과 같아집니다.",
+            "diagram": {
+              "type": "table",
+              "label": "경계 날짜를 1월 2일로 정했을 때",
+              "columns": [
+                "옛 테이블",
+                "날짜별 조각"
+              ],
+              "rows": [
+                {
+                  "label": "12월 30일",
+                  "cells": [
+                    "첫 조각이 됨",
+                    "1월 2일부터 이레치를 만듦"
+                  ]
+                },
+                {
+                  "label": "1월 2일",
+                  "cells": [
+                    "더 들어오지 않음",
+                    {
+                      "text": "새 기록을 받음",
+                      "tone": "ok"
+                    }
+                  ]
+                },
+                {
+                  "label": "2월 1일",
+                  "cells": [
+                    {
+                      "text": "통째로 떼어 냄",
+                      "tone": "ok"
+                    },
+                    "30일치가 모두 조각"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "card": {
+            "term": "버릴 때가 행마다 다르다면",
+            "summary": "한 조각에 남길 것이 하나만 있어도 버릴 수 없습니다",
+            "body": [
+              "1장의 알림은 손님이 보관을 누르면 오래 남겨야 합니다. 받은 날로 나눈 조각에 보관한 알림이 하나라도 있으면 그 조각은 떼어 낼 수 없습니다.",
+              "만료 시각으로 나눌 수도 있습니다. 그러면 보관을 누를 때 행이 **다른 조각으로 옮겨집니다.** 옮겨 갈 조각을 먼저 만들어 두어야 하고, 같은 행을 함께 고치던 쪽은 오류(40001)를 받아 다시 해야 합니다. 자주 바뀐다면 보관한 것만 다른 테이블에 두어, 원래 테이블을 하루치로 버릴 수 있게 지킵니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "무엇으로 나눌까?",
+              "note": "버릴 때가 같은 것끼리 모이게 합니다.",
+              "diagram": {
+                "type": "table",
+                "label": "버리는 규칙과 나누는 기준",
+                "columns": [
+                  "나누는 기준",
+                  "조심할 것"
+                ],
+                "rows": [
+                  {
+                    "label": "모두 30일 뒤에 버림",
+                    "cells": [
+                      "만들어진 날",
+                      "없음"
+                    ]
+                  },
+                  {
+                    "label": "가끔 오래 남김",
+                    "cells": [
+                      "만료되는 날",
+                      "바뀌면 행이 옮겨짐"
+                    ]
+                  },
+                  {
+                    "label": "자주 오래 남김",
+                    "cells": [
+                      "만들어진 날",
+                      "남길 것은 다른 테이블로"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "파티션으로 바꾸는 순서",
+      "blocks": [
+        {
+          "steps": [
+            {
+              "symptom": "1. 버리는 단위를 봅니다",
+              "look": "한꺼번에 버리는 것이 하루치인지, 한 달치인지, 행마다 다른지 봅니다.",
+              "judge": "통째로 버릴 단위가 없으면 파티션으로 삭제가 쉬워지지 않습니다. 1장의 방법을 씁니다."
+            },
+            {
+              "symptom": "2. 조각의 수를 셉니다",
+              "look": "남겨 두는 기간을 단위로 나눠 봅니다.",
+              "judge": "조회가 실제로 몇 조각을 읽고, 계획을 세우는 데 얼마나 걸리는지 `EXPLAIN ANALYZE`로 보고 단위를 정합니다."
+            },
+            {
+              "symptom": "3. 조회의 조건을 봅니다",
+              "look": "자주 쓰는 조회에 나누는 컬럼이 들어 있는지 봅니다.",
+              "judge": "없으면 모든 조각을 봅니다. 다음 장을 읽고 정합니다."
+            },
+            {
+              "symptom": "4. 만드는 작업부터 돌립니다",
+              "look": "며칠 동안 조각이 제때 생기는지, 남은 수가 줄지 않는지 봅니다.",
+              "judge": "안정되면 떼어 내는 작업을 켭니다. 버리기 전에 며칠은 떼기만 해 둡니다."
+            }
+          ]
+        },
+        {
+          "text": "상황의 테이블은 하루 9억 건이 들어오고 9억 건이 만료됐습니다. 하나씩 지우는 데 25시간이 걸리니 날마다 한 시간씩 밀렸습니다. 날짜로 나눈 뒤에는 하루에 한 번 조각 하나를 떼어 내고 버립니다."
+        },
+        {
+          "text": "그런데 나누고 나서 회원 한 명의 기록을 찾는 화면이 느려졌습니다. 다음 장에서는 **나누는 기준이 조회에 어떤 값을 치르게 하는지** 봅니다."
+        }
+      ]
+    }
+  ],
+  "practice": {
+    "question": "가장 알맞은 것을 골라 보세요.",
+    "options": [
+      {
+        "id": "range",
+        "label": "날짜로 나누기"
+      },
+      {
+        "id": "adopt",
+        "label": "옛것을 첫 조각으로"
+      },
+      {
+        "id": "ahead",
+        "label": "미리 만들고 남은 수 보기"
+      },
+      {
+        "id": "keep",
+        "label": "나누지 않기"
+      }
+    ],
+    "cases": [
+      {
+        "label": "새로 만드는 센서 기록",
+        "conditions": [
+          "하루 5억 건이 들어올 예정입니다.",
+          "90일 뒤에 모두 버립니다."
+        ],
+        "judge": {
+          "range": {
+            "fit": "best",
+            "why": "버리는 단위가 하루로 뚜렷합니다. 처음부터 나누면 옮길 일도 없습니다."
+          },
+          "adopt": {
+            "fit": "poor",
+            "why": "아직 옛 테이블이 없습니다."
+          },
+          "ahead": {
+            "fit": "ok",
+            "why": "나눈 뒤에 꼭 필요하지만 먼저 나눠야 합니다."
+          },
+          "keep": {
+            "fit": "poor",
+            "why": "하루 5억 건을 하나씩 지워야 합니다."
+          }
+        }
+      },
+      {
+        "label": "이미 200억 건",
+        "conditions": [
+          "서비스를 멈출 수 없습니다.",
+          "30일이 지난 기록은 모두 버려도 됩니다."
+        ],
+        "judge": {
+          "range": {
+            "fit": "ok",
+            "why": "방향은 맞지만 200억 건을 옮기는 방법이 빠졌습니다."
+          },
+          "adopt": {
+            "fit": "best",
+            "why": "행을 옮기지 않고, 한 달 뒤에 옛 테이블을 통째로 버립니다."
+          },
+          "ahead": {
+            "fit": "poor",
+            "why": "아직 조각이 없습니다."
+          },
+          "keep": {
+            "fit": "poor",
+            "why": "삭제가 계속 밀립니다."
+          }
+        }
+      },
+      {
+        "label": "새해 첫날의 장애",
+        "conditions": [
+          "1월 1일 0시부터 저장이 모두 실패했습니다.",
+          "12월치까지만 조각이 있었습니다."
+        ],
+        "judge": {
+          "range": {
+            "fit": "poor",
+            "why": "이미 나눠져 있습니다."
+          },
+          "adopt": {
+            "fit": "poor",
+            "why": "옛 데이터의 문제가 아닙니다."
+          },
+          "ahead": {
+            "fit": "best",
+            "why": "당장 조각을 만들고, 다시는 바닥나지 않게 남은 수로 사람을 부릅니다."
+          },
+          "keep": {
+            "fit": "poor",
+            "why": "삭제하는 문제로 되돌아갑니다."
+          }
+        }
+      },
+      {
+        "label": "상품 80만 건",
+        "conditions": [
+          "버리지 않는 데이터입니다.",
+          "번호로 하나씩 찾습니다."
+        ],
+        "judge": {
+          "range": {
+            "fit": "poor",
+            "why": "버릴 단위도, 날짜로 찾는 조회도 없습니다."
+          },
+          "adopt": {
+            "fit": "poor",
+            "why": "나눌 까닭이 없습니다."
+          },
+          "ahead": {
+            "fit": "poor",
+            "why": "나눌 까닭이 없습니다."
+          },
+          "keep": {
+            "fit": "best",
+            "why": "인덱스로 충분합니다. 나누면 조각마다 찾는 일만 늘어납니다."
+          }
+        }
+      }
+    ],
+    "rule": "통째로 버릴 단위가 있으면 그 단위로 나눕니다. 조각은 넉넉히 미리 만들고 남은 수를 봅니다."
+  },
+  "explain": {
+    "prompt": "동료가 “묶음을 더 키우면 하루 안에 지울 수 있지 않을까요?”라고 말합니다. 30초 안에 설명해 보세요.",
+    "answer": "묶음을 키우면 레플리카가 뒤처지고 락을 오래 쥡니다. 날마다 하루치를 통째로 버리는 데이터니 날짜로 나눠 담는 편이 맞습니다. 떼어 내기는 행을 하나씩 지우지 않고 목록만 고치고, 뗀 조각을 버리면 디스크도 돌아옵니다. 떼는 것은 DETACH CONCURRENTLY, 붙이는 것은 ATTACH를 써서 보통의 조회를 막지 않습니다. 지금 테이블은 옮기지 않고 통째로 첫 조각으로 붙입니다. 대신 내일 조각이 없으면 저장이 실패하니 이레치를 미리 만들고 남은 수를 봅니다."
+  },
+  "sources": [
+    {
+      "title": "PostgreSQL: 테이블 파티셔닝",
+      "url": "https://www.postgresql.org/docs/19/ddl-partitioning.html",
+      "version": "PostgreSQL 19"
+    },
+    {
+      "title": "PostgreSQL: ALTER TABLE의 ATTACH와 DETACH",
+      "url": "https://www.postgresql.org/docs/19/sql-altertable.html",
+      "version": "PostgreSQL 19"
+    },
+    {
+      "title": "PostgreSQL: CREATE TABLE",
+      "url": "https://www.postgresql.org/docs/19/sql-createtable.html",
+      "version": "PostgreSQL 19"
+    },
+    {
+      "title": "PostgreSQL: 테이블 락",
+      "url": "https://www.postgresql.org/docs/19/explicit-locking.html",
+      "version": "PostgreSQL 19"
+    },
+    {
+      "title": "pg_partman",
+      "url": "https://github.com/pgpartman/pg_partman",
+      "version": "2026년 12월 확인"
+    }
+  ]
+}

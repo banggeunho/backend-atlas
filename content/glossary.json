@@ -1305,5 +1305,6 @@
   {"term": "닫힌 방식", "aliases": ["닫힌 방식"], "is": "손님 수를 정하고, 답을 받아야 다음 요청을 보내는 부하 시험입니다. 서버가 느려지면 보내는 수도 줄어듭니다.", "chapter": "capacity/09-load-test-model", "only": ["capacity"]},
   {"term": "열린 방식", "aliases": ["열린 방식"], "is": "답과 관계없이 정한 속도로 요청을 보내는 부하 시험입니다. 밖에서 계속 오는 손님과 닮았습니다.", "chapter": "capacity/09-load-test-model", "only": ["capacity"]},
   {"term": "coordinated omission", "aliases": ["coordinated omission"], "is": "시험 도구가 느려진 서버를 기다리느라, 느린 때에 보냈어야 할 요청을 빼먹는 일입니다.", "chapter": "capacity/09-load-test-model", "only": ["capacity"]},
-  {"term": "예상표", "aliases": ["예상표"], "is": "자원을 늘린 뒤 저마다 얼마나 바빠질지 미리 셈해 적은 표입니다. 실제 값과 어긋난 칸을 찾을 때 씁니다.", "chapter": "capacity/12-diagnosis", "only": ["capacity"]}
+  {"term": "예상표", "aliases": ["예상표"], "is": "자원을 늘린 뒤 저마다 얼마나 바빠질지 미리 셈해 적은 표입니다. 실제 값과 어긋난 칸을 찾을 때 씁니다.", "chapter": "capacity/12-diagnosis", "only": ["capacity"]},
+  {"term": "파티션(테이블)", "aliases": ["파티션"], "is": "한 DB 안에서 테이블을 정한 컬럼의 값에 따라 나눈 조각입니다. 조각 하나를 통째로 떼어 버릴 수 있습니다.", "chapter": "data-split/02-partitioning", "only": ["data-split"]}
 ]
