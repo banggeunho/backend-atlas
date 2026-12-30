@@ -1369,5 +1369,6 @@
   {"term": "PKCE", "aliases": ["PKCE"], "is": "로그인을 시작한 쪽만 돌아온 코드를 쓸 수 있게 묶는 방법입니다.", "chapter": "security/08-social-login"},
   {"term": "인가 코드(authorization code)", "aliases": ["인가 코드"], "is": "로그인이 끝난 뒤 돌아오는 짧게 쓰는 코드입니다. 서버가 이것을 내고 토큰을 받습니다.", "chapter": "security/08-social-login"},
   {"term": "iss(발급자)", "aliases": ["iss"], "is": "토큰을 만든 곳의 주소를 적는 칸입니다.", "chapter": "security/08-social-login", "only": ["security"]},
-  {"term": "sub(사용자 번호)", "aliases": ["sub"], "is": "만든 곳에서 그 사람에게 준, 바뀌지 않는 번호를 적는 칸입니다.", "chapter": "security/08-social-login", "only": ["security"]}
+  {"term": "sub(사용자 번호)", "aliases": ["sub"], "is": "만든 곳에서 그 사람에게 준, 바뀌지 않는 번호를 적는 칸입니다.", "chapter": "security/08-social-login", "only": ["security"]},
+  {"term": "행 수준 보안(row-level security)", "aliases": ["행 수준 보안"], "is": "DB가 정한 조건에 맞는 줄만 보이고 고칠 수 있게 하는 기능입니다.", "chapter": "security/09-ownership"}
 ]
