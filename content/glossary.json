@@ -1293,5 +1293,6 @@
   {"term": "가설", "aliases": ["가설"], "is": "까닭일지도 모른다고 적어 둔 설명입니다. 틀렸다면 무엇이 보일지 함께 적습니다.", "chapter": "observability/12-diagnosis", "only": ["observability"]},
   {"term": "가장 바쁜 구간", "aliases": ["가장 바쁜 1분", "가장 바쁜 구간"], "is": "기록을 같은 길이로 묶었을 때 건수가 가장 많은 묶음입니다. 길이를 짧게 할수록 값이 커집니다.", "chapter": "capacity/01-demand", "only": ["capacity"]},
   {"term": "배수", "aliases": ["배수"], "is": "앞 단계의 일 하나가 다음 단계에서 몇 번이 되는지 나타내는 수입니다. 주문 하나에 요청 40번처럼 씁니다.", "chapter": "capacity/01-demand", "only": ["capacity"]},
-  {"term": "자리", "aliases": ["자리의 수", "자리 600개", "쓰고 있는 자리"], "is": "서버가 함께 처리할 수 있는 요청 하나의 몫입니다. 다 차면 새 요청은 줄을 섭니다.", "chapter": "capacity/02-concurrency", "only": ["capacity"]}
+  {"term": "자리", "aliases": ["자리의 수", "자리 600개", "쓰고 있는 자리"], "is": "서버가 함께 처리할 수 있는 요청 하나의 몫입니다. 다 차면 새 요청은 줄을 섭니다.", "chapter": "capacity/02-concurrency", "only": ["capacity"]},
+  {"term": "들쭉날쭉함", "aliases": ["들쭉날쭉함"], "is": "요청이 오는 간격과 처리 시간이 평균에서 벗어나는 정도입니다. 클수록 같은 사용률에서 더 오래 기다립니다.", "chapter": "capacity/03-queueing", "only": ["capacity"]}
 ]
