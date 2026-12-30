@@ -1294,5 +1294,7 @@
   {"term": "가장 바쁜 구간", "aliases": ["가장 바쁜 1분", "가장 바쁜 구간"], "is": "기록을 같은 길이로 묶었을 때 건수가 가장 많은 묶음입니다. 길이를 짧게 할수록 값이 커집니다.", "chapter": "capacity/01-demand", "only": ["capacity"]},
   {"term": "배수", "aliases": ["배수"], "is": "앞 단계의 일 하나가 다음 단계에서 몇 번이 되는지 나타내는 수입니다. 주문 하나에 요청 40번처럼 씁니다.", "chapter": "capacity/01-demand", "only": ["capacity"]},
   {"term": "자리", "aliases": ["자리의 수", "자리 600개", "쓰고 있는 자리"], "is": "서버가 함께 처리할 수 있는 요청 하나의 몫입니다. 다 차면 새 요청은 줄을 섭니다.", "chapter": "capacity/02-concurrency", "only": ["capacity"]},
-  {"term": "들쭉날쭉함", "aliases": ["들쭉날쭉함"], "is": "요청이 오는 간격과 처리 시간이 평균에서 벗어나는 정도입니다. 클수록 같은 사용률에서 더 오래 기다립니다.", "chapter": "capacity/03-queueing", "only": ["capacity"]}
+  {"term": "들쭉날쭉함", "aliases": ["들쭉날쭉함"], "is": "요청이 오는 간격과 처리 시간이 평균에서 벗어나는 정도입니다. 클수록 같은 사용률에서 더 오래 기다립니다.", "chapter": "capacity/03-queueing", "only": ["capacity"]},
+  {"term": "부채꼴 호출(fan-out)", "aliases": ["부채꼴 호출", "fan-out"], "is": "요청 하나가 하위 서버 여러 곳을 함께 부르는 모양입니다. 가장 늦은 답이 전체의 시간을 정합니다.", "chapter": "capacity/04-fan-out", "only": ["capacity"]},
+  {"term": "한 번 더 묻기(hedged request)", "aliases": ["한 번 더 묻기", "hedged request"], "is": "답이 늦으면 같은 읽기 요청을 다른 서버에도 보내고 먼저 온 답을 쓰는 방법입니다.", "chapter": "capacity/04-fan-out", "only": ["capacity"]}
 ]
