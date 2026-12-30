@@ -1,0 +1,10 @@
+{
+  "runs": "cost는 두 번 잰 값의 평균, burst는 한 번에 100건",
+  "costMs": { "sha256": 0.00077, "pbkdf2": 42.2, "argon2id": 11.3 },
+  "burst": [
+    { "threads": 1, "ms": 1142, "peak": 34 },
+    { "threads": 4, "ms": 719, "peak": 90 },
+    { "threads": 16, "ms": 1399, "peak": 318 },
+    { "threads": 64, "ms": null, "peak": null, "oomKilled": true }
+  ]
+}
