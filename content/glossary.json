@@ -1433,5 +1433,9 @@
   {"term": "nDCG", "aliases": ["nDCG"], "is": "좋은 것이 위에 있을수록 1에 가까워지는 순위의 점수입니다.", "chapter": "search/11-quality"},
   {"term": "편집 거리(edit distance)", "aliases": ["편집 거리"], "is": "한 말을 다른 말로 바꾸려고 고쳐야 하는 글자의 수입니다.", "chapter": "search/12-query-understanding", "only": ["search"]},
   {"term": "동의어(synonym)", "aliases": ["동의어"], "is": "같은 것을 부르는 다른 말입니다. 한쪽으로 찾아도 다른 쪽이 나오게 규칙을 둡니다.", "chapter": "search/12-query-understanding", "only": ["search"]},
-  {"term": "fuzziness", "aliases": ["`fuzziness`"], "is": "몇 글자까지 달라도 맞은 것으로 칠지 정하는 값입니다.", "chapter": "search/12-query-understanding", "only": ["search"]}
+  {"term": "fuzziness", "aliases": ["`fuzziness`"], "is": "몇 글자까지 달라도 맞은 것으로 칠지 정하는 값입니다.", "chapter": "search/12-query-understanding", "only": ["search"]},
+  {"term": "임베딩(embedding)", "aliases": ["임베딩"], "is": "글을 뜻이 가까우면 가까워지는 숫자 목록으로 바꾼 것입니다.", "chapter": "search/13-vector", "only": ["search"]},
+  {"term": "벡터(vector)", "aliases": ["벡터"], "is": "숫자를 차례로 늘어놓은 목록입니다. 두 목록이 얼마나 가까운지 거리를 잴 수 있습니다.", "chapter": "search/13-vector", "only": ["search"]},
+  {"term": "HNSW", "aliases": ["HNSW"], "is": "가까운 이웃끼리 미리 이어 두고, 이웃을 따라가며 가까운 것을 어림으로 찾는 방법입니다.", "chapter": "search/13-vector"},
+  {"term": "RRF(reciprocal rank fusion)", "aliases": ["RRF"], "is": "여러 순위를 점수 없이 등수만으로 합치는 방법입니다.", "chapter": "search/13-vector"}
 ]
