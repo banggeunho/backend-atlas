@@ -1562,5 +1562,7 @@
   {"term": "오류 경계(error boundary)", "aliases": ["오류 경계"], "is": "안쪽에서 난 오류를 받아 그 자리에 대신 보일 것을 그리는 컴포넌트입니다.", "chapter": "web/07-streaming", "only": ["web"]},
   {"term": "CLS", "aliases": ["CLS"], "is": "화면이 저절로 밀린 정도를 나타내는 값입니다. 작을수록 좋습니다.", "chapter": "web/07-streaming", "only": ["web"]},
   {"term": "앞단 캐시(CDN)", "aliases": ["앞단 캐시"], "is": "손님과 서버 사이에서 응답을 간직했다가 대신 주는 곳입니다.", "chapter": "web/08-cache", "only": ["web"]},
-  {"term": "이름표(cacheTag)", "aliases": ["이름표", "cacheTag"], "is": "간직한 결과에 다는 이름입니다. 이 이름으로 골라 버립니다.", "chapter": "web/08-cache", "only": ["web"]}
+  {"term": "이름표(cacheTag)", "aliases": ["이름표", "cacheTag"], "is": "간직한 결과에 다는 이름입니다. 이 이름으로 골라 버립니다.", "chapter": "web/08-cache", "only": ["web"]},
+  {"term": "updateTag", "aliases": ["updateTag"], "is": "서버 액션에서 이름표가 달린 것을 바로 버리는 Next.js의 함수입니다.", "chapter": "web/09-revalidate", "only": ["web"]},
+  {"term": "revalidateTag", "aliases": ["revalidateTag"], "is": "이름표가 달린 것을 낡았다고 표시하거나 버리는 Next.js의 함수입니다.", "chapter": "web/09-revalidate", "only": ["web"]}
 ]
