@@ -1424,5 +1424,7 @@
   {"term": "GiB", "aliases": ["GiB"], "is": "1,024 × 1,024 × 1,024바이트입니다. 1GB보다 조금 큽니다.", "chapter": "search/08-shards", "only": ["search"]},
   {"term": "search_after", "aliases": ["`search_after`"], "is": "앞 쪽의 마지막 값을 주고 그다음부터 찾게 하는 방법입니다.", "chapter": "search/09-deep-pages", "only": ["search"]},
   {"term": "PIT(Point in Time)", "aliases": ["PIT"], "is": "어느 순간의 인덱스를 잠시 붙잡아 두고 그 모습에서만 찾게 하는 것입니다.", "chapter": "search/09-deep-pages", "only": ["search"]},
-  {"term": "shard_size", "aliases": ["`shard_size`"], "is": "상위 몇 개를 셀 때 샤드마다 모아 올 수입니다. 클수록 정확합니다.", "chapter": "search/09-deep-pages", "only": ["search"]}
+  {"term": "shard_size", "aliases": ["`shard_size`"], "is": "상위 몇 개를 셀 때 샤드마다 모아 올 수입니다. 클수록 정확합니다.", "chapter": "search/09-deep-pages", "only": ["search"]},
+  {"term": "정규식(regular expression)", "aliases": ["정규식"], "is": "글자의 모양을 기호로 적어 찾는 방법입니다.", "chapter": "search/10-overload", "only": ["search"]},
+  {"term": "query_string", "aliases": ["`query_string`"], "is": "손님의 글 안에 든 기호를 명령으로 읽는 쿼리입니다. 그대로 넘기면 비싼 검색이 될 수 있습니다.", "chapter": "search/10-overload", "only": ["search"]}
 ]
