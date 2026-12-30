@@ -137,7 +137,7 @@
       "when": "내 서버가 수천 건을 한꺼번에 호출하면 메모리가 모자라거나 상대 서버가 느려집니다.",
       "how": "정한 수만 동시에 보내고, 하나가 끝날 때마다 다음을 시작합니다. 나머지는 차례를 기다립니다.",
       "caution": "상대의 동시 처리 한도는 내 서버 수로 나눠 정합니다. 초당 요청 한도는 이 수로 지킬 수 없어 따로 셉니다. 기다리는 줄의 길이와 시간에도 상한을 둡니다.",
-      "chapters": [{ "chapter": "node/04-async-concurrency" }, { "chapter": "kafka/09-consumer-lag" }, { "chapter": "traffic/05-waiting-room" }],
+      "chapters": [{ "chapter": "node/04-async-concurrency" }, { "chapter": "kafka/09-consumer-lag" }, { "chapter": "traffic/05-waiting-room" }, { "chapter": "security/04-passwords" }],
       "related": ["bulkhead", "backpressure"]
     },
     {
@@ -161,7 +161,7 @@
       "when": "한 사용자나 한 IP가 요청을 지나치게 많이 보내 다른 사용자까지 느려집니다.",
       "how": "사용자나 IP마다 일정 시간에 보낸 요청 수를 세고, 한도를 넘은 쪽의 요청을 막습니다.",
       "caution": "여러 사람이 IP 하나를 함께 쓰기도 하므로 IP의 한도는 넉넉히 둡니다. AWS WAF처럼 요청 수를 추정하는 구현은 한도를 넘긴 요청도 한동안 통과시킵니다. 모두의 합계가 넘치면 넘치는 요청 거절하기를 씁니다.",
-      "chapters": [{ "chapter": "aws-network/03-waf" }, { "chapter": "traffic/07-limiter" }],
+      "chapters": [{ "chapter": "aws-network/03-waf" }, { "chapter": "traffic/07-limiter" }, { "chapter": "security/15-account-abuse" }],
       "related": ["load-shedding", "exponential-backoff"]
     },
     {
@@ -269,7 +269,7 @@
       "when": "작업은 성공했는데 가격이 한꺼번에 10분의 1이 되거나 상품이 모두 품절로 바뀝니다.",
       "how": "결과를 바로 반영하지 않고, 바뀐 비율과 바뀐 크기를 앞의 결과와 견줍니다. 기준을 넘으면 앞의 값을 두고 사람에게 알립니다.",
       "caution": "실제로 크게 바뀐 날도 걸리므로 확인하고 풀 길을 둡니다. 조금씩 틀린 값은 지나가고, 붙잡은 동안에는 앞의 값이 낡습니다.",
-      "chapters": [{ "chapter": "data-collection/12-silent-errors" }, { "chapter": "data-collection/11-missing-or-gone" }, { "chapter": "batch/10-verify" }],
+      "chapters": [{ "chapter": "data-collection/12-silent-errors" }, { "chapter": "data-collection/11-missing-or-gone" }, { "chapter": "batch/10-verify" }, { "chapter": "security/17-design-practice" }],
       "related": ["build-then-switch", "shadow-run", "circuit-breaker"]
     },
     {
@@ -533,7 +533,7 @@
       "when": "결제사와 우리 기록이 다른데, 합계만 봐서 어느 거래가 틀렸는지 모릅니다.",
       "how": "정해진 시간이 지난 거래를 번호로 하나씩 짝짓고, 한쪽에만 있거나 금액이 다른 것을 저장해 하나씩 끝냅니다.",
       "caution": "아직 오지 않은 거래를 틀렸다고 올리지 않게 기다리는 시간을 둡니다. 고치기 직전에 차이를 다시 세야 두 번 고치지 않습니다. 양쪽이 똑같이 틀린 것은 나오지 않습니다.",
-      "chapters": [{ "chapter": "distributed-transactions/11-reconciliation" }, { "chapter": "distributed-transactions/14-diagnosis" }, { "chapter": "data-collection/14-outbound-result" }],
+      "chapters": [{ "chapter": "distributed-transactions/11-reconciliation" }, { "chapter": "distributed-transactions/14-diagnosis" }, { "chapter": "data-collection/14-outbound-result" }, { "chapter": "security/17-design-practice" }],
       "related": ["append-only-ledger", "idempotency-key"]
     },
     {
@@ -581,7 +581,7 @@
       "when": "데이터를 새 구조로 한 번에 옮기면 그동안 다른 요청이 오래 기다립니다.",
       "how": "옛 자리와 새 자리를 함께 두고, 요청이 닿을 때마다 조금씩 새 자리로 옮깁니다.",
       "caution": "다 옮길 때까지 두 자리를 모두 찾아봐야 합니다. 요청이 오지 않는 데이터는 남으므로 따로 옮기는 작업도 둡니다.",
-      "chapters": [{ "chapter": "data-structures/02-hash-table" }, { "chapter": "data-split/08-backfill" }],
+      "chapters": [{ "chapter": "data-structures/02-hash-table" }, { "chapter": "data-split/08-backfill" }, { "chapter": "security/04-passwords" }],
       "related": ["adaptive-throttling", "expand-contract"]
     },
     {
@@ -811,6 +811,66 @@
       "caution": "받은 뒤에 느려지면 이미 받은 일은 그대로 늦습니다. 손님에게 약속하는 시간은 받는 기준보다 넉넉히 둡니다.",
       "chapters": [{ "chapter": "traffic/11-accept-async" }],
       "related": ["backpressure", "load-shedding"]
+    },
+    {
+      "id": "envelope-encryption",
+      "name": "열쇠를 열쇠로 감싸기",
+      "original": "envelope encryption",
+      "keywords": ["암호화", "키 교체", "KMS", "데이터 키", "개인정보", "rotation"],
+      "group": "split",
+      "when": "암호화 열쇠를 바꾸려니 그 열쇠로 잠근 수억 줄을 모두 다시 써야 합니다.",
+      "how": "줄이나 묶음마다 다른 열쇠로 잠그고, 그 열쇠를 바깥 열쇠로 감싸 옆에 둡니다. 바깥 열쇠를 바꿀 때는 감싼 것만 다시 씁니다.",
+      "caution": "줄을 푸는 열쇠가 이미 샜다면 감싼 것만 바꿔서는 소용없습니다. 그 열쇠가 맡은 줄을 다시 잠가야 합니다.",
+      "chapters": [{ "chapter": "security/03-key-rotation" }],
+      "related": ["overlap-secrets", "virtual-buckets"]
+    },
+    {
+      "id": "overlap-secrets",
+      "name": "옛것과 새것을 잠시 함께 받기",
+      "original": "dual secrets, key overlap",
+      "keywords": ["비밀값 교체", "서명 키", "웹훅", "토큰", "API 키", "rotation"],
+      "group": "live",
+      "when": "비밀값을 바꾸는 순간, 아직 옛 값을 쓰는 서버와 상대의 요청이 모두 거절됩니다.",
+      "how": "받는 쪽이 옛것과 새것을 함께 받게 한 뒤, 쓰는 쪽을 새것으로 바꿉니다. 옛것이 쓰이지 않는 것을 보고 없앱니다.",
+      "caution": "이미 샌 비밀값이라면 겹치는 시간만큼 위험이 이어집니다. 언제 닫을지 먼저 정해 두고 겹칩니다.",
+      "chapters": [{ "chapter": "security/03-key-rotation" }, { "chapter": "security/14-webhook" }, { "chapter": "security/16-secrets" }],
+      "related": ["expand-contract", "envelope-encryption"]
+    },
+    {
+      "id": "reuse-detection",
+      "name": "쓴 것이 다시 오면 통째로 닫기",
+      "original": "rotation with reuse detection",
+      "keywords": ["갱신 토큰", "리프레시 토큰", "로그인", "토큰 도난", "refresh token"],
+      "group": "contain",
+      "when": "오래 쓰는 토큰이 새어도, 훔친 쪽과 주인이 똑같아 보여 알아채지 못합니다.",
+      "how": "한 번 쓰면 새것으로 바꿔 줍니다. 이미 쓴 것이 다시 오면 둘 가운데 하나는 주인이 아니므로 그 로그인을 닫습니다.",
+      "caution": "응답만 잃은 손님도 옛것을 다시 보냅니다. 잠깐의 재시도를 어떻게 볼지 정하지 않으면 멀쩡한 손님이 쫓겨납니다.",
+      "chapters": [{ "chapter": "security/07-refresh-token" }],
+      "related": ["idempotency-key", "version-guard"]
+    },
+    {
+      "id": "allowlist",
+      "name": "적어 둔 것에서만 고르기",
+      "original": "allowlist",
+      "keywords": ["허용 목록", "정렬", "SQL 인젝션", "SSRF", "외부 주소", "whitelist"],
+      "group": "contain",
+      "when": "밖에서 온 글에서 나쁜 것을 골라 막는데, 적어 두지 못한 새 모양이 자꾸 지나갑니다.",
+      "how": "막을 것이 아니라 될 것을 적습니다. 받은 값은 목록에서 고르는 열쇠로만 쓰고, 실제로 쓰는 값은 우리가 적은 것입니다.",
+      "caution": "목록에 없는 바른 요청도 막힙니다. 늘리는 절차를 두고, 주소라면 실제로 연결하는 곳까지 확인합니다.",
+      "chapters": [{ "chapter": "security/10-injection" }, { "chapter": "security/12-outbound-request" }],
+      "related": ["hold-suspicious", "bulkhead"]
+    },
+    {
+      "id": "cooling-off",
+      "name": "바꾼 뒤 잠시 두고 적용하기",
+      "original": "cooling-off period, delayed effect",
+      "keywords": ["계좌 변경", "비밀번호 변경", "계정 도용", "알림", "유예", "삭제 취소"],
+      "group": "contain",
+      "when": "계좌 변경처럼 되돌리기 어려운 일을, 남이 주인인 척하고 끝낼 수 있습니다.",
+      "how": "바로 적용하지 않고 정한 시간을 기다립니다. 그동안 원래 연락처로 알리고, 주인이 한 번에 멈출 수 있게 합니다.",
+      "caution": "급한 손님도 기다립니다. 알림을 받을 연락처까지 함께 바뀌면 소용없으니 바꾸기 전의 연락처로 보냅니다.",
+      "chapters": [{ "chapter": "security/17-design-practice" }],
+      "related": ["hold-suspicious", "reserve-confirm"]
     }
   ]
 }
