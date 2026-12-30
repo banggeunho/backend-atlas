@@ -1315,5 +1315,8 @@
   {"term": "유일 제약(unique constraint)", "aliases": ["유일 제약"], "is": "같은 값이 두 번 들어가지 못하게 DB가 지키는 규칙입니다.", "chapter": "data-split/03-partition-key", "only": ["data-split"]},
   {"term": "조회용 테이블", "aliases": ["조회용 테이블"], "is": "원본을 다른 기준으로 나누거나 모양을 바꿔 한 벌 더 둔 테이블입니다. 원본에서 다시 만들 수 있습니다.", "chapter": "data-split/05-cross-shard", "only": ["data-split"]},
   {"term": "흩뿌리고 모으기(scatter-gather)", "aliases": ["흩뿌리고 모으기", "scatter-gather"], "is": "모든 샤드에 같은 것을 묻고 답을 합치는 방법입니다. 가장 늦은 샤드만큼 걸립니다.", "chapter": "data-split/05-cross-shard", "only": ["data-split"]},
-  {"term": "백필(backfill)", "aliases": ["백필"], "is": "새로 만든 컬럼이나 테이블에 이미 있던 데이터를 나중에 채워 넣는 일입니다.", "chapter": "data-split/08-backfill", "only": ["data-split"]}
+  {"term": "백필(backfill)", "aliases": ["백필"], "is": "새로 만든 컬럼이나 테이블에 이미 있던 데이터를 나중에 채워 넣는 일입니다.", "chapter": "data-split/08-backfill", "only": ["data-split"]},
+  {"term": "논리 복제(logical replication)", "aliases": ["논리 복제"], "is": "행이 어떻게 바뀌었는지를 다른 DB로 보내 따라가게 하는 방법입니다. 버전이 다른 DB로도 보낼 수 있습니다.", "chapter": "data-split/09-online-copy", "only": ["data-split"]},
+  {"term": "publication", "aliases": ["publication"], "is": "PostgreSQL의 논리 복제에서 내보낼 테이블과 행을 정해 둔 것입니다. 받는 DB가 이것을 구독합니다.", "chapter": "data-split/09-online-copy", "only": ["data-split"]},
+  {"term": "REPLICA IDENTITY", "aliases": ["REPLICA IDENTITY"], "is": "PostgreSQL이 고치거나 지운 행을 받는 쪽에 알릴 때, 어느 컬럼으로 그 행을 가리킬지 정한 것입니다.", "chapter": "data-split/09-online-copy", "only": ["data-split"]}
 ]
