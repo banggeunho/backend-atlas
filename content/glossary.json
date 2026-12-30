@@ -1515,5 +1515,7 @@
   {"term": "가짜 시계(fake timer)", "aliases": ["가짜 시계"], "is": "테스트가 마음대로 앞으로 돌릴 수 있는 시계입니다.", "chapter": "code-structure/10-flaky", "only": ["code-structure"]},
   {"term": "속성 기반 테스트(property-based testing)", "aliases": ["속성 기반 테스트"], "is": "늘 지켜야 할 것을 적고 입력은 도구가 만들어 확인하는 테스트입니다.", "chapter": "code-structure/12-property", "only": ["code-structure"]},
   {"term": "fast-check", "aliases": ["fast-check"], "is": "입력을 만들고 실패한 입력을 짧게 줄여 주는 JavaScript의 속성 기반 테스트 도구입니다.", "chapter": "code-structure/12-property", "only": ["code-structure"]},
-  {"term": "특성 테스트(characterization test)", "aliases": ["특성 테스트"], "is": "옳은지는 따지지 않고 지금 내는 답을 그대로 적은 테스트입니다.", "chapter": "code-structure/14-legacy", "only": ["code-structure"]}
+  {"term": "특성 테스트(characterization test)", "aliases": ["특성 테스트"], "is": "옳은지는 따지지 않고 지금 내는 답을 그대로 적은 테스트입니다.", "chapter": "code-structure/14-legacy", "only": ["code-structure"]},
+  {"term": "모놀리스(monolith)", "aliases": ["모놀리스"], "is": "여러 기능을 한 덩어리로 묶어 함께 배포하는 서버입니다.", "chapter": "service-evolution/01-when-to-split", "only": ["service-evolution"]},
+  {"term": "마이크로서비스(microservices)", "aliases": ["마이크로서비스"], "is": "작은 서비스마다 따로 배포하고 저마다 데이터를 갖게 나누는 방식입니다.", "chapter": "service-evolution/01-when-to-split", "only": ["service-evolution"]}
 ]
