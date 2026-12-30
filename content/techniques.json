@@ -41,7 +41,7 @@
       "when": "목록의 뒤쪽 페이지로 갈수록 조회가 느려집니다.",
       "how": "앞의 행을 세어 건너뛰지 않고, 마지막으로 본 값의 다음 자리를 인덱스에서 찾아 읽습니다.",
       "caution": "원하는 번호의 페이지로 바로 갈 수 없습니다. 정렬 값이 같은 행이 빠지지 않게 겹치지 않는 번호를 정렬 끝에 더하고, 자주 바뀌는 값으로는 정렬하지 않습니다.",
-      "chapters": [{ "chapter": "postgresql/04-index-order" }, { "upcoming": "데이터 표현과 API 계약" }],
+      "chapters": [{ "chapter": "postgresql/04-index-order" }, { "chapter": "api-contract/08-pagination" }, { "chapter": "search/09-deep-pages" }],
       "related": ["saved-progress"]
     },
     {
@@ -137,7 +137,7 @@
       "when": "내 서버가 수천 건을 한꺼번에 호출하면 메모리가 모자라거나 상대 서버가 느려집니다.",
       "how": "정한 수만 동시에 보내고, 하나가 끝날 때마다 다음을 시작합니다. 나머지는 차례를 기다립니다.",
       "caution": "상대의 동시 처리 한도는 내 서버 수로 나눠 정합니다. 초당 요청 한도는 이 수로 지킬 수 없어 따로 셉니다. 기다리는 줄의 길이와 시간에도 상한을 둡니다.",
-      "chapters": [{ "chapter": "node/04-async-concurrency" }, { "chapter": "kafka/09-consumer-lag" }, { "chapter": "traffic/05-waiting-room" }, { "chapter": "security/04-passwords" }],
+      "chapters": [{ "chapter": "node/04-async-concurrency" }, { "chapter": "kafka/09-consumer-lag" }, { "chapter": "traffic/05-waiting-room" }, { "chapter": "security/04-passwords" }, { "chapter": "search/10-overload" }],
       "related": ["bulkhead", "backpressure"]
     },
     {
@@ -401,7 +401,7 @@
       "when": "DB에는 저장됐는데 메시지 큐나 다른 서비스에 알리기 전에 서버가 멈춰, 다음 처리가 시작되지 않습니다.",
       "how": "보낼 기록을 데이터와 한 트랜잭션으로 저장하고, 따로 도는 작업이 아직 보내지 않은 기록을 큐로 보냅니다.",
       "caution": "보낸 직후 표시하기 전에 멈추면 같은 메시지를 다시 보내므로, 받는 쪽은 두 번 받아도 결과가 같아야 합니다. 같은 DB의 작업자가 처리하면 되는 일은 큐로 옮기지 않아도 됩니다.",
-      "chapters": [{ "chapter": "node/12-design-practice" }, { "chapter": "transactions/08-job-queue" }, { "chapter": "kafka/05-outbox-relay" }, { "chapter": "distributed-transactions/02-dual-write" }],
+      "chapters": [{ "chapter": "node/12-design-practice" }, { "chapter": "transactions/08-job-queue" }, { "chapter": "kafka/05-outbox-relay" }, { "chapter": "distributed-transactions/02-dual-write" }, { "chapter": "search/06-sync" }],
       "related": ["idempotency-key", "transactional-enqueue"]
     },
     {
@@ -449,7 +449,7 @@
       "when": "늦게 도착한 옛 데이터가 새 값을 덮어 화면이 옛 상태로 돌아갑니다.",
       "how": "원본이 바뀔 때마다 커지는 버전을 함께 보냅니다. 받는 쪽은 저장된 버전보다 클 때만 덮습니다.",
       "caution": "더하고 빼는 일에는 쓸 수 없습니다. 중간 버전을 건너뛰어도 되는 전체 상태를 받을 때 씁니다. 지운 데이터의 버전도 남겨야 되살아나지 않습니다.",
-      "chapters": [{ "chapter": "kafka/12-idempotent-consumer" }, { "chapter": "batch/02-missed-rows" }, { "chapter": "traffic/14-control" }],
+      "chapters": [{ "chapter": "kafka/12-idempotent-consumer" }, { "chapter": "batch/02-missed-rows" }, { "chapter": "traffic/14-control" }, { "chapter": "search/06-sync" }],
       "related": ["conditional-update", "idempotency-key"]
     },
     {
@@ -533,7 +533,7 @@
       "when": "결제사와 우리 기록이 다른데, 합계만 봐서 어느 거래가 틀렸는지 모릅니다.",
       "how": "정해진 시간이 지난 거래를 번호로 하나씩 짝짓고, 한쪽에만 있거나 금액이 다른 것을 저장해 하나씩 끝냅니다.",
       "caution": "아직 오지 않은 거래를 틀렸다고 올리지 않게 기다리는 시간을 둡니다. 고치기 직전에 차이를 다시 세야 두 번 고치지 않습니다. 양쪽이 똑같이 틀린 것은 나오지 않습니다.",
-      "chapters": [{ "chapter": "distributed-transactions/11-reconciliation" }, { "chapter": "distributed-transactions/14-diagnosis" }, { "chapter": "data-collection/14-outbound-result" }, { "chapter": "security/17-design-practice" }],
+      "chapters": [{ "chapter": "distributed-transactions/11-reconciliation" }, { "chapter": "distributed-transactions/14-diagnosis" }, { "chapter": "data-collection/14-outbound-result" }, { "chapter": "security/17-design-practice" }, { "chapter": "search/06-sync" }],
       "related": ["append-only-ledger", "idempotency-key"]
     },
     {
@@ -569,7 +569,7 @@
       "when": "DB 컬럼을 바꾸며 배포하는 동안 옛 버전의 서버에서 오류가 납니다.",
       "how": "새 구조를 먼저 더해 두 버전이 함께 동작하게 하고, 옛 구조는 데이터를 다 옮긴 뒤 다른 배포에서 지웁니다.",
       "caution": "옛 구조를 지우면 옛 버전으로 되돌리기 어렵습니다. 두 버전이 함께 도는 동안 옛 버전이 쓴 데이터도 옮겨야 합니다.",
-      "chapters": [{ "chapter": "containers/08-rollback" }, { "chapter": "kafka/14-event-schema" }, { "chapter": "data-split/07-schema-change" }, { "upcoming": "서비스 경계와 진화" }],
+      "chapters": [{ "chapter": "containers/08-rollback" }, { "chapter": "kafka/14-event-schema" }, { "chapter": "data-split/07-schema-change" }, { "upcoming": "서비스 경계와 진화" }, { "chapter": "api-contract/11-compatibility" }],
       "related": ["lazy-migration", "canary-release"]
     },
     {
@@ -605,7 +605,7 @@
       "when": "결과를 다시 만드는 동안 사용자가 비었거나 덜 된 값을 봅니다.",
       "how": "새 번호나 새 테이블에 결과를 다 만들고 확인합니다. 그다음 읽는 쪽이 보는 번호나 이름만 바꿉니다.",
       "caution": "늦게 끝난 옛 작업이 새 결과를 다시 가리지 않게 번호를 견줍니다. 되돌릴 수 있게 앞 결과도 정한 기간은 남깁니다.",
-      "chapters": [{ "chapter": "batch/10-verify" }, { "chapter": "kafka/13-replay" }],
+      "chapters": [{ "chapter": "batch/10-verify" }, { "chapter": "kafka/13-replay" }, { "chapter": "search/07-reindex" }],
       "related": ["shadow-run", "atomic-file-replace"]
     },
     {
@@ -701,7 +701,7 @@
       "when": "없어도 되는 기능 하나가 멈췄을 뿐인데 화면 전체가 열리지 않습니다.",
       "how": "칸마다 꼭 필요한지 미리 정합니다. 없어도 되는 칸이 답하지 않으면 그 칸만 비우고 나머지를 돌려줍니다.",
       "caution": "모르는 것을 0이나 빈 목록으로 바꾸지 않습니다. 돈과 권한은 모르면 멈춥니다. 대신하는 길이 DB로 몰리지 않는지도 봅니다.",
-      "chapters": [{ "chapter": "reliability/05-degrade" }, { "chapter": "reliability/00-overview" }],
+      "chapters": [{ "chapter": "reliability/05-degrade" }, { "chapter": "reliability/00-overview" }, { "chapter": "search/16-design-practice" }],
       "related": ["bulkhead", "circuit-breaker"]
     },
     {
@@ -871,6 +871,66 @@
       "caution": "급한 손님도 기다립니다. 알림을 받을 연락처까지 함께 바뀌면 소용없으니 바꾸기 전의 연락처로 보냅니다.",
       "chapters": [{ "chapter": "security/17-design-practice" }],
       "related": ["hold-suspicious", "reserve-confirm"]
+    },
+    {
+      "id": "rank-fusion",
+      "name": "등수로 합치기",
+      "original": "reciprocal rank fusion",
+      "keywords": ["RRF", "하이브리드 검색", "벡터 검색", "점수 합치기", "순위"],
+      "group": "consistent",
+      "when": "두 방법으로 찾은 결과를 합치려는데, 점수의 크기가 서로 달라 한쪽이 늘 이깁니다.",
+      "how": "점수를 버리고 등수만 씁니다. 목록마다 앞선 등수에 큰 몫을 주고, 같은 것의 몫을 더해 다시 세웁니다.",
+      "caution": "크게 앞선 1등과 아슬아슬한 1등이 같아집니다. 한쪽이 엉뚱한 것만 찾으면 그것도 섞이니 정답 표로 재 봅니다.",
+      "chapters": [{ "chapter": "search/13-vector" }],
+      "related": ["judged-set", "query-table"]
+    },
+    {
+      "id": "judged-set",
+      "name": "정답 표로 재기",
+      "original": "judgment list, golden set",
+      "keywords": ["검색 품질", "평가", "nDCG", "순위", "회귀", "golden set"],
+      "group": "contain",
+      "when": "순위를 고칠 때마다 어떤 검색은 좋아지고 어떤 검색은 나빠지는데, 말로만 다툽니다.",
+      "how": "자주 오는 입력과 맞는 답을 표로 적어 둡니다. 바꾸기 전과 뒤를 같은 표로 재고, 나빠진 줄을 봅니다.",
+      "caution": "표에 없는 입력은 보지 못합니다. 손님이 쓰는 말이 바뀌면 표도 고치고, 표에만 맞추지 않게 일부는 따로 둡니다.",
+      "chapters": [{ "chapter": "search/11-quality" }],
+      "related": ["shadow-run", "canary-release"]
+    },
+    {
+      "id": "exploration",
+      "name": "조금 섞어 보여 주기",
+      "original": "exploration, epsilon-greedy",
+      "keywords": ["클릭", "순위", "인기 상품", "새 상품", "편향", "추천"],
+      "group": "consistent",
+      "when": "많이 눌린 것이 위로 가고, 위에 있어서 또 눌립니다. 새것은 보일 기회가 없습니다.",
+      "how": "누른 수를 본 수로 나눠 견줍니다. 자리의 일부에는 아직 잘 모르는 것을 섞어 보여 주고 결과를 셉니다.",
+      "caution": "섞은 만큼 지금 당장은 덜 맞는 것이 보입니다. 얼마나 섞을지 정해 두고, 본 수가 적은 결과는 믿지 않습니다.",
+      "chapters": [{ "chapter": "search/14-clicks" }],
+      "related": ["judged-set", "shuffled-order"]
+    },
+    {
+      "id": "opaque-cursor",
+      "name": "이어 갈 자리를 감춰 주기",
+      "original": "opaque cursor",
+      "keywords": ["커서", "페이지네이션", "next", "목록 API", "토큰"],
+      "group": "live",
+      "when": "받는 쪽이 마지막 값의 모양에 기대어, 정렬이나 저장 방식을 바꿀 수 없습니다.",
+      "how": "이어 갈 자리에 버전과 조건을 함께 담아 뜻을 알 수 없는 글자로 줍니다. 받는 쪽은 그대로 돌려주기만 합니다.",
+      "caution": "감춘 것이지 막은 것이 아닙니다. 누구나 풀어 고칠 수 있으니 권한은 로그인 정보에서 봅니다.",
+      "chapters": [{ "chapter": "api-contract/08-pagination" }],
+      "related": ["keyset-pagination", "expand-contract"]
+    },
+    {
+      "id": "minor-units",
+      "name": "가장 작은 단위의 정수로",
+      "original": "minor units, integer money",
+      "keywords": ["금액", "소수", "부동소수점", "반올림", "통화", "센트"],
+      "group": "consistent",
+      "when": "금액을 소수로 더하고 곱했더니 1원이나 1센트가 어긋납니다.",
+      "how": "돈을 그 통화의 가장 작은 단위인 정수로 적고, 통화를 옆에 둡니다. 나누고 남은 몫은 누구에게 줄지 정합니다.",
+      "caution": "통화마다 자릿수가 다릅니다. 100을 곱한다고 적어 두면 원과 엔에서 백 배가 틀립니다.",
+      "chapters": [{ "chapter": "api-contract/01-money" }, { "chapter": "api-contract/02-currency" }],
+      "related": ["append-only-ledger", "reconciliation"]
     }
   ]
 }
