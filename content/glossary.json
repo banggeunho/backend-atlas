@@ -1299,5 +1299,7 @@
   {"term": "한 번 더 묻기(hedged request)", "aliases": ["한 번 더 묻기", "hedged request"], "is": "답이 늦으면 같은 읽기 요청을 다른 서버에도 보내고 먼저 온 답을 쓰는 방법입니다.", "chapter": "capacity/04-fan-out", "only": ["capacity"]},
   {"term": "한 줄로 서는 곳", "aliases": ["한 줄로 서는 곳", "한 줄로 서는 행"], "is": "한 번에 하나만 처리할 수 있어, 서버를 늘려도 처리량이 늘지 않는 곳입니다.", "chapter": "capacity/05-scale-limits", "only": ["capacity"]},
   {"term": "쏠림", "aliases": ["쏠림"], "is": "보내는 쪽이 모두 같은 정보를 보고 같은 서버로 몰려가는 일입니다. 정보가 늦을수록 심해집니다.", "chapter": "capacity/06-load-balancing", "only": ["capacity"]},
-  {"term": "조각(샤드)", "aliases": ["조각(샤드)", "샤드"], "is": "데이터를 나눠 담은 몫 하나와 그것을 맡은 DB입니다.", "chapter": "capacity/07-replicate-or-split", "only": ["capacity"]}
+  {"term": "조각(샤드)", "aliases": ["조각(샤드)", "샤드"], "is": "데이터를 나눠 담은 몫 하나와 그것을 맡은 DB입니다.", "chapter": "capacity/07-replicate-or-split", "only": ["capacity"]},
+  {"term": "정적 안정성(static stability)", "aliases": ["정적 안정성"], "is": "일부가 고장 나도 아무것도 새로 바꾸지 않고 이미 떠 있는 것만으로 버티는 성질입니다.", "chapter": "capacity/08-headroom", "only": ["capacity"]},
+  {"term": "확장 지연", "aliases": ["확장 지연"], "is": "요청이 는 때부터 새 서버가 일을 시작할 때까지의 시간입니다. 그동안은 지금 있는 서버로 버팁니다.", "chapter": "capacity/08-headroom", "only": ["capacity"]}
 ]
