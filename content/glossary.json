@@ -1541,5 +1541,8 @@
   {"term": "백엔드(Terraform)", "aliases": ["Terraform 백엔드"], "is": "상태를 어디에 두고 어떻게 잠글지 정한 설정입니다.", "chapter": "infra-code/04-state-lock", "only": ["infra-code"]},
   {"term": "락 파일(.terraform.lock.hcl)", "aliases": ["락 파일"], "is": "고른 프로바이더의 버전과 해시를 적은 파일입니다. 모듈의 버전은 적지 않습니다.", "chapter": "infra-code/06-modules", "only": ["infra-code"]},
   {"term": "CI(배포 자동화)", "aliases": ["CI"], "is": "코드를 합칠 때마다 검사와 배포를 저절로 돌리는 장치입니다.", "chapter": "infra-code/04-state-lock", "only": ["infra-code"]},
-  {"term": "tainted", "aliases": ["tainted"], "is": "만들었지만 제대로 됐는지 믿을 수 없다는 표시입니다. 다음에 지우고 다시 만듭니다.", "chapter": "infra-code/09-partial", "only": ["infra-code"]}
+  {"term": "tainted", "aliases": ["tainted"], "is": "만들었지만 제대로 됐는지 믿을 수 없다는 표시입니다. 다음에 지우고 다시 만듭니다.", "chapter": "infra-code/09-partial", "only": ["infra-code"]},
+  {"term": "명시적 거부(explicit deny)", "aliases": ["명시적 거부", "explicit deny"], "is": "정책에 거부라고 적힌 줄이 요청에 맞는 것입니다. 허용이 몇 개 있어도 이깁니다.", "chapter": "infra-code/10-policy", "only": ["infra-code"]},
+  {"term": "권한 한도(permissions boundary)", "aliases": ["권한 한도"], "is": "역할이 가질 수 있는 권한의 끝을 정한 정책입니다. 더 적어도 이 밖은 쓸 수 없습니다.", "chapter": "infra-code/10-policy", "only": ["infra-code"]},
+  {"term": "SCP(service control policy)", "aliases": ["SCP"], "is": "조직이 계정마다 할 수 있는 일의 끝을 정한 정책입니다. 권한을 주지는 않습니다.", "chapter": "infra-code/10-policy", "only": ["infra-code"]}
 ]
