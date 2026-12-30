@@ -1374,5 +1374,9 @@
   {"term": "바인딩(parameter binding)", "aliases": ["바인딩"], "is": "쿼리의 글과 값을 따로 보내는 방법입니다. 값이 쿼리의 문법으로 읽히지 않습니다.", "chapter": "security/10-injection", "only": ["security"]},
   {"term": "허용 목록(allowlist)", "aliases": ["허용 목록"], "is": "받아들일 것만 적어 둔 목록입니다. 없는 것은 모두 거절합니다.", "chapter": "security/10-injection"},
   {"term": "CSP(Content Security Policy)", "aliases": ["CSP"], "is": "화면에서 어떤 코드와 파일을 쓸 수 있는지 브라우저에 알려 주는 응답 헤더입니다.", "chapter": "security/11-xss"},
-  {"term": "DOM", "aliases": ["DOM"], "is": "브라우저가 읽은 화면을 요소들의 나무로 담아 둔 것입니다. JavaScript가 이것을 고쳐 화면을 바꿉니다.", "chapter": "security/11-xss"}
+  {"term": "DOM", "aliases": ["DOM"], "is": "브라우저가 읽은 화면을 요소들의 나무로 담아 둔 것입니다. JavaScript가 이것을 고쳐 화면을 바꿉니다.", "chapter": "security/11-xss"},
+  {"term": "SSRF(서버 측 요청 위조)", "aliases": ["SSRF"], "is": "우리 서버를 시켜 안쪽 주소에 요청을 보내게 하는 공격입니다.", "chapter": "security/12-outbound-request"},
+  {"term": "메타데이터 주소", "aliases": ["메타데이터 주소"], "is": "클라우드 서버가 자기 정보와 권한을 물어보는 안쪽 주소입니다. 밖에서는 닿지 않습니다.", "chapter": "security/12-outbound-request"},
+  {"term": "IMDSv2", "aliases": ["IMDSv2"], "is": "AWS 서버가 메타데이터를 물을 때 먼저 토큰을 받게 한 방식입니다.", "chapter": "security/12-outbound-request"},
+  {"term": "사설 주소", "aliases": ["사설 주소"], "is": "회사나 클라우드 안에서만 쓰는 IP 주소입니다. 인터넷에서는 닿지 않습니다.", "chapter": "security/12-outbound-request"}
 ]
