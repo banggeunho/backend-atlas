@@ -1111,6 +1111,66 @@
       "caution": "한도를 떼거나 한도의 내용을 고치는 일도 거부로 막고, 있던 관리자 역할을 넘기지 못하게 합니다. 한도는 서비스와 다른 곳에서 관리합니다.",
       "chapters": [{ "chapter": "infra-code/12-least-privilege" }, { "chapter": "infra-code/10-policy" }],
       "related": ["allowlist", "identity-federation"]
+    },
+    {
+      "id": "stream-first",
+      "name": "보여 줄 수 있는 것부터 보내기",
+      "original": "streaming",
+      "keywords": ["Suspense", "느린 추천", "첫 화면", "빈 화면", "오류 경계"],
+      "group": "contain",
+      "when": "추천 하나가 2초 걸려서, 다 준비된 상품과 가격까지 2초 동안 보이지 않습니다.",
+      "how": "느린 조각에 자리를 잡아 두고 나머지를 먼저 보냅니다. 준비되면 그 자리에 이어서 보냅니다. 조각마다 시간 제한과 실패했을 때의 모습을 따로 둡니다.",
+      "caution": "먼저 보내기 시작하면 응답의 상태 코드를 나중에 바꿀 수 없습니다. 자리의 크기를 맞춰 두지 않으면 채워질 때 화면이 밀립니다.",
+      "chapters": [{ "chapter": "web/07-streaming" }, { "chapter": "web/06-waterfall" }],
+      "related": ["bulkhead", "graceful-degradation"]
+    },
+    {
+      "id": "cache-tags",
+      "name": "이름표를 달아 함께 버리기",
+      "original": "tag-based invalidation",
+      "keywords": ["캐시 무효화", "revalidateTag", "updateTag", "가격 변경", "옛 값"],
+      "group": "consistent",
+      "when": "가격 하나를 고치면 상품 화면, 목록, 추천에 간직해 둔 것을 하나하나 찾아 버려야 합니다.",
+      "how": "간직할 때 무엇으로 만들었는지 이름표를 답니다. 고친 뒤에는 그 이름표가 달린 것을 한 번에 버리거나 낡았다고 표시합니다.",
+      "caution": "목록에 상품마다의 이름표를 빠뜨리면 목록만 옛 값으로 남습니다. 서버가 여러 대면 버린 일을 모두에게 알려야 합니다.",
+      "chapters": [{ "chapter": "web/09-revalidate" }, { "chapter": "web/08-cache" }],
+      "related": ["stale-while-revalidate", "version-guard"]
+    },
+    {
+      "id": "optimistic-update",
+      "name": "먼저 바꿔 보이고 틀리면 되돌리기",
+      "original": "optimistic update",
+      "keywords": ["찜", "좋아요", "useOptimistic", "반응이 늦음"],
+      "group": "reduce",
+      "when": "하트를 누르고 서버의 답을 기다리는 동안 아무 변화가 없어 손님이 또 누릅니다.",
+      "how": "거의 늘 성공하고 되돌리기 쉬운 일이면 화면을 먼저 바꿉니다. 실패하면 앞의 모습으로 돌리고 까닭을 알려 줍니다.",
+      "caution": "결제나 재고처럼 실패가 큰일인 곳에는 쓰지 않습니다. 저장은 됐는데 답만 잃었을 수도 있으니, 실패한 뒤에는 서버의 값을 다시 읽습니다.",
+      "chapters": [{ "chapter": "web/11-actions" }, { "chapter": "web/10-server-state" }],
+      "related": ["idempotency-key", "latest-wins"]
+    },
+    {
+      "id": "latest-wins",
+      "name": "마지막에 물은 답만 받기",
+      "original": "latest wins, request cancellation",
+      "keywords": ["검색어", "늦은 응답", "AbortController", "순서 뒤바뀜"],
+      "group": "consistent",
+      "when": "상품을 빠르게 바꿔 누르면, 먼저 물은 것의 답이 늦게 와서 지금 화면을 덮습니다.",
+      "how": "새로 물을 때 앞의 물음을 취소하거나 번호를 붙입니다. 답이 왔을 때 마지막에 물은 것이 아니면 버립니다.",
+      "caution": "취소해도 서버는 이미 일을 했을 수 있습니다. 저장처럼 남는 일은 취소로 되돌려지지 않습니다. 기다리는 동안 앞의 값을 그대로 둘지도 정합니다.",
+      "chapters": [{ "chapter": "web/05-effects" }, { "chapter": "web/13-bundle" }],
+      "related": ["version-guard", "optimistic-update"]
+    },
+    {
+      "id": "cooperative-yield",
+      "name": "조금 하고 비켜 주기",
+      "original": "cooperative scheduling, yielding",
+      "keywords": ["긴 작업", "메인 스레드", "INP", "이벤트 루프", "버벅임"],
+      "group": "split",
+      "when": "누를 때의 계산이 0.4초 걸려, 그동안 화면이 멈추고 다른 누름도 받지 못합니다.",
+      "how": "정한 시간만큼만 일하고 기다리는 일에 차례를 넘긴 뒤 이어서 합니다. 줄마다 비키지 않고 시간을 보고 비킵니다.",
+      "caution": "일의 양은 줄지 않습니다. 비킨 사이에 같은 일이 또 시작될 수 있으니 마지막 것의 결과만 씁니다. 필요 없는 계산이면 먼저 없앱니다.",
+      "chapters": [{ "chapter": "web/13-bundle" }],
+      "related": ["batched-delete", "latest-wins"]
     }
   ]
 }
