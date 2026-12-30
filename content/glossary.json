@@ -1469,5 +1469,7 @@
   {"term": "커서(API 목록)", "aliases": ["커서"], "is": "다음 쪽을 어디서 이어 갈지 적은 글자입니다. 받은 쪽은 뜻을 풀지 않고 그대로 돌려줍니다.", "chapter": "api-contract/08-pagination", "only": ["api-contract"]},
   {"term": "안정된 순서", "aliases": ["안정된 순서"], "is": "같은 값이 있어도 늘 같은 차례가 나오는 정렬입니다. 겹치지 않는 번호를 뒤에 붙여 만듭니다.", "chapter": "api-contract/08-pagination", "only": ["api-contract"]},
   {"term": "오류의 이름", "aliases": ["오류의 이름"], "is": "프로그램이 읽고 할 일을 정하는, 바뀌지 않는 짧은 글자입니다. 사람이 읽는 문장과 따로 둡니다.", "chapter": "api-contract/09-errors", "only": ["api-contract"]},
-  {"term": "지문(요청)", "aliases": ["지문"], "is": "요청의 내용을 해시로 줄인 짧은 값입니다. 내용이 다르면 거의 언제나 다릅니다.", "chapter": "api-contract/10-idempotency", "only": ["api-contract"]}
+  {"term": "지문(요청)", "aliases": ["지문"], "is": "요청의 내용을 해시로 줄인 짧은 값입니다. 내용이 다르면 거의 언제나 다릅니다.", "chapter": "api-contract/10-idempotency", "only": ["api-contract"]},
+  {"term": "호환되는 변경", "aliases": ["호환되는 변경"], "is": "옛 받는 쪽을 고치지 않아도 그대로 되는 변경입니다.", "chapter": "api-contract/11-compatibility", "only": ["api-contract"]},
+  {"term": "넓혔다 줄이기(expand and contract)", "aliases": ["넓혔다 줄이기"], "is": "새것을 더해 함께 쓰다가, 옛것을 쓰는 곳이 없을 때 빼는 방법입니다.", "chapter": "api-contract/11-compatibility", "only": ["api-contract"]}
 ]
