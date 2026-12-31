@@ -1,0 +1,717 @@
+{
+  "number": 9,
+  "title": "실제 서버는 무엇을 골랐을까",
+  "recap": "지금까지 프로세스와 스레드, 스케줄링, 락, 소켓을 보았습니다. 마지막 장에서는 이것들을 모아 실제 서버를 만듭니다.",
+  "opening": [
+    "Nginx는 적은 프로세스로 많은 접속을 받습니다. PostgreSQL은 접속마다 프로세스를 하나씩 둡니다. Node.js는 스레드 하나로 자바스크립트를 실행합니다.",
+    "모두 이름난 프로그램인데 고른 방법이 다릅니다. 저마다 무엇을 얻고 무엇을 내주었을까요?"
+  ],
+  "sections": [
+    {
+      "title": "요청의 시간은 대부분 기다림입니다",
+      "key": "서버는 요청을 받아 계산하고, 데이터베이스 같은 다른 곳의 답을 기다렸다가 응답합니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "세탁기 앞에서 기다리기",
+            "image": "laundry.webp",
+            "alt": "돌아가는 세탁기 앞 의자에 앉아 가만히 기다리는 사람",
+            "pairs": [
+              {
+                "seen": "돌아가는 세탁기",
+                "means": "일하는 데이터베이스"
+              },
+              {
+                "seen": "앉아 있는 사람",
+                "means": "답을 기다리는 스레드"
+              }
+            ],
+            "note": "세탁이 끝날 때까지 다른 일을 할 수도 있습니다."
+          }
+        },
+        {
+          "figure": {
+            "kind": "타임라인",
+            "answers": "50ms 동안 CPU는 얼마나 일할까?",
+            "note": "계산 5ms, 답 기다리기 40ms, 다시 계산 5ms라고 정한 예입니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "요청 하나가 5ms 계산하고 40ms 데이터베이스를 기다린 뒤 5ms 계산하는 막대",
+              "height": 118,
+              "art": "<rect x=\"30\" y=\"34\" width=\"30\" height=\"40\" rx=\"3\" class=\"a-ok\"/><rect x=\"60\" y=\"34\" width=\"240\" height=\"40\" rx=\"3\" class=\"a-muted\"/><text x=\"180\" y=\"59\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">데이터베이스의 답을 기다림</text><rect x=\"300\" y=\"34\" width=\"30\" height=\"40\" rx=\"3\" class=\"a-ok\"/><text x=\"30\" y=\"94\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">0</text><text x=\"60\" y=\"94\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">5</text><text x=\"300\" y=\"94\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">45</text><text x=\"330\" y=\"94\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">50</text><text x=\"180\" y=\"112\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">시간(ms)</text><text x=\"45.0\" y=\"24\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">계산</text><text x=\"315.0\" y=\"24\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">계산</text>"
+            }
+          }
+        },
+        {
+          "text": "이 예에서 CPU가 일한 시간은 50ms 가운데 10ms뿐입니다. 한 번에 요청 하나만 처리하면, 나머지 40ms 동안 다음 요청도 함께 기다립니다. 그러면 1초에 **20개**밖에 처리하지 못합니다."
+        },
+        {
+          "heading": "그래서 정해야 할 것"
+        },
+        {
+          "points": [
+            {
+              "term": "누구에게 맡기나",
+              "is": "요청마다 프로세스나 스레드를 둘 수도, 하나가 여럿을 맡을 수도 있습니다."
+            },
+            {
+              "term": "기다리는 동안 무엇을 하나",
+              "is": "잠들어 기다리거나, 그 틈에 다른 요청을 처리합니다."
+            }
+          ]
+        },
+        {
+          "example": {
+            "title": "이미지를 줄이는 서버는 다릅니다",
+            "body": [
+              "사진 크기를 줄이는 일은 기다림이 거의 없고 계산이 대부분입니다. 이런 서버는 기다리는 틈이 없으므로 코어의 수가 처리할 수 있는 양을 정합니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "보통의 서버는 계산보다 기다림이 깁니다.",
+        "기다리는 틈을 어떻게 쓰느냐가 서버의 구조를 가릅니다."
+      ],
+      "group": "무엇을 정해야 하나"
+    },
+    {
+      "title": "프로세스에 하나씩 맡기기",
+      "key": "접속마다 프로세스를 하나씩 둡니다. 서로 메모리가 나뉘어 있어 안전하지만 무겁습니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "손님마다 푸드 트럭 한 대",
+            "image": "trucks.webp",
+            "alt": "주방이 따로 있는 푸드 트럭 세 대에 손님이 한 명씩 선 모습",
+            "pairs": [
+              {
+                "seen": "트럭 한 대",
+                "means": "프로세스 하나"
+              },
+              {
+                "seen": "트럭 안의 주방",
+                "means": "자기 메모리"
+              },
+              {
+                "seen": "창구의 손님",
+                "means": "접속 하나"
+              }
+            ],
+            "note": "한 트럭이 고장 나도 옆 트럭은 장사를 합니다. 대신 트럭마다 주방이 듭니다."
+          }
+        },
+        {
+          "figure": {
+            "kind": "구성도",
+            "answers": "접속마다 프로세스를 두면?",
+            "note": "메모리를 따로 쓰므로, 하나가 잘못되어 끝나도 다른 프로세스의 메모리는 그대로입니다. 공유 메모리가 있으면 다릅니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "프로세스 세 개가 저마다 손님 하나와 자기 메모리를 가진 모습",
+              "height": 120,
+              "art": "<rect x=\"6\" y=\"12\" width=\"104\" height=\"96\" rx=\"7\" class=\"a-fill\"/><text x=\"58\" y=\"30\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">프로세스 1</text><rect x=\"16\" y=\"40\" width=\"84\" height=\"26\" rx=\"5\" class=\"a-ok\"/><text x=\"58\" y=\"58\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">손님 1</text><rect x=\"16\" y=\"72\" width=\"84\" height=\"26\" rx=\"5\" class=\"a-muted\"/><text x=\"58\" y=\"89\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">자기 메모리</text><rect x=\"128\" y=\"12\" width=\"104\" height=\"96\" rx=\"7\" class=\"a-fill\"/><text x=\"180\" y=\"30\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">프로세스 2</text><rect x=\"138\" y=\"40\" width=\"84\" height=\"26\" rx=\"5\" class=\"a-warn\"/><text x=\"180\" y=\"58\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">손님 2</text><rect x=\"138\" y=\"72\" width=\"84\" height=\"26\" rx=\"5\" class=\"a-muted\"/><text x=\"180\" y=\"89\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">자기 메모리</text><rect x=\"250\" y=\"12\" width=\"104\" height=\"96\" rx=\"7\" class=\"a-fill\"/><text x=\"302\" y=\"30\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">프로세스 3</text><rect x=\"260\" y=\"40\" width=\"84\" height=\"26\" rx=\"5\" class=\"a-normal\"/><text x=\"302\" y=\"58\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">손님 3</text><rect x=\"260\" y=\"72\" width=\"84\" height=\"26\" rx=\"5\" class=\"a-muted\"/><text x=\"302\" y=\"89\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">자기 메모리</text>"
+            }
+          }
+        },
+        {
+          "heading": "얻는 것과 치르는 값"
+        },
+        {
+          "points": [
+            {
+              "term": "안전합니다",
+              "is": "1장에서 본 대로 프로세스끼리는 메모리가 나뉘어 있습니다."
+            },
+            {
+              "term": "무겁습니다",
+              "is": "프로세스마다 메모리와 관리 정보가 듭니다. 접속이 수천 개면 부담이 큽니다."
+            },
+            {
+              "term": "값을 나누기 어렵습니다",
+              "is": "8장에서 본 공유 메모리 같은 방법이 따로 필요합니다."
+            }
+          ]
+        },
+        {
+          "example": {
+            "title": "PostgreSQL은 접속마다 프로세스를 둡니다",
+            "body": [
+              "그래서 서버들이 접속을 마구 늘리면 데이터베이스가 힘들어합니다. 접속 몇 개를 미리 만들어 돌려 쓰는 **커넥션 풀**을 두는 까닭 가운데 하나입니다. 다만 8장에서 본 공유 메모리를 함께 쓰므로, 프로세스 하나가 비정상으로 끝나면 나머지 접속도 끊고 다시 시작합니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "프로세스를 나누면 서로 영향을 덜 줍니다.",
+        "접속이 많아지면 메모리와 관리 비용이 커집니다."
+      ],
+      "group": "요청을 맡기는 방법"
+    },
+    {
+      "title": "스레드에 하나씩 맡기기",
+      "key": "요청마다 스레드 하나가 처음부터 끝까지 맡습니다. 스레드는 미리 만들어 두고 돌려 씁니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "손님마다 직원 한 명",
+            "image": "waiters.webp",
+            "alt": "식탁 세 개에 직원이 한 명씩 서 있고, 둘은 메뉴를 보는 손님 옆에서 기다리는 모습",
+            "pairs": [
+              {
+                "seen": "식당",
+                "means": "프로세스"
+              },
+              {
+                "seen": "직원 세 명",
+                "means": "스레드 셋"
+              },
+              {
+                "seen": "서서 기다리는 직원",
+                "means": "답을 기다리는 스레드"
+              }
+            ],
+            "note": "손님이 메뉴를 고르는 동안에도 직원은 그 자리를 지킵니다."
+          }
+        },
+        {
+          "figure": {
+            "kind": "구성도",
+            "answers": "요청이 스레드보다 많으면?",
+            "note": "스레드 셋이 모두 바쁘면 다음 요청은 큐에서 기다립니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "요청 네 개가 큐에서 기다리고 스레드 세 개가 요청 하나씩을 처리하는 스레드 풀",
+              "height": 164,
+              "art": "<text x=\"76\" y=\"20\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">기다리는 요청</text><rect x=\"8\" y=\"58\" width=\"30\" height=\"44\" rx=\"5\" class=\"a-warn\"/><text x=\"23\" y=\"85\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">G</text><rect x=\"42\" y=\"58\" width=\"30\" height=\"44\" rx=\"5\" class=\"a-warn\"/><text x=\"57\" y=\"85\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">F</text><rect x=\"76\" y=\"58\" width=\"30\" height=\"44\" rx=\"5\" class=\"a-warn\"/><text x=\"91\" y=\"85\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">E</text><rect x=\"110\" y=\"58\" width=\"30\" height=\"44\" rx=\"5\" class=\"a-warn\"/><text x=\"125\" y=\"85\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">D</text><path d=\"M146 80 L172.0 80.0\" class=\"edge s-normal\"/><path d=\"M178 80 L169.9 76.1 L169.9 83.9 z\" class=\"f-normal\"/><rect x=\"182\" y=\"10\" width=\"172\" height=\"144\" rx=\"8\" class=\"a-fill\"/><text x=\"268\" y=\"30\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">스레드 풀</text><rect x=\"192\" y=\"40\" width=\"152\" height=\"30\" rx=\"5\" class=\"a-ok\"/><text x=\"268\" y=\"60\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">스레드 1: 요청 A</text><rect x=\"192\" y=\"76\" width=\"152\" height=\"30\" rx=\"5\" class=\"a-ok\"/><text x=\"268\" y=\"96\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">스레드 2: 요청 B</text><rect x=\"192\" y=\"112\" width=\"152\" height=\"30\" rx=\"5\" class=\"a-ok\"/><text x=\"268\" y=\"132\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">스레드 3: 요청 C</text>"
+            }
+          }
+        },
+        {
+          "text": "이렇게 미리 만들어 둔 스레드의 모음을 **스레드 풀**이라고 합니다. 만드는 시간을 아끼고, 스레드의 수가 끝없이 늘지 않게 막습니다."
+        },
+        {
+          "heading": "몇 개나 필요할까"
+        },
+        {
+          "text": "한 요청이 50ms 걸리고 1초에 1,000개가 온다면, 평균 50개를 함께 처리하고 있어야 합니다. 요청이 느려져 500ms가 걸리면 500개가 필요합니다. 그래서 데이터베이스가 느려지면 스레드가 금방 바닥납니다."
+        },
+        {
+          "example": {
+            "title": "톰캣에서 응답이 모두 느려질 때",
+            "body": [
+              "자바의 톰캣은 전통적으로 요청마다 스레드 하나를 씁니다. 외부 결제 회사의 답이 늦어지는데 결제 요청이 계속 오면, 스레드가 모두 그 답을 기다립니다. 그러면 결제와 상관없는 상품 조회까지 큐에서 밀립니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "코드를 위에서 아래로 쓰면 되어 이해하기 쉽습니다.",
+        "스레드가 모두 기다리면 새 요청도 기다립니다."
+      ]
+    },
+    {
+      "title": "이벤트 루프로 여럿 맡기기",
+      "key": "스레드 하나가 여러 요청을 맡습니다. 답을 기다릴 일이 생기면 맡겨 두고 다른 요청을 처리합니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "직원 한 명이 식탁 셋을",
+            "image": "onewaiter.webp",
+            "alt": "직원 한 명이 손을 든 손님 쪽으로 걸어가고 나머지 손님은 메뉴를 보거나 식사하는 모습",
+            "pairs": [
+              {
+                "seen": "직원 한 명",
+                "means": "이벤트 루프"
+              },
+              {
+                "seen": "손을 든 손님",
+                "means": "답이 온 요청"
+              },
+              {
+                "seen": "다른 두 손님",
+                "means": "기다리는 요청"
+              }
+            ],
+            "note": "부르는 식탁으로만 가므로 혼자서도 여러 식탁을 맡습니다."
+          }
+        },
+        {
+          "animation": {
+            "type": "sequence",
+            "label": "이벤트 루프가 A의 답을 기다리는 동안 B를 받고, 답이 온 순서대로 이어서 처리하는 순서",
+            "actors": [
+              {
+                "id": "a",
+                "label": "손님"
+              },
+              {
+                "id": "m",
+                "label": "이벤트 루프"
+              },
+              {
+                "id": "b",
+                "label": "데이터베이스"
+              }
+            ],
+            "states": [
+              {
+                "id": "s",
+                "label": "순서",
+                "captions": [
+                  "요청 A가 왔습니다. 필요한 계산을 하고 데이터베이스에 묻습니다.",
+                  "답을 기다리지 않고 요청 B를 받아 또 묻습니다. 두 요청이 함께 진행 중입니다.",
+                  "A의 답이 왔습니다. 커널이 알려 주면 A를 이어서 처리합니다.",
+                  "A에 응답합니다. 이어서 B의 답도 같은 방식으로 처리합니다."
+                ],
+                "events": [
+                  {
+                    "type": "message",
+                    "from": "a",
+                    "to": "m",
+                    "at": 0.2,
+                    "arrive": 0.6,
+                    "label": "요청 A",
+                    "step": 1,
+                    "tone": "ok"
+                  },
+                  {
+                    "type": "message",
+                    "from": "m",
+                    "to": "b",
+                    "at": 0.9,
+                    "arrive": 1.3,
+                    "label": "A의 쿼리",
+                    "step": 1,
+                    "tone": "ok"
+                  },
+                  {
+                    "type": "message",
+                    "from": "a",
+                    "to": "m",
+                    "at": 1.7,
+                    "arrive": 2.1,
+                    "label": "요청 B",
+                    "step": 2,
+                    "tone": "normal"
+                  },
+                  {
+                    "type": "message",
+                    "from": "m",
+                    "to": "b",
+                    "at": 2.4,
+                    "arrive": 2.8,
+                    "label": "B의 쿼리",
+                    "step": 2,
+                    "tone": "normal"
+                  },
+                  {
+                    "type": "message",
+                    "from": "b",
+                    "to": "m",
+                    "at": 3.3,
+                    "arrive": 3.7,
+                    "label": "A의 답",
+                    "step": 3,
+                    "tone": "ok"
+                  },
+                  {
+                    "type": "message",
+                    "from": "m",
+                    "to": "a",
+                    "at": 4.1,
+                    "arrive": 4.5,
+                    "label": "응답 A",
+                    "step": 4,
+                    "tone": "ok"
+                  },
+                  {
+                    "type": "message",
+                    "from": "b",
+                    "to": "m",
+                    "at": 4.8,
+                    "arrive": 5.2,
+                    "label": "B의 답",
+                    "step": 4,
+                    "tone": "normal"
+                  },
+                  {
+                    "type": "message",
+                    "from": "m",
+                    "to": "a",
+                    "at": 5.5,
+                    "arrive": 5.9,
+                    "label": "응답 B",
+                    "step": 4,
+                    "tone": "normal"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "heading": "어떻게 알아챌까"
+        },
+        {
+          "text": "커널에 여러 소켓을 한꺼번에 맡기고, 읽을 것이 온 소켓만 알려 달라고 합니다. 리눅스에서는 **epoll**이 이 일을 합니다. 루프는 알림을 받아 처리하고, 다시 알림을 기다리는 일을 되풀이합니다."
+        },
+        {
+          "heading": "얻는 것과 치르는 값"
+        },
+        {
+          "points": [
+            {
+              "term": "접속이 많아도 가볍습니다",
+              "is": "접속마다 스레드를 두지 않아도 됩니다."
+            },
+            {
+              "term": "긴 계산에 약합니다",
+              "is": "한 요청이 200ms 동안 계산하면, 그동안 온 다른 요청은 계산이 끝날 때까지 기다립니다."
+            }
+          ]
+        },
+        {
+          "example": {
+            "title": "Node.js와 Redis",
+            "body": [
+              "둘 다 이벤트 루프 하나를 중심으로 일합니다. Redis에서 오래 걸리는 명령 하나가 다른 명령까지 늦추는 까닭도 여기에 있습니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "기다리는 동안 다른 요청을 처리합니다.",
+        "루프를 막는 긴 계산은 다른 곳으로 보냅니다."
+      ]
+    },
+    {
+      "title": "섞어 쓰기",
+      "key": "이벤트 루프는 스레드 하나라 코어를 하나만 씁니다. 그래서 같은 프로세스를 코어 수만큼 띄우기도 합니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "같은 가게를 여럿 열기",
+            "image": "shops.webp",
+            "alt": "직원이 한 명씩 있는 똑같은 카페 세 곳이 나란히 선 거리",
+            "pairs": [
+              {
+                "seen": "가게 하나",
+                "means": "워커 프로세스"
+              },
+              {
+                "seen": "가게마다 있는 직원",
+                "means": "이벤트 루프"
+              }
+            ],
+            "note": "직원 혼자서는 바쁠 때 같은 가게를 더 엽니다."
+          }
+        },
+        {
+          "figure": {
+            "kind": "구성도",
+            "answers": "코어 세 개를 모두 쓰려면?",
+            "note": "워커마다 이벤트 루프가 하나씩 있고, 들어오는 접속을 나눠 맡습니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "관리 프로세스 아래에 이벤트 루프를 가진 워커 프로세스 세 개가 코어를 하나씩 쓰는 모습",
+              "height": 166,
+              "art": "<rect x=\"110\" y=\"8\" width=\"140\" height=\"34\" rx=\"6\" class=\"a-warn\"/><text x=\"180\" y=\"30\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">관리 프로세스</text><path d=\"M150 42 L71.7 66.2\" class=\"edge s-normal\"/><path d=\"M66 68 L74.9 69.3 L72.6 61.9 z\" class=\"f-normal\"/><path d=\"M180 42 L180.0 62.0\" class=\"edge s-normal\"/><path d=\"M180 68 L183.9 59.9 L176.1 59.9 z\" class=\"f-normal\"/><path d=\"M210 42 L288.3 66.2\" class=\"edge s-normal\"/><path d=\"M294 68 L287.4 61.9 L285.1 69.3 z\" class=\"f-normal\"/><rect x=\"6\" y=\"70\" width=\"104\" height=\"84\" rx=\"7\" class=\"a-ok\"/><text x=\"58\" y=\"90\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">워커 1</text><rect x=\"16\" y=\"98\" width=\"84\" height=\"24\" rx=\"12\" class=\"a-fill\"/><text x=\"58\" y=\"114\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">이벤트 루프</text><text x=\"58\" y=\"142\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">코어 1</text><rect x=\"128\" y=\"70\" width=\"104\" height=\"84\" rx=\"7\" class=\"a-ok\"/><text x=\"180\" y=\"90\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">워커 2</text><rect x=\"138\" y=\"98\" width=\"84\" height=\"24\" rx=\"12\" class=\"a-fill\"/><text x=\"180\" y=\"114\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">이벤트 루프</text><text x=\"180\" y=\"142\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">코어 2</text><rect x=\"250\" y=\"70\" width=\"104\" height=\"84\" rx=\"7\" class=\"a-ok\"/><text x=\"302\" y=\"90\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">워커 3</text><rect x=\"260\" y=\"98\" width=\"84\" height=\"24\" rx=\"12\" class=\"a-fill\"/><text x=\"302\" y=\"114\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">이벤트 루프</text><text x=\"302\" y=\"142\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">코어 3</text>"
+            }
+          }
+        },
+        {
+          "text": "Nginx가 이런 구조입니다. Node.js도 프로세스를 여럿 띄워 같은 모양을 만듭니다. 워커 하나가 끝나도 나머지가 계속 일합니다."
+        },
+        {
+          "heading": "가벼운 스레드라는 다른 길"
+        },
+        {
+          "text": "Go의 고루틴과 자바의 가상 스레드는 운영체제의 스레드보다 훨씬 가볍습니다. 기다릴 일이 생기면 언어의 실행 환경이 운영체제 스레드를 다른 일에 돌려 씁니다. 코드는 요청마다 스레드를 둔 것처럼 쓰고, 기다리는 값은 이벤트 루프처럼 아낍니다."
+        },
+        {
+          "example": {
+            "title": "Node.js 서버를 네 개 띄웠을 때",
+            "body": [
+              "프로세스 네 개는 메모리를 나누지 않습니다. 접속자 수를 변수에 세면 프로세스마다 다른 수가 나옵니다. 함께 볼 값은 Redis나 데이터베이스에 둡니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "프로세스를 여럿 띄워 코어를 모두 씁니다.",
+        "가벼운 스레드는 쉬운 코드와 적은 비용을 함께 노립니다."
+      ]
+    },
+    {
+      "title": "무엇을 고를까",
+      "key": "기다림이 많은지 계산이 많은지, 접속이 얼마나 많은지부터 봅니다.",
+      "blocks": [
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "네 가지를 견주면?",
+            "note": "어느 하나가 늘 가장 좋지는 않습니다.",
+            "diagram": {
+              "type": "table",
+              "label": "서버 구조 네 가지의 장단점",
+              "columns": [
+                "좋은 점",
+                "조심할 점"
+              ],
+              "rows": [
+                {
+                  "label": "접속마다 프로세스",
+                  "cells": [
+                    {
+                      "text": "서로 나뉘어 안전",
+                      "tone": "ok"
+                    },
+                    "접속이 많으면 무거움"
+                  ]
+                },
+                {
+                  "label": "요청마다 스레드",
+                  "cells": [
+                    {
+                      "text": "코드가 단순",
+                      "tone": "ok"
+                    },
+                    "스레드가 바닥남"
+                  ]
+                },
+                {
+                  "label": "이벤트 루프",
+                  "cells": [
+                    {
+                      "text": "접속이 많아도 가벼움",
+                      "tone": "ok"
+                    },
+                    "긴 계산이 모두를 막음"
+                  ]
+                },
+                {
+                  "label": "가벼운 스레드",
+                  "cells": [
+                    {
+                      "text": "단순하고 가벼움",
+                      "tone": "ok"
+                    },
+                    "긴 계산은 그대로"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "heading": "어떤 구조든 끝이 있습니다"
+        },
+        {
+          "text": "요청을 많이 받는다고 데이터베이스까지 빨라지지는 않습니다. 이벤트 루프로 요청 만 개를 받아도 데이터베이스 연결이 열 개면 나머지는 연결을 기다립니다. 막히는 곳이 어디인지 먼저 찾습니다."
+        },
+        {
+          "example": {
+            "title": "채팅 서버와 영상 변환 서버",
+            "body": [
+              "채팅은 접속이 많고 대부분 조용히 기다리므로 이벤트 루프나 가벼운 스레드가 알맞습니다. 영상 변환은 계산이 대부분이므로 코어 수에 맞춘 프로세스나 스레드에 나눠 맡깁니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "기다림이 많으면 적은 스레드로 여럿을 맡는 구조가 알맞습니다.",
+        "계산이 많으면 코어의 수에 맞춥니다."
+      ],
+      "group": "고르기"
+    }
+  ],
+  "summary": [
+    "**무엇을 정해야 하나**: 요청의 시간은 대부분 기다림입니다. 기다리는 동안 무엇을 할지가 구조를 가릅니다.",
+    "**요청을 맡기는 방법**: 프로세스나 스레드에 하나씩 맡기거나, 이벤트 루프 하나에 여럿을 맡깁니다. 여럿 띄워 섞어 쓰기도 합니다.",
+    "**고르기**: 기다림이 많고 접속이 많으면 이벤트 루프나 가벼운 스레드, 계산이 많으면 코어 수에 맞춘 프로세스나 스레드가 알맞습니다."
+  ],
+  "terms": [
+    {
+      "term": "스레드 풀(thread pool)",
+      "is": "미리 만들어 두고 돌려 쓰는 스레드의 모음"
+    },
+    {
+      "term": "이벤트 루프(event loop)",
+      "is": "일이 생겼다는 알림을 받아 하나씩 처리하기를 되풀이하는 구조"
+    },
+    {
+      "term": "epoll",
+      "is": "여러 소켓 가운데 준비된 것만 알려 주는 리눅스의 기능"
+    },
+    {
+      "term": "워커(worker)",
+      "is": "관리하는 쪽이 띄워 실제 요청을 처리하게 한 프로세스나 스레드"
+    },
+    {
+      "term": "커넥션 풀(connection pool)",
+      "is": "데이터베이스 연결을 미리 만들어 두고 돌려 쓰는 것"
+    },
+    {
+      "term": "가상 스레드, 고루틴(virtual thread, goroutine)",
+      "is": "언어의 실행 환경이 관리하는 가벼운 스레드"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "요청 하나가 100ms 걸리고 1초에 200개가 옵니다. 요청마다 스레드를 쓰면 평균 몇 개가 바쁠까요?",
+      "options": [
+        {
+          "text": "2개",
+          "why": "100ms는 0.1초이므로 200에 0.1을 곱합니다."
+        },
+        {
+          "text": "20개",
+          "why": "1초에 200개가 0.1초씩 머무르므로 평균 20개입니다.",
+          "correct": true
+        },
+        {
+          "text": "200개",
+          "why": "모든 요청이 1초씩 걸릴 때의 수입니다."
+        }
+      ]
+    },
+    {
+      "question": "이벤트 루프 하나로 일하는 서버에서 요청 하나가 300ms 동안 계산만 합니다. 다른 요청은?",
+      "options": [
+        {
+          "text": "평소처럼 처리된다",
+          "why": "계산하는 동안 루프가 다른 일을 하지 못합니다."
+        },
+        {
+          "text": "계산이 끝날 때까지 기다린다",
+          "why": "그래서 긴 계산은 워커 스레드나 다른 프로세스로 보냅니다.",
+          "correct": true
+        },
+        {
+          "text": "오류가 나서 끊긴다",
+          "why": "늦어질 뿐 바로 오류가 나지는 않습니다."
+        }
+      ]
+    },
+    {
+      "question": "스레드 풀의 스레드가 모두 데이터베이스를 기다리고 있습니다. 새 요청은?",
+      "options": [
+        {
+          "text": "큐에서 기다린다",
+          "why": "CPU가 한가해도 맡을 스레드가 없습니다.",
+          "correct": true
+        },
+        {
+          "text": "CPU가 한가하니 바로 처리된다",
+          "why": "요청을 맡을 스레드가 있어야 처리됩니다."
+        },
+        {
+          "text": "기다리던 스레드를 빼앗아 쓴다",
+          "why": "맡은 요청이 끝나야 스레드가 돌아옵니다."
+        }
+      ]
+    }
+  ],
+  "interview": [
+    {
+      "question": "요청마다 스레드를 두는 서버와 이벤트 루프 서버를 비교해 보세요.",
+      "answer": [
+        "요청마다 스레드를 두면 코드가 단순하지만, 기다리는 동안에도 스레드를 차지합니다. 이벤트 루프는 적은 스레드로 많은 접속을 맡지만, 긴 계산이 루프를 막으면 모든 요청이 늦어집니다."
+      ]
+    },
+    {
+      "question": "Node.js는 스레드가 하나인데 어떻게 많은 요청을 함께 처리하나요?",
+      "answer": [
+        "자바스크립트를 실행하는 스레드는 하나지만, 네트워크의 답을 기다리는 일은 커널에 맡깁니다. 답이 오면 알림을 받아 이어서 처리하므로, 기다리는 동안 다른 요청을 처리할 수 있습니다.",
+        "파일 읽기 같은 일부 작업은 따로 둔 스레드 풀이 맡습니다."
+      ]
+    },
+    {
+      "question": "스레드 풀의 크기는 어떻게 정하나요?",
+      "answer": [
+        "먼저 계산이 많은지 기다림이 많은지 봅니다. 계산이 대부분이면 코어 수에 가깝게 두고, 기다림이 많으면 초당 요청 수에 걸리는 시간을 곱해 어림잡습니다. 그런 다음 실제로 부하를 주어 확인하고, 데이터베이스 연결 수 같은 뒤쪽의 한도도 함께 봅니다."
+      ]
+    }
+  ],
+  "next": "운영체제 개념은 여기까지입니다. 이제 실제 서버가 느려지거나 멈췄을 때, 지금까지 본 것 가운데 무엇이 까닭인지 찾을 수 있을까요?",
+  "related": [
+    {
+      "chapter": "node/02-loop-blocking",
+      "why": "계산 하나가 이벤트 루프를 막아 모든 요청이 늦어진 서버를 고칩니다."
+    },
+    {
+      "chapter": "transactions/14-pool-size",
+      "why": "커넥션 풀의 크기를 정하고, 너무 크면 왜 느려지는지 확인합니다."
+    }
+  ],
+  "readings": [
+    {
+      "title": "OSTEP 33장: Event-based Concurrency",
+      "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/threads-events.pdf",
+      "why": "이벤트 루프를 작은 코드에서부터 만들어 가며 설명하는 무료 공개 교재입니다."
+    },
+    {
+      "title": "Node.js 문서: Don't Block the Event Loop",
+      "url": "https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop",
+      "why": "이벤트 루프를 막는 일과 피하는 방법을 정리한 공식 안내입니다."
+    }
+  ],
+  "sources": [
+    {
+      "title": "OSTEP 33장: Event-based Concurrency",
+      "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/threads-events.pdf",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Operating System Concepts 강의 노트 4장: Threads",
+      "url": "https://www.cs.uic.edu/~jbell/CourseNotes/OperatingSystems/4_Threads.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "PostgreSQL 문서: How Connections Are Established",
+      "url": "https://www.postgresql.org/docs/current/connect-estab.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Apache Tomcat 문서: The HTTP Connector",
+      "url": "https://tomcat.apache.org/tomcat-10.1-doc/config/http.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Nginx 문서: Beginner's Guide",
+      "url": "https://nginx.org/en/docs/beginners_guide.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Node.js 문서: Don't Block the Event Loop",
+      "url": "https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Redis 문서: Diagnosing latency issues",
+      "url": "https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/latency/",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Go 문서: Why goroutines instead of threads?",
+      "url": "https://go.dev/doc/faq#goroutines",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "PostgreSQL 문서: Error Handling",
+      "url": "https://www.postgresql.org/docs/current/runtime-config-error-handling.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "OpenJDK: JEP 444, Virtual Threads",
+      "url": "https://openjdk.org/jeps/444",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Linux: epoll(7)",
+      "url": "https://man7.org/linux/man-pages/man7/epoll.7.html",
+      "version": "2026-12 확인"
+    }
+  ]
+}
