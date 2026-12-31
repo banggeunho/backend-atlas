@@ -1,0 +1,698 @@
+{
+  "number": 5,
+  "title": "한 컴퓨터의 어느 프로그램에 전할까",
+  "recap": "4장에서 이름으로 IP 주소를 찾았습니다. 이제 데이터가 그 컴퓨터까지 갑니다. 이번 장부터는 전송 계층입니다.",
+  "opening": [
+    "서버 한 대에 웹 서버와 데이터베이스, 원격 접속 프로그램이 함께 돌아갑니다. 셋의 IP 주소는 같습니다.",
+    "도착한 데이터를 셋 가운데 누구에게 전해야 할까요? 그리고 가는 길에 잃어버린 데이터는 누가 챙길까요?"
+  ],
+  "sections": [
+    {
+      "title": "포트: 프로그램마다 다른 번호",
+      "key": "포트는 한 컴퓨터 안에서 어느 프로그램에 전할지 가리키는 번호입니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "건물은 하나, 우편함은 여럿",
+            "image": "mailboxes.webp",
+            "alt": "우편 직원이 건물 입구에 늘어선 우편함 가운데 한 칸에 편지를 넣는 모습",
+            "pairs": [
+              {
+                "seen": "건물",
+                "means": "컴퓨터"
+              },
+              {
+                "seen": "우편함 한 칸",
+                "means": "포트"
+              },
+              {
+                "seen": "우편 직원",
+                "means": "운영체제"
+              }
+            ],
+            "note": "건물 주소만으로는 누구의 편지인지 모릅니다. 몇 호인지까지 있어야 합니다."
+          }
+        },
+        {
+          "figure": {
+            "kind": "구성도",
+            "answers": "같은 주소로 온 데이터는 어디로 갈까?",
+            "note": "IP 주소는 컴퓨터까지, 포트는 그 안의 프로그램까지 데려다줍니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "포트 443, 5432, 22로 온 데이터가 운영체제를 거쳐 웹 서버, 데이터베이스, 원격 접속 프로그램으로 나뉘는 모습",
+              "height": 196,
+              "art": "<rect x=\"6\" y=\"72\" width=\"78\" height=\"52\" rx=\"6\" class=\"a-muted\"/><text x=\"45.0\" y=\"97.0\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">도착</text><text x=\"45.0\" y=\"113.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">192.0.2.10</text><path d=\"M84 98 L106.0 98.0\" class=\"edge s-normal\"/><path d=\"M112 98 L103.9 94.1 L103.9 101.9 z\" class=\"f-normal\"/><rect x=\"114\" y=\"72\" width=\"80\" height=\"52\" rx=\"6\" class=\"a-warn\"/><text x=\"154.0\" y=\"97.0\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">운영체제</text><text x=\"154.0\" y=\"113.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">포트를 봄</text><path d=\"M194 86 L234.1 38.6\" class=\"edge s-normal\"/><path d=\"M238 34 L229.8 37.7 L235.8 42.7 z\" class=\"f-normal\"/><path d=\"M194 98 L232.0 98.0\" class=\"edge s-normal\"/><path d=\"M238 98 L229.9 94.1 L229.9 101.9 z\" class=\"f-normal\"/><path d=\"M194 110 L234.1 157.4\" class=\"edge s-normal\"/><path d=\"M238 162 L235.8 153.3 L229.8 158.3 z\" class=\"f-normal\"/><rect x=\"240\" y=\"8\" width=\"114\" height=\"50\" rx=\"6\" class=\"a-ok\"/><text x=\"297.0\" y=\"32.0\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">웹 서버</text><text x=\"297.0\" y=\"48.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">443번</text><rect x=\"240\" y=\"73\" width=\"114\" height=\"50\" rx=\"6\" class=\"a-ok\"/><text x=\"297.0\" y=\"97.0\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">데이터베이스</text><text x=\"297.0\" y=\"113.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">5432번</text><rect x=\"240\" y=\"138\" width=\"114\" height=\"50\" rx=\"6\" class=\"a-ok\"/><text x=\"297.0\" y=\"162.0\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">원격 접속</text><text x=\"297.0\" y=\"178.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">22번</text>"
+            }
+          }
+        },
+        {
+          "heading": "번호는 어떻게 정할까"
+        },
+        {
+          "points": [
+            {
+              "term": "0~1023번",
+              "is": "널리 쓰는 서비스에 맡긴 번호입니다. HTTP는 80번, HTTPS는 443번입니다."
+            },
+            {
+              "term": "1024~49151번",
+              "is": "등록해서 쓰는 번호입니다. PostgreSQL의 5432번이 여기에 있습니다."
+            },
+            {
+              "term": "49152~65535번",
+              "is": "잠깐씩 빌려 쓰라고 비워 둔 번호입니다. 실제로 빌려주는 범위는 운영체제마다 조금 다릅니다."
+            }
+          ]
+        },
+        {
+          "text": "이 번호는 약속일 뿐입니다. 웹 서버를 8080번에서 돌려도 됩니다. 다만 약속과 다르면 `shop.example:8080`처럼 주소에 번호를 적어야 합니다."
+        },
+        {
+          "example": {
+            "title": "내 컴퓨터에서 서버 두 개를 켰더니",
+            "body": [
+              "둘 다 3000번을 쓰려고 하면 나중에 켠 쪽이 `EADDRINUSE` 오류를 내며 멈춥니다. 같은 주소의 같은 포트에서는 보통 한 프로그램만 기다릴 수 있기 때문입니다. 하나를 3001번으로 바꾸면 됩니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "IP 주소는 컴퓨터, 포트는 프로그램을 가리킵니다.",
+        "널리 쓰는 서비스에는 약속한 번호가 있습니다."
+      ],
+      "group": "왜 필요한가"
+    },
+    {
+      "title": "연결을 가려내는 네 가지 값",
+      "key": "서버의 443번 포트 하나로 수많은 손님이 접속합니다. 양쪽의 주소와 포트를 함께 보아 가려냅니다.",
+      "blocks": [
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "서버는 세 연결을 어떻게 구별할까?",
+            "note": "서버 쪽은 모두 같습니다. 손님 쪽의 주소나 포트가 달라 서로 다른 연결이 됩니다.",
+            "diagram": {
+              "type": "table",
+              "label": "같은 서버에 맺은 연결 세 개의 주소와 포트",
+              "columns": [
+                "손님 쪽",
+                "서버 쪽"
+              ],
+              "rows": [
+                {
+                  "label": "지수의 탭 하나",
+                  "cells": [
+                    "203.0.113.5 : 50001",
+                    "192.0.2.10 : 443"
+                  ]
+                },
+                {
+                  "label": "지수의 다른 앱",
+                  "cells": [
+                    {
+                      "text": "203.0.113.5 : 50002",
+                      "tone": "warn"
+                    },
+                    "192.0.2.10 : 443"
+                  ]
+                },
+                {
+                  "label": "민호의 휴대폰",
+                  "cells": [
+                    {
+                      "text": "198.51.100.7 : 50001",
+                      "tone": "ok"
+                    },
+                    "192.0.2.10 : 443"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "heading": "손님의 포트는 누가 정할까"
+        },
+        {
+          "text": "서버의 포트는 모두가 알아야 하므로 고정합니다. 손님의 포트는 답장을 받을 때만 필요하므로, 운영체제가 비어 있는 번호를 골라 빌려줍니다. 이런 번호를 **임시 포트**라고 합니다."
+        },
+        {
+          "example": {
+            "title": "연결을 너무 많이 맺은 서버",
+            "body": [
+              "우리 서버가 다른 서버에 요청할 때는 우리가 손님 쪽입니다. 같은 서버로 요청마다 새 연결을 맺으면 임시 포트가 바닥나 더 맺지 못할 수 있습니다. 그래서 맺은 연결을 다시 씁니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "양쪽의 IP 주소와 포트, 네 값으로 연결을 가려냅니다.",
+        "손님 쪽 포트는 운영체제가 잠깐 빌려줍니다."
+      ]
+    },
+    {
+      "title": "TCP와 UDP: 두 가지 전달 방법",
+      "key": "포트를 보고 프로그램에 전하는 일은 같습니다. 잃어버린 데이터를 챙기는지가 다릅니다.",
+      "blocks": [
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "둘은 무엇이 다를까?",
+            "note": "TCP는 챙겨 주는 것이 많고, UDP는 하는 일이 적습니다.",
+            "diagram": {
+              "type": "table",
+              "label": "TCP와 UDP의 비교",
+              "columns": [
+                "TCP",
+                "UDP"
+              ],
+              "rows": [
+                {
+                  "label": "보내기 전에",
+                  "cells": [
+                    "연결을 맺음",
+                    "바로 보냄"
+                  ]
+                },
+                {
+                  "label": "잃어버리면",
+                  "cells": [
+                    {
+                      "text": "다시 보냄",
+                      "tone": "ok"
+                    },
+                    {
+                      "text": "그대로 둠",
+                      "tone": "warn"
+                    }
+                  ]
+                },
+                {
+                  "label": "순서",
+                  "cells": [
+                    {
+                      "text": "보낸 차례대로",
+                      "tone": "ok"
+                    },
+                    {
+                      "text": "바뀔 수 있음",
+                      "tone": "warn"
+                    }
+                  ]
+                },
+                {
+                  "label": "전하는 모양",
+                  "cells": [
+                    "이어진 바이트",
+                    "하나씩 나뉜 묶음"
+                  ]
+                },
+                {
+                  "label": "헤더 크기",
+                  "cells": [
+                    "20바이트부터",
+                    "8바이트"
+                  ]
+                },
+                {
+                  "label": "쓰는 곳",
+                  "cells": [
+                    "웹, 데이터베이스",
+                    "이름 찾기, 통화"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "아래에 있는 IP는 패킷이 도착한다고 약속하지 않습니다. 사라지거나, 순서가 바뀌거나, 두 번 도착할 수 있습니다. **TCP는 그 문제를 대신 풀어 주고, UDP는 프로그램에 맡깁니다.**"
+        },
+        {
+          "example": {
+            "title": "데이터베이스는 왜 TCP를 쓸까",
+            "body": [
+              "주문을 저장하라는 SQL이 중간에 한 토막 빠지면 안 됩니다. PostgreSQL과 MySQL이 네트워크로 주고받을 때 TCP를 쓰는 까닭입니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "TCP는 빠짐없이 차례대로 전합니다.",
+        "UDP는 보내기만 하고 나머지는 맡깁니다."
+      ],
+      "group": "두 가지 전달 방법"
+    },
+    {
+      "title": "UDP: 보내고 끝",
+      "key": "UDP는 포트를 붙여 보내기만 합니다. 도착했는지 확인하지 않습니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "날려 보낸 종이비행기",
+            "image": "postcard.webp",
+            "alt": "창가에서 종이비행기를 날리고, 그중 하나가 연못에 빠진 모습",
+            "pairs": [
+              {
+                "seen": "종이비행기",
+                "means": "UDP로 보낸 데이터"
+              },
+              {
+                "seen": "연못에 빠진 것",
+                "means": "가는 길에 사라진 데이터"
+              },
+              {
+                "seen": "날리는 사람",
+                "means": "보내는 프로그램"
+              }
+            ],
+            "note": "날린 사람은 비행기가 어디에 내려앉았는지 모릅니다."
+          }
+        },
+        {
+          "animation": {
+            "type": "sequence",
+            "label": "UDP로 보낸 세 개 가운데 하나가 사라지고 나머지의 순서가 바뀌어 도착하는 모습",
+            "actors": [
+              {
+                "id": "a",
+                "label": "보내는 쪽"
+              },
+              {
+                "id": "n",
+                "label": "네트워크"
+              },
+              {
+                "id": "b",
+                "label": "받는 쪽"
+              }
+            ],
+            "states": [
+              {
+                "id": "s",
+                "label": "순서",
+                "captions": [
+                  "연결을 맺지 않고 1번을 바로 보냅니다. 조금 먼 길로 갑니다.",
+                  "2번을 보냈지만 가는 길에 사라집니다. 보낸 쪽은 모릅니다.",
+                  "3번을 보냅니다. 1번보다 먼저 도착합니다.",
+                  "1번이 뒤늦게 도착합니다. 받는 쪽에는 3번, 1번만 있습니다."
+                ],
+                "events": [
+                  {
+                    "type": "message",
+                    "from": "a",
+                    "to": "n",
+                    "at": 0.2,
+                    "arrive": 0.6,
+                    "label": "1번",
+                    "step": 1,
+                    "tone": "normal"
+                  },
+                  {
+                    "type": "message",
+                    "from": "a",
+                    "to": "n",
+                    "at": 1.1,
+                    "arrive": 1.5,
+                    "label": "2번",
+                    "step": 2,
+                    "tone": "normal"
+                  },
+                  {
+                    "type": "mark",
+                    "actor": "n",
+                    "at": 2.0,
+                    "label": "2번 사라짐",
+                    "step": 2,
+                    "tone": "bad"
+                  },
+                  {
+                    "type": "message",
+                    "from": "a",
+                    "to": "n",
+                    "at": 2.7,
+                    "arrive": 3.1,
+                    "label": "3번",
+                    "step": 3,
+                    "tone": "normal"
+                  },
+                  {
+                    "type": "message",
+                    "from": "n",
+                    "to": "b",
+                    "at": 3.3,
+                    "arrive": 3.7,
+                    "label": "3번",
+                    "step": 3,
+                    "tone": "warn"
+                  },
+                  {
+                    "type": "message",
+                    "from": "n",
+                    "to": "b",
+                    "at": 4.3,
+                    "arrive": 4.7,
+                    "label": "1번",
+                    "step": 4,
+                    "tone": "warn"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "heading": "그래도 쓰는 까닭"
+        },
+        {
+          "points": [
+            {
+              "term": "먼저 묻지 않습니다",
+              "is": "연결을 맺는 왕복이 없어 첫 데이터가 바로 갑니다."
+            },
+            {
+              "term": "뒤가 앞을 기다리지 않습니다",
+              "is": "하나가 사라져도 다음 것은 도착하는 대로 씁니다."
+            },
+            {
+              "term": "고를 수 있습니다",
+              "is": "무엇을 다시 보낼지를 프로그램이 정합니다."
+            }
+          ]
+        },
+        {
+          "example": {
+            "title": "답이 없으면 다시 묻는 DNS",
+            "body": [
+              "이름을 물었는데 답이 오지 않으면, 질문이 사라졌는지 답이 사라졌는지 알 수 없습니다. 그래서 프로그램이 잠시 기다렸다가 다시 묻습니다. UDP가 해 주지 않는 일을 직접 하는 것입니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "도착도 순서도 약속하지 않습니다.",
+        "꼭 필요한 확인은 프로그램이 직접 합니다."
+      ]
+    },
+    {
+      "title": "언제 UDP가 어울릴까",
+      "key": "늦게 온 데이터가 쓸모없거나, 필요한 확인을 스스로 하는 프로그램에 어울립니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "잠깐 깨져도 이어지는 통화",
+            "image": "livecall.webp",
+            "alt": "영상 통화를 하는 휴대폰 화면의 한쪽이 잠깐 깨져 보이는 모습",
+            "pairs": [
+              {
+                "seen": "화면의 깨진 조각",
+                "means": "사라진 데이터"
+              },
+              {
+                "seen": "이어지는 통화",
+                "means": "기다리지 않고 보여 준 다음 장면"
+              }
+            ],
+            "note": "1초 전의 장면을 다시 받으려고 지금의 대화를 멈추지는 않습니다."
+          }
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "어느 쪽을 고를까?",
+            "note": "망가지면 안 되는 데이터는 대부분 TCP로 충분합니다.",
+            "diagram": {
+              "type": "table",
+              "label": "하는 일에 따라 고른 방법과 까닭",
+              "columns": [
+                "고른 것",
+                "까닭"
+              ],
+              "rows": [
+                {
+                  "label": "송금 요청",
+                  "cells": [
+                    "TCP",
+                    "한 토막도 빠지면 안 됨"
+                  ]
+                },
+                {
+                  "label": "파일 받기",
+                  "cells": [
+                    "TCP",
+                    "모두 있어야 열림"
+                  ]
+                },
+                {
+                  "label": "영상 통화",
+                  "cells": [
+                    "UDP",
+                    "늦은 장면은 쓸모없음"
+                  ]
+                },
+                {
+                  "label": "짧은 DNS 질문",
+                  "cells": [
+                    "UDP",
+                    "한 번 묻고 답하면 끝"
+                  ]
+                },
+                {
+                  "label": "HTTP/3",
+                  "cells": [
+                    "UDP 위의 QUIC",
+                    "확인을 QUIC이 직접 함"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "example": {
+            "title": "DNS도 TCP를 씁니다",
+            "body": [
+              "답이 길어 UDP 하나에 담지 못하면 TCP로 다시 묻습니다. 그래서 방화벽에서 53번 포트의 UDP만 열어 두면, 짧은 이름은 찾는데 답이 긴 이름만 실패할 수 있습니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "늦으면 쓸모없는 데이터에는 UDP가 어울립니다.",
+        "QUIC처럼 UDP 위에 필요한 확인을 얹기도 합니다."
+      ]
+    },
+    {
+      "title": "접속이 안 될 때 포트로 나눠 보기",
+      "key": "곧바로 거절당했는지, 아무 답이 없는지에 따라 살필 곳이 다릅니다.",
+      "blocks": [
+        {
+          "figure": {
+            "kind": "진단 흐름도",
+            "answers": "접속이 안 될 때 어디부터 볼까?",
+            "note": "거절은 답이 온 것입니다. 침묵은 아무 답도 오지 않은 것입니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "접속 결과가 거절이면 프로그램을, 답이 없으면 방화벽과 주소를 살피는 갈림길",
+              "height": 196,
+              "art": "<rect x=\"110\" y=\"8\" width=\"140\" height=\"40\" rx=\"6\" class=\"a-fill\"/><text x=\"180\" y=\"33\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">접속해 봅니다</text><path d=\"M140 48 L96.8 80.4\" class=\"edge s-warn\"/><path d=\"M92 84 L100.8 82.3 L96.1 76.0 z\" class=\"f-warn\"/><path d=\"M220 48 L263.2 80.4\" class=\"edge s-bad\"/><path d=\"M268 84 L263.9 76.0 L259.2 82.3 z\" class=\"f-bad\"/><text x=\"84\" y=\"64\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">바로 거절</text><text x=\"284\" y=\"64\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">답이 없음</text><rect x=\"16\" y=\"86\" width=\"150\" height=\"46\" rx=\"6\" class=\"a-warn\"/><text x=\"91.0\" y=\"108.0\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">컴퓨터까지는 감</text><text x=\"91.0\" y=\"124.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">그 포트에 아무도 없음</text><rect x=\"194\" y=\"86\" width=\"150\" height=\"46\" rx=\"6\" class=\"a-bad\"/><text x=\"269.0\" y=\"108.0\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">중간에서 막힘</text><text x=\"269.0\" y=\"124.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">방화벽이 버린 듯</text><text x=\"91\" y=\"156\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">프로그램이 켜졌는지</text><text x=\"91\" y=\"174\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">포트가 맞는지</text><text x=\"269\" y=\"156\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">방화벽 규칙</text><text x=\"269\" y=\"174\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">IP 주소</text>"
+            }
+          }
+        },
+        {
+          "heading": "자주 보는 두 오류"
+        },
+        {
+          "points": [
+            {
+              "term": "ECONNREFUSED",
+              "is": "상대 컴퓨터가 그 포트에서 받지 않는다고 알려 온 것입니다."
+            },
+            {
+              "term": "ETIMEDOUT",
+              "is": "정한 시간 안에 답이 오지 않은 것입니다. 방화벽이 조용히 버렸거나 가는 길이 끊겼을 수 있습니다."
+            }
+          ]
+        },
+        {
+          "text": "방화벽도 거절하는 답을 보내도록 설정할 수 있습니다. 두 오류는 원인을 정해 주는 것이 아니라 먼저 볼 곳을 알려 줍니다."
+        },
+        {
+          "example": {
+            "title": "내 컴퓨터에서는 되는데 밖에서는 안 될 때",
+            "body": [
+              "서버가 `127.0.0.1`에서만 기다리면 같은 컴퓨터 안에서만 접속할 수 있습니다. 밖에서도 받으려면 밖에서 닿는 주소로 기다려야 합니다. 컨테이너에서 자주 겪는 일입니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "거절이면 프로그램과 포트부터 봅니다.",
+        "답이 없으면 방화벽과 주소부터 봅니다."
+      ],
+      "group": "실제로 만나는 문제"
+    }
+  ],
+  "summary": [
+    "**왜 필요한가**: IP 주소는 컴퓨터까지만 데려다줍니다. 포트로 프로그램을 가리키고, 양쪽의 주소와 포트로 연결을 가려냅니다.",
+    "**두 가지 전달 방법**: TCP는 빠짐없이 차례대로 전하고, UDP는 보내기만 합니다. 늦으면 쓸모없는 데이터에는 UDP가 어울립니다.",
+    "**실제로 만나는 문제**: 바로 거절당했으면 프로그램을, 답이 없으면 방화벽과 주소를 먼저 봅니다."
+  ],
+  "terms": [
+    {
+      "term": "전송 계층(transport layer)",
+      "is": "한 프로그램에서 다른 프로그램까지 전하는 층"
+    },
+    {
+      "term": "포트(port)",
+      "is": "한 컴퓨터 안에서 프로그램을 가리키는 번호"
+    },
+    {
+      "term": "임시 포트(ephemeral port)",
+      "is": "손님 쪽이 연결할 때 운영체제가 잠깐 빌려주는 번호"
+    },
+    {
+      "term": "UDP(User Datagram Protocol)",
+      "is": "도착을 확인하지 않고 보내기만 하는 전달 방법"
+    },
+    {
+      "term": "TCP(Transmission Control Protocol)",
+      "is": "빠짐없이 차례대로 전하는 전달 방법"
+    },
+    {
+      "term": "데이터그램(datagram)",
+      "is": "하나씩 따로 전해지는 데이터 묶음"
+    },
+    {
+      "term": "방화벽(firewall)",
+      "is": "정한 규칙에 따라 통신을 막거나 통과시키는 장치나 프로그램"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "지수와 민호가 같은 서버의 443번 포트에 접속했습니다. 서버는 둘을 어떻게 구별할까요?",
+      "options": [
+        {
+          "text": "서버의 포트가 서로 다르다",
+          "why": "둘 다 443번에 접속했습니다."
+        },
+        {
+          "text": "손님 쪽의 주소와 포트까지 함께 본다",
+          "why": "네 값이 모두 같은 연결은 없습니다.",
+          "correct": true
+        },
+        {
+          "text": "먼저 온 사람만 받는다",
+          "why": "포트 하나로 많은 연결을 받을 수 있습니다."
+        }
+      ]
+    },
+    {
+      "question": "UDP로 보낸 데이터가 가는 길에 사라졌습니다. 누가 다시 보낼까요?",
+      "options": [
+        {
+          "text": "UDP가 저절로",
+          "why": "UDP는 도착했는지 확인하지 않습니다."
+        },
+        {
+          "text": "라우터가",
+          "why": "라우터는 버린 패킷을 다시 만들지 않습니다."
+        },
+        {
+          "text": "필요하다면 프로그램이",
+          "why": "DNS처럼 답이 없으면 프로그램이 다시 보냅니다.",
+          "correct": true
+        }
+      ]
+    },
+    {
+      "question": "접속하자마자 `ECONNREFUSED`가 나왔습니다. 먼저 볼 것은?",
+      "options": [
+        {
+          "text": "그 포트에서 프로그램이 기다리는지",
+          "why": "상대 컴퓨터가 받지 않는다고 답했습니다.",
+          "correct": true
+        },
+        {
+          "text": "도메인의 철자",
+          "why": "이름을 못 찾았다면 다른 오류가 납니다."
+        },
+        {
+          "text": "인터넷이 끊겼는지",
+          "why": "답이 왔으므로 통신은 됩니다."
+        }
+      ]
+    }
+  ],
+  "interview": [
+    {
+      "question": "TCP와 UDP의 차이를 설명해 보세요.",
+      "answer": [
+        "둘 다 포트로 프로그램을 가려 전합니다. TCP는 연결을 맺고, 빠진 데이터를 다시 보내고, 순서를 맞춥니다. UDP는 연결 없이 보내기만 하므로 필요한 확인은 프로그램이 합니다. 대신 먼저 보낼 수 있고 뒤의 데이터가 앞을 기다리지 않습니다."
+      ]
+    },
+    {
+      "question": "서버 포트 하나로 어떻게 많은 연결을 받나요?",
+      "answer": [
+        "연결은 양쪽의 IP 주소와 포트, 네 값으로 가려냅니다. 서버 쪽 두 값이 같아도 손님 쪽의 주소나 포트가 다르면 다른 연결입니다."
+      ]
+    },
+    {
+      "question": "연결 거절과 시간 초과는 무엇이 다른가요?",
+      "answer": [
+        "거절은 상대가 받지 않는다는 답을 보낸 것이라 프로그램과 포트부터 봅니다. 시간 초과는 답이 오지 않은 것이라 방화벽, 주소, 가는 길을 먼저 봅니다."
+      ]
+    }
+  ],
+  "next": "TCP는 잃어버린 데이터를 다시 보내 준다고 했습니다. 그런데 잃어버렸다는 것을 어떻게 알까요?",
+  "related": [
+    {
+      "chapter": "network/02-connection-errors",
+      "why": "연결 오류 네 가지가 각각 누가 무엇을 했다는 뜻인지 봅니다."
+    },
+    {
+      "chapter": "network/10-http3",
+      "why": "UDP 위의 QUIC으로 바꾸면 무엇이 달라지는지 봅니다."
+    }
+  ],
+  "readings": [
+    {
+      "title": "Computer Networks: A Systems Approach, 5.1 UDP",
+      "url": "https://book.systemsapproach.org/e2e/udp.html",
+      "why": "포트로 프로그램을 가려내는 일을 UDP로 설명하는 무료 공개 교재입니다."
+    },
+    {
+      "title": "RFC 768: User Datagram Protocol",
+      "url": "https://www.rfc-editor.org/rfc/rfc768.html",
+      "why": "UDP를 정한 문서입니다. 세 쪽이라 끝까지 읽어 볼 만합니다."
+    }
+  ],
+  "sources": [
+    {
+      "title": "RFC 768: User Datagram Protocol",
+      "url": "https://www.rfc-editor.org/rfc/rfc768.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "RFC 8085: UDP Usage Guidelines",
+      "url": "https://www.rfc-editor.org/rfc/rfc8085.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "RFC 6335: Service Name and Port Number Registry",
+      "url": "https://www.rfc-editor.org/rfc/rfc6335.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "RFC 7766: DNS Transport over TCP",
+      "url": "https://www.rfc-editor.org/rfc/rfc7766.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "RFC 9293: Transmission Control Protocol",
+      "url": "https://www.rfc-editor.org/rfc/rfc9293.html",
+      "version": "2026-12 확인"
+    }
+  ]
+}

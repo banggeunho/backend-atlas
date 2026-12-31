@@ -1,0 +1,780 @@
+{
+  "number": 6,
+  "title": "잃어버린 데이터를 어떻게 다시 받을까",
+  "recap": "5장에서 포트와 두 가지 전달 방법을 보았습니다. 이번에는 빠짐없이 전하는 TCP의 안을 들여다봅니다.",
+  "opening": [
+    "상품 화면을 이루는 응답이 패킷 수십 개로 나뉘어 옵니다. 그 가운데 하나쯤은 가는 길에 사라질 수 있습니다.",
+    "그래도 우리가 보는 화면은 깨지지 않습니다. 누가 빠진 것을 알아채고 다시 받아 왔을까요?"
+  ],
+  "sections": [
+    {
+      "title": "TCP가 약속하는 것",
+      "key": "TCP는 보낸 바이트를 빠짐없이, 겹침 없이, 보낸 차례대로 전합니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "번호로 찾아낸 빠진 상자",
+            "image": "checklist.webp",
+            "alt": "작업자가 목록을 들고 줄지어 놓인 상자 사이의 빈자리를 가리키는 모습",
+            "pairs": [
+              {
+                "seen": "늘어선 상자",
+                "means": "도착한 데이터"
+              },
+              {
+                "seen": "빈자리",
+                "means": "빠진 데이터"
+              },
+              {
+                "seen": "작업자의 목록",
+                "means": "번호로 확인한 기록"
+              }
+            ],
+            "note": "번호를 붙여 두면 어느 것이 빠졌는지 바로 압니다."
+          }
+        },
+        {
+          "figure": {
+            "kind": "구성도",
+            "answers": "큰 응답은 어떤 모습으로 갈까?",
+            "note": "나누어 보내도 받은 프로그램에는 하나로 이어진 데이터로 보입니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "3,000바이트의 응답을 1,000바이트씩 셋으로 나누고 시작 번호를 붙여 보낸 뒤 다시 이은 모습",
+              "height": 210,
+              "art": "<rect x=\"60\" y=\"8\" width=\"240\" height=\"34\" rx=\"6\" class=\"a-ok\"/><text x=\"180\" y=\"30\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">보내는 응답 3,000바이트</text><path d=\"M90 42 L69.7 67.3\" class=\"edge s-normal\"/><path d=\"M66 72 L74.1 68.1 L68.0 63.2 z\" class=\"f-normal\"/><path d=\"M180 42 L180.0 66.0\" class=\"edge s-normal\"/><path d=\"M180 72 L183.9 63.9 L176.1 63.9 z\" class=\"f-normal\"/><path d=\"M270 42 L290.3 67.3\" class=\"edge s-normal\"/><path d=\"M294 72 L292.0 63.2 L285.9 68.1 z\" class=\"f-normal\"/><rect x=\"10\" y=\"74\" width=\"100\" height=\"44\" rx=\"6\" class=\"a-warn\"/><text x=\"60\" y=\"92\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">0번부터</text><text x=\"60\" y=\"109\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">1,000바이트</text><rect x=\"130\" y=\"74\" width=\"100\" height=\"44\" rx=\"6\" class=\"a-warn\"/><text x=\"180\" y=\"92\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">1000번부터</text><text x=\"180\" y=\"109\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">1,000바이트</text><rect x=\"250\" y=\"74\" width=\"100\" height=\"44\" rx=\"6\" class=\"a-warn\"/><text x=\"300\" y=\"92\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">2000번부터</text><text x=\"300\" y=\"109\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">1,000바이트</text><path d=\"M66 118 L86.4 145.2\" class=\"edge s-normal\"/><path d=\"M90 150 L88.3 141.2 L82.0 145.9 z\" class=\"f-normal\"/><path d=\"M180 118 L180.0 144.0\" class=\"edge s-normal\"/><path d=\"M180 150 L183.9 141.9 L176.1 141.9 z\" class=\"f-normal\"/><path d=\"M294 118 L273.6 145.2\" class=\"edge s-normal\"/><path d=\"M270 150 L278.0 145.9 L271.7 141.2 z\" class=\"f-normal\"/><rect x=\"60\" y=\"152\" width=\"240\" height=\"34\" rx=\"6\" class=\"a-ok\"/><text x=\"180\" y=\"174\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">받은 응답 3,000바이트</text><text x=\"180\" y=\"204\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">번호는 0부터 센 것으로 쉽게 적었습니다</text>"
+            }
+          }
+        },
+        {
+          "heading": "번호 하나로 푸는 세 가지"
+        },
+        {
+          "points": [
+            {
+              "term": "빠진 것",
+              "is": "번호가 건너뛰면 그 사이가 아직 오지 않은 것입니다."
+            },
+            {
+              "term": "겹친 것",
+              "is": "이미 받은 번호면 버립니다."
+            },
+            {
+              "term": "뒤바뀐 것",
+              "is": "번호대로 다시 늘어놓습니다."
+            }
+          ]
+        },
+        {
+          "text": "이 약속은 연결이 이어지는 동안의 것입니다. 여러 번 다시 보내도 답이 없으면 TCP는 연결을 끊고 프로그램에 오류를 알립니다."
+        },
+        {
+          "example": {
+            "title": "한 번 보냈는데 두 번에 나뉘어 읽힙니다",
+            "body": [
+              "TCP는 이어진 바이트만 전하고, 어디까지가 메시지 하나인지는 알려 주지 않습니다. 두 번 보낸 것이 한 번에 읽히기도 합니다. 그래서 HTTP는 `Content-Length` 같은 방법으로 본문의 끝을 알립니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "바이트마다 번호가 있어 빠짐과 겹침을 압니다.",
+        "메시지의 경계는 위의 프로그램이 정합니다."
+      ],
+      "group": "어떻게 믿고 보내나"
+    },
+    {
+      "title": "연결 맺기: 세 번 주고받기",
+      "key": "데이터를 보내기 전에 서로의 시작 번호를 알려 주고, 받았는지 확인합니다. 3방향 핸드셰이크라고 합니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "들립니까, 들립니다",
+            "image": "walkie.webp",
+            "alt": "떨어진 두 봉우리에서 무전기를 들고 서로 확인하는 두 등산객",
+            "pairs": [
+              {
+                "seen": "두 등산객",
+                "means": "클라이언트와 서버"
+              },
+              {
+                "seen": "서로 확인하는 말",
+                "means": "핸드셰이크"
+              }
+            ],
+            "note": "말이 양쪽으로 통하는지 확인한 뒤에 할 말을 꺼냅니다."
+          }
+        },
+        {
+          "animation": {
+            "type": "sequence",
+            "label": "클라이언트와 서버가 SYN, SYN-ACK, ACK를 주고받아 연결을 맺는 순서",
+            "actors": [
+              {
+                "id": "a",
+                "label": "클라이언트"
+              },
+              {
+                "id": "b",
+                "label": "서버"
+              }
+            ],
+            "states": [
+              {
+                "id": "s",
+                "label": "순서",
+                "captions": [
+                  "클라이언트가 자기 시작 번호를 보내며 연결을 청합니다.",
+                  "서버가 받았다고 답하며 자기 시작 번호도 보냅니다. 클라이언트는 양쪽으로 통한다는 것을 압니다.",
+                  "클라이언트가 서버의 번호를 받았다고 답합니다. 이제 서버도 압니다.",
+                  "연결이 맺어졌습니다. 요청을 보냅니다."
+                ],
+                "events": [
+                  {
+                    "type": "message",
+                    "from": "a",
+                    "to": "b",
+                    "at": 0.3,
+                    "arrive": 0.7,
+                    "label": "SYN",
+                    "step": 1,
+                    "tone": "normal"
+                  },
+                  {
+                    "type": "message",
+                    "from": "b",
+                    "to": "a",
+                    "at": 1.4,
+                    "arrive": 1.8,
+                    "label": "SYN, ACK",
+                    "step": 2,
+                    "tone": "ok"
+                  },
+                  {
+                    "type": "message",
+                    "from": "a",
+                    "to": "b",
+                    "at": 2.5,
+                    "arrive": 2.9,
+                    "label": "ACK",
+                    "step": 3,
+                    "tone": "ok"
+                  },
+                  {
+                    "type": "mark",
+                    "actor": "b",
+                    "at": 3.4,
+                    "label": "연결됨",
+                    "step": 3,
+                    "tone": "ok"
+                  },
+                  {
+                    "type": "message",
+                    "from": "a",
+                    "to": "b",
+                    "at": 4.0,
+                    "arrive": 4.4,
+                    "label": "요청",
+                    "step": 4,
+                    "tone": "normal"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "heading": "왜 세 번일까"
+        },
+        {
+          "text": "양쪽이 저마다 시작 번호를 보내고, 저마다 받았다는 답을 들어야 합니다. 모두 네 가지 일인데, 서버의 답과 서버의 번호는 한 번에 보낼 수 있어 세 번이 됩니다."
+        },
+        {
+          "example": {
+            "title": "멀리 있는 서버에 처음 접속할 때",
+            "body": [
+              "왕복에 200밀리초가 걸리는 곳이라면, 요청을 보내기도 전에 200밀리초를 씁니다. 연결을 끊지 않고 다시 쓰면 이 시간을 매번 쓰지 않아도 됩니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "서로의 시작 번호를 알리고 확인합니다.",
+        "새 연결은 맺는 데만 왕복 한 번이 듭니다."
+      ]
+    },
+    {
+      "title": "확인 응답과 재전송",
+      "key": "받는 쪽은 다음에 받을 번호를 알려 줍니다. 답이 오지 않으면 보낸 쪽이 다시 보냅니다.",
+      "blocks": [
+        {
+          "animation": {
+            "type": "sequence",
+            "label": "가운데 데이터가 사라지자 받는 쪽이 같은 확인 응답을 되풀이하고 보내는 쪽이 다시 보내는 순서",
+            "actors": [
+              {
+                "id": "a",
+                "label": "보내는 쪽"
+              },
+              {
+                "id": "b",
+                "label": "받는 쪽"
+              }
+            ],
+            "states": [
+              {
+                "id": "s",
+                "label": "순서",
+                "captions": [
+                  "0번부터 1,000바이트를 보냅니다. 받는 쪽은 다음에 1000번을 달라고 답합니다.",
+                  "1000번부터 보낸 것이 가는 길에 사라집니다.",
+                  "2000번부터 보낸 것이 도착했지만, 받는 쪽은 아직 1000번을 기다립니다.",
+                  "보내는 쪽이 1000번부터를 다시 보냅니다.",
+                  "2000번부터 2999번까지는 이미 받아 두었으므로, 받는 쪽은 3000번을 달라고 답합니다."
+                ],
+                "events": [
+                  {
+                    "type": "message",
+                    "from": "a",
+                    "to": "b",
+                    "at": 0.2,
+                    "arrive": 0.6,
+                    "label": "0번부터",
+                    "step": 1,
+                    "tone": "normal"
+                  },
+                  {
+                    "type": "message",
+                    "from": "b",
+                    "to": "a",
+                    "at": 0.9,
+                    "arrive": 1.3,
+                    "label": "다음은 1000",
+                    "step": 1,
+                    "tone": "ok"
+                  },
+                  {
+                    "type": "mark",
+                    "actor": "a",
+                    "at": 1.8,
+                    "label": "1000번 사라짐",
+                    "step": 2,
+                    "tone": "bad"
+                  },
+                  {
+                    "type": "message",
+                    "from": "a",
+                    "to": "b",
+                    "at": 2.6,
+                    "arrive": 3.0,
+                    "label": "2000번부터",
+                    "step": 3,
+                    "tone": "normal"
+                  },
+                  {
+                    "type": "message",
+                    "from": "b",
+                    "to": "a",
+                    "at": 3.3,
+                    "arrive": 3.7,
+                    "label": "다음은 1000",
+                    "step": 3,
+                    "tone": "warn"
+                  },
+                  {
+                    "type": "message",
+                    "from": "a",
+                    "to": "b",
+                    "at": 4.4,
+                    "arrive": 4.8,
+                    "label": "1000번부터",
+                    "step": 4,
+                    "tone": "warn"
+                  },
+                  {
+                    "type": "message",
+                    "from": "b",
+                    "to": "a",
+                    "at": 5.3,
+                    "arrive": 5.7,
+                    "label": "다음은 3000",
+                    "step": 5,
+                    "tone": "ok"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "heading": "알아 둘 말"
+        },
+        {
+          "points": [
+            {
+              "term": "순서 번호",
+              "is": "보낸 데이터가 몇 번째 바이트부터인지 나타냅니다."
+            },
+            {
+              "term": "확인 응답(ACK)",
+              "is": "그 앞까지 모두 받았고, 다음에는 이 번호를 달라는 뜻입니다."
+            },
+            {
+              "term": "재전송",
+              "is": "확인되지 않은 데이터를 다시 보내는 일입니다."
+            }
+          ]
+        },
+        {
+          "text": "보낸 쪽은 확인될 때까지 데이터를 버리지 않고 들고 있습니다. 다시 보내야 할 수 있기 때문입니다."
+        },
+        {
+          "example": {
+            "title": "ACK가 왔으니 저장된 것일까",
+            "body": [
+              "TCP의 확인 응답은 상대의 운영체제가 데이터를 맡았다는 뜻입니다. 프로그램이 읽었는지, 데이터베이스에 저장했는지는 알 수 없습니다. 처리되었는지는 HTTP 응답처럼 프로그램이 보낸 답으로 확인합니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "받는 쪽은 다음에 필요한 번호를 말합니다.",
+        "확인 응답은 처리했다는 뜻이 아닙니다."
+      ]
+    },
+    {
+      "title": "얼마나 기다렸다가 다시 보낼까",
+      "key": "너무 일찍 보내면 낭비이고 너무 늦으면 느립니다. TCP는 왕복에 걸린 시간을 재어 기다릴 시간을 정합니다.",
+      "blocks": [
+        {
+          "figure": {
+            "kind": "타임라인",
+            "answers": "잃어버린 것을 언제 알아챌까?",
+            "note": "뒤의 데이터가 계속 도착하면 기다리지 않고 일찍 알아챌 수 있습니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "같은 손실을 시간 초과로는 늦게, 중복 확인 응답으로는 일찍 알아채는 두 시간 막대",
+              "height": 150,
+              "art": "<text x=\"4\" y=\"24\" font-size=\"11.5\" text-anchor=\"start\" class=\"node-sub\">빠른 재전송</text><rect x=\"100\" y=\"10\" width=\"24\" height=\"24\" rx=\"3\" class=\"a-bad\"/><rect x=\"126\" y=\"10\" width=\"66\" height=\"24\" rx=\"3\" class=\"a-warn\"/><rect x=\"194\" y=\"10\" width=\"76\" height=\"24\" rx=\"3\" class=\"a-ok\"/><text x=\"159\" y=\"26\" font-size=\"10.5\" text-anchor=\"middle\" class=\"node-label\">같은 답 3번</text><text x=\"232\" y=\"26\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">다시 보냄</text><text x=\"4\" y=\"72\" font-size=\"11.5\" text-anchor=\"start\" class=\"node-sub\">시간 초과</text><rect x=\"100\" y=\"58\" width=\"24\" height=\"24\" rx=\"3\" class=\"a-bad\"/><rect x=\"126\" y=\"58\" width=\"146\" height=\"24\" rx=\"3\" class=\"a-warn\"/><rect x=\"274\" y=\"58\" width=\"76\" height=\"24\" rx=\"3\" class=\"a-ok\"/><text x=\"199\" y=\"74\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">답을 기다림</text><text x=\"312\" y=\"74\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">다시 보냄</text><path d=\"M100 104 H340\" class=\"a-line\"/><path d=\"M330 104 L346.0 104.0\" class=\"edge s-normal\"/><path d=\"M352 104 L343.9 100.1 L343.9 107.9 z\" class=\"f-normal\"/><text x=\"112\" y=\"124\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">사라짐</text><text x=\"330\" y=\"124\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">시간</text><text x=\"180\" y=\"144\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">길이는 견주기 쉽게 정했습니다</text>"
+            }
+          }
+        },
+        {
+          "points": [
+            {
+              "term": "시간 초과",
+              "is": "재어 둔 왕복 시간보다 넉넉히 기다려도 답이 없으면 다시 보냅니다. 또 실패하면 기다리는 시간을 두 배씩 늘립니다."
+            },
+            {
+              "term": "빠른 재전송",
+              "is": "같은 번호를 달라는 답이 되풀이해서 세 번 더 오면, 시간이 다 되기 전에 다시 보냅니다. 한두 번은 순서만 바뀐 것일 수 있어 세 번까지 봅니다."
+            }
+          ]
+        },
+        {
+          "text": "연결을 처음 맺을 때는 재어 둔 시간이 없습니다. 표준은 이때 1초를 기다리라고 권합니다."
+        },
+        {
+          "example": {
+            "title": "가끔 딱 1초 늦는 접속",
+            "body": [
+              "평소 수 밀리초이던 접속이 어쩌다 1초를 조금 넘긴다면, 첫 SYN이 사라져 1초 뒤에 다시 보냈을 수 있습니다. 서버의 처리 시간만 보아서는 찾을 수 없는 지연입니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "왕복 시간을 재어 기다릴 시간을 정합니다.",
+        "되풀이된 확인 응답으로 더 일찍 알아챕니다."
+      ],
+      "group": "잃어버리면 어떻게 되나"
+    },
+    {
+      "title": "앞이 빠지면 뒤가 기다립니다",
+      "key": "TCP는 차례를 지키므로, 하나가 빠지면 이미 도착한 뒤의 데이터도 기다립니다. HOL 블로킹이라고 합니다.",
+      "blocks": [
+        {
+          "figure": {
+            "kind": "구성도",
+            "answers": "2번이 사라지면 3번과 4번은?",
+            "note": "3번과 4번은 이미 도착했지만, 2번이 올 때까지 프로그램에 전하지 않습니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "받은 상자 1, 3, 4 가운데 1번만 프로그램에 전하고 3번과 4번은 운영체제에서 기다리는 모습",
+              "height": 150,
+              "art": "<rect x=\"6\" y=\"20\" width=\"232\" height=\"76\" rx=\"8\" class=\"a-fill\"/><text x=\"122\" y=\"14\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">운영체제가 받아 둔 것</text><rect x=\"182\" y=\"36\" width=\"48\" height=\"44\" rx=\"5\" class=\"a-ok\"/><text x=\"206\" y=\"63\" font-size=\"13\" text-anchor=\"middle\" class=\"node-label\">1번</text><rect x=\"126\" y=\"36\" width=\"48\" height=\"44\" rx=\"5\" class=\"a-bad\"/><text x=\"150\" y=\"63\" font-size=\"13\" text-anchor=\"middle\" class=\"node-label\">2번</text><rect x=\"70\" y=\"36\" width=\"48\" height=\"44\" rx=\"5\" class=\"a-warn\"/><text x=\"94\" y=\"63\" font-size=\"13\" text-anchor=\"middle\" class=\"node-label\">3번</text><rect x=\"14\" y=\"36\" width=\"48\" height=\"44\" rx=\"5\" class=\"a-warn\"/><text x=\"38\" y=\"63\" font-size=\"13\" text-anchor=\"middle\" class=\"node-label\">4번</text><path d=\"M238 58 L270.0 58.0\" class=\"edge s-ok\"/><path d=\"M276 58 L267.9 54.1 L267.9 61.9 z\" class=\"f-ok\"/><rect x=\"278\" y=\"34\" width=\"76\" height=\"48\" rx=\"7\" class=\"a-ok\"/><text x=\"316\" y=\"63\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">프로그램</text><text x=\"150\" y=\"116\" font-size=\"11\" text-anchor=\"middle\" class=\"t-bad\">아직 안 옴</text><text x=\"66\" y=\"116\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">기다림</text><text x=\"180\" y=\"142\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">차례를 지키려면 뒤의 것이 기다려야 합니다</text>"
+            }
+          }
+        },
+        {
+          "text": "파일 하나를 받을 때는 문제가 되지 않습니다. 어차피 모두 있어야 하기 때문입니다. 서로 관계없는 여러 가지를 한 연결에 섞어 보낼 때 문제가 됩니다."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "패킷 하나를 잃으면 누가 기다릴까?",
+            "note": "그림 셋을 함께 받는 가운데 그림 A의 데이터가 하나 사라졌습니다.",
+            "diagram": {
+              "type": "table",
+              "label": "HTTP/2와 HTTP/3에서 손실이 다른 응답에 주는 영향",
+              "columns": [
+                "HTTP/2",
+                "HTTP/3"
+              ],
+              "rows": [
+                {
+                  "label": "그림 A",
+                  "cells": [
+                    {
+                      "text": "기다림",
+                      "tone": "warn"
+                    },
+                    {
+                      "text": "기다림",
+                      "tone": "warn"
+                    }
+                  ]
+                },
+                {
+                  "label": "그림 B, C",
+                  "cells": [
+                    {
+                      "text": "함께 기다림",
+                      "tone": "bad"
+                    },
+                    {
+                      "text": "계속 받음",
+                      "tone": "ok"
+                    }
+                  ]
+                },
+                {
+                  "label": "까닭",
+                  "cells": [
+                    "TCP의 차례는 하나",
+                    "차례가 응답마다 따로"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "example": {
+            "title": "지하철에서 화면이 한꺼번에 멈춥니다",
+            "body": [
+              "신호가 약해 패킷을 자주 잃으면, 연결 하나에 모든 것을 실은 화면은 통째로 멈칫합니다. 3장에서 HTTP/3이 TCP를 쓰지 않는다고 한 까닭입니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "차례를 지키는 대가로 뒤가 기다립니다.",
+        "HTTP/3은 차례를 응답마다 따로 둡니다."
+      ]
+    },
+    {
+      "title": "연결 끊기",
+      "key": "양쪽이 저마다 더 보낼 것이 없다고 알리고 확인합니다. 먼저 끊은 쪽은 잠시 기다립니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "서로 인사하고 헤어지기",
+            "image": "goodbye.webp",
+            "alt": "문 앞에서 두 사람이 마주 보고 손을 흔드는 모습",
+            "pairs": [
+              {
+                "seen": "먼저 흔든 손",
+                "means": "FIN"
+              },
+              {
+                "seen": "마주 흔든 손",
+                "means": "상대의 확인과 FIN"
+              }
+            ],
+            "note": "한쪽만 인사하고 가면, 남은 사람은 말이 끝났는지 모릅니다."
+          }
+        },
+        {
+          "animation": {
+            "type": "sequence",
+            "label": "클라이언트와 서버가 FIN과 ACK를 주고받아 연결을 끊고 클라이언트가 잠시 기다리는 순서",
+            "actors": [
+              {
+                "id": "a",
+                "label": "클라이언트"
+              },
+              {
+                "id": "b",
+                "label": "서버"
+              }
+            ],
+            "states": [
+              {
+                "id": "s",
+                "label": "순서",
+                "captions": [
+                  "클라이언트가 더 보낼 것이 없다고 알립니다.",
+                  "서버가 받았다고 답합니다. 서버는 아직 남은 데이터를 보낼 수 있습니다.",
+                  "서버도 더 보낼 것이 없다고 알립니다.",
+                  "클라이언트가 답하고 잠시 기다립니다. 마지막 답이 사라졌을 수 있기 때문입니다."
+                ],
+                "events": [
+                  {
+                    "type": "message",
+                    "from": "a",
+                    "to": "b",
+                    "at": 0.3,
+                    "arrive": 0.7,
+                    "label": "FIN",
+                    "step": 1,
+                    "tone": "normal"
+                  },
+                  {
+                    "type": "message",
+                    "from": "b",
+                    "to": "a",
+                    "at": 1.2,
+                    "arrive": 1.6,
+                    "label": "ACK",
+                    "step": 2,
+                    "tone": "ok"
+                  },
+                  {
+                    "type": "message",
+                    "from": "b",
+                    "to": "a",
+                    "at": 2.4,
+                    "arrive": 2.8,
+                    "label": "FIN",
+                    "step": 3,
+                    "tone": "normal"
+                  },
+                  {
+                    "type": "message",
+                    "from": "a",
+                    "to": "b",
+                    "at": 3.3,
+                    "arrive": 3.7,
+                    "label": "ACK",
+                    "step": 4,
+                    "tone": "ok"
+                  },
+                  {
+                    "type": "band",
+                    "actor": "a",
+                    "at": 3.9,
+                    "until": 5.6,
+                    "label": "TIME-WAIT",
+                    "step": 4,
+                    "tone": "warn"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "heading": "끝나는 두 가지 방법"
+        },
+        {
+          "points": [
+            {
+              "term": "FIN",
+              "is": "보낼 것을 다 보내고 차례로 끊습니다."
+            },
+            {
+              "term": "RST",
+              "is": "곧바로 끊습니다. 프로그램에는 `ECONNRESET` 오류로 보입니다."
+            }
+          ]
+        },
+        {
+          "text": "**TIME-WAIT**은 먼저 끊은 쪽이 기다리는 상태입니다. 상대가 FIN을 다시 보내면 답해 주고, 옛 연결의 늦은 패킷이 새 연결에 섞이지 않게 합니다."
+        },
+        {
+          "example": {
+            "title": "TIME-WAIT이 수만 개 쌓였다면",
+            "body": [
+              "고장이 아니라 짧은 연결을 많이 맺고 먼저 끊었다는 뜻입니다. 같은 곳으로 자꾸 새로 맺는다면 5장에서 본 임시 포트가 모자랄 수 있습니다. 기다리는 시간을 없애기보다 연결을 다시 쓰는 것이 먼저입니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "양쪽이 저마다 끝났다고 알립니다.",
+        "TIME-WAIT은 정상이며, 많다면 연결을 다시 쓰는지 봅니다."
+      ],
+      "group": "어떻게 끝내나"
+    }
+  ],
+  "summary": [
+    "**어떻게 믿고 보내나**: 바이트마다 번호가 있습니다. 연결을 맺으며 시작 번호를 나누고, 받는 쪽은 다음에 필요한 번호를 알려 줍니다.",
+    "**잃어버리면 어떻게 되나**: 답이 없거나 같은 답이 되풀이되면 다시 보냅니다. 그동안 뒤의 데이터는 기다립니다.",
+    "**어떻게 끝내나**: 양쪽이 저마다 끝났다고 알립니다. 먼저 끊은 쪽은 TIME-WAIT으로 잠시 기다립니다."
+  ],
+  "terms": [
+    {
+      "term": "3방향 핸드셰이크(three-way handshake)",
+      "is": "SYN, SYN-ACK, ACK를 주고받아 연결을 맺는 일"
+    },
+    {
+      "term": "순서 번호(sequence number)",
+      "is": "데이터가 몇 번째 바이트부터인지 나타내는 번호"
+    },
+    {
+      "term": "확인 응답(ACK)",
+      "is": "그 앞까지 받았으니 다음에 이 번호를 달라는 답"
+    },
+    {
+      "term": "재전송(retransmission)",
+      "is": "확인되지 않은 데이터를 다시 보내는 일"
+    },
+    {
+      "term": "왕복 시간(RTT)",
+      "is": "보낸 뒤 답이 돌아올 때까지 걸린 시간"
+    },
+    {
+      "term": "HOL 블로킹(head-of-line blocking)",
+      "is": "앞의 것이 막혀 뒤의 것이 함께 기다리는 일"
+    },
+    {
+      "term": "FIN",
+      "is": "더 보낼 것이 없다는 알림"
+    },
+    {
+      "term": "RST",
+      "is": "연결을 곧바로 끊는다는 알림"
+    },
+    {
+      "term": "TIME-WAIT",
+      "is": "먼저 끊은 쪽이 잠시 기다리는 상태"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "0번부터 999번까지 받고, 2000번부터 2999번까지도 받았습니다. 받는 쪽은 다음에 몇 번을 달라고 할까요?",
+      "options": [
+        {
+          "text": "1000번",
+          "why": "차례대로 이어서 받은 곳은 999번까지입니다.",
+          "correct": true
+        },
+        {
+          "text": "2000번",
+          "why": "1000번대가 아직 비어 있습니다."
+        },
+        {
+          "text": "3000번",
+          "why": "중간이 빠졌으므로 아직 달라고 할 수 없습니다."
+        }
+      ]
+    },
+    {
+      "question": "서버로 보낸 주문 요청에 TCP의 ACK가 왔습니다. 알 수 있는 것은?",
+      "options": [
+        {
+          "text": "주문이 저장되었다",
+          "why": "ACK는 프로그램이 처리했는지 알려 주지 않습니다."
+        },
+        {
+          "text": "서버 프로그램이 요청을 읽었다",
+          "why": "운영체제가 받아 두기만 했을 수 있습니다."
+        },
+        {
+          "text": "상대의 운영체제가 데이터를 받았다",
+          "why": "처리 결과는 HTTP 응답으로 확인합니다.",
+          "correct": true
+        }
+      ]
+    },
+    {
+      "question": "HTTP/2 연결 하나로 그림 셋을 받는데 그림 A의 패킷이 사라졌습니다. 그림 B는?",
+      "options": [
+        {
+          "text": "계속 받아서 보여 준다",
+          "why": "TCP가 차례를 지키느라 뒤의 데이터를 전하지 않습니다."
+        },
+        {
+          "text": "A의 빠진 패킷이 올 때까지 기다린다",
+          "why": "TCP에는 차례가 하나뿐입니다.",
+          "correct": true
+        },
+        {
+          "text": "처음부터 다시 받는다",
+          "why": "이미 받은 것은 버리지 않습니다."
+        }
+      ]
+    }
+  ],
+  "interview": [
+    {
+      "question": "3방향 핸드셰이크를 설명해 보세요.",
+      "answer": [
+        "클라이언트가 SYN으로 자기 시작 번호를 보내고, 서버가 SYN-ACK로 확인과 자기 시작 번호를 함께 보내고, 클라이언트가 ACK로 확인합니다. 양쪽이 서로의 시작 번호를 알고 양방향으로 통한다는 것을 확인합니다."
+      ]
+    },
+    {
+      "question": "TCP는 어떻게 빠짐없이 전하나요?",
+      "answer": [
+        "바이트마다 순서 번호를 붙이고, 받는 쪽이 다음에 필요한 번호를 확인 응답으로 알립니다. 정한 시간 안에 확인되지 않거나 같은 확인 응답이 되풀이되면 다시 보냅니다. 겹친 것은 버리고 순서는 번호로 맞춥니다."
+      ]
+    },
+    {
+      "question": "TIME-WAIT은 왜 있나요?",
+      "answer": [
+        "먼저 끊은 쪽이 보낸 마지막 ACK가 사라지면 상대가 FIN을 다시 보냅니다. 그때 답하려고 기다립니다. 또 옛 연결의 늦은 패킷이 같은 주소와 포트를 쓰는 새 연결에 섞이지 않게 합니다."
+      ]
+    }
+  ],
+  "next": "잃어버린 것은 다시 보내면 됩니다. 그런데 애초에 한꺼번에 얼마나 보내야 덜 잃어버릴까요?",
+  "related": [
+    {
+      "chapter": "network/04-idle-timeout-502",
+      "why": "끊긴 줄 모르고 옛 연결에 요청을 보내 생기는 502를 고칩니다."
+    },
+    {
+      "chapter": "network/10-http3",
+      "why": "패킷을 잃을 때 HTTP/2와 HTTP/3이 어떻게 다른지 봅니다."
+    }
+  ],
+  "readings": [
+    {
+      "title": "Computer Networks: A Systems Approach, 5.2 TCP",
+      "url": "https://book.systemsapproach.org/e2e/tcp.html",
+      "why": "연결 맺기부터 재전송까지 그림으로 설명하는 무료 공개 교재입니다."
+    },
+    {
+      "title": "RFC 9293: Transmission Control Protocol",
+      "url": "https://www.rfc-editor.org/rfc/rfc9293.html",
+      "why": "TCP의 현재 표준입니다. 3.5절에 연결을 맺는 예가 있습니다."
+    }
+  ],
+  "sources": [
+    {
+      "title": "RFC 9293: Transmission Control Protocol",
+      "url": "https://www.rfc-editor.org/rfc/rfc9293.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "RFC 6298: Computing TCP's Retransmission Timer",
+      "url": "https://www.rfc-editor.org/rfc/rfc6298.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "RFC 5681: TCP Congestion Control",
+      "url": "https://www.rfc-editor.org/rfc/rfc5681.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "RFC 9114: HTTP/3",
+      "url": "https://www.rfc-editor.org/rfc/rfc9114.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Computer Networks: A Systems Approach, 5.2 TCP",
+      "url": "https://book.systemsapproach.org/e2e/tcp.html",
+      "version": "2026-12 확인"
+    }
+  ]
+}
