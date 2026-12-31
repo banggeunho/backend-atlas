@@ -24,5 +24,9 @@ export const readGlossary = (root) => {
   return existsSync(path) ? readJson(path) : [];
 };
 
+export const readShelves = (root) => readJson(join(root, 'shelves.json'));
+
+export const readTechniques = (root) => readJson(join(root, 'techniques.json'));
+
 export const readPrivateWords = (path) =>
   existsSync(path) ? readFileSync(path, 'utf8').split('\n').map((l) => l.trim()).filter(Boolean) : [];

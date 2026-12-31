@@ -1,0 +1,1692 @@
+{
+  "number": 11,
+  "title": "주문은 취소됐는데 왜 재고는 줄어 있을까",
+  "symptom": "저장에 실패한 주문은 롤백됐는데 재고는 1개 줄어 있습니다. 두 저장은 같은 `transaction()` 콜백 안에 있습니다.",
+  "situation": {
+    "story": [
+      "한 오픈마켓의 주문 코드는 재고를 1개 줄인 다음 주문을 저장합니다. 둘 다 TypeORM의 `transaction()` 콜백 안에 있습니다. 팀은 주문이 실패하면 재고도 함께 되돌아간다고 믿었습니다.",
+      "어느 날 10,000원짜리 상품에 12,000원 할인 쿠폰을 쓴 주문이 들어왔습니다. 금액이 -2,000원이 되자 0원 이상이어야 한다는 `CHECK` 제약에 걸려 DB가 저장을 거절했고, 서버는 롤백했습니다. 그런데 10개이던 재고가 9개로 줄었습니다.",
+      "성공한 주문은 재고와 늘 맞았습니다. 그래서 실패한 주문이 쌓여 창고의 수량과 차이가 날 때까지 아무도 알아채지 못했습니다.",
+      "이 장에서는 재고를 줄인 문장이 어느 연결로 나갔는지 따라갑니다. 고친 뒤에도 문장이 새는 두 가지 길도 봅니다."
+    ],
+    "facts": [
+      {
+        "label": "저장된 주문",
+        "value": "0건"
+      },
+      {
+        "label": "재고",
+        "value": "10개에서 9개로"
+      },
+      {
+        "label": "주문 쪽 기록",
+        "value": "오류 뒤 `ROLLBACK`"
+      },
+      {
+        "label": "재고 쪽 오류",
+        "value": "없음"
+      }
+    ]
+  },
+  "concepts": [
+    {
+      "term": "연결(connection)",
+      "is": "서버와 DB가 SQL을 주고받는 통로입니다. PostgreSQL은 연결마다 프로세스를 하나씩 두고, 트랜잭션도 연결마다 따로 관리합니다.",
+      "here": "주문과 재고의 SQL이 서로 다른 연결로 나갔습니다."
+    },
+    {
+      "term": "커넥션 풀",
+      "is": "맺어 둔 연결을 모아 두고 필요할 때 빌려 쓰게 하는 장치입니다. 다 쓴 연결은 풀에 돌려줍니다.",
+      "here": "TypeORM은 SQL을 보낼 때 여기에서 연결을 빌립니다."
+    },
+    {
+      "term": "EntityManager",
+      "is": "TypeORM에서 조회와 저장을 맡는 객체입니다. `transaction()`은 연결 하나에 묶인 EntityManager를 콜백에 넘깁니다.",
+      "here": "콜백의 `manager` 인자입니다."
+    },
+    {
+      "term": "Repository",
+      "is": "TypeORM에서 엔티티 하나, 곧 테이블 하나의 조회와 저장을 맡는 객체입니다.",
+      "here": "재고 서비스가 NestJS에서 주입받아 씁니다."
+    },
+    {
+      "term": "QueryRunner",
+      "is": "TypeORM에서 연결 하나를 빌려 쥐고 SQL을 보내는 객체입니다. 직접 만들면 돌려주는 일도 직접 합니다.",
+      "here": "`transaction()`도 안에서 이것을 씁니다."
+    }
+  ],
+  "place": [
+    "서버",
+    "커넥션 풀",
+    "트랜잭션"
+  ],
+  "animation": {
+    "type": "sequence",
+    "label": "재고를 줄이는 SQL이 나가는 연결에 따라 롤백의 결과가 달라지는 과정",
+    "actors": [
+      {
+        "id": "c1",
+        "label": "연결 1"
+      },
+      {
+        "id": "s",
+        "label": "주문 서버"
+      },
+      {
+        "id": "c2",
+        "label": "연결 2"
+      }
+    ],
+    "states": [
+      {
+        "id": "injected",
+        "label": "주입받은 Repository",
+        "captions": [
+          "`transaction()`이 풀에서 연결 1을 빌려 트랜잭션을 엽니다.",
+          "재고 서비스는 주입받은 Repository로 재고를 줄입니다. 이 SQL은 연결 2로 나갑니다.",
+          "연결 2에는 열린 트랜잭션이 없습니다. 문장 하나가 끝나자 바로 커밋됩니다.",
+          "연결 1로 주문을 저장합니다. 금액이 음수라 `CHECK` 제약을 어겼습니다(오류 코드 `23514`).",
+          "연결 1에 `ROLLBACK`을 보냅니다. 연결 2에서 커밋한 재고는 되돌아가지 않습니다."
+        ],
+        "events": [
+          {
+            "type": "message",
+            "from": "s",
+            "to": "c1",
+            "at": 0.2,
+            "arrive": 0.6000000000000001,
+            "label": "트랜잭션 시작",
+            "tone": "normal",
+            "step": 1
+          },
+          {
+            "type": "message",
+            "from": "s",
+            "to": "c2",
+            "at": 1.2,
+            "arrive": 1.6,
+            "label": "재고 1개 줄이기",
+            "tone": "warn",
+            "step": 2
+          },
+          {
+            "type": "mark",
+            "actor": "c2",
+            "at": 2,
+            "label": "커밋됨, 9개",
+            "tone": "bad",
+            "step": 3
+          },
+          {
+            "type": "message",
+            "from": "s",
+            "to": "c1",
+            "at": 3.1,
+            "arrive": 3.5,
+            "label": "주문 저장",
+            "tone": "normal",
+            "step": 4
+          },
+          {
+            "type": "message",
+            "from": "c1",
+            "to": "s",
+            "at": 3.9,
+            "arrive": 4.3,
+            "label": "23514",
+            "tone": "bad",
+            "step": 4
+          },
+          {
+            "type": "message",
+            "from": "s",
+            "to": "c1",
+            "at": 4.8,
+            "arrive": 5.2,
+            "label": "ROLLBACK",
+            "tone": "normal",
+            "step": 5
+          },
+          {
+            "type": "mark",
+            "actor": "c1",
+            "at": 5.6,
+            "label": "주문 없음",
+            "tone": "ok",
+            "step": 5
+          },
+          {
+            "type": "mark",
+            "actor": "c2",
+            "at": 5.6,
+            "label": "여전히 9개",
+            "tone": "bad",
+            "step": 5
+          },
+          {
+            "type": "band",
+            "actor": "c1",
+            "at": 0.6,
+            "until": 5.2,
+            "tone": "normal"
+          }
+        ]
+      },
+      {
+        "id": "manager",
+        "label": "받은 manager",
+        "captions": [
+          "`transaction()`이 풀에서 연결 1을 빌려 트랜잭션을 엽니다.",
+          "재고 서비스가 콜백의 `manager`를 받아 재고를 줄입니다. 이 SQL도 연결 1로 나갑니다.",
+          "아직 커밋하지 않았습니다. 다른 연결에서 보는 재고는 10개입니다.",
+          "같은 연결로 주문을 저장합니다. DB가 `23514`로 거절합니다.",
+          "연결 1에 `ROLLBACK`을 보냅니다. 주문도 재고도 처음으로 돌아갑니다."
+        ],
+        "events": [
+          {
+            "type": "message",
+            "from": "s",
+            "to": "c1",
+            "at": 0.2,
+            "arrive": 0.6000000000000001,
+            "label": "트랜잭션 시작",
+            "tone": "normal",
+            "step": 1
+          },
+          {
+            "type": "message",
+            "from": "s",
+            "to": "c1",
+            "at": 1.2,
+            "arrive": 1.6,
+            "label": "재고 1개 줄이기",
+            "tone": "ok",
+            "step": 2
+          },
+          {
+            "type": "mark",
+            "actor": "c1",
+            "at": 2,
+            "label": "9개, 커밋 전",
+            "tone": "normal",
+            "step": 3
+          },
+          {
+            "type": "message",
+            "from": "s",
+            "to": "c1",
+            "at": 3.1,
+            "arrive": 3.5,
+            "label": "주문 저장",
+            "tone": "normal",
+            "step": 4
+          },
+          {
+            "type": "message",
+            "from": "c1",
+            "to": "s",
+            "at": 3.9,
+            "arrive": 4.3,
+            "label": "23514",
+            "tone": "bad",
+            "step": 4
+          },
+          {
+            "type": "message",
+            "from": "s",
+            "to": "c1",
+            "at": 4.8,
+            "arrive": 5.2,
+            "label": "ROLLBACK",
+            "tone": "normal",
+            "step": 5
+          },
+          {
+            "type": "mark",
+            "actor": "c1",
+            "at": 5.6,
+            "label": "재고 10개",
+            "tone": "ok",
+            "step": 5
+          },
+          {
+            "type": "mark",
+            "actor": "c2",
+            "at": 5.6,
+            "label": "쓰지 않음",
+            "tone": "muted",
+            "step": 5
+          },
+          {
+            "type": "band",
+            "actor": "c1",
+            "at": 0.6,
+            "until": 5.2,
+            "tone": "normal"
+          }
+        ]
+      }
+    ]
+  },
+  "conclusion": "트랜잭션은 연결 하나에 묶입니다. 다른 연결로 보낸 문장도, 롤백한 뒤에 나간 문장도 그 트랜잭션 밖에 있습니다.",
+  "predict": {
+    "question": "재고를 줄이는 문장은 콜백의 `manager`로 고쳤고, 재고 이력을 넣는 문장은 주입받은 Repository에 남아 있습니다. 둘을 차례로 보낸 뒤 주문을 저장하다 실패해 롤백하면 무엇이 남을까요?",
+    "options": [
+      {
+        "text": "아무것도 남지 않는다",
+        "why": "이력을 넣은 문장은 다른 연결로 나가 이미 커밋됐습니다. 콜백 안에서 불렀다는 것만으로는 묶이지 않습니다."
+      },
+      {
+        "text": "재고 이력만 남는다",
+        "correct": true,
+        "why": "재고는 트랜잭션의 연결로 나가 되돌아갑니다. 이력은 다른 연결에서 커밋돼 남습니다. 재고는 그대로인데 줄었다는 기록만 있습니다."
+      },
+      {
+        "text": "줄어든 재고와 이력이 모두 남는다",
+        "why": "재고를 줄인 문장은 이제 트랜잭션과 같은 연결로 나갑니다. `ROLLBACK`이 되돌립니다."
+      }
+    ]
+  },
+  "sections": [
+    {
+      "title": "재고는 다른 연결로 나갔습니다",
+      "blocks": [
+        {
+          "text": "문제가 된 코드입니다. `OrderService`가 트랜잭션을 열고, 그 안에서 재고 서비스를 부릅니다. 순서도 맞고 `await`도 빠지지 않았습니다."
+        },
+        {
+          "code": {
+            "title": "문제가 된 두 서비스 (NestJS)",
+            "source": "@Injectable()\nexport class StockService {\n  constructor(\n    @InjectRepository(Stock)\n    private stocks: Repository<Stock>,\n  ) {}\n\n  take(item: Item) {\n    return this.stocks.decrement(\n      { productId: item.productId },\n      'quantity', item.quantity);\n  }\n}\n\n@Injectable()\nexport class OrderService {\n  constructor(\n    private db: DataSource,\n    private stock: StockService,\n  ) {}\n\n  place(order: Order, item: Item) {\n    return this.db.transaction(\n      async (manager) => {\n        await this.stock.take(item);\n        await manager.insert(\n          Order, order);\n      });\n  }\n}"
+          }
+        },
+        {
+          "text": "`this.db.transaction()`은 풀에서 연결 하나를 빌려 `START TRANSACTION`을 보냅니다. 그리고 그 연결에 묶인 `manager`를 콜백에 넘깁니다. 주문은 이 `manager`로 저장했으니 트랜잭션 안에 있습니다."
+        },
+        {
+          "text": "`stock.take(item)`에는 `manager`를 넘기지 않았습니다. 재고 서비스가 쓰는 것은 앱이 뜰 때 주입받은 Repository입니다. 이 객체는 누가 어디에서 트랜잭션을 열었는지 모릅니다. SQL을 보낼 때마다 풀에서 **빈 연결**을 빌리는데, 연결 1은 이미 빌려 갔으니 다른 연결을 받습니다."
+        },
+        {
+          "code": {
+            "title": "두 연결이 받은 SQL",
+            "source": "연결 1  START TRANSACTION\n연결 2  UPDATE stock …\n연결 1  INSERT INTO orders …  → 23514\n연결 1  ROLLBACK"
+          }
+        },
+        {
+          "text": "PostgreSQL의 트랜잭션은 **연결마다 따로** 있습니다. 연결 2에는 `START TRANSACTION`을 보낸 적이 없습니다. 이럴 때 DB는 문장 하나를 트랜잭션 하나로 다루고, 성공하면 바로 커밋합니다(자동 커밋, autocommit). 연결 1의 `ROLLBACK`은 연결 2에서 커밋한 변경에 닿지 않습니다."
+        },
+        {
+          "figure": {
+            "kind": "구성도",
+            "answers": "어느 객체로 보낸 SQL이 트랜잭션에 들어갈까?",
+            "note": "모두 `transaction()` 콜백 안에서 불렀을 때입니다. `withRepository()`는 다음 절에서 봅니다.",
+            "diagram": {
+              "type": "flow",
+              "label": "콜백 안에서 쓴 객체에 따라 SQL이 지나는 연결",
+              "groups": [
+                {
+                  "label": "커넥션 풀",
+                  "nodes": [
+                    "c1",
+                    "c2"
+                  ]
+                }
+              ],
+              "nodes": [
+                {
+                  "id": "m",
+                  "label": "manager에서",
+                  "col": 0,
+                  "row": 0,
+                  "sub": "꺼낸 객체"
+                },
+                {
+                  "id": "r",
+                  "label": "밖에서 만든",
+                  "col": 1,
+                  "row": 0,
+                  "sub": "객체"
+                },
+                {
+                  "id": "c1",
+                  "label": "연결 1",
+                  "col": 0,
+                  "row": 1,
+                  "sub": "트랜잭션 열림"
+                },
+                {
+                  "id": "c2",
+                  "label": "연결 2",
+                  "col": 1,
+                  "row": 1,
+                  "sub": "자동 커밋"
+                },
+                {
+                  "id": "d",
+                  "label": "PostgreSQL",
+                  "col": 0.5,
+                  "row": 2
+                }
+              ],
+              "edges": [
+                {
+                  "id": "a",
+                  "from": "m",
+                  "to": "c1"
+                },
+                {
+                  "id": "b",
+                  "from": "r",
+                  "to": "c2"
+                },
+                {
+                  "id": "x",
+                  "from": "c1",
+                  "to": "d"
+                },
+                {
+                  "id": "y",
+                  "from": "c2",
+                  "to": "d"
+                }
+              ],
+              "states": [
+                {
+                  "id": "in",
+                  "label": "manager에서 꺼냄",
+                  "note": "`manager`와 `manager.getRepository()`, `manager.withRepository()`가 여기에 듭니다.",
+                  "nodes": {
+                    "m": {
+                      "tone": "ok"
+                    },
+                    "c1": {
+                      "tone": "ok"
+                    },
+                    "r": {
+                      "tone": "muted"
+                    },
+                    "c2": {
+                      "tone": "muted"
+                    }
+                  },
+                  "edges": {
+                    "a": {
+                      "tone": "ok"
+                    },
+                    "x": {
+                      "tone": "ok",
+                      "label": "함께 롤백"
+                    },
+                    "b": {
+                      "tone": "muted"
+                    },
+                    "y": {
+                      "tone": "muted"
+                    }
+                  }
+                },
+                {
+                  "id": "out",
+                  "label": "밖에서 만듦",
+                  "note": "주입받은 Repository와 `dataSource.query()`가 여기에 듭니다.",
+                  "nodes": {
+                    "r": {
+                      "tone": "bad"
+                    },
+                    "c2": {
+                      "tone": "bad"
+                    },
+                    "m": {
+                      "tone": "muted"
+                    },
+                    "c1": {
+                      "tone": "muted"
+                    }
+                  },
+                  "edges": {
+                    "b": {
+                      "tone": "bad"
+                    },
+                    "y": {
+                      "tone": "bad",
+                      "label": "바로 커밋"
+                    },
+                    "a": {
+                      "tone": "muted"
+                    },
+                    "x": {
+                      "tone": "muted"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "myth": {
+            "wrong": "콜백 안에서 부른 것은 모두 같은 트랜잭션이다.",
+            "right": "코드의 위치가 아니라 SQL이 나간 연결이 정합니다. 콜백 안에서 불러도 주입받은 Repository로 보내면 다른 연결로 나가 따로 커밋됩니다."
+          }
+        },
+        {
+          "text": "주문이 성공하면 두 연결이 모두 커밋하므로 결과가 맞습니다. 다만 동시에 온 주문이 풀을 다 비우면, 저마다 둘째 연결을 기다리다 함께 멈출 수도 있습니다."
+        },
+        {
+          "text": "콜백이 먼저 `manager`로 **같은 재고 행**을 고치거나 `FOR UPDATE`로 잠갔다면 아예 멈춥니다. 연결 1이 그 행의 락을 쥐고 있어 연결 2의 `UPDATE`가 기다리고, 서버는 그 답을 기다리느라 연결 1을 끝내지 못합니다. DB에는 연결 2만 기다리는 것으로 보여 데드락으로 찾지 못합니다. 락을 기다리는 한도인 `lock_timeout`의 기본값은 0(제한 없음)입니다."
+        },
+        {
+          "text": "TypeORM이 안에서 쓰는 PostgreSQL 드라이버 `pg`를 직접 다룰 때도 같은 실수가 있습니다. 풀에 대고 `pool.query('BEGIN')`을 보내는 것입니다. 다음 문장은 다른 연결로 갈 수 있으니, `pool.connect()`로 연결 하나를 빌려 끝까지 그것으로 보냅니다."
+        },
+        {
+          "card": {
+            "term": "pool.query와 BEGIN",
+            "summary": "혼자 시험할 때는 되는데 왜 운영에서 깨질까",
+            "body": [
+              "혼자 차례로 부르면 방금 돌려준 연결을 다시 받아 대개 잘 됩니다. 다른 요청이 끼면 `BEGIN`을 보낸 연결을 남이 빌려 가고, 내 `UPDATE`는 다른 연결에서 바로 커밋됩니다.",
+              "피해는 양쪽에 생깁니다. 나는 `ROLLBACK`을 보내도 되돌릴 것이 없고, 연결을 빌려 간 요청은 자기가 열지 않은 트랜잭션 안에서 실행됩니다."
+            ],
+            "figure": {
+              "kind": "순서도",
+              "answers": "BEGIN을 보낸 연결은 누가 쓰게 될까?",
+              "note": "두 요청이 풀의 연결을 번갈아 빌릴 때입니다.",
+              "diagram": {
+                "type": "sequence",
+                "label": "풀에 BEGIN을 보낸 뒤 다른 요청이 그 연결을 빌리는 순서",
+                "actors": [
+                  {
+                    "id": "a",
+                    "label": "내 요청"
+                  },
+                  {
+                    "id": "c1",
+                    "label": "연결 1"
+                  },
+                  {
+                    "id": "c2",
+                    "label": "연결 2"
+                  },
+                  {
+                    "id": "b",
+                    "label": "다른 요청"
+                  }
+                ],
+                "events": [
+                  {
+                    "type": "message",
+                    "from": "a",
+                    "to": "c1",
+                    "at": 0.2,
+                    "arrive": 0.6000000000000001,
+                    "label": "BEGIN",
+                    "tone": "normal"
+                  },
+                  {
+                    "type": "message",
+                    "from": "b",
+                    "to": "c1",
+                    "at": 1.2,
+                    "arrive": 1.6,
+                    "label": "연결을 빌림",
+                    "tone": "warn",
+                    "labelAt": 0.28
+                  },
+                  {
+                    "type": "message",
+                    "from": "a",
+                    "to": "c2",
+                    "at": 2.2,
+                    "arrive": 2.6,
+                    "label": "UPDATE",
+                    "tone": "bad",
+                    "labelAt": 0.3
+                  },
+                  {
+                    "type": "mark",
+                    "actor": "c2",
+                    "at": 3,
+                    "label": "바로 커밋",
+                    "tone": "bad"
+                  },
+                  {
+                    "type": "message",
+                    "from": "a",
+                    "to": "c2",
+                    "at": 4.1,
+                    "arrive": 4.5,
+                    "label": "ROLLBACK",
+                    "tone": "muted",
+                    "labelAt": 0.3
+                  },
+                  {
+                    "type": "mark",
+                    "actor": "c2",
+                    "at": 4.9,
+                    "label": "되돌릴 것 없음",
+                    "tone": "bad"
+                  },
+                  {
+                    "type": "band",
+                    "actor": "c1",
+                    "at": 0.6,
+                    "until": 5.4,
+                    "tone": "warn"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "manager를 인자로 넘깁니다",
+      "blocks": [
+        {
+          "text": "재고 서비스가 **어느 연결로 보낼지를 인자로 받게** 합니다. 콜백이 준 `manager`를 그대로 넘기면 됩니다."
+        },
+        {
+          "code": {
+            "title": "manager를 받아서 쓰기",
+            "source": "// StockService\nasync take(\n  manager: EntityManager, item: Item) {\n  const { productId, quantity } = item;\n  const { affected } = await manager\n    .withRepository(this.stocks)\n    .decrement({\n      productId,\n      quantity: MoreThanOrEqual(quantity),\n    }, 'quantity', quantity);\n  if (affected !== 1)\n    throw new Error('재고 부족');\n}\n\n// OrderService의 콜백 안\nawait this.stock.take(manager, item);\nawait manager.insert(Order, order);"
+          }
+        },
+        {
+          "text": "`manager.withRepository()`는 주입받은 Repository를 이 트랜잭션의 연결에 묶은 새 객체로 돌려줍니다. Repository에 직접 더해 둔 메서드도 그대로 쓸 수 있습니다. 더한 메서드가 없으면 `manager.getRepository(Stock)`으로 충분합니다. 원래의 `this.stocks`는 바뀌지 않으므로, 돌려받은 객체를 써야 합니다."
+        },
+        {
+          "text": "재고가 충분할 때만 줄이고 `affected`를 보는 것은 처음 코드에 없던 확인으로, 2장의 조건부 `UPDATE`입니다. 0줄이면 오류를 던져 주문까지 롤백합니다. `manager`를 꼭 받는 인자로 두면 넘기지 않은 호출은 타입 검사에서 걸립니다. 메서드 안에서 `this.stocks`를 바로 쓰면 잡지 못합니다."
+        },
+        {
+          "text": "서비스가 많고 호출이 깊으면 인자를 모두 더하기가 부담스럽습니다. 이때 쓰는 것이 `typeorm-transactional`이나 `@nestjs-cls/transactional` 같은 라이브러리입니다. 요청마다 따로 두는 문맥(context)에 트랜잭션을 담아 두고, 인자 없이 꺼내 씁니다. 담는 곳으로는 흔히 Node.js의 `AsyncLocalStorage`를 씁니다."
+        },
+        {
+          "text": "코드는 짧아지지만 **빠진 곳이 코드에 드러나지 않습니다**. 문맥 밖에서 부르거나 문맥을 보지 않는 객체를 쓰면, 오류 없이 다른 연결로 나갈 수 있습니다."
+        },
+        {
+          "card": {
+            "term": "AsyncLocalStorage",
+            "summary": "인자로 넘기지 않은 트랜잭션을 어떻게 찾을까",
+            "body": [
+              "Node.js가 제공하는 저장 공간입니다. `run(값, 함수)`로 부르면 그 함수와 거기에서 이어지는 비동기 호출이 같은 값을 꺼내 볼 수 있습니다. 동시에 처리하는 다른 요청의 값과는 섞이지 않습니다.",
+              "라이브러리는 트랜잭션을 열 때 그 연결에 묶인 객체를 여기에 넣습니다. 담긴 것이 없으면 트랜잭션과 상관없는 기본 객체를 돌려주는 라이브러리도 있어, 빠뜨려도 SQL은 성공합니다. `typeorm-transactional` 0.6은 기본값이 `CLS_HOOKED`라는 옛 방식이고, `storageDriver`를 `AUTO`나 `ASYNC_LOCAL_STORAGE`로 정하면 이 저장 공간을 씁니다."
+            ],
+            "figure": {
+              "kind": "구성도",
+              "answers": "문맥에 담은 트랜잭션은 어디까지 닿을까?",
+              "note": "`@nestjs-cls/transactional`의 동작을 단순하게 그렸습니다.",
+              "diagram": {
+                "type": "flow",
+                "label": "주문 서비스가 문맥에 담은 트랜잭션을 재고 서비스가 꺼내는 모습",
+                "nodes": [
+                  {
+                    "id": "o",
+                    "label": "주문 서비스",
+                    "col": 0,
+                    "row": 0,
+                    "sub": "트랜잭션을 엶"
+                  },
+                  {
+                    "id": "s",
+                    "label": "재고 서비스",
+                    "col": 1,
+                    "row": 0,
+                    "sub": "인자 없이 부름"
+                  },
+                  {
+                    "id": "x",
+                    "label": "요청의 문맥",
+                    "col": 0,
+                    "row": 1,
+                    "sub": "연결 1의 객체"
+                  },
+                  {
+                    "id": "c",
+                    "label": "쓰게 되는 연결",
+                    "col": 1,
+                    "row": 1
+                  }
+                ],
+                "edges": [
+                  {
+                    "id": "os",
+                    "from": "o",
+                    "to": "s"
+                  },
+                  {
+                    "id": "ox",
+                    "from": "o",
+                    "to": "x",
+                    "label": "담음"
+                  },
+                  {
+                    "id": "sc",
+                    "from": "s",
+                    "to": "c"
+                  }
+                ],
+                "states": [
+                  {
+                    "id": "in",
+                    "label": "문맥 안",
+                    "note": "재고 서비스가 문맥에서 연결 1의 객체를 꺼냅니다.",
+                    "nodes": {
+                      "x": {
+                        "tone": "ok"
+                      },
+                      "c": {
+                        "tone": "ok",
+                        "sub": "연결 1"
+                      }
+                    },
+                    "edges": {
+                      "sc": {
+                        "tone": "ok",
+                        "label": "같은 연결"
+                      }
+                    }
+                  },
+                  {
+                    "id": "out",
+                    "label": "문맥 밖",
+                    "note": "담긴 것이 없어 기본 객체를 씁니다. 오류는 나지 않습니다.",
+                    "nodes": {
+                      "x": {
+                        "tone": "muted",
+                        "sub": "비어 있음"
+                      },
+                      "o": {
+                        "tone": "muted",
+                        "sub": "트랜잭션 없음"
+                      },
+                      "c": {
+                        "tone": "bad",
+                        "sub": "풀의 다른 연결"
+                      }
+                    },
+                    "edges": {
+                      "ox": {
+                        "tone": "muted",
+                        "label": "담지 않음"
+                      },
+                      "sc": {
+                        "tone": "bad",
+                        "label": "바로 커밋"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "text": "넘길 필요를 없애는 길도 있습니다. 두 변경 사이에 앱이 계산할 것이 없으면 **SQL 한 문장으로 합칩니다**. 문장 하나는 어느 연결로 보내도 모두 반영되거나 모두 취소됩니다."
+        },
+        {
+          "code": {
+            "title": "재고와 이력을 한 문장으로",
+            "source": "WITH taken AS (\n  UPDATE stock\n  SET quantity = quantity - 2\n  WHERE product_id = 7 AND quantity >= 2\n  RETURNING product_id\n)\nINSERT INTO stock_log (product_id, change)\nSELECT product_id, -2 FROM taken\nRETURNING id;"
+          }
+        },
+        {
+          "text": "재고가 2개보다 적으면 `UPDATE`가 0줄이라 이력도 넣지 않습니다. 앱은 돌려받은 행이 1줄인지 보고 품절을 압니다."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "한 트랜잭션을 함께 쓰는 방법은 무엇이 다를까?",
+            "note": "`QueryRunner`를 직접 다루는 방법은 뒤의 절에서 봅니다.",
+            "diagram": {
+              "type": "table",
+              "label": "트랜잭션을 함께 쓰는 네 가지 방법의 차이",
+              "columns": [
+                "넘기는 방법",
+                "빠뜨리기 쉬운 것",
+                "맞는 곳"
+              ],
+              "rows": [
+                {
+                  "label": "콜백과 인자",
+                  "cells": [
+                    {
+                      "text": "`manager`를 인자로",
+                      "tone": "ok"
+                    },
+                    "안에서 다른 객체 쓰기",
+                    "대부분의 서비스"
+                  ]
+                },
+                {
+                  "label": "직접 열기",
+                  "cells": [
+                    "직접 연 연결의 `manager`",
+                    {
+                      "text": "롤백과 반환",
+                      "tone": "warn"
+                    },
+                    "시작과 끝이 다른 함수"
+                  ]
+                },
+                {
+                  "label": "문맥 도구",
+                  "cells": [
+                    "문맥에서 꺼냄",
+                    {
+                      "text": "문맥 밖의 호출",
+                      "tone": "warn"
+                    },
+                    "인자를 못 바꾸는 코드"
+                  ]
+                },
+                {
+                  "label": "한 문장",
+                  "cells": [
+                    {
+                      "text": "넘길 것이 없음",
+                      "tone": "ok"
+                    },
+                    "바뀐 줄 수 확인",
+                    "앱의 계산이 없을 때"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "빠진 곳을 찾을 장치도 필요합니다. 하나는 SQL마다 **실제로 나간 연결의 번호**를 요청의 식별자와 함께 남기는 것입니다. TypeORM의 로거는 SQL을 보낸 `QueryRunner`를 함께 받습니다. 다른 하나는 마지막 절에서 볼 **일부러 실패시키는 시험**입니다."
+        },
+        {
+          "code": {
+            "title": "SQL마다 요청과 연결 번호 남기기",
+            "source": "const request =\n  new AsyncLocalStorage<string>();\n\nclass SqlLogger\n  extends SimpleConsoleLogger {\n  logQuery(sql: string, _?: any[],\n    runner?: any) {\n    const db = runner?.databaseConnection;\n    console.log(request.getStore(),\n      db?.processID, sql.slice(0, 40));\n  }\n}\n\n// DataSource의 설정에\n//   logger: new SqlLogger()\n// 요청을 받으면\n//   request.run(requestId, 주문 처리)"
+          }
+        },
+        {
+          "text": "`SELECT pg_backend_pid()`를 따로 실행해서는 알 수 없습니다. 주입받은 Repository는 **부를 때마다** 연결을 빌리므로, 번호를 물은 연결과 저장한 연결이 다를 수 있습니다. 값에는 개인정보가 있을 수 있어 SQL만 남겼습니다. `databaseConnection`은 `protected` 속성이라 버전을 올릴 때 다시 확인합니다."
+        }
+      ]
+    },
+    {
+      "title": "manager만 써도 새는 길이 있습니다",
+      "blocks": [
+        {
+          "text": "팀은 모든 서비스가 `manager`를 받게 고쳤습니다. 며칠 뒤 주문에 쿠폰 확인이 더해졌습니다. 재고 서비스도 수량을 먼저 조회해 확인한 다음 줄이고, 이력을 남기게 바뀌었습니다. 응답을 앞당기려고 주문을 저장한 뒤 두 일을 `Promise.all`로 함께 보냈습니다. 그러자 이미 쓴 쿠폰을 낸 주문에서 재고가 또 줄었습니다."
+        },
+        {
+          "code": {
+            "title": "둘을 함께 보낸 코드",
+            "source": "// OrderService의 콜백 안\nawait manager.insert(Order, order);\nawait Promise.all([\n  this.coupons.check(manager, code),\n  this.stock.take(manager, item),\n]);\n\n// CouponService\nasync check(\n  m: EntityManager, code: string) {\n  const c = await m.findOneByOrFail(\n    Coupon, { code });\n  if (c.usedAt)\n    throw new Error('이미 쓴 쿠폰');\n}\n\n// StockService\nasync take(m: EntityManager, item: Item) {\n  const { productId, quantity } = item;\n  const s = await m.findOneByOrFail(\n    Stock, { productId });\n  if (s.quantity < quantity)\n    throw new Error('재고 부족');\n  const { affected } = await m\n    .decrement(Stock, {\n      productId,\n      quantity: MoreThanOrEqual(quantity),\n    }, 'quantity', quantity);\n  if (affected !== 1)\n    throw new Error('재고 부족');\n  await m.insert(StockLog,\n    { productId, change: -quantity });\n}"
+          }
+        },
+        {
+          "text": "이번에는 모든 문장이 `manager`를 거쳐 **같은 연결**로 나갑니다. 연결 하나는 한 번에 한 문장만 실행하므로, 함께 보낸 두 조회도 `pg` 안에서 줄을 섭니다. 쿠폰 조회가 먼저 실행되고, 재고 조회가 그다음입니다."
+        },
+        {
+          "text": "쿠폰 조회의 답이 오자 앱의 검사가 ‘이미 쓴 쿠폰’이라며 오류를 던집니다. `Promise.all`은 하나가 실패하면 나머지를 **기다리지 않고** 바로 실패합니다. 콜백이 끝났으니 TypeORM은 `ROLLBACK`을 보냅니다. 재고 쪽은 아직 조회의 답을 기다리는 중입니다."
+        },
+        {
+          "figure": {
+            "kind": "순서도",
+            "answers": "롤백한 뒤에 나간 UPDATE는 어떻게 될까?",
+            "note": "세로 막대는 연결 1에 트랜잭션이 열려 있는 동안입니다. 함께 보냈을 때 연결 1에 줄을 선 순서는 쿠폰 조회, 재고 조회, `ROLLBACK`, `UPDATE`입니다.",
+            "diagram": {
+              "type": "sequence",
+              "label": "쿠폰 확인이 실패한 뒤 재고 차감이 이어지는 순서",
+              "actors": [
+                {
+                  "id": "k",
+                  "label": "쿠폰 확인"
+                },
+                {
+                  "id": "c",
+                  "label": "연결 1"
+                },
+                {
+                  "id": "s",
+                  "label": "재고 차감"
+                }
+              ],
+              "states": [
+                {
+                  "id": "all",
+                  "label": "Promise.all",
+                  "note": "`UPDATE`는 `ROLLBACK`이 끝나기 전에 보냈지만, 실행은 그 뒤에 됩니다.",
+                  "events": [
+                    {
+                      "type": "band",
+                      "actor": "c",
+                      "at": 0,
+                      "until": 5.2,
+                      "tone": "normal"
+                    },
+                    {
+                      "type": "message",
+                      "from": "k",
+                      "to": "c",
+                      "at": 0.2,
+                      "arrive": 0.6,
+                      "label": "쿠폰 조회",
+                      "tone": "normal"
+                    },
+                    {
+                      "type": "message",
+                      "from": "s",
+                      "to": "c",
+                      "at": 0.7,
+                      "arrive": 1.1,
+                      "label": "재고 조회",
+                      "tone": "normal"
+                    },
+                    {
+                      "type": "band",
+                      "actor": "s",
+                      "at": 1.1,
+                      "until": 3.9,
+                      "label": "답을 기다림",
+                      "tone": "warn"
+                    },
+                    {
+                      "type": "message",
+                      "from": "c",
+                      "to": "k",
+                      "at": 1.4,
+                      "arrive": 1.8,
+                      "label": "이미 쓴 쿠폰",
+                      "tone": "bad"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "k",
+                      "at": 2.2,
+                      "label": "검사 실패",
+                      "tone": "bad"
+                    },
+                    {
+                      "type": "message",
+                      "from": "k",
+                      "to": "c",
+                      "at": 3,
+                      "arrive": 3.4,
+                      "label": "ROLLBACK",
+                      "tone": "warn"
+                    },
+                    {
+                      "type": "message",
+                      "from": "c",
+                      "to": "s",
+                      "at": 3.7,
+                      "arrive": 4.1,
+                      "label": "재고 10개",
+                      "tone": "normal"
+                    },
+                    {
+                      "type": "message",
+                      "from": "s",
+                      "to": "c",
+                      "at": 4.3,
+                      "arrive": 4.7,
+                      "label": "UPDATE",
+                      "tone": "bad"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "c",
+                      "at": 5.2,
+                      "label": "트랜잭션 끝",
+                      "tone": "warn"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "c",
+                      "at": 6.2,
+                      "label": "UPDATE 실행, 9개",
+                      "tone": "bad"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "s",
+                      "at": 7.3,
+                      "label": "이력은 못 보냄",
+                      "tone": "bad"
+                    }
+                  ]
+                },
+                {
+                  "id": "one",
+                  "label": "하나씩 await",
+                  "note": "쿠폰 확인이 실패하면 재고 차감은 시작하지 않습니다.",
+                  "events": [
+                    {
+                      "type": "band",
+                      "actor": "c",
+                      "at": 0,
+                      "until": 3,
+                      "tone": "normal"
+                    },
+                    {
+                      "type": "message",
+                      "from": "k",
+                      "to": "c",
+                      "at": 0.2,
+                      "arrive": 0.6000000000000001,
+                      "label": "쿠폰 조회",
+                      "tone": "normal"
+                    },
+                    {
+                      "type": "message",
+                      "from": "c",
+                      "to": "k",
+                      "at": 1,
+                      "arrive": 1.4,
+                      "label": "이미 쓴 쿠폰",
+                      "tone": "bad"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "k",
+                      "at": 1.7,
+                      "label": "검사 실패",
+                      "tone": "bad"
+                    },
+                    {
+                      "type": "message",
+                      "from": "k",
+                      "to": "c",
+                      "at": 2.6,
+                      "arrive": 3,
+                      "label": "ROLLBACK",
+                      "tone": "normal"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "c",
+                      "at": 3.4,
+                      "label": "재고 10개",
+                      "tone": "ok"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "s",
+                      "at": 3.4,
+                      "label": "시작하지 않음",
+                      "tone": "muted"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "재고 조회의 답이 오면 두 일이 잇달아 일어납니다. 연결은 줄을 서 있던 `ROLLBACK`을 실행하기 시작하고, 답을 받은 재고 쪽은 곧바로 `UPDATE`를 보냅니다. `UPDATE`는 `ROLLBACK` 뒤에 줄을 섰다가 트랜잭션이 끝난 연결에서 실행되므로 **자동 커밋**됩니다."
+        },
+        {
+          "text": "그사이 TypeORM은 `ROLLBACK`의 답을 받고 연결을 풀에 돌려줍니다. 그 뒤에 보내려던 이력 저장은 나가지 못하고 `QueryRunnerAlreadyReleasedError`로 끝납니다. `Promise.all`은 처음 실패한 오류만 전하므로 이 오류는 로그에도 남지 않습니다."
+        },
+        {
+          "text": "새는 것은 **`ROLLBACK`을 보낸 뒤부터 연결을 돌려주기 전까지** 보낸 문장입니다. 먼저 보낸 문장은 함께 취소되고, 더 늦은 문장은 앱의 오류로 끝납니다. 배열에서 재고를 앞에 두면 `UPDATE`는 `ROLLBACK`보다 먼저 줄을 서 취소됩니다. 대신 그 답을 받고 보낸 이력 저장이 이 틈에 들어가 이력만 남습니다."
+        },
+        {
+          "text": "먼저 난 것이 DB 오류여도 이 규칙은 같습니다. `ROLLBACK`보다 먼저 줄을 선 문장은 `25P02`(중단된 트랜잭션)로 거절됩니다. 함께 보낸 다른 일이 앱에서 시간을 보내다가 `ROLLBACK`을 보낸 뒤, 연결을 돌려주기 전에 문장을 보내면 역시 커밋됩니다."
+        },
+        {
+          "experiment": {
+            "setup": "재고가 10개일 때 저장되지 못하는 주문을 하나씩 넣었습니다. 위의 둘은 금액이 음수인 주문, 아래의 둘은 이미 쓴 쿠폰을 낸 주문입니다. TypeORM 1.1.4와 `pg` 8.23.1을 썼습니다.",
+            "output": "재고를 줄인 방법\t저장된 주문\t남은 재고\n주입받은 Repository\t0건\t9개\n받은 manager\t0건\t10개\n받은 manager, Promise.all\t0건\t9개\n받은 manager, 하나씩 await\t0건\t10개",
+            "reading": "재고가 줄어든 두 줄은 원인이 다릅니다. 첫 줄은 다른 연결로 나간 문장이고, 셋째 줄은 같은 연결로 나갔지만 `ROLLBACK`보다 늦은 문장입니다."
+          }
+        },
+        {
+          "text": "콜백 안의 문장을 **`await`로 하나씩** 보내면 됩니다. 주문을 저장하고, 쿠폰을 확인하고, 그다음에 재고를 줄입니다. 연결이 하나라 함께 보내도 얻는 것이 거의 없습니다."
+        },
+        {
+          "text": "하나씩 보내도 조회와 차감 **사이에 다른 요청이 재고를 바꾸거나 지울 수** 있습니다. 그래서 차감할 때 수량 조건을 다시 걸고, `affected`가 1이 아니면 오류를 던집니다. 이 확인을 빼면 그사이 재고 행이 지워져 0줄을 줄였는데도 주문과 이력이 저장됩니다."
+        },
+        {
+          "text": "`pg`도 연결 하나에 문장을 겹쳐 보내는 방식을 9.0에서 없앤다고 경고합니다. 다만 지금은 실행 중인 문장 하나와 기다리는 문장 하나까지는 조용하고, 하나를 더 보낼 때부터 경고합니다. 위의 코드는 둘만 겹쳐 경고가 없었습니다. 콜백 안의 `Promise.all`을 직접 찾습니다."
+        },
+        {
+          "myth": {
+            "wrong": "콜백이 준 `manager`만 쓰면 새지 않는다.",
+            "right": "같은 연결이라도 `ROLLBACK`이나 `COMMIT`보다 늦게 나간 문장은 따로 커밋될 수 있습니다. 콜백이 끝나기 전에 그 안의 일이 모두 끝나야 합니다. `await`를 빠뜨린 호출도 마찬가지입니다."
+          }
+        }
+      ]
+    },
+    {
+      "title": "직접 열면 정리도 직접 합니다",
+      "blocks": [
+        {
+          "text": "시작과 끝이 서로 다른 함수에 있으면 콜백으로 감쌀 수 없습니다. 이때는 `QueryRunner`를 직접 만들고 커밋, 롤백, 연결 반환을 손으로 적습니다."
+        },
+        {
+          "code": {
+            "title": "QueryRunner를 직접 열 때",
+            "source": "const runner = db.createQueryRunner();\ntry {\n  await runner.startTransaction();\n  await work(runner.manager);\n  await runner.commitTransaction();\n} catch (e) {\n  await runner.rollbackTransaction()\n    .catch(() => {});\n  throw e;\n} finally {\n  await runner.release();\n}"
+          }
+        },
+        {
+          "text": "시작도 `try` 안에 둡니다. 밖에 두면 `START TRANSACTION`이 실패했을 때 연결을 돌려주지 못합니다. 롤백의 실패는 삼키고 처음 오류를 던집니다. `throw e`를 빠뜨리면 부른 쪽은 저장에 실패한 주문을 성공으로 압니다."
+        },
+        {
+          "myth": {
+            "wrong": "오류가 났으니 트랜잭션은 저절로 닫혔다.",
+            "right": "`ROLLBACK`이나 `COMMIT`을 보내거나 연결이 끊겨야 닫힙니다. 앱에서 난 오류는 DB가 알지도 못합니다."
+          }
+        },
+        {
+          "text": "**앱의 오류 뒤에 롤백도 반환도 빠뜨리면**, DB에는 재고를 줄이고 다음 문장을 기다리는 연결로 보입니다. 이 상태가 `idle in transaction`입니다. **재고 행의 락도 계속 쥐므로** 같은 재고를 고치려는 주문이 모두 기다립니다."
+        },
+        {
+          "text": "**DB 오류 뒤에 빠뜨리면** 다릅니다. 트랜잭션은 이미 중단됐고, PostgreSQL은 롤백 문장을 받기 전에 락부터 풉니다. 다른 주문은 지나갑니다. 하지만 이 연결은 `idle in transaction (aborted)`로 남아, 롤백하기 전까지 조회도 `25P02`로 거절합니다."
+        },
+        {
+          "card": {
+            "term": "idle in transaction (aborted)",
+            "summary": "DB 오류를 잡고 넘어가면 커밋될까",
+            "body": [
+              "트랜잭션 안에서 문장 하나가 실패하면 그 트랜잭션은 중단된 상태가 됩니다. 앞에서 성공한 변경까지 저장할 수 없고, `ROLLBACK`만 의미가 있습니다. 실패한 문장 앞에 `SAVEPOINT`를 두었다면 거기까지만 되돌릴 수 있습니다.",
+              "콜백 안에서 DB 오류를 `catch`로 삼키면 더 헷갈립니다. TypeORM은 `COMMIT`을 보내지만 PostgreSQL은 롤백하고 `ROLLBACK`이라고 답합니다. 오류가 아니라서 `transaction()`은 **성공으로 끝나는데 저장된 것은 없습니다**."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "연결의 상태마다 무엇을 쥐고 있을까?",
+              "note": "`pg_stat_activity`의 `state` 컬럼에 나오는 값입니다. 앞에서 행을 고친 트랜잭션입니다.",
+              "diagram": {
+                "type": "table",
+                "label": "연결 상태마다 행 락과 할 수 있는 일",
+                "columns": [
+                  "행 락",
+                  "다음 문장"
+                ],
+                "rows": [
+                  {
+                    "label": "idle",
+                    "cells": [
+                      "없음",
+                      {
+                        "text": "받음",
+                        "tone": "ok"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "idle in transaction",
+                    "cells": [
+                      {
+                        "text": "쥐고 있음",
+                        "tone": "bad"
+                      },
+                      {
+                        "text": "받음",
+                        "tone": "ok"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "idle in transaction (aborted)",
+                    "cells": [
+                      {
+                        "text": "풀림",
+                        "tone": "ok"
+                      },
+                      {
+                        "text": "25P02",
+                        "tone": "bad"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "text": "가장 찾기 어려운 것은 **롤백 없이 `release()`만 부른 경우**입니다. `pg`의 풀인 `pg-pool`은 돌려받은 연결에 열린 트랜잭션이 있는지 확인하지 않습니다. 트랜잭션이 열린 채로 풀에 들어가고, 다음 요청이 그 연결을 빌립니다."
+        },
+        {
+          "figure": {
+            "kind": "순서도",
+            "answers": "열린 채 돌려준 트랜잭션은 누가 끝낼까?",
+            "note": "세로 막대는 연결 1이 재고 행의 락을 쥔 동안입니다. 다음 주문은 다른 상품이고 재고를 고치지 않는다고 두었습니다.",
+            "diagram": {
+              "type": "sequence",
+              "label": "롤백 없이 돌려준 연결을 다음 주문이 이어서 쓰는 순서",
+              "actors": [
+                {
+                  "id": "a",
+                  "label": "실패한 주문"
+                },
+                {
+                  "id": "c",
+                  "label": "연결 1"
+                },
+                {
+                  "id": "b",
+                  "label": "다음 주문"
+                }
+              ],
+              "states": [
+                {
+                  "id": "commit",
+                  "label": "다음 주문이 커밋",
+                  "note": "남의 커밋이 실패한 주문의 재고 차감까지 확정합니다.",
+                  "events": [
+                    {
+                      "type": "message",
+                      "from": "a",
+                      "to": "c",
+                      "at": 0.2,
+                      "arrive": 0.6000000000000001,
+                      "label": "재고 1개 줄이기",
+                      "tone": "normal"
+                    },
+                    {
+                      "type": "band",
+                      "actor": "c",
+                      "at": 0.6,
+                      "until": 5,
+                      "tone": "warn"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "a",
+                      "at": 1,
+                      "label": "앱의 검사 실패",
+                      "tone": "bad"
+                    },
+                    {
+                      "type": "message",
+                      "from": "a",
+                      "to": "c",
+                      "at": 2.1,
+                      "arrive": 2.5,
+                      "label": "release()만",
+                      "tone": "bad"
+                    },
+                    {
+                      "type": "message",
+                      "from": "b",
+                      "to": "c",
+                      "at": 3,
+                      "arrive": 3.4,
+                      "label": "트랜잭션 시작",
+                      "tone": "warn"
+                    },
+                    {
+                      "type": "message",
+                      "from": "b",
+                      "to": "c",
+                      "at": 3.8,
+                      "arrive": 4.2,
+                      "label": "주문 저장",
+                      "tone": "normal"
+                    },
+                    {
+                      "type": "message",
+                      "from": "b",
+                      "to": "c",
+                      "at": 4.6,
+                      "arrive": 5,
+                      "label": "COMMIT",
+                      "tone": "normal"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "c",
+                      "at": 5.4,
+                      "label": "둘 다 커밋, 재고 9개",
+                      "tone": "bad"
+                    }
+                  ]
+                },
+                {
+                  "id": "rollback",
+                  "label": "다음 주문이 롤백",
+                  "note": "이번에는 우연히 맞습니다. 결과가 남의 요청에 달려 있습니다.",
+                  "events": [
+                    {
+                      "type": "message",
+                      "from": "a",
+                      "to": "c",
+                      "at": 0.2,
+                      "arrive": 0.6000000000000001,
+                      "label": "재고 1개 줄이기",
+                      "tone": "normal"
+                    },
+                    {
+                      "type": "band",
+                      "actor": "c",
+                      "at": 0.6,
+                      "until": 5,
+                      "tone": "warn"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "a",
+                      "at": 1,
+                      "label": "앱의 검사 실패",
+                      "tone": "bad"
+                    },
+                    {
+                      "type": "message",
+                      "from": "a",
+                      "to": "c",
+                      "at": 2.1,
+                      "arrive": 2.5,
+                      "label": "release()만",
+                      "tone": "bad"
+                    },
+                    {
+                      "type": "message",
+                      "from": "b",
+                      "to": "c",
+                      "at": 3,
+                      "arrive": 3.4,
+                      "label": "트랜잭션 시작",
+                      "tone": "warn"
+                    },
+                    {
+                      "type": "message",
+                      "from": "b",
+                      "to": "c",
+                      "at": 3.8,
+                      "arrive": 4.2,
+                      "label": "주문 저장",
+                      "tone": "normal"
+                    },
+                    {
+                      "type": "message",
+                      "from": "b",
+                      "to": "c",
+                      "at": 4.6,
+                      "arrive": 5,
+                      "label": "ROLLBACK",
+                      "tone": "normal"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "c",
+                      "at": 5.4,
+                      "label": "둘 다 취소, 재고 10개",
+                      "tone": "warn"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "이미 열린 트랜잭션에 `START TRANSACTION`을 보내면 PostgreSQL은 경고만 하고 넘어갑니다. **다음 주문이 커밋하면 실패한 주문이 줄인 재고도 함께 커밋되고, 롤백하면 함께 취소됩니다.** 트랜잭션 없이 문장 하나만 보낸 요청은 반대입니다. 성공을 받고도 그 변경이 **커밋되지 않은 채** 남습니다."
+        },
+        {
+          "text": "반대로 롤백만 하고 **`release()`를 빠뜨리면** 연결이 풀로 돌아오지 않습니다. 하나씩 줄다가 풀이 비면 다음 요청은 연결을 기다립니다. DB에서는 모두 `idle`이라 한가해 보입니다."
+        },
+        {
+          "experiment": {
+            "setup": "롤백과 반환을 빠뜨린 뒤 그 연결과 다음 요청을 봤습니다. 처음 두 줄의 다음 요청은 같은 재고를 고칩니다. 끝없이 기다리지 않게 `lock_timeout`을 두어 `55P03`으로 끝났습니다. 마지막 줄은 연결 5개인 풀(기본값 10개)에서 다섯 번 빠뜨린 뒤의 여섯 번째 요청입니다.",
+            "output": "빠뜨린 것\t그 연결\t다음 요청\n둘 다, 앱 오류\t열림, 락을 쥠\t기다리다 55P03\n둘 다, DB 오류\t중단됨, 락 없음\t바로 지나감\n롤백 빠뜨림\t열린 채 풀로\t커밋, 재고 9개\n반환 빠뜨림\t풀 밖에서 쉼\t풀에서 기다림",
+            "reading": "셋째 줄은 이 장의 처음과 증상이 같습니다. 실패한 주문의 재고가 줄었지만, 원인은 다른 연결이 아니라 남이 대신한 커밋입니다."
+          }
+        },
+        {
+          "text": "NestJS 문서는 완전히 제어할 수 있다며 `QueryRunner`를 권합니다. 이 책은 빠뜨릴 줄이 적은 **콜백을 기본으로** 권합니다."
+        },
+        {
+          "card": {
+            "term": "원래 오류의 전달",
+            "summary": "롤백까지 실패하면 어떤 오류를 받을까",
+            "body": [
+              "`transaction()`은 콜백에서 난 오류를 **그대로** 다시 던집니다. 롤백이 실패해도 처음 오류를 줍니다. 연결이 끊겨 롤백하지 못했다면 변경은 DB가 취소합니다. 연결이 살아 있는데 롤백만 실패했다면 취소됐다고 단정하지 않습니다.",
+              "DB가 낸 오류는 `QueryFailedError`로 감싸여 옵니다. `code`에 PostgreSQL의 오류 코드가 있습니다. `CHECK`처럼 제약을 어긴 오류라면 `driverError.constraint`에서 제약의 이름도 볼 수 있습니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "실패한 자리마다 부른 쪽은 무엇을 받을까?",
+              "note": "`transaction()`의 콜백에서 실패했을 때입니다.",
+              "diagram": {
+                "type": "table",
+                "label": "실패한 자리와 전달되는 오류",
+                "columns": [
+                  "받는 오류",
+                  "저장된 것"
+                ],
+                "rows": [
+                  {
+                    "label": "앱의 검사",
+                    "cells": [
+                      "던진 오류 그대로",
+                      "없음"
+                    ]
+                  },
+                  {
+                    "label": "DB의 거절",
+                    "cells": [
+                      "DB 오류를 감싼 것",
+                      "없음"
+                    ]
+                  },
+                  {
+                    "label": "앱 오류 뒤 연결도 끊김",
+                    "cells": [
+                      "앱의 오류",
+                      "없음"
+                    ]
+                  },
+                  {
+                    "label": "DB 오류를 삼킴",
+                    "cells": [
+                      {
+                        "text": "없음, 성공",
+                        "tone": "bad"
+                      },
+                      {
+                        "text": "없음",
+                        "tone": "bad"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "범위 밖으로 나간 문장을 찾습니다",
+      "blocks": [
+        {
+          "text": "원인은 셋입니다. 다른 연결로 나갔거나, 롤백보다 늦게 나갔거나, 열린 채 돌려준 트랜잭션을 남이 커밋했습니다. 닫지 않은 트랜잭션은 DB에서 바로 찾을 수 있습니다."
+        },
+        {
+          "code": {
+            "title": "열어 둔 채 쉬는 트랜잭션 찾기",
+            "source": "SELECT pid, state, xact_start,\n  clock_timestamp() - state_change\n    AS idle,\n  left(query, 60) AS last_query\nFROM pg_stat_activity\nWHERE state LIKE 'idle in transaction%'\n  AND state_change <\n      clock_timestamp() - interval '5 s'\nORDER BY state_change;"
+          }
+        },
+        {
+          "text": "짧은 트랜잭션도 문장 사이에서는 잠깐 쉬므로 5초가 넘게 쉰 것만 봅니다. 평소 트랜잭션보다 길게 잡습니다. 다른 사용자의 연결까지 보려면 `pg_read_all_stats` 권한이 필요합니다."
+        },
+        {
+          "steps": [
+            {
+              "symptom": "1. 실패한 주문만큼 어긋났는지 봅니다",
+              "look": "롤백한 주문의 시각과 상품을 골라, 그때 재고가 줄었는지 이력이나 DB 로그와 대조합니다.",
+              "judge": "실패한 주문과 짝이 맞으면 트랜잭션 밖으로 나간 문장이 유력합니다. 성공한 주문에서도 어긋나면 동시에 고치다 사라진 변경일 수 있으니 2장의 방법으로 봅니다."
+            },
+            {
+              "symptom": "2. 같은 연결인지 봅니다",
+              "look": "앞의 로거를 켜고, 실패한 주문의 요청 식별자로 `INSERT`와 재고 `UPDATE`를 찾아 연결 번호를 견줍니다.",
+              "judge": "번호가 다르면 다른 연결로 나간 것입니다. 같아도 끝이 아닙니다. 롤백보다 늦게 나갔을 수 있으니 3번으로 갑니다."
+            },
+            {
+              "symptom": "3. 롤백보다 늦은 문장이 있는지 봅니다",
+              "look": "보낸 SQL의 기록에서, `ROLLBACK` 다음에 같은 연결로 나간 문장 가운데 요청 식별자가 실패한 주문과 같은 것을 찾습니다.",
+              "judge": "있으면 이것이 원인입니다. 콜백 안의 `Promise.all`과 `await`가 없는 호출을 찾습니다. 식별자가 다르면 연결을 새로 빌린 다른 요청의 문장입니다."
+            },
+            {
+              "symptom": "4. 닫지 않은 트랜잭션이 있는지 봅니다",
+              "look": "위의 조회를 몇 초 간격으로 두 번 실행합니다.",
+              "judge": "같은 `pid`와 `xact_start`가 남으면 `last_query`를 보낸 코드를 찾아 롤백과 `release()`를 확인합니다. 트랜잭션 안에서 외부 호출을 기다리는 코드도 이렇게 보입니다. 0행이어도 열린 채 풀로 간 것은 다음 요청이 곧 끝내 잡히지 않습니다."
+            }
+          ]
+        },
+        {
+          "text": "다시 새지 않게 **일부러 실패시키는 시험**을 둡니다. 실패할 수 있는 자리마다 거기에서 실패하는 주문을 넣습니다. 첫 주문은 금액이 음수라 DB가, 둘째는 이미 쓴 쿠폰이라 앱이 거절합니다. **어떤 오류인지** 확인하고, 시작한 일이 **모두 끝나기를 기다린 뒤** 앞뒤의 값을 대조합니다. 바로 읽으면 늦게 커밋된 변경을 놓칠 수 있습니다."
+        },
+        {
+          "code": {
+            "title": "일부러 실패시키고 대조하기",
+            "source": "const read = () => db.query(\n  `SELECT product_id, quantity,\n    (SELECT count(*) FROM orders) AS o,\n    (SELECT count(*) FROM stock_log) AS l\n   FROM stock ORDER BY product_id`);\n// 두 서비스가 시작한 일을 모은다(node:test)\nconst calls = [mock.method(stock, 'take'),\n  mock.method(coupons, 'check')];\nconst settle = () => Promise.allSettled(\n  calls.flatMap(({ mock: { calls } }) =>\n    calls.map(({ result }) => result)));\n\nconst minus = {\n  code: '23514',\n  constraint: 'orders_total_amount_check',\n};\nconst failing = [\n  [[negativeOrder, item, 'NEW'], minus],\n  [[order, item, 'USED'],\n    { message: '이미 쓴 쿠폰' }],\n];\nfor (const [args, error] of failing) {\n  const before = await read();\n  await assert.rejects(\n    orders.place(...args), error);\n  await settle();\n  assert.deepEqual(await read(), before);\n}"
+          }
+        },
+        {
+          "text": "주입받은 Repository를 쓴 코드는 첫 주문에서, `Promise.all`로 보낸 코드는 둘째 주문에서 시험이 실패합니다. 둘째 주문이 없으면 `Promise.all`의 실수는 통과하고, 재고를 앞에 둔 코드는 이력까지 대조해야 잡힙니다. 서비스를 더하면 실패하는 주문과 테이블도 더합니다."
+        },
+        {
+          "text": "팀은 `transaction()` 콜백과 인자를 기본으로 골랐습니다. 주문이 부르는 서비스가 둘뿐이고, 코드 리뷰에서 `manager`가 보이는 편이 낫다고 봤습니다. 콜백 안의 `Promise.all`은 하나씩 `await`하게 바꿨습니다."
+        },
+        {
+          "text": "고친 뒤 두 주문을 다시 넣자 모두 거절됐고 재고는 10개 그대로였습니다. 이미 어긋난 재고는 따로 맞췄고, 실패시키는 시험은 배포 전 검사에 넣었습니다."
+        },
+        {
+          "text": "그런데 트랜잭션 안에서 `save()`를 부르면 TypeORM은 어떤 SQL을 보낼까요? 내가 바꾸지 않은 컬럼까지 고치는 일이 생깁니다. 12장에서 봅니다."
+        }
+      ]
+    }
+  ],
+  "practice": {
+    "question": "여러 변경을 한 트랜잭션에 넣는 방법을 고르는 상황입니다. 조건을 읽고 가장 알맞은 것을 골라 보세요.",
+    "options": [
+      {
+        "id": "callback",
+        "label": "`transaction()` 콜백과 인자"
+      },
+      {
+        "id": "runner",
+        "label": "`QueryRunner` 직접 다루기"
+      },
+      {
+        "id": "context",
+        "label": "요청 문맥으로 잇는 라이브러리"
+      },
+      {
+        "id": "single",
+        "label": "SQL 한 문장으로 합치기"
+      }
+    ],
+    "cases": [
+      {
+        "label": "새 주문 기능",
+        "conditions": [
+          "주문, 재고, 쿠폰 서비스가 함께 저장합니다.",
+          "저장 사이에 앱이 쿠폰의 조건을 검사합니다.",
+          "새 메서드 하나에서 시작하고 끝나며, 인자도 정할 수 있습니다.",
+          "빠뜨린 곳이 코드 리뷰에서 보여야 합니다."
+        ],
+        "judge": {
+          "callback": {
+            "fit": "best",
+            "why": "부르는 줄마다 `manager`가 보입니다. 커밋, 롤백, 반환은 TypeORM이 맡습니다."
+          },
+          "runner": {
+            "fit": "ok",
+            "why": "같은 연결로 묶을 수 있습니다. 시작과 끝이 한 함수라 정리를 손으로 적을 이유가 없습니다."
+          },
+          "context": {
+            "fit": "poor",
+            "why": "묶을 수는 있지만 부르는 줄에 트랜잭션이 드러나지 않습니다. 리뷰에서 보여야 한다는 조건에 어긋납니다."
+          },
+          "single": {
+            "fit": "poor",
+            "why": "저장 사이에 앱의 검사가 있어 한 문장으로 합치기 어렵습니다."
+          }
+        }
+      },
+      {
+        "label": "시험마다 롤백",
+        "conditions": [
+          "테스트(시험)가 시작되기 전의 함수에서 트랜잭션을 엽니다.",
+          "시험이 끝난 뒤의 다른 함수에서 늘 롤백합니다.",
+          "시험할 서비스는 `manager`를 인자로 받습니다."
+        ],
+        "judge": {
+          "callback": {
+            "fit": "poor",
+            "why": "콜백이 끝나면 트랜잭션도 끝납니다. 시작과 끝을 두 함수로 나눌 수 없습니다."
+          },
+          "runner": {
+            "fit": "best",
+            "why": "한 함수에서 열고 다른 함수에서 롤백하고 돌려줄 수 있습니다. 두 정리를 끝내는 함수 한 곳에 적습니다."
+          },
+          "context": {
+            "fit": "poor",
+            "why": "서비스가 이미 인자로 받으므로 문맥이 필요 없습니다. 시작과 끝이 나뉜 문제도 풀어 주지 않습니다."
+          },
+          "single": {
+            "fit": "poor",
+            "why": "시험마다 부르는 서비스와 SQL이 달라 한 문장으로 만들 수 없습니다."
+          }
+        }
+      },
+      {
+        "label": "오래된 코드",
+        "conditions": [
+          "저장하는 메서드가 수백 개이고 호출이 깊습니다.",
+          "이번 달에는 메서드의 인자를 바꿀 수 없습니다.",
+          "모든 저장 경로에 일부러 실패시키는 시험이 있습니다."
+        ],
+        "judge": {
+          "callback": {
+            "fit": "poor",
+            "why": "중간의 메서드에 모두 `manager`를 더해야 합니다. 인자를 바꿀 수 없다는 조건에 걸립니다."
+          },
+          "runner": {
+            "fit": "poor",
+            "why": "연결을 직접 쥐어도 안쪽 메서드까지 넘기려면 역시 인자가 필요합니다."
+          },
+          "context": {
+            "fit": "best",
+            "why": "인자를 바꾸지 않고 안쪽까지 같은 연결을 씁니다. 눈에 띄지 않는 빠진 곳은 이미 있는 실패 시험이 찾습니다."
+          },
+          "single": {
+            "fit": "poor",
+            "why": "수백 개 메서드의 변경을 SQL 한 문장으로 다시 쓸 수는 없습니다."
+          }
+        }
+      },
+      {
+        "label": "포인트 적립",
+        "conditions": [
+          "포인트를 더하고 같은 값을 이력에 넣습니다.",
+          "두 변경 사이에 앱이 계산하거나 확인할 것이 없습니다.",
+          "한 메서드가 두 SQL을 모두 보내며 DB와 오가는 횟수를 줄이려 합니다."
+        ],
+        "judge": {
+          "callback": {
+            "fit": "ok",
+            "why": "맞게 동작합니다. 시작, 두 변경, 커밋을 따로 보내 DB와 네 번 오갑니다."
+          },
+          "runner": {
+            "fit": "poor",
+            "why": "오가는 횟수는 콜백과 같고 정리할 것만 늘어납니다."
+          },
+          "context": {
+            "fit": "poor",
+            "why": "한 메서드 안의 일이라 멀리 이어 줄 것이 없습니다."
+          },
+          "single": {
+            "fit": "best",
+            "why": "한 번만 오가고 둘이 함께 저장되거나 함께 취소됩니다. 넘길 `manager`도 없습니다."
+          }
+        }
+      }
+    ],
+    "rule": "한 문장으로 끝낼 수 있나? 시작과 끝이 한 함수에 있나? 메서드의 인자를 바꿀 수 있나? 빠뜨린 곳을 코드와 시험 가운데 무엇으로 찾을 것인가?"
+  },
+  "explain": {
+    "prompt": "주문은 롤백됐는데 재고가 줄어든 까닭과 고치는 방법을 동료에게 설명해 보세요.",
+    "answer": "트랜잭션은 연결 하나에 묶입니다. 주입받은 Repository는 풀에서 다른 연결을 빌리므로, 콜백 안에서 불러도 재고의 변경은 따로 커밋됩니다. 콜백이 준 `manager`를 인자로 넘겨 같은 연결로 보내야 합니다. 그래도 `Promise.all`로 함께 보내면 한쪽이 실패해 롤백한 뒤에 남은 문장이 나가 커밋될 수 있으니 `await`로 하나씩 보냅니다. `QueryRunner`를 직접 열면 롤백과 `release()`를 모두 적고, 일부러 실패시키는 시험으로 남은 값이 없는지 확인합니다."
+  },
+  "sources": [
+    {
+      "title": "TypeORM: 트랜잭션(콜백의 manager만 쓰기, QueryRunner)",
+      "url": "https://typeorm.io/docs/transactions/",
+      "version": "2026-12-28 확인"
+    },
+    {
+      "title": "TypeORM 소스: transaction()의 커밋, 롤백, 반환과 withRepository()",
+      "url": "https://github.com/typeorm/typeorm/blob/1.1.4/packages/typeorm/src/entity-manager/EntityManager.ts",
+      "version": "1.1.4, 2026-12-28 확인"
+    },
+    {
+      "title": "TypeORM: 로거(SQL을 보낸 QueryRunner)",
+      "url": "https://typeorm.io/docs/logging/",
+      "version": "2026-12-28 확인"
+    },
+    {
+      "title": "NestJS: TypeORM 트랜잭션(QueryRunner와 콜백)",
+      "url": "https://docs.nestjs.com/data/typeorm",
+      "version": "2026-12-28 확인"
+    },
+    {
+      "title": "node-postgres: 트랜잭션과 pool.query",
+      "url": "https://node-postgres.com/features/transactions",
+      "version": "2026-12-28 확인"
+    },
+    {
+      "title": "node-postgres: 풀(기본 크기, 반환, 연결 대기)",
+      "url": "https://node-postgres.com/apis/pool",
+      "version": "2026-12-28 확인"
+    },
+    {
+      "title": "node-postgres 소스: 문장의 줄과 겹쳐 보낼 때의 경고",
+      "url": "https://github.com/brianc/node-postgres/blob/pg@8.23.1/packages/pg/lib/client.js",
+      "version": "8.23.1, 2026-12-28 확인"
+    },
+    {
+      "title": "pg-pool 소스: 연결을 빌리고 돌려받는 과정",
+      "url": "https://github.com/brianc/node-postgres/blob/pg-pool@3.14.0/packages/pg-pool/index.js",
+      "version": "3.14.0, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: BEGIN(자동 커밋, 이미 열린 트랜잭션의 경고)",
+      "url": "https://www.postgresql.org/docs/19/sql-begin.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: COMMIT(중단된 트랜잭션에서는 ROLLBACK)",
+      "url": "https://www.postgresql.org/docs/19/sql-commit.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: pg_stat_activity의 상태와 권한",
+      "url": "https://www.postgresql.org/docs/19/monitoring-stats.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: 락의 기다림과 데드락",
+      "url": "https://www.postgresql.org/docs/19/explicit-locking.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: lock_timeout",
+      "url": "https://www.postgresql.org/docs/19/runtime-config-client.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: WITH 안의 데이터 변경 문장",
+      "url": "https://www.postgresql.org/docs/19/queries-with.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: 오류 코드",
+      "url": "https://www.postgresql.org/docs/19/errcodes-appendix.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL 소스: 트랜잭션이 중단될 때 락을 푸는 순서",
+      "url": "https://github.com/postgres/postgres/blob/REL_19_0/src/backend/access/transam/xact.c",
+      "version": "REL_19_0, 2026-12-28 확인"
+    },
+    {
+      "title": "Node.js: AsyncLocalStorage",
+      "url": "https://nodejs.org/api/async_context.html",
+      "version": "2026-12-28 확인"
+    },
+    {
+      "title": "nestjs-cls: Transactional 플러그인",
+      "url": "https://papooch.github.io/nestjs-cls/plugins/available-plugins/transactional",
+      "version": "2026-12-28 확인"
+    },
+    {
+      "title": "typeorm-transactional(문맥을 담는 storageDriver)",
+      "url": "https://github.com/Aliheym/typeorm-transactional/tree/v0.6.1#storage-driver",
+      "version": "0.6.1, 2026-12-28 확인"
+    }
+  ]
+}

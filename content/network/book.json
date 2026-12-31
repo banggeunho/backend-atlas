@@ -1,5 +1,6 @@
 {
   "order": 1,
+  "shelf": "basics",
   "title": "네트워크와 통신",
   "path": [
     "브라우저",

@@ -24,6 +24,15 @@ test('없는 노드를 잇는 선과 없는 참여자를 찾아낸다', () => {
   assert.match(broken((c) => { c.animation.states[0].events[0].to = 'ghost'; }), /없는 참여자 ghost/);
 });
 
+test('개념 카드는 두 장부터 받고 한 장이면 거절한다', () => {
+  const keepCards = (limit) => (c) => {
+    let kept = 0;
+    c.sections.forEach((s) => { s.blocks = s.blocks.filter((b) => !b.card || (kept += 1) <= limit); });
+  };
+  assert.doesNotMatch(broken(keepCards(2)), /개념 카드/);
+  assert.match(broken(keepCards(1)), /개념 카드: 1개/);
+});
+
 test('화살표가 사라지는 상태 id를 거절한다', () => {
   assert.match(broken((c) => { c.animation.states[0].id = '502 배포'; }), /공백이 있음 "502 배포"/);
   assert.match(broken((c) => { delete c.animation.states[0].id; }), /상태 id가 비었거나/);

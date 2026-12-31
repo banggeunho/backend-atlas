@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readBooks } from '../src/content.mjs';
-import { drawOutput, drawPage, indexPage } from '../src/page.mjs';
+import { indexPage } from '../src/index-page.mjs';
+import { drawOutput, drawPage } from '../src/page.mjs';
 import { blocksOf, isTheory } from '../src/schema.mjs';
 import { outline, theory } from './theory-sample.mjs';
 
@@ -97,17 +98,20 @@ test('개념 정리는 질문으로 시작하고 정리로 끝난다', () => {
   assert.deepEqual(order, [...order].sort((a, b) => a - b));
 });
 
-test('책 목록은 개념 정리를 장과 나눠 보여 준다', () => {
-  const linux = books.find((b) => b.slug === 'linux');
-  const html = indexPage([theoryBook('linux/01-process-thread'), linux]);
-  assert.ok(html.indexOf('<h2>개념 정리</h2>') > html.indexOf('운영체제와 리눅스'));
-  assert.doesNotMatch(indexPage([linux]), /개념 정리/);
+const CONCEPTS = [{ id: 'concepts', title: '개념 정리', about: '이론을 차례로 봅니다.' }];
+
+test('첫 화면은 개념 정리를 제 묶음에 두고 주제 이름과 용어로 찾게 한다', () => {
+  const shelf = { ...theoryBook('linux/01-process-thread'), shelf: 'concepts' };
+  const html = indexPage([shelf], CONCEPTS);
+  assert.match(html, /id="shelf-concepts"[^>]*><h2>개념 정리<\/h2>/);
+  assert.match(html, new RegExp(`<span data-symptom hidden>${outline[0].topic}</span>`));
+  assert.ok(html.includes(shelf.chapters[0].terms[0].term));
 });
 
 const sampleHtml = (chapters) => {
   const linux = books.find((b) => b.slug === 'linux');
-  const shelf = { ...theoryBook('linux/01-process-thread'), ...(chapters && { chapters }) };
-  return { html: drawPage(shelf, shelf.chapters[0], { books: [linux, shelf] }), index: indexPage([linux, shelf]) };
+  const shelf = { ...theoryBook('linux/01-process-thread'), shelf: 'concepts', ...(chapters && { chapters }) };
+  return { html: drawPage(shelf, shelf.chapters[0], { books: [linux, shelf] }), index: indexPage([linux, shelf], CONCEPTS) };
 };
 
 test('개념 정리의 목차는 모두 있는 자리를 가리킨다', () => {

@@ -1,6 +1,7 @@
 {
   "order": 101,
   "title": "운영체제 개념",
+  "shelf": "concepts",
   "kind": "theory",
   "terms": "linux",
   "outline": [

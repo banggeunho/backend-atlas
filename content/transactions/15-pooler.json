@@ -1,0 +1,1593 @@
+{
+  "number": 15,
+  "title": "중계를 뒀더니 왜 남의 시간 제한에 걸릴까",
+  "symptom": "DB 연결을 줄이려고 PgBouncer를 두었습니다. 그 뒤로 통계 조회가 배치에만 걸어 둔 5초 제한으로 취소됩니다. 코드는 그대로입니다.",
+  "situation": {
+    "story": [
+      "한 쇼핑몰의 서버가 60대로 늘었습니다. 서버마다 풀을 1개로 줄여도 배포 중에는 120개가 필요해, DB가 받을 수 있는 97개를 넘습니다. 팀은 앱과 DB 사이에 연결 중계인 PgBouncer 1대를 두었습니다. 앱의 연결은 중계가 받고, DB에는 20개만 붙습니다.",
+      "연결 오류는 사라졌습니다. 그런데 관리 화면의 판매 통계가 가끔 `57014` 오류로 취소됐습니다. 보통 8초 걸리는 조회인데 5초에서 끊겼습니다. 이 조회에는 시간 제한을 둔 적이 없습니다.",
+      "5초는 상품 정보를 갱신하는 배치가 쓰는 값입니다. 배치는 연결을 맺은 뒤 `SET statement_timeout`으로 자기 문장에 제한을 겁니다. 그런데 며칠 뒤에는 이 배치의 문장 하나가 5초를 훌쩍 넘겨 돌고 있었습니다.",
+      "이 장에서는 중계가 연결을 어떻게 나눠 쓰는지 보고, 배치의 설정이 통계로 넘어간 순서를 따라갑니다. 그다음 시간 제한을 둘 자리를 고르고, RDS Proxy에서는 무엇이 다른지 봅니다."
+    ],
+    "facts": [
+      {
+        "label": "앱이 맺는 연결",
+        "value": "배포 중 120개"
+      },
+      {
+        "label": "DB에 붙는 연결",
+        "value": "20개"
+      },
+      {
+        "label": "배치의 시간 제한",
+        "value": "문장마다 5초"
+      },
+      {
+        "label": "통계 조회",
+        "value": "보통 8초, 제한 없음"
+      }
+    ]
+  },
+  "concepts": [
+    {
+      "term": "연결 중계",
+      "is": "앱과 DB 사이에서 앱의 연결을 많이 받고, 적은 수의 DB 연결을 돌려 쓰게 하는 프로그램입니다. connection pooler라고 부릅니다.",
+      "here": "앱의 120개를 받아 DB 연결 20개로 처리합니다."
+    },
+    {
+      "term": "PgBouncer",
+      "is": "PostgreSQL용 연결 중계입니다. DB 연결을 언제 돌려받을지 `pool_mode`로 정합니다.",
+      "here": "기본값인 세션 단위 대신 트랜잭션 단위로 두었습니다."
+    },
+    {
+      "term": "세션 상태",
+      "is": "커밋해도 DB 연결에 남아 있는 것입니다. `SET`으로 바꾼 설정, 임시 테이블, 세션 단위 advisory lock 등입니다.",
+      "here": "배치가 바꾼 `statement_timeout`입니다."
+    },
+    {
+      "term": "역할(role)",
+      "is": "PostgreSQL에 접속하는 계정입니다. 설정의 기본값을 걸어 두면, 그 역할로 맺은 연결은 처음부터 그 값을 받습니다.",
+      "here": "웹과 배치가 한 역할을 함께 썼습니다."
+    },
+    {
+      "term": "statement_timeout",
+      "is": "문장 하나가 실행될 수 있는 시간입니다. 넘으면 PostgreSQL이 그 문장을 `57014`로 취소합니다. 기본값 0은 제한이 없다는 뜻입니다.",
+      "here": "배치에만 5초로 걸려고 했습니다."
+    }
+  ],
+  "place": [
+    "커넥션 풀",
+    "트랜잭션"
+  ],
+  "animation": {
+    "type": "sequence",
+    "label": "배치가 건 시간 제한이 DB 연결에 남아 통계 조회를 취소하는 과정",
+    "actors": [
+      {
+        "id": "b",
+        "label": "배치"
+      },
+      {
+        "id": "x",
+        "label": "DB 연결 1"
+      },
+      {
+        "id": "y",
+        "label": "DB 연결 2"
+      },
+      {
+        "id": "s",
+        "label": "통계"
+      }
+    ],
+    "states": [
+      {
+        "id": "set",
+        "label": "SET으로 걸 때",
+        "captions": [
+          "배치가 제한을 5초로 바꿉니다. 이 설정은 배치가 아니라 DB 연결 1에 남습니다.",
+          "`SET`은 문장 하나가 트랜잭션이라, 끝나자마자 중계가 DB 연결 1을 돌려받습니다. 5초 제한은 그대로입니다.",
+          "통계가 DB 연결 1을 씁니다. 그사이 배치의 다음 문장은 DB 연결 2로 갑니다.",
+          "통계는 설정한 적 없는 5초에 걸려 취소됩니다. 배치는 제한 없이 계속 돕니다."
+        ],
+        "events": [
+          {
+            "type": "message",
+            "from": "b",
+            "to": "x",
+            "at": 0.2,
+            "arrive": 0.6,
+            "label": "SET 5초",
+            "tone": "normal",
+            "step": 1
+          },
+          {
+            "type": "mark",
+            "actor": "x",
+            "at": 1,
+            "label": "제한 5초",
+            "tone": "warn",
+            "step": 2
+          },
+          {
+            "type": "message",
+            "from": "s",
+            "to": "x",
+            "at": 1.8,
+            "arrive": 2.2,
+            "label": "8초 조회",
+            "tone": "normal",
+            "step": 3
+          },
+          {
+            "type": "message",
+            "from": "b",
+            "to": "y",
+            "at": 2.7,
+            "arrive": 3.1,
+            "label": "긴 갱신",
+            "tone": "normal",
+            "step": 3
+          },
+          {
+            "type": "message",
+            "from": "x",
+            "to": "s",
+            "at": 3.7,
+            "arrive": 4.1,
+            "label": "57014",
+            "tone": "bad",
+            "step": 4
+          },
+          {
+            "type": "band",
+            "actor": "y",
+            "at": 4.4,
+            "until": 5.6,
+            "label": "제한 없음",
+            "tone": "bad",
+            "step": 4
+          }
+        ]
+      },
+      {
+        "id": "role",
+        "label": "역할에 걸 때",
+        "captions": [
+          "배치는 배치 역할로 붙습니다. DB 연결 1은 이 역할로 만든 것이라 처음부터 5초입니다.",
+          "통계는 웹 역할로 붙습니다. 역할이 다르면 DB 연결도 따로입니다.",
+          "통계는 필요한 제한을 자기 트랜잭션 안에서만 늘리고 끝까지 실행합니다.",
+          "배치의 다음 문장도 배치 역할의 연결로만 갑니다. 5초 제한이 그대로 걸립니다."
+        ],
+        "events": [
+          {
+            "type": "message",
+            "from": "b",
+            "to": "x",
+            "at": 0.2,
+            "arrive": 0.6,
+            "label": "갱신",
+            "tone": "normal",
+            "step": 1
+          },
+          {
+            "type": "mark",
+            "actor": "x",
+            "at": 1,
+            "label": "늘 5초",
+            "tone": "ok",
+            "step": 1
+          },
+          {
+            "type": "message",
+            "from": "s",
+            "to": "y",
+            "at": 1.8,
+            "arrive": 2.2,
+            "label": "8초 조회",
+            "tone": "normal",
+            "step": 2
+          },
+          {
+            "type": "message",
+            "from": "y",
+            "to": "s",
+            "at": 2.8,
+            "arrive": 3.2,
+            "label": "결과",
+            "tone": "ok",
+            "step": 3
+          },
+          {
+            "type": "message",
+            "from": "b",
+            "to": "x",
+            "at": 3.7,
+            "arrive": 4.1,
+            "label": "긴 갱신",
+            "tone": "normal",
+            "step": 4
+          },
+          {
+            "type": "message",
+            "from": "x",
+            "to": "b",
+            "at": 4.6,
+            "arrive": 5,
+            "label": "57014",
+            "tone": "ok",
+            "step": 4
+          }
+        ]
+      }
+    ]
+  },
+  "conclusion": "트랜잭션 단위의 중계 뒤에서는 연결에 설정을 남기지 말고, 시간 제한은 역할에 걸거나 `SET LOCAL`로 트랜잭션 안에 가둡니다.",
+  "predict": {
+    "question": "배치가 중계를 거쳐 `SET statement_timeout = '5s'`를 실행하고 연결을 끊었습니다. 그 뒤 웹 서버가 같은 역할로 중계에 새로 붙었습니다. 웹 서버의 시간 제한은 어떻게 될까요?",
+    "options": [
+      {
+        "text": "제한이 없다. 새로 맺은 연결이다",
+        "why": "새로 맺은 것은 앱과 중계 사이의 연결입니다. 중계와 DB 사이의 연결은 배치가 쓰던 것일 수 있습니다."
+      },
+      {
+        "text": "5초일 수 있다",
+        "correct": true,
+        "why": "설정은 DB 연결에 남습니다. 배치가 떠나도 중계는 그 DB 연결을 닫지 않고 다음 요청에 내줍니다."
+      },
+      {
+        "text": "연결이 거절된다",
+        "why": "거절되는 것은 `statement_timeout`을 연결 설정에 담아 보냈을 때입니다. 여기서는 아무 설정도 보내지 않았습니다."
+      }
+    ]
+  },
+  "sections": [
+    {
+      "title": "트랜잭션이 끝나면 연결을 돌려줍니다",
+      "blocks": [
+        {
+          "text": "앱이 중계에 맺은 연결은 대부분 쉬고 있습니다. 요청을 받았을 때만 짧게 트랜잭션을 실행합니다. 그래서 중계는 앱의 연결마다 DB 연결을 하나씩 붙이지 않고, **실행할 것이 있을 때만** 빌려줍니다. 언제 돌려받을지는 `pool_mode`가 정합니다."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "DB 연결을 언제 돌려받을까?",
+            "note": "아래로 갈수록 연결을 자주 돌려받고, 쓸 수 없는 기능이 늘어납니다. 기본값은 세션 단위입니다.",
+            "diagram": {
+              "type": "table",
+              "label": "PgBouncer가 연결을 나누는 단위 셋",
+              "columns": [
+                "돌려받는 때",
+                "못 쓰는 것"
+              ],
+              "rows": [
+                {
+                  "label": "세션",
+                  "cells": [
+                    "앱이 끊을 때",
+                    {
+                      "text": "없음",
+                      "tone": "ok"
+                    }
+                  ]
+                },
+                {
+                  "label": "트랜잭션",
+                  "cells": [
+                    "커밋이나 롤백 뒤",
+                    {
+                      "text": "커밋 뒤에도 남는 세션 상태",
+                      "tone": "warn"
+                    }
+                  ]
+                },
+                {
+                  "label": "문장",
+                  "cells": [
+                    "문장이 끝날 때마다",
+                    {
+                      "text": "여러 문장의 트랜잭션까지",
+                      "tone": "bad"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "세션 단위로는 이 팀의 문제가 풀리지 않습니다. 앱의 풀은 연결을 끊지 않고 오래 쥐므로, DB 연결도 앱의 연결만큼 필요합니다. 그렇다고 문장 단위로 두면 주문과 재고를 한 트랜잭션으로 묶지 못합니다. 그래서 보통 **트랜잭션 단위**를 씁니다."
+        },
+        {
+          "code": {
+            "title": "PgBouncer 설정에서 바꾼 값",
+            "source": "[databases]\nshop = host=db.internal port=5432\n\n[pgbouncer]\npool_mode = transaction\ndefault_pool_size = 20\nmax_client_conn = 500"
+          }
+        },
+        {
+          "text": "`default_pool_size`는 역할과 DB의 짝마다 DB에 여는 연결의 상한이고 기본값도 20입니다. 이 팀은 아직 역할이 하나입니다. `max_client_conn`은 앱에서 받는 연결의 수입니다. 기본값 100으로는 배포 중의 120개를 다 받지 못해 늘렸습니다. 앱은 DB 대신 중계의 주소로 붙습니다."
+        },
+        {
+          "figure": {
+            "kind": "트래픽 흐름도",
+            "answers": "앱 셋이 DB 연결 둘을 어떻게 나눠 쓸까?",
+            "note": "앱 A, B, C는 앱이 중계에 맺은 연결 셋입니다. C가 요청을 실행하려는 순간이고, DB 연결은 2개뿐입니다.",
+            "diagram": {
+              "type": "flow",
+              "label": "세션 단위와 트랜잭션 단위에서 앱의 연결이 DB 연결에 배정되는 모습",
+              "nodes": [
+                {
+                  "id": "a",
+                  "label": "앱 A",
+                  "col": 0,
+                  "row": 0
+                },
+                {
+                  "id": "b",
+                  "label": "앱 B",
+                  "col": 1,
+                  "row": 0
+                },
+                {
+                  "id": "c",
+                  "label": "앱 C",
+                  "col": 2,
+                  "row": 0
+                },
+                {
+                  "id": "p",
+                  "label": "중계",
+                  "col": 1,
+                  "row": 1
+                },
+                {
+                  "id": "x",
+                  "label": "DB 연결 1",
+                  "col": 0.5,
+                  "row": 2
+                },
+                {
+                  "id": "y",
+                  "label": "DB 연결 2",
+                  "col": 1.5,
+                  "row": 2
+                }
+              ],
+              "edges": [
+                {
+                  "id": "ap",
+                  "from": "a",
+                  "to": "p"
+                },
+                {
+                  "id": "bp",
+                  "from": "b",
+                  "to": "p"
+                },
+                {
+                  "id": "cp",
+                  "from": "c",
+                  "to": "p"
+                },
+                {
+                  "id": "px",
+                  "from": "p",
+                  "to": "x"
+                },
+                {
+                  "id": "py",
+                  "from": "p",
+                  "to": "y"
+                }
+              ],
+              "states": [
+                {
+                  "id": "session",
+                  "label": "세션 단위",
+                  "note": "A와 B는 쉬는 중에도 DB 연결을 하나씩 차지합니다. C는 둘 가운데 하나가 연결을 끊을 때까지 기다립니다.",
+                  "nodes": {
+                    "a": {
+                      "sub": "쉬는 중"
+                    },
+                    "b": {
+                      "sub": "쉬는 중"
+                    },
+                    "c": {
+                      "tone": "bad",
+                      "sub": "기다림"
+                    },
+                    "x": {
+                      "tone": "warn",
+                      "sub": "A의 것"
+                    },
+                    "y": {
+                      "tone": "warn",
+                      "sub": "B의 것"
+                    }
+                  },
+                  "edges": {
+                    "cp": {
+                      "tone": "bad",
+                      "blocked": true
+                    },
+                    "px": {
+                      "tone": "warn"
+                    },
+                    "py": {
+                      "tone": "warn"
+                    }
+                  }
+                },
+                {
+                  "id": "tx",
+                  "label": "트랜잭션 단위",
+                  "note": "A는 커밋하면서 DB 연결 1을 돌려줬습니다. C가 그 연결을 받습니다. A의 다음 트랜잭션은 다른 연결로 갈 수 있습니다.",
+                  "nodes": {
+                    "a": {
+                      "sub": "커밋함"
+                    },
+                    "b": {
+                      "sub": "실행 중"
+                    },
+                    "c": {
+                      "tone": "ok",
+                      "sub": "실행 중"
+                    },
+                    "x": {
+                      "tone": "ok",
+                      "sub": "A 다음에 C"
+                    },
+                    "y": {
+                      "sub": "B가 쓰는 중"
+                    }
+                  },
+                  "edges": {
+                    "ap": {
+                      "tone": "muted"
+                    },
+                    "cp": {
+                      "tone": "ok"
+                    },
+                    "px": {
+                      "tone": "ok"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "앱의 연결 20개가 DB 연결 2개를 나눠 쓰게 했더니 트랜잭션 20개가 모두 끝났습니다. 트랜잭션 **하나** 안에서는 늘 같은 DB 연결을 쓰므로 행 락도 롤백도 그대로 동작합니다. 바뀌는 것은 트랜잭션과 트랜잭션 **사이**입니다."
+        },
+        {
+          "myth": {
+            "wrong": "중계를 두면 DB가 더 많이 처리한다.",
+            "right": "줄어드는 것은 DB에 붙는 연결의 수입니다. 느린 쿼리는 그대로 느리고, 같은 행을 고치는 주문은 그대로 하나씩 지나갑니다."
+          }
+        }
+      ]
+    },
+    {
+      "title": "`SET`은 앱이 아니라 DB 연결에 남습니다",
+      "blocks": [
+        {
+          "text": "`SET`이 바꾸는 것은 PostgreSQL의 세션, 곧 **DB 연결의 설정**입니다. 앱이 DB에 직접 붙어 있을 때는 내 연결과 DB 연결이 하나였으므로 구별할 필요가 없었습니다. 중계를 두면 둘이 갈라집니다. DB 연결이 하나뿐일 때부터 따라가 봅니다."
+        },
+        {
+          "text": "`BEGIN` 없이 한 문장만 보내면 **그 하나가 트랜잭션**입니다(0장). 배치가 `SET`만 따로 보내면, 그 문장이 끝나는 순간 트랜잭션도 끝나 중계가 DB 연결을 돌려받습니다. 다음 문장은 어느 DB 연결로 갈지 알 수 없습니다. `BEGIN` 안에서 `SET`을 해도 커밋하면 역시 남습니다."
+        },
+        {
+          "figure": {
+            "kind": "순서도",
+            "answers": "배치가 떠난 뒤에는 괜찮아질까?",
+            "note": "중계 뒤에 DB 연결이 하나만 있습니다. 통계와 웹은 아무 설정도 하지 않았습니다.",
+            "diagram": {
+              "type": "sequence",
+              "label": "배치가 남긴 설정이 뒤에 온 요청에 적용되는 순서",
+              "actors": [
+                {
+                  "id": "b",
+                  "label": "배치"
+                },
+                {
+                  "id": "d",
+                  "label": "DB 연결"
+                },
+                {
+                  "id": "s",
+                  "label": "통계, 웹"
+                }
+              ],
+              "states": [
+                {
+                  "id": "set",
+                  "label": "SET",
+                  "note": "배치가 연결을 끊어도 중계는 DB 연결을 닫지 않습니다. 새로 붙은 웹까지 5초를 받습니다.",
+                  "events": [
+                    {
+                      "type": "message",
+                      "from": "b",
+                      "to": "d",
+                      "at": 0.2,
+                      "arrive": 0.6,
+                      "label": "SET 5초",
+                      "tone": "normal"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "d",
+                      "at": 1,
+                      "label": "제한 5초",
+                      "tone": "warn"
+                    },
+                    {
+                      "type": "message",
+                      "from": "s",
+                      "to": "d",
+                      "at": 1.8,
+                      "arrive": 2.2,
+                      "label": "통계 조회",
+                      "tone": "normal"
+                    },
+                    {
+                      "type": "message",
+                      "from": "d",
+                      "to": "s",
+                      "at": 2.6,
+                      "arrive": 3,
+                      "label": "5초에 취소",
+                      "tone": "bad"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "b",
+                      "at": 3.3,
+                      "label": "연결 끊음",
+                      "tone": "muted"
+                    },
+                    {
+                      "type": "message",
+                      "from": "s",
+                      "to": "d",
+                      "at": 4,
+                      "arrive": 4.4,
+                      "label": "새로 붙은 웹",
+                      "tone": "normal"
+                    },
+                    {
+                      "type": "message",
+                      "from": "d",
+                      "to": "s",
+                      "at": 4.8,
+                      "arrive": 5.2,
+                      "label": "역시 5초",
+                      "tone": "bad"
+                    }
+                  ]
+                },
+                {
+                  "id": "local",
+                  "label": "SET LOCAL",
+                  "note": "트랜잭션이 끝나면 PostgreSQL이 값을 되돌립니다. 연결을 돌려줄 때는 남은 것이 없습니다.",
+                  "events": [
+                    {
+                      "type": "message",
+                      "from": "b",
+                      "to": "d",
+                      "at": 0.2,
+                      "arrive": 0.6,
+                      "label": "BEGIN",
+                      "tone": "normal"
+                    },
+                    {
+                      "type": "message",
+                      "from": "b",
+                      "to": "d",
+                      "at": 0.9,
+                      "arrive": 1.3,
+                      "label": "SET LOCAL 5초",
+                      "tone": "normal"
+                    },
+                    {
+                      "type": "band",
+                      "actor": "d",
+                      "at": 1.4,
+                      "until": 2.6,
+                      "label": "제한 5초",
+                      "tone": "warn"
+                    },
+                    {
+                      "type": "message",
+                      "from": "b",
+                      "to": "d",
+                      "at": 2.6,
+                      "arrive": 3,
+                      "label": "COMMIT",
+                      "tone": "normal"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "d",
+                      "at": 3.3,
+                      "label": "제한 0",
+                      "tone": "ok"
+                    },
+                    {
+                      "type": "message",
+                      "from": "s",
+                      "to": "d",
+                      "at": 4,
+                      "arrive": 4.4,
+                      "label": "통계 조회",
+                      "tone": "normal"
+                    },
+                    {
+                      "type": "message",
+                      "from": "d",
+                      "to": "s",
+                      "at": 4.8,
+                      "arrive": 5.2,
+                      "label": "끝까지 실행",
+                      "tone": "ok"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "DB 연결이 둘이면 반대쪽 문제도 생깁니다. 배치가 DB 연결 1에 5초를 걸고 돌려준 뒤 통계가 그 연결을 쓰고 있으면, 배치의 다음 문장은 DB 연결 2에서 실행됩니다. 거기에는 5초가 없습니다. **건 쪽은 잃고, 걸지 않은 쪽이 받습니다.**"
+        },
+        {
+          "experiment": {
+            "setup": "PgBouncer 1.26.2를 트랜잭션 단위로 두고 A만 `SET statement_timeout = '1s'`를 실행했습니다. 그 뒤 저마다 제한을 확인하고 1.5초 걸리는 조회를 보냈습니다. B와 C는 DB 연결 1개, 마지막 줄은 2개로 봤습니다. `default_pool_size`의 기본값은 20입니다.",
+            "output": "누가\tstatement_timeout\t1.5초 조회\nB, A가 설정하기 전\t0\t끝남\nB, A가 설정한 뒤\t1s\t57014\nC, A가 떠난 뒤 새로 붙음\t1s\t57014\nA, 다른 DB 연결을 받음\t0\t끝남",
+            "reading": "설정하지 않은 B와 C가 1초에 취소됐고, 설정한 A는 제한 없이 끝까지 돌았습니다. 상황의 통계와 배치에서 일어난 일이 이 둘입니다."
+          }
+        },
+        {
+          "text": "어느 DB 연결을 받는지는 그때그때 다르므로 증상도 가끔만 나타납니다. DB 연결 20개 가운데 몇 개에 5초가 남았는지에 따라 통계는 어떤 날은 되고 어떤 날은 취소됩니다. 배치가 도는 시간과 맞지 않아 원인을 찾기도 어렵습니다."
+        },
+        {
+          "text": "`SET LOCAL`은 트랜잭션이 끝나면 되돌아갑니다. 커밋해도 롤백해도 그렇습니다. `set_config(이름, 값, true)`도 같습니다. 이렇게 **트랜잭션 안에 가두면** 돌려준 연결에 남지 않습니다. 트랜잭션 밖에서 실행한 `SET LOCAL`은 경고만 내고 아무 효과가 없습니다."
+        },
+        {
+          "text": "모든 `SET`이 새는 것은 아닙니다. `TimeZone`, `client_encoding`, `application_name`처럼 바뀔 때마다 PostgreSQL이 알려 주는 설정은 PgBouncer가 앱마다 기억했다가 맞춰 줍니다. A가 `TimeZone`을 바꿔도 B의 값은 그대로였습니다. `statement_timeout`은 알려 주지 않는 설정입니다."
+        },
+        {
+          "myth": {
+            "wrong": "`SET`은 내 요청이 끝나면 사라진다.",
+            "right": "`SET`은 커밋한 뒤에도 DB 연결이 닫힐 때까지 남습니다. 트랜잭션과 함께 사라지는 것은 `SET LOCAL`입니다. 롤백하면 그 트랜잭션에서 실행한 `SET`도 취소됩니다."
+          }
+        },
+        {
+          "card": {
+            "term": "돌려받을 때 지우면 되지 않나",
+            "summary": "중계가 연결을 초기화하게 만드는 설정",
+            "body": [
+              "PgBouncer에는 돌려받은 DB 연결을 초기화하는 설정(`server_reset_query`)이 있습니다. 기본으로는 세션 단위에서만 실행합니다. 트랜잭션 단위에서도 실행하게 하는 설정은 `server_reset_query_always`입니다.",
+              "이것을 켜자 A가 건 1초는 B에게 넘어가지 않았습니다. 그런데 **A도 바로 다음 문장에서 1초를 잃었습니다.** 새는 것은 막지만 배치에 제한을 거는 일은 여전히 되지 않습니다. 공식 문서도 세션 기능을 쓰는 앱을 고치기 전의 임시방편으로 소개합니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "초기화를 켜면 누가 1초를 받을까?",
+              "note": "A가 `SET statement_timeout = '1s'`를 실행한 뒤입니다. 트랜잭션 단위이고 DB 연결은 1개입니다.",
+              "diagram": {
+                "type": "table",
+                "label": "초기화 설정에 따라 두 앱에 적용된 제한",
+                "columns": [
+                  "A의 다음 문장",
+                  "B의 문장"
+                ],
+                "rows": [
+                  {
+                    "label": "기본값",
+                    "cells": [
+                      "1s",
+                      {
+                        "text": "1s",
+                        "tone": "bad"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "초기화를 켬",
+                    "cells": [
+                      {
+                        "text": "0",
+                        "tone": "warn"
+                      },
+                      {
+                        "text": "0",
+                        "tone": "ok"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "연결 설정으로 옮기면 거절당합니다",
+      "blocks": [
+        {
+          "text": "팀은 배치에서 `SET`을 지우고 `pg`의 연결 설정으로 옮겨 봤습니다. DB에 직접 붙을 때 흔히 쓰는 방법입니다. 연결을 맺을 때마다 적용되니 새지 않으리라고 봤습니다."
+        },
+        {
+          "code": {
+            "title": "중계를 거치면 거절되는 설정",
+            "source": "new DataSource({\n  type: 'postgres',\n  url: process.env.DATABASE_URL,\n  extra: { statement_timeout: 5000 },\n});"
+          }
+        },
+        {
+          "text": "배치는 시작하지 못했습니다. `pg`는 이 값을 **연결을 맺는 첫 메시지에 담아** 보냅니다. PgBouncer는 자기가 앱마다 맞춰 줄 수 있는 설정만 받고, 나머지는 `08P01`과 `unsupported startup parameter: statement_timeout`으로 거절합니다. 받아 놓고 지키지 못하는 것보다 낫습니다."
+        },
+        {
+          "text": "`lock_timeout`과 `idle_in_transaction_session_timeout`도, 같은 값을 연결 문자열의 `options`에 담은 것도 거절됩니다. 검색하면 PgBouncer 설정에 `ignore_startup_parameters`를 넣으라는 답이 많이 나옵니다. 넣으면 연결은 됩니다. 제한도 걸리는지 봅니다."
+        },
+        {
+          "text": "다른 방법으로 역할에 거는 것도 함께 견줍니다. PostgreSQL은 접속하는 계정을 **역할**이라고 부르고, 역할마다 설정의 기본값을 둘 수 있습니다."
+        },
+        {
+          "experiment": {
+            "setup": "배치가 1초 제한을 거는 방법을 바꿔 가며 연결하고, 1.5초 걸리는 조회를 보냈습니다. 중계는 트랜잭션 단위이고 DB 연결은 1개입니다. 셋째 줄은 `ignore_startup_parameters`에 `statement_timeout`을 넣었습니다. `pg` 8.23.1을 썼습니다.",
+            "output": "방법\t연결\t적용된 제한\t1.5초 조회\n연결 설정, DB에 직접\t됨\t1s\t57014\n연결 설정, 중계를 거침\t08P01\t-\t-\n연결 설정, 무시하게 둠\t됨\t0\t끝남\n역할에 걸고 바로\t됨\t0\t끝남\n역할에 걸고 새로 만든 뒤\t됨\t1s\t57014",
+            "reading": "`ignore_startup_parameters`는 이름대로 앱이 보낸 값을 무시합니다. 오류가 사라진 대신 제한도 사라졌습니다. 역할에 건 값은 DB 연결을 새로 만든 뒤부터 적용됐습니다. 거는 방법은 다음 절에서 봅니다."
+          }
+        },
+        {
+          "text": "무시된다고 늘 0이 되는 것은 아닙니다. 역할이나 DB에 정한 값이 있으면 그 값이, 없으면 서버의 기본값이 적용됩니다. 역할에 1초를 걸어 두고 앱에서 3초를 보냈더니 1초가 적용됐습니다. 어느 쪽이든 **앱이 보낸 값은 쓰이지 않습니다.**"
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "시간 제한을 어디에 둘까?",
+            "note": "트랜잭션 단위의 PgBouncer를 거칠 때입니다.",
+            "diagram": {
+              "type": "table",
+              "label": "중계를 거칠 때 시간 제한을 거는 방법과 결과",
+              "columns": [
+                "결과",
+                "쓸 곳"
+              ],
+              "rows": [
+                {
+                  "label": "SET",
+                  "cells": [
+                    {
+                      "text": "남에게 새고 나는 잃음",
+                      "tone": "bad"
+                    },
+                    "쓰지 않음"
+                  ]
+                },
+                {
+                  "label": "ignore_ startup_ parameters",
+                  "cells": [
+                    {
+                      "text": "조용히 무시됨",
+                      "tone": "bad"
+                    },
+                    "제한을 거는 데는 쓰지 않음"
+                  ]
+                },
+                {
+                  "label": "track_extra_ parameters",
+                  "cells": [
+                    {
+                      "text": "다른 앱의 값이 적용될 수 있음",
+                      "tone": "bad"
+                    },
+                    "권하지 않음"
+                  ]
+                },
+                {
+                  "label": "ALTER ROLE",
+                  "cells": [
+                    {
+                      "text": "새 DB 연결에 적용됨",
+                      "tone": "ok"
+                    },
+                    "웹, 배치처럼 일마다"
+                  ]
+                },
+                {
+                  "label": "SET LOCAL",
+                  "cells": [
+                    {
+                      "text": "그 트랜잭션에만",
+                      "tone": "ok"
+                    },
+                    "하나만 다를 때"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "`track_extra_parameters`는 앱마다 기억할 설정을 더하는 옵션입니다. 그런데 PostgreSQL이 `statement_timeout`의 변경을 알려 주지 않아, PgBouncer가 기억한 값과 DB 연결의 실제 값이 어긋날 수 있습니다. 1초와 2초를 보낸 두 앱을 번갈아 실행하자 1초를 보낸 쪽에 2초가 적용됐습니다."
+        }
+      ]
+    },
+    {
+      "title": "시간 제한은 역할에 겁니다",
+      "blocks": [
+        {
+          "text": "역할에 건 값은 PostgreSQL이 그 역할로 **DB 연결을 만들 때** 적용합니다. 중계가 어느 연결을 내주든 처음부터 그 값입니다. 앱이 보낼 것도, 중계가 기억할 것도 없습니다. 대신 한 역할의 연결은 모두 같은 값이므로 **제한이 다른 일은 역할을 나눕니다.**"
+        },
+        {
+          "code": {
+            "title": "웹과 배치의 역할에 제한 걸기",
+            "source": "ALTER ROLE shop_app\n  SET statement_timeout = '3s';\nALTER ROLE shop_batch\n  SET statement_timeout = '5s';"
+          }
+        },
+        {
+          "text": "실행한 뒤에도 이미 있던 DB 연결은 옛 값 그대로입니다. 앱을 다시 띄워도 중계가 옛 DB 연결을 내주면 마찬가지입니다. 그래서 DB 연결을 새로 만들게 합니다."
+        },
+        {
+          "text": "PgBouncer에는 `pgbouncer`라는 **관리용 DB**가 있습니다. `psql`로 중계의 주소와 이 이름에 붙으면 관리 명령을 보낼 수 있습니다. `RECONNECT`에 DB의 이름을 주면 그 DB의 연결만 새로 만듭니다. 쓰는 중인 연결은 돌려받은 뒤에 닫으므로, 옛 연결이 모두 닫힐 때까지 `WAIT_CLOSE`로 기다립니다."
+        },
+        {
+          "code": {
+            "title": "관리용 DB에서 연결 새로 만들기",
+            "source": "RECONNECT shop;\nWAIT_CLOSE shop;"
+          }
+        },
+        {
+          "text": "배치에 남아 있던 `SET`은 지웁니다. 역할에 걸어도 누군가 `SET`을 실행하면 그 연결의 값은 다시 바뀝니다. 8초 걸리는 통계는 웹 역할의 3초보다 길어야 하므로, 이 트랜잭션에서만 늘립니다."
+        },
+        {
+          "code": {
+            "title": "이 트랜잭션에서만 제한 늘리기",
+            "source": "await db.transaction(async (manager) => {\n  await manager.query(\n    \"SET LOCAL statement_timeout = '30s'\",\n  );\n  return manager.query(salesReport);\n});"
+          }
+        },
+        {
+          "figure": {
+            "kind": "구성도",
+            "answers": "역할을 나누면 DB의 연결은 몇 개가 될까?",
+            "note": "중계는 1대이고 `default_pool_size`는 20입니다. DB가 받을 수 있는 수는 97개입니다.",
+            "diagram": {
+              "type": "flow",
+              "label": "역할을 나누기 전과 뒤에 PgBouncer가 DB에 여는 연결",
+              "nodes": [
+                {
+                  "id": "w",
+                  "label": "웹",
+                  "col": 0,
+                  "row": 0
+                },
+                {
+                  "id": "b",
+                  "label": "배치",
+                  "col": 1,
+                  "row": 0
+                },
+                {
+                  "id": "p",
+                  "label": "shop_app",
+                  "col": 0,
+                  "row": 1
+                },
+                {
+                  "id": "q",
+                  "label": "shop_batch",
+                  "col": 1,
+                  "row": 1
+                },
+                {
+                  "id": "d",
+                  "label": "DB",
+                  "col": 0.5,
+                  "row": 2
+                }
+              ],
+              "edges": [
+                {
+                  "id": "wp",
+                  "from": "w",
+                  "to": "p"
+                },
+                {
+                  "id": "bp",
+                  "from": "b",
+                  "to": "p"
+                },
+                {
+                  "id": "bq",
+                  "from": "b",
+                  "to": "q"
+                },
+                {
+                  "id": "pd",
+                  "from": "p",
+                  "to": "d"
+                },
+                {
+                  "id": "qd",
+                  "from": "q",
+                  "to": "d"
+                }
+              ],
+              "states": [
+                {
+                  "id": "one",
+                  "label": "한 역할",
+                  "note": "웹과 배치가 같은 DB 연결을 돌려 씁니다. 한쪽이 남긴 설정을 다른 쪽이 받습니다.",
+                  "nodes": {
+                    "p": {
+                      "tone": "bad",
+                      "sub": "섞어 씀"
+                    },
+                    "q": {
+                      "tone": "muted",
+                      "sub": "없음"
+                    },
+                    "d": {
+                      "sub": "최대 20개"
+                    }
+                  },
+                  "edges": {
+                    "bp": {
+                      "tone": "warn"
+                    },
+                    "bq": {
+                      "tone": "muted"
+                    },
+                    "qd": {
+                      "tone": "muted"
+                    },
+                    "pd": {
+                      "label": "20개"
+                    }
+                  }
+                },
+                {
+                  "id": "two",
+                  "label": "역할을 나눔",
+                  "note": "중계 안의 풀이 역할마다 따로 생깁니다. 섞이지 않는 대신 DB 연결은 최대 40개로 늘어납니다.",
+                  "nodes": {
+                    "p": {
+                      "tone": "ok",
+                      "sub": "3초"
+                    },
+                    "q": {
+                      "tone": "ok",
+                      "sub": "5초"
+                    },
+                    "d": {
+                      "tone": "warn",
+                      "sub": "최대 40개"
+                    }
+                  },
+                  "edges": {
+                    "wp": {
+                      "tone": "ok"
+                    },
+                    "bp": {
+                      "tone": "muted",
+                      "blocked": true
+                    },
+                    "bq": {
+                      "tone": "ok"
+                    },
+                    "pd": {
+                      "label": "20개"
+                    },
+                    "qd": {
+                      "label": "20개"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "PgBouncer의 풀은 **역할과 DB의 짝마다** 따로입니다(`[databases]`에 `user`를 적어 접속 역할을 하나로 고정하지 않았을 때). 풀 크기를 2로 두고 두 역할로 세 건씩 보냈더니 DB 연결이 2개씩, 모두 4개 생겼습니다. 역할을 나눌 때마다 14장의 합을 다시 냅니다. 이 팀은 40개여도 97개 안이라 그대로 두었습니다."
+        },
+        {
+          "text": "합을 묶으려면 `max_db_connections`를 정합니다. `[databases]`에 적은 **DB 하나마다** 따로 세는 상한이고, 기본값 0은 제한이 없다는 뜻입니다. 같은 실험에서 3으로 두자 합이 3개를 넘지 않았습니다. 대신 한 역할이 2개를 열어 두면 다른 역할은 1개만 엽니다. 쉬는 연결도 닫히기 전까지는 합에 들어갑니다."
+        }
+      ]
+    },
+    {
+      "title": "연결에 남는 것은 `SET`만이 아닙니다",
+      "blocks": [
+        {
+          "text": "같은 물음을 다른 기능에도 던져 봅니다. **커밋한 뒤에도 DB 연결에 남아 있어야 하는가?** 그렇다면 트랜잭션 단위의 중계에서는 쓸 수 없습니다. 세션 단위 advisory lock이 특히 위험합니다. 오류 없이 틀린 답을 받을 수 있기 때문입니다."
+        },
+        {
+          "text": "A가 `pg_try_advisory_lock(7)`로 락을 얻고, 이어서 B도 같은 번호를 시도했습니다. DB 연결이 하나일 때 **둘 다 얻었습니다**. DB에는 같은 세션이 두 번 부른 것으로 보입니다. 거꾸로 A의 다음 문장이 다른 연결로 가면 자기 락을 풀지도 못합니다. `pg_advisory_xact_lock`처럼 트랜잭션과 함께 풀리는 것을 씁니다."
+        },
+        {
+          "text": "AWS가 RDS 앞에 두는 관리형 중계인 **RDS Proxy**는 다르게 대응합니다. 상태가 연결에 남는 문장을 만나면 그 앱의 연결과 DB 연결을 **끊을 때까지 하나로 묶습니다**. 문서는 이를 연결 고정(pinning)이라고 부릅니다. 알아본 상태는 남에게 새지 않지만, 묶인 DB 연결은 쉬는 동안에도 남이 쓰지 못합니다. 저장 함수나 프로시저 안에서 바꾼 상태는 알아보지 못합니다."
+        },
+        {
+          "text": "표에 나오는 이름을 먼저 풀어 둡니다. **advisory lock**은 앱이 정한 번호에 거는 락입니다(7장). **`LISTEN`**은 DB가 보내는 알림을 기다리는 문장입니다. **준비된 문장**은 미리 분석해 두고 이름으로 다시 실행하는 문장입니다."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "무엇이 새고, 무엇이 연결을 묶을까?",
+            "note": "PgBouncer는 트랜잭션 단위, RDS Proxy는 PostgreSQL용입니다. RDS Proxy 쪽은 AWS 문서의 내용입니다.",
+            "diagram": {
+              "type": "table",
+              "label": "세션에 남는 기능을 PgBouncer와 RDS Proxy가 다루는 방법",
+              "columns": [
+                "PgBouncer",
+                "RDS Proxy"
+              ],
+              "rows": [
+                {
+                  "label": "SET",
+                  "cells": [
+                    {
+                      "text": "안 됨(TimeZone 등은 예외)",
+                      "tone": "bad"
+                    },
+                    {
+                      "text": "고정",
+                      "tone": "warn"
+                    }
+                  ]
+                },
+                {
+                  "label": "트랜잭션 안의 SET LOCAL",
+                  "cells": [
+                    {
+                      "text": "됨",
+                      "tone": "ok"
+                    },
+                    {
+                      "text": "고정하지 않음",
+                      "tone": "ok"
+                    }
+                  ]
+                },
+                {
+                  "label": "set_config( 이름, 값, true)",
+                  "cells": [
+                    {
+                      "text": "됨",
+                      "tone": "ok"
+                    },
+                    {
+                      "text": "고정",
+                      "tone": "warn"
+                    }
+                  ]
+                },
+                {
+                  "label": "세션 단위 advisory lock",
+                  "cells": [
+                    {
+                      "text": "안 됨",
+                      "tone": "bad"
+                    },
+                    {
+                      "text": "고정",
+                      "tone": "warn"
+                    }
+                  ]
+                },
+                {
+                  "label": "트랜잭션 단위 advisory lock",
+                  "cells": [
+                    {
+                      "text": "됨",
+                      "tone": "ok"
+                    },
+                    {
+                      "text": "고정하지 않음",
+                      "tone": "ok"
+                    }
+                  ]
+                },
+                {
+                  "label": "LISTEN",
+                  "cells": [
+                    {
+                      "text": "안 됨",
+                      "tone": "bad"
+                    },
+                    {
+                      "text": "고정",
+                      "tone": "warn"
+                    }
+                  ]
+                },
+                {
+                  "label": "드라이버가 만든 준비된 문장",
+                  "cells": [
+                    {
+                      "text": "됨",
+                      "tone": "ok"
+                    },
+                    {
+                      "text": "고정하지 않음",
+                      "tone": "ok"
+                    }
+                  ]
+                },
+                {
+                  "label": "SQL로 쓴 PREPARE",
+                  "cells": [
+                    {
+                      "text": "안 됨",
+                      "tone": "bad"
+                    },
+                    {
+                      "text": "고정",
+                      "tone": "warn"
+                    }
+                  ]
+                },
+                {
+                  "label": "커밋 뒤에도 남는 임시 테이블",
+                  "cells": [
+                    {
+                      "text": "안 됨",
+                      "tone": "bad"
+                    },
+                    {
+                      "text": "고정",
+                      "tone": "warn"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "셋째 줄이 함정입니다. 매개변수로 값을 넘길 수 있어 `SET LOCAL` 대신 쓰는 `set_config(이름, 값, true)`는 PgBouncer에서 새지 않습니다. 그런데 AWS 문서는 이 함수가 연결을 고정한다고 적었습니다. RDS Proxy라면 트랜잭션 안에서 `SET LOCAL`을 씁니다."
+        },
+        {
+          "text": "준비된 문장은 둘로 나뉩니다. `pg`에서 쿼리에 이름을 주면 SQL의 `PREPARE` 대신 통신 프로토콜의 기능으로 만듭니다. PgBouncer는 이것을 기억했다가 다른 DB 연결에 다시 만들어 줍니다(`max_prepared_statements`, 기본 200). SQL로 직접 쓴 `PREPARE`는 챙기지 않아, 다른 연결을 받자 `26000` 오류가 났습니다."
+        },
+        {
+          "figure": {
+            "kind": "트래픽 흐름도",
+            "answers": "연결 고정은 왜 문제일까?",
+            "note": "AWS 문서의 설명을 DB 연결 2개로 그렸습니다. 앱 셋은 모두 연결을 오래 쥐는 풀을 씁니다.",
+            "diagram": {
+              "type": "flow",
+              "label": "연결 고정이 없을 때와 있을 때 남는 DB 연결",
+              "nodes": [
+                {
+                  "id": "a",
+                  "label": "앱 A",
+                  "col": 0,
+                  "row": 0
+                },
+                {
+                  "id": "b",
+                  "label": "앱 B",
+                  "col": 1,
+                  "row": 0
+                },
+                {
+                  "id": "c",
+                  "label": "앱 C",
+                  "col": 2,
+                  "row": 0
+                },
+                {
+                  "id": "p",
+                  "label": "RDS Proxy",
+                  "col": 1,
+                  "row": 1
+                },
+                {
+                  "id": "x",
+                  "label": "DB 연결 1",
+                  "col": 0.5,
+                  "row": 2
+                },
+                {
+                  "id": "y",
+                  "label": "DB 연결 2",
+                  "col": 1.5,
+                  "row": 2
+                }
+              ],
+              "edges": [
+                {
+                  "id": "ap",
+                  "from": "a",
+                  "to": "p"
+                },
+                {
+                  "id": "bp",
+                  "from": "b",
+                  "to": "p"
+                },
+                {
+                  "id": "cp",
+                  "from": "c",
+                  "to": "p"
+                },
+                {
+                  "id": "px",
+                  "from": "p",
+                  "to": "x"
+                },
+                {
+                  "id": "py",
+                  "from": "p",
+                  "to": "y"
+                }
+              ],
+              "states": [
+                {
+                  "id": "free",
+                  "label": "나눠 씀",
+                  "note": "트랜잭션이 끝날 때마다 돌려주므로 셋이 두 연결을 번갈아 씁니다.",
+                  "nodes": {
+                    "x": {
+                      "tone": "ok",
+                      "sub": "누구나"
+                    },
+                    "y": {
+                      "tone": "ok",
+                      "sub": "누구나"
+                    }
+                  },
+                  "edges": {
+                    "px": {
+                      "tone": "ok"
+                    },
+                    "py": {
+                      "tone": "ok"
+                    }
+                  }
+                },
+                {
+                  "id": "pin",
+                  "label": "A와 B가 고정됨",
+                  "note": "A와 B가 `SET`을 한 번씩 실행했습니다. 쉬고 있어도 연결을 끊을 때까지 차지하므로 C가 쓸 것이 없습니다.",
+                  "nodes": {
+                    "a": {
+                      "tone": "warn",
+                      "sub": "SET 실행"
+                    },
+                    "b": {
+                      "tone": "warn",
+                      "sub": "SET 실행"
+                    },
+                    "c": {
+                      "tone": "bad",
+                      "sub": "기다림"
+                    },
+                    "x": {
+                      "tone": "bad",
+                      "sub": "A에 묶임"
+                    },
+                    "y": {
+                      "tone": "bad",
+                      "sub": "B에 묶임"
+                    }
+                  },
+                  "edges": {
+                    "cp": {
+                      "tone": "bad",
+                      "blocked": true
+                    },
+                    "px": {
+                      "tone": "warn"
+                    },
+                    "py": {
+                      "tone": "warn"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "앱의 풀은 연결을 좀처럼 끊지 않습니다. 그래서 연결을 맺을 때마다 `SET`을 한 번씩 실행하는 코드가 있으면 결국 **모든 연결이 고정되고**, 프록시를 두기 전과 비슷해집니다. 지금 묶인 수는 CloudWatch의 지표로 봅니다."
+        },
+        {
+          "code": {
+            "title": "묶인 DB 연결의 수를 보는 지표",
+            "source": "DatabaseConnectionsCurrentlySessionPinned"
+          }
+        },
+        {
+          "text": "AWS 문서는 모든 연결에 똑같이 거는 `SET`이라면 프록시의 초기화 쿼리(initialization query)로 옮기라고 안내합니다. 프록시가 DB 연결을 만들 때 실행하므로 앱의 연결은 고정되지 않습니다."
+        }
+      ]
+    },
+    {
+      "title": "중계를 둔 뒤 살펴볼 것",
+      "blocks": [
+        {
+          "text": "중계를 두어도 앱의 풀은 남겨 둡니다. 풀이 없으면 요청마다 중계에 새로 연결하고 인증해야 합니다. 대신 **줄이 하나 더** 생깁니다. 앱의 풀에서는 아무도 기다리지 않는데 중계에서 DB 연결을 기다리는 경우입니다."
+        },
+        {
+          "text": "앱의 풀을 5개, 중계의 DB 연결을 2개로 두고 `BEGIN`을 다섯 건 보냈습니다. DB에서 열린 트랜잭션은 둘뿐이고 **세 건이 중계에서 기다렸습니다**. 그런데 앱은 풀의 연결 5개를 이미 빌렸으니 `waitingCount`가 0이고, DB에서 락을 기다리는 세션도 0입니다. 앱과 DB만 보면 까닭 없이 느린 것으로 보입니다. 이 줄은 중계에 물어야 합니다."
+        },
+        {
+          "code": {
+            "title": "관리용 DB에서 줄 보기",
+            "source": "SHOW POOLS;"
+          }
+        },
+        {
+          "text": "`cl_waiting`이 DB 연결을 기다리는 앱의 수이고, `maxwait`는 가장 오래 기다린 시간(초)입니다. 기다림이 `query_wait_timeout`(기본 120초)을 넘으면 PgBouncer가 그 앱의 연결을 끊습니다. 지금 걸린 제한이 어디서 왔는지는 중계를 거쳐 이렇게 묻습니다."
+        },
+        {
+          "code": {
+            "title": "지금 받은 DB 연결의 제한과 출처",
+            "source": "SELECT pg_backend_pid(), setting, source\nFROM pg_settings\nWHERE name = 'statement_timeout';"
+          }
+        },
+        {
+          "text": "`setting`의 단위는 ms입니다. `source`가 `user`면 역할에 건 값이고, `session`이면 누군가 `SET`으로 바꾼 값입니다. 다만 이 답은 **이번에 받은 DB 연결 하나**의 것입니다. PgBouncer는 가장 최근에 돌려받은 연결부터 내줍니다. 한가할 때는 여러 번 실행해도 같은 연결만 보입니다."
+        },
+        {
+          "text": "DB 연결 5개 가운데 하나에 `SET`을 남기고 차례로 물었더니 모두 같은 연결이었고 `session`은 나오지 않았습니다. 트랜잭션 5개를 **동시에 열고** 묻자 바로 드러났습니다. 연 동안에는 웹이 쓸 연결이 줄어드니, 한가할 때 몇 개만 열고 확인하면 곧 `ROLLBACK`합니다."
+        },
+        {
+          "steps": [
+            {
+              "symptom": "1. 걸지 않은 제한에 걸립니다",
+              "look": "한가할 때 앱의 역할로 중계에 몇 개를 붙이고, 저마다 `BEGIN`한 채 위의 SQL을 실행합니다. 쉬는 DB 연결의 수는 `SHOW POOLS`의 `sv_idle`입니다.",
+              "judge": "`pg_backend_pid`가 서로 다른지 먼저 봅니다. `session`이 섞여 나오면 새고 있습니다. 코드에서 `SET`을 찾아 역할이나 `SET LOCAL`로 옮기고 `RECONNECT`합니다. 나오지 않아도 보지 못한 연결에는 남아 있을 수 있습니다."
+            },
+            {
+              "symptom": "2. 역할에 걸었는데 옛 값입니다",
+              "look": "관리용 DB에서 `RECONNECT shop`과 `WAIT_CLOSE shop`을 끝낸 뒤 같은 SQL을 다시 봅니다.",
+              "judge": "새 값이면 옛 DB 연결이 남아 있던 것입니다. 그대로면 앱이 붙는 역할의 이름과 `pg_roles`의 `rolconfig`를 견줍니다."
+            },
+            {
+              "symptom": "3. 앱도 DB도 한가한데 느립니다",
+              "look": "`SHOW POOLS`에서 역할마다 `cl_waiting`과 `maxwait`를 봅니다.",
+              "judge": "0보다 큰 상태가 이어지면 중계에서 기다리는 것입니다. 풀을 늘리기 전에 DB 연결을 쥔 트랜잭션이 무엇을 하는지 봅니다(14장)."
+            },
+            {
+              "symptom": "4. RDS Proxy인데 DB 연결이 줄지 않습니다",
+              "look": "묶인 DB 연결의 수(앞 절의 지표)를 앱이 맺은 연결의 수와 견줍니다.",
+              "judge": "비슷하면 대부분 고정된 것입니다. 표에서 “고정”인 문장을 코드와 드라이버의 초기 설정에서 찾습니다."
+            }
+          ]
+        },
+        {
+          "text": "중계를 거치지 않을 일도 있습니다. 마이그레이션은 역할에 건 제한보다 오래 걸리거나 세션 단위 advisory lock을 쓰는 일이 많고, `LISTEN`은 한 연결을 계속 지켜야 합니다. 이런 일은 **DB에 직접** 붙입니다. 이 연결은 중계의 수와 따로 합에 더합니다."
+        },
+        {
+          "card": {
+            "term": "PgBouncer 말고 다른 중계",
+            "summary": "여러 CPU를 쓰거나 읽기를 나눠 보내고 싶다면",
+            "body": [
+              "PgBouncer는 프로세스 하나가 CPU 코어 하나만 씁니다. 여러 코어를 쓰려고 만든 중계로 Odyssey, PgDog, Supavisor가 있습니다. 셋 다 2026년 12월에 새 버전이 나왔습니다. PgCat은 2024년 11월 뒤로 새 버전이 없습니다.",
+              "무엇을 쓰든 트랜잭션 단위로 나누면 이 장의 물음은 그대로입니다. 어떤 설정을 앱마다 맞춰 주는지, 연결 설정에 담은 값을 어떻게 다루는지는 저마다 다르니 옮기기 전에 확인합니다.",
+              "중계도 DB처럼 버전을 올립니다. 2026년 9월부터 12월까지 나온 PgBouncer 1.26.0, 1.26.1, 1.26.2는 모두 보안 수정을 담았습니다. 관리용 DB에서 `SHOW VERSION`으로 지금 버전을 봅니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "지금도 관리되고 있을까?",
+              "note": "2026년 12월 28일에 저장소에서 확인한 최근 버전입니다.",
+              "diagram": {
+                "type": "table",
+                "label": "PostgreSQL 연결 중계의 최근 버전",
+                "columns": [
+                  "최근 버전",
+                  "나온 때"
+                ],
+                "rows": [
+                  {
+                    "label": "PgBouncer",
+                    "cells": [
+                      "1.26.2",
+                      "2026년 12월"
+                    ]
+                  },
+                  {
+                    "label": "Odyssey",
+                    "cells": [
+                      "1.5.6",
+                      "2026년 12월"
+                    ]
+                  },
+                  {
+                    "label": "PgDog",
+                    "cells": [
+                      "0.1.69",
+                      "2026년 12월"
+                    ]
+                  },
+                  {
+                    "label": "Supavisor",
+                    "cells": [
+                      "2.10.6",
+                      "2026년 12월"
+                    ]
+                  },
+                  {
+                    "label": "PgCat",
+                    "cells": [
+                      "0.2.5",
+                      {
+                        "text": "2024년 11월",
+                        "tone": "warn"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "text": "팀은 배치의 역할을 나누고 `SET`을 지웠습니다. 웹 역할은 3초, 배치 역할은 5초이고 통계만 `SET LOCAL`로 30초입니다. `RECONNECT`한 뒤 통계는 더 취소되지 않았고, 5초를 넘긴 배치의 문장은 제때 `57014`로 끝났습니다."
+        },
+        {
+          "text": "DB의 연결은 많아야 40개입니다. 서버가 더 늘어도 이 수는 그대로입니다. 팀은 코드에 `SET LOCAL`이 아닌 `SET`이 들어오면 실패하는 검사도 넣었습니다. 연결과 락에 문제가 생겼을 때 어디부터 볼지는 다음 장에서 모아 봅니다."
+        }
+      ]
+    }
+  ],
+  "practice": {
+    "question": "트랜잭션 단위의 PgBouncer를 쓰고 있습니다. 조건을 읽고 가장 알맞은 방법을 골라 보세요.",
+    "options": [
+      {
+        "id": "role",
+        "label": "역할에 걸기"
+      },
+      {
+        "id": "local",
+        "label": "SET LOCAL"
+      },
+      {
+        "id": "set",
+        "label": "연결한 뒤 SET"
+      },
+      {
+        "id": "direct",
+        "label": "DB에 직접 붙기"
+      }
+    ],
+    "cases": [
+      {
+        "label": "웹의 기본 제한",
+        "conditions": [
+          "웹 서버의 모든 문장을 3초로 제한합니다.",
+          "트랜잭션 없이 보내는 조회도 많습니다.",
+          "웹만 쓰는 역할이 따로 있고, DB에 직접 붙이면 연결 한도를 넘습니다."
+        ],
+        "judge": {
+          "role": {
+            "fit": "best",
+            "why": "이 역할로 만든 DB 연결은 모두 처음부터 3초입니다. 코드를 고치지 않아도 됩니다."
+          },
+          "local": {
+            "fit": "poor",
+            "why": "트랜잭션 밖에서는 효과가 없습니다. 모든 조회를 트랜잭션으로 감싸야 합니다."
+          },
+          "set": {
+            "fit": "poor",
+            "why": "설정한 연결을 다음에도 받는다는 보장이 없습니다. 제한 없이 도는 문장이 생깁니다."
+          },
+          "direct": {
+            "fit": "poor",
+            "why": "제한은 걸 수 있지만 중계를 둔 까닭인 연결 한도를 다시 넘습니다."
+          }
+        }
+      },
+      {
+        "label": "월말 정산 하나",
+        "conditions": [
+          "웹 역할의 제한은 3초입니다.",
+          "정산 조회 하나만 40초가 걸리고, 한 트랜잭션에서 끝납니다.",
+          "같은 역할의 다른 조회는 계속 3초여야 합니다.",
+          "정산만을 위한 역할은 더 만들지 않기로 했습니다."
+        ],
+        "judge": {
+          "role": {
+            "fit": "poor",
+            "why": "웹 역할의 값을 늘리면 다른 조회의 제한까지 함께 늘어납니다."
+          },
+          "local": {
+            "fit": "best",
+            "why": "이 트랜잭션에서만 늘고, 끝나면 3초로 돌아갑니다. 돌려준 연결에 남지 않습니다."
+          },
+          "set": {
+            "fit": "poor",
+            "why": "늘린 제한이 DB 연결에 남아 다른 조회가 받습니다."
+          },
+          "direct": {
+            "fit": "ok",
+            "why": "다른 조회에 새지는 않습니다. 접속 정보와 연결을 따로 관리해야 해 조회 하나에는 과합니다."
+          }
+        }
+      },
+      {
+        "label": "알림을 듣는 워커",
+        "conditions": [
+          "워커 1개가 `LISTEN`으로 주문 알림을 계속 기다립니다.",
+          "알림을 놓치면 안 되는 구간이라 연결을 끊지 않습니다.",
+          "DB의 연결에는 여유가 있습니다."
+        ],
+        "judge": {
+          "role": {
+            "fit": "poor",
+            "why": "역할의 설정으로는 `LISTEN`을 등록한 연결을 지킬 수 없습니다."
+          },
+          "local": {
+            "fit": "poor",
+            "why": "`SET LOCAL`은 설정을 트랜잭션에 가두는 방법입니다. 알림은 트랜잭션이 끝난 뒤에도 들어야 합니다."
+          },
+          "set": {
+            "fit": "poor",
+            "why": "`SET`은 설정을 바꿀 뿐입니다. 중계를 거친 채 `LISTEN`을 보내도 그 문장이 끝나면 DB 연결을 돌려받아 알림이 오지 않습니다."
+          },
+          "direct": {
+            "fit": "best",
+            "why": "연결 하나를 계속 지키는 일입니다. 하나만 더하면 되므로 합에도 부담이 없습니다."
+          }
+        }
+      }
+    ],
+    "rule": "커밋한 뒤에도 연결에 남아 있어야 하나? 같은 일을 하는 연결이 모두 같은 값인가? 이 트랜잭션에만 필요한가? 한 연결을 계속 지켜야 하나?"
+  },
+  "explain": {
+    "prompt": "중계를 둔 뒤 배치의 시간 제한이 통계 조회에 걸린 까닭과, 제한을 어디로 옮겼는지 동료에게 설명해 보세요.",
+    "answer": "트랜잭션 단위의 중계는 커밋할 때마다 DB 연결을 돌려받아 다음 요청에 내줍니다. `SET`은 앱이 아니라 그 DB 연결에 남으므로 뒤에 받은 통계가 5초에 걸리고, 배치는 다른 연결을 받아 제한을 잃습니다. `pg`의 연결 설정으로 옮기면 PgBouncer가 거절하고, 무시하게 만들면 제한이 사라집니다. 그래서 일마다 역할을 나눠 `ALTER ROLE`로 걸고 `RECONNECT`하며, 트랜잭션 하나만 다르면 `SET LOCAL`을 씁니다. RDS Proxy는 이런 `SET`을 만나면 연결을 고정해 나눠 쓰지 못합니다."
+  },
+  "sources": [
+    {
+      "title": "PgBouncer: 나누는 단위마다 쓸 수 있는 기능",
+      "url": "https://www.pgbouncer.org/features.html",
+      "version": "1.26.2, 2026-12-28 확인"
+    },
+    {
+      "title": "PgBouncer: 설정과 기본값",
+      "url": "https://www.pgbouncer.org/config.html",
+      "version": "1.26.2, 2026-12-28 확인"
+    },
+    {
+      "title": "PgBouncer: RECONNECT, SHOW POOLS",
+      "url": "https://www.pgbouncer.org/usage.html",
+      "version": "1.26.2, 2026-12-28 확인"
+    },
+    {
+      "title": "PgBouncer: 변경 기록과 보안 수정",
+      "url": "https://www.pgbouncer.org/changelog.html",
+      "version": "1.26.2, 2026-12-28 확인"
+    },
+    {
+      "title": "PgBouncer 소스: 앱마다 기억하는 설정",
+      "url": "https://github.com/pgbouncer/pgbouncer/blob/pgbouncer_1_26_2/src/varcache.c",
+      "version": "1.26.2, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: SET과 SET LOCAL",
+      "url": "https://www.postgresql.org/docs/19/sql-set.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: ALTER ROLE로 거는 설정",
+      "url": "https://www.postgresql.org/docs/19/sql-alterrole.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "Amazon RDS Proxy: 연결 고정을 피하는 방법",
+      "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy-pinning.html",
+      "version": "2026-12-28 확인"
+    },
+    {
+      "title": "AWS 블로그: RDS Proxy와 준비된 문장",
+      "url": "https://aws.amazon.com/blogs/database/amazon-rds-proxy-multiplexing-support-for-postgresql-extended-query-protocol/",
+      "version": "2026-12-28 확인"
+    }
+  ]
+}

@@ -1,4 +1,5 @@
 import { reduce, start } from './player-state.mjs';
+import { mountSearch } from './search-list.mjs';
 
 const STEP_MS = 2600;
 
@@ -93,6 +94,46 @@ const mountPractice = (root) => {
   cases.forEach((c) => mountCase(c, onAnswer));
 };
 
+const mountTechniques = (root) =>
+  mountSearch(root, {
+    item: '[data-technique]',
+    groups: '[data-group]',
+    wordsOf: (card) => card.dataset.technique,
+    say: (found) => (found ? `기법 ${found}개` : '맞는 기법이 없습니다. 더 짧은 낱말로 찾아보세요.'),
+  });
+
+// 찾는 동안에는 맞는 장이 보이게 권을 펼치고, 검색을 지우면 여기서 펼친 권만 다시 접는다.
+const mountShelves = (root) => {
+  const books = [...root.querySelectorAll('[data-book]')];
+  const symptoms = [...root.querySelectorAll('[data-symptom]')];
+  const opened = new Set();
+
+  const openFound = () => books.filter((b) => !b.hidden && !b.open).forEach((b) => { b.open = true; opened.add(b); });
+  const closeOpened = () => {
+    opened.forEach((b) => { b.open = false; });
+    opened.clear();
+  };
+
+  mountSearch(root, {
+    item: '[data-chapter]',
+    groups: '[data-book], [data-shelf]',
+    wordsOf: (chapter) => `${chapter.dataset.words} ${chapter.textContent}`,
+    say: (found, searching) => {
+      if (!searching) return `${books.length}권 ${found}장`;
+      return found ? `장 ${found}개` : '맞는 장이 없습니다. 더 짧은 낱말로 찾아보세요.';
+    },
+    onFilter: (searching) => {
+      root.querySelector('[data-start]').hidden = searching;
+      root.querySelector('[data-list]').classList.toggle('finding', searching);
+      symptoms.forEach((s) => { s.hidden = !searching; });
+      if (searching) openFound();
+      else closeOpened();
+    },
+  });
+};
+
+document.querySelectorAll('[data-shelves]').forEach(mountShelves);
+document.querySelectorAll('[data-techniques]').forEach(mountTechniques);
 document.querySelectorAll('[data-practice]').forEach(mountPractice);
 document.querySelectorAll('[data-player]').forEach(mountPlayer);
 document.querySelectorAll('[data-figure]').forEach(mountFigure);

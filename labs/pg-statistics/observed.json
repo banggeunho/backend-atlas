@@ -1,0 +1,911 @@
+{
+  "before": {
+    "stats": {
+      "distinct": 1007,
+      "values": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        1616,
+        1199,
+        1742,
+        7,
+        1047,
+        1564
+      ],
+      "shares": [
+        0.3021,
+        0.12,
+        0.0301,
+        0.009466667,
+        0.0060333335,
+        0.0019333333,
+        0.0010666667,
+        0.001,
+        0.0009666667,
+        0.00093333336,
+        0.0009,
+        0.0009
+      ]
+    },
+    "revenue": {
+      "first": 3,
+      "buffers": 3,
+      "steps": [
+        {
+          "name": "Aggregate",
+          "expected": 1,
+          "actual": 1,
+          "loops": 1
+        },
+        {
+          "name": "Nested Loop",
+          "expected": 1054,
+          "actual": 0,
+          "loops": 1
+        },
+        {
+          "name": "Index Only Scan",
+          "on": "orders",
+          "expected": 527,
+          "actual": 0,
+          "loops": 1
+        }
+      ],
+      "plan": "Aggregate  (cost=4349.20..4349.21 rows=1 width=8) (actual rows=1.00 loops=1)\n  Buffers: shared hit=3\n  ->  Nested Loop  (cost=0.85..4343.93 rows=1054 width=8) (actual rows=0.00 loops=1)\n        Buffers: shared hit=3\n        ->  Index Only Scan using orders_seller on orders o  (cost=0.42..21.65 rows=527 width=8) (actual rows=0.00 loops=1)\n              Index Cond: (seller_id = 8)\n              Heap Fetches: 0\n              Index Searches: 1\n              Buffers: shared hit=3\n        ->  Index Scan using order_item_order on order_item oi  (cost=0.43..8.18 rows=2 width=16) (never executed)\n              Index Cond: (order_id = o.id)\n              Index Searches: 0"
+    }
+  },
+  "moved": {
+    "revenue": {
+      "first": 275674,
+      "buffers": 272126,
+      "steps": [
+        {
+          "name": "Aggregate",
+          "expected": 1,
+          "actual": 1,
+          "loops": 1
+        },
+        {
+          "name": "Nested Loop",
+          "expected": 1150,
+          "actual": 180000,
+          "loops": 1
+        },
+        {
+          "name": "Index Only Scan",
+          "on": "orders",
+          "expected": 575,
+          "actual": 90000,
+          "loops": 1
+        },
+        {
+          "name": "Index Scan",
+          "on": "order_item",
+          "expected": 2,
+          "actual": 2,
+          "loops": 90000
+        }
+      ],
+      "plan": "Aggregate  (cost=4933.95..4933.96 rows=1 width=8) (actual rows=1.00 loops=1)\n  Buffers: shared hit=272126\n  ->  Nested Loop  (cost=0.86..4928.20 rows=1150 width=8) (actual rows=180000.00 loops=1)\n        Buffers: shared hit=272126\n        ->  Index Only Scan using orders_seller on orders o  (cost=0.43..213.33 rows=575 width=8) (actual rows=90000.00 loops=1)\n              Index Cond: (seller_id = 8)\n              Heap Fetches: 64\n              Index Searches: 1\n              Buffers: shared hit=801\n        ->  Index Scan using order_item_order on order_item oi  (cost=0.43..8.18 rows=2 width=16) (actual rows=2.00 loops=90000)\n              Index Cond: (order_id = o.id)\n              Index Searches: 90000\n              Buffers: shared hit=271325"
+    },
+    "visits": {
+      "table": 1328,
+      "index": 270006
+    },
+    "rows": 90000,
+    "items": 180000,
+    "itemPages": 1325,
+    "allItemPages": 16030,
+    "oneTable": {
+      "first": 1911,
+      "buffers": 1911,
+      "steps": [
+        {
+          "name": "Aggregate",
+          "expected": 1,
+          "actual": 1,
+          "loops": 1
+        },
+        {
+          "name": "Bitmap Heap Scan",
+          "on": "orders",
+          "expected": 575,
+          "actual": 90000,
+          "loops": 1
+        },
+        {
+          "name": "Bitmap Index Scan",
+          "on": "orders_seller",
+          "expected": 575,
+          "actual": 90000,
+          "loops": 1
+        }
+      ],
+      "plan": "Aggregate  (cost=1936.04..1936.05 rows=1 width=8) (actual rows=1.00 loops=1)\n  Buffers: shared hit=1911\n  ->  Bitmap Heap Scan on orders  (cost=20.88..1934.60 rows=575 width=4) (actual rows=90000.00 loops=1)\n        Recheck Cond: (seller_id = 8)\n        Heap Blocks: exact=1112\n        Buffers: shared hit=1911\n        ->  Bitmap Index Scan on orders_seller  (cost=0.00..20.74 rows=575 width=0) (actual rows=90000.00 loops=1)\n              Index Cond: (seller_id = 8)\n              Index Searches: 1\n              Buffers: shared hit=799"
+    }
+  },
+  "after": [
+    {
+      "revenue": {
+        "first": 16831,
+        "buffers": 16831,
+        "steps": [
+          {
+            "name": "Aggregate",
+            "expected": 1,
+            "actual": 1,
+            "loops": 1
+          },
+          {
+            "name": "Hash Join",
+            "expected": 183484,
+            "actual": 180000,
+            "loops": 1
+          },
+          {
+            "name": "Seq Scan",
+            "on": "order_item",
+            "expected": 2180000,
+            "actual": 2180000,
+            "loops": 1
+          },
+          {
+            "name": "Hash",
+            "expected": 91742,
+            "actual": 90000,
+            "loops": 1
+          },
+          {
+            "name": "Index Only Scan",
+            "on": "orders",
+            "expected": 91742,
+            "actual": 90000,
+            "loops": 1
+          }
+        ],
+        "plan": "Aggregate  (cost=49166.63..49166.64 rows=1 width=8) (actual rows=1.00 loops=1)\n  Buffers: shared hit=12060 read=4771\n  ->  Hash Join  (cost=4696.69..48249.21 rows=183484 width=8) (actual rows=180000.00 loops=1)\n        Hash Cond: (oi.order_id = o.id)\n        Buffers: shared hit=12060 read=4771\n        ->  Seq Scan on order_item oi  (cost=0.00..37830.00 rows=2180000 width=16) (actual rows=2180000.00 loops=1)\n              Buffers: shared hit=11259 read=4771\n        ->  Hash  (cost=3549.91..3549.91 rows=91742 width=8) (actual rows=90000.00 loops=1)\n              Buckets: 131072  Batches: 1  Memory Usage: 4540kB\n              Buffers: shared hit=801\n              ->  Index Only Scan using orders_seller on orders o  (cost=0.43..3549.91 rows=91742 width=8) (actual rows=90000.00 loops=1)\n                    Index Cond: (seller_id = 8)\n                    Heap Fetches: 64\n                    Index Searches: 1\n                    Buffers: shared hit=801"
+      },
+      "oneTable": {
+        "first": 1911,
+        "buffers": 1911,
+        "steps": [
+          {
+            "name": "Aggregate",
+            "expected": 1,
+            "actual": 1,
+            "loops": 1
+          },
+          {
+            "name": "Bitmap Heap Scan",
+            "on": "orders",
+            "expected": 91742,
+            "actual": 90000,
+            "loops": 1
+          },
+          {
+            "name": "Bitmap Index Scan",
+            "on": "orders_seller",
+            "expected": 91742,
+            "actual": 90000,
+            "loops": 1
+          }
+        ],
+        "plan": "Aggregate  (cost=17484.56..17484.57 rows=1 width=8) (actual rows=1.00 loops=1)\n  Buffers: shared hit=1911\n  ->  Bitmap Heap Scan on orders  (cost=2651.43..17255.20 rows=91742 width=4) (actual rows=90000.00 loops=1)\n        Recheck Cond: (seller_id = 8)\n        Heap Blocks: exact=1112\n        Buffers: shared hit=1911\n        ->  Bitmap Index Scan on orders_seller  (cost=0.00..2628.49 rows=91742 width=0) (actual rows=90000.00 loops=1)\n              Index Cond: (seller_id = 8)\n              Index Searches: 1\n              Buffers: shared hit=799"
+      },
+      "stats": {
+        "distinct": 1008,
+        "values": [
+          1,
+          2,
+          8,
+          3,
+          4,
+          5,
+          6,
+          7,
+          1129,
+          1236,
+          1848,
+          1106,
+          1222,
+          1282
+        ],
+        "shares": [
+          0.2781,
+          0.1081,
+          0.08416667,
+          0.027433334,
+          0.008533333,
+          0.0043666665,
+          0.0018333333,
+          0.0010333334,
+          0.00086666667,
+          0.00086666667,
+          0.00086666667,
+          0.00083333335,
+          0.00083333335,
+          0.00083333335
+        ]
+      }
+    },
+    {
+      "revenue": {
+        "first": 16831,
+        "buffers": 16831,
+        "steps": [
+          {
+            "name": "Aggregate",
+            "expected": 1,
+            "actual": 1,
+            "loops": 1
+          },
+          {
+            "name": "Hash Join",
+            "expected": 183484,
+            "actual": 180000,
+            "loops": 1
+          },
+          {
+            "name": "Seq Scan",
+            "on": "order_item",
+            "expected": 2180000,
+            "actual": 2180000,
+            "loops": 1
+          },
+          {
+            "name": "Hash",
+            "expected": 91742,
+            "actual": 90000,
+            "loops": 1
+          },
+          {
+            "name": "Index Only Scan",
+            "on": "orders",
+            "expected": 91742,
+            "actual": 90000,
+            "loops": 1
+          }
+        ],
+        "plan": "Aggregate  (cost=49166.63..49166.64 rows=1 width=8) (actual rows=1.00 loops=1)\n  Buffers: shared hit=12504 read=4327\n  ->  Hash Join  (cost=4696.69..48249.21 rows=183484 width=8) (actual rows=180000.00 loops=1)\n        Hash Cond: (oi.order_id = o.id)\n        Buffers: shared hit=12504 read=4327\n        ->  Seq Scan on order_item oi  (cost=0.00..37830.00 rows=2180000 width=16) (actual rows=2180000.00 loops=1)\n              Buffers: shared hit=11703 read=4327\n        ->  Hash  (cost=3549.91..3549.91 rows=91742 width=8) (actual rows=90000.00 loops=1)\n              Buckets: 131072  Batches: 1  Memory Usage: 4540kB\n              Buffers: shared hit=801\n              ->  Index Only Scan using orders_seller on orders o  (cost=0.43..3549.91 rows=91742 width=8) (actual rows=90000.00 loops=1)\n                    Index Cond: (seller_id = 8)\n                    Heap Fetches: 64\n                    Index Searches: 1\n                    Buffers: shared hit=801"
+      },
+      "oneTable": {
+        "first": 1911,
+        "buffers": 1911,
+        "steps": [
+          {
+            "name": "Aggregate",
+            "expected": 1,
+            "actual": 1,
+            "loops": 1
+          },
+          {
+            "name": "Bitmap Heap Scan",
+            "on": "orders",
+            "expected": 91742,
+            "actual": 90000,
+            "loops": 1
+          },
+          {
+            "name": "Bitmap Index Scan",
+            "on": "orders_seller",
+            "expected": 91742,
+            "actual": 90000,
+            "loops": 1
+          }
+        ],
+        "plan": "Aggregate  (cost=17484.56..17484.57 rows=1 width=8) (actual rows=1.00 loops=1)\n  Buffers: shared hit=1911\n  ->  Bitmap Heap Scan on orders  (cost=2651.43..17255.20 rows=91742 width=4) (actual rows=90000.00 loops=1)\n        Recheck Cond: (seller_id = 8)\n        Heap Blocks: exact=1112\n        Buffers: shared hit=1911\n        ->  Bitmap Index Scan on orders_seller  (cost=0.00..2628.49 rows=91742 width=0) (actual rows=90000.00 loops=1)\n              Index Cond: (seller_id = 8)\n              Index Searches: 1\n              Buffers: shared hit=799"
+      },
+      "stats": {
+        "distinct": 1008,
+        "values": [
+          1,
+          2,
+          8,
+          3,
+          4,
+          5,
+          6,
+          7,
+          1960,
+          1752,
+          1968,
+          1526,
+          1717,
+          1264,
+          1422,
+          1482
+        ],
+        "shares": [
+          0.27996665,
+          0.11,
+          0.08416667,
+          0.026966667,
+          0.008166667,
+          0.0046666665,
+          0.0022333334,
+          0.0010666667,
+          0.00093333336,
+          0.0009,
+          0.0009,
+          0.00086666667,
+          0.00086666667,
+          0.00083333335,
+          0.00083333335,
+          0.00083333335
+        ]
+      }
+    },
+    {
+      "revenue": {
+        "first": 16831,
+        "buffers": 16831,
+        "steps": [
+          {
+            "name": "Aggregate",
+            "expected": 1,
+            "actual": 1,
+            "loops": 1
+          },
+          {
+            "name": "Hash Join",
+            "expected": 181448,
+            "actual": 180000,
+            "loops": 1
+          },
+          {
+            "name": "Seq Scan",
+            "on": "order_item",
+            "expected": 2180000,
+            "actual": 2180000,
+            "loops": 1
+          },
+          {
+            "name": "Hash",
+            "expected": 90724,
+            "actual": 90000,
+            "loops": 1
+          },
+          {
+            "name": "Index Only Scan",
+            "on": "orders",
+            "expected": 90724,
+            "actual": 90000,
+            "loops": 1
+          }
+        ],
+        "plan": "Aggregate  (cost=49105.91..49105.92 rows=1 width=8) (actual rows=1.00 loops=1)\n  Buffers: shared hit=12943 read=3888\n  ->  Hash Join  (cost=4646.15..48198.67 rows=181448 width=8) (actual rows=180000.00 loops=1)\n        Hash Cond: (oi.order_id = o.id)\n        Buffers: shared hit=12943 read=3888\n        ->  Seq Scan on order_item oi  (cost=0.00..37830.00 rows=2180000 width=16) (actual rows=2180000.00 loops=1)\n              Buffers: shared hit=12142 read=3888\n        ->  Hash  (cost=3512.10..3512.10 rows=90724 width=8) (actual rows=90000.00 loops=1)\n              Buckets: 131072  Batches: 1  Memory Usage: 4540kB\n              Buffers: shared hit=801\n              ->  Index Only Scan using orders_seller on orders o  (cost=0.43..3512.10 rows=90724 width=8) (actual rows=90000.00 loops=1)\n                    Index Cond: (seller_id = 8)\n                    Heap Fetches: 64\n                    Index Searches: 1\n                    Buffers: shared hit=801"
+      },
+      "oneTable": {
+        "first": 1911,
+        "buffers": 1911,
+        "steps": [
+          {
+            "name": "Aggregate",
+            "expected": 1,
+            "actual": 1,
+            "loops": 1
+          },
+          {
+            "name": "Bitmap Heap Scan",
+            "on": "orders",
+            "expected": 90724,
+            "actual": 90000,
+            "loops": 1
+          },
+          {
+            "name": "Bitmap Index Scan",
+            "on": "orders_seller",
+            "expected": 90724,
+            "actual": 90000,
+            "loops": 1
+          }
+        ],
+        "plan": "Aggregate  (cost=17441.40..17441.41 rows=1 width=8) (actual rows=1.00 loops=1)\n  Buffers: shared hit=1911\n  ->  Bitmap Heap Scan on orders  (cost=2623.54..17214.59 rows=90724 width=4) (actual rows=90000.00 loops=1)\n        Recheck Cond: (seller_id = 8)\n        Heap Blocks: exact=1112\n        Buffers: shared hit=1911\n        ->  Bitmap Index Scan on orders_seller  (cost=0.00..2600.86 rows=90724 width=0) (actual rows=90000.00 loops=1)\n              Index Cond: (seller_id = 8)\n              Index Searches: 1\n              Buffers: shared hit=799"
+      },
+      "stats": {
+        "distinct": 1008,
+        "values": [
+          1,
+          2,
+          8,
+          3,
+          4,
+          5,
+          6,
+          1143,
+          1357,
+          1530,
+          1736,
+          1788,
+          1796
+        ],
+        "shares": [
+          0.2782,
+          0.10826667,
+          0.083233334,
+          0.0257,
+          0.0094,
+          0.0042,
+          0.0018,
+          0.0009,
+          0.0009,
+          0.0009,
+          0.00083333335,
+          0.00083333335,
+          0.00083333335
+        ]
+      }
+    },
+    {
+      "revenue": {
+        "first": 16831,
+        "buffers": 16831,
+        "steps": [
+          {
+            "name": "Aggregate",
+            "expected": 1,
+            "actual": 1,
+            "loops": 1
+          },
+          {
+            "name": "Hash Join",
+            "expected": 176944,
+            "actual": 180000,
+            "loops": 1
+          },
+          {
+            "name": "Seq Scan",
+            "on": "order_item",
+            "expected": 2180000,
+            "actual": 2180000,
+            "loops": 1
+          },
+          {
+            "name": "Hash",
+            "expected": 88472,
+            "actual": 90000,
+            "loops": 1
+          },
+          {
+            "name": "Index Only Scan",
+            "on": "orders",
+            "expected": 88472,
+            "actual": 90000,
+            "loops": 1
+          }
+        ],
+        "plan": "Aggregate  (cost=48967.83..48967.84 rows=1 width=8) (actual rows=1.00 loops=1)\n  Buffers: shared hit=13331 read=3500\n  ->  Hash Join  (cost=4530.59..48083.11 rows=176944 width=8) (actual rows=180000.00 loops=1)\n        Hash Cond: (oi.order_id = o.id)\n        Buffers: shared hit=13331 read=3500\n        ->  Seq Scan on order_item oi  (cost=0.00..37830.00 rows=2180000 width=16) (actual rows=2180000.00 loops=1)\n              Buffers: shared hit=12530 read=3500\n        ->  Hash  (cost=3424.69..3424.69 rows=88472 width=8) (actual rows=90000.00 loops=1)\n              Buckets: 131072  Batches: 1  Memory Usage: 4540kB\n              Buffers: shared hit=801\n              ->  Index Only Scan using orders_seller on orders o  (cost=0.43..3424.69 rows=88472 width=8) (actual rows=90000.00 loops=1)\n                    Index Cond: (seller_id = 8)\n                    Heap Fetches: 64\n                    Index Searches: 1\n                    Buffers: shared hit=801"
+      },
+      "oneTable": {
+        "first": 1911,
+        "buffers": 1911,
+        "steps": [
+          {
+            "name": "Aggregate",
+            "expected": 1,
+            "actual": 1,
+            "loops": 1
+          },
+          {
+            "name": "Bitmap Heap Scan",
+            "on": "orders",
+            "expected": 88472,
+            "actual": 90000,
+            "loops": 1
+          },
+          {
+            "name": "Bitmap Index Scan",
+            "on": "orders_seller",
+            "expected": 88472,
+            "actual": 90000,
+            "loops": 1
+          }
+        ],
+        "plan": "Aggregate  (cost=17342.17..17342.18 rows=1 width=8) (actual rows=1.00 loops=1)\n  Buffers: shared hit=1911\n  ->  Bitmap Heap Scan on orders  (cost=2558.09..17120.99 rows=88472 width=4) (actual rows=90000.00 loops=1)\n        Recheck Cond: (seller_id = 8)\n        Heap Blocks: exact=1112\n        Buffers: shared hit=1911\n        ->  Bitmap Index Scan on orders_seller  (cost=0.00..2535.97 rows=88472 width=0) (actual rows=90000.00 loops=1)\n              Index Cond: (seller_id = 8)\n              Index Searches: 1\n              Buffers: shared hit=799"
+      },
+      "stats": {
+        "distinct": 1008,
+        "values": [
+          1,
+          2,
+          8,
+          3,
+          4,
+          5,
+          6,
+          1729,
+          1844,
+          1835,
+          1004,
+          1412,
+          1501,
+          1533,
+          1543,
+          1555,
+          1573,
+          1936,
+          1943
+        ],
+        "shares": [
+          0.27583334,
+          0.1108,
+          0.08116667,
+          0.0287,
+          0.008633333,
+          0.0048666666,
+          0.0017333333,
+          0.0009666667,
+          0.0009666667,
+          0.0009,
+          0.00086666667,
+          0.00086666667,
+          0.00086666667,
+          0.00086666667,
+          0.00083333335,
+          0.00083333335,
+          0.00083333335,
+          0.00083333335,
+          0.00083333335
+        ]
+      }
+    },
+    {
+      "revenue": {
+        "first": 16831,
+        "buffers": 16831,
+        "steps": [
+          {
+            "name": "Aggregate",
+            "expected": 1,
+            "actual": 1,
+            "loops": 1
+          },
+          {
+            "name": "Hash Join",
+            "expected": 176508,
+            "actual": 180000,
+            "loops": 1
+          },
+          {
+            "name": "Seq Scan",
+            "on": "order_item",
+            "expected": 2180000,
+            "actual": 2180000,
+            "loops": 1
+          },
+          {
+            "name": "Hash",
+            "expected": 88254,
+            "actual": 90000,
+            "loops": 1
+          },
+          {
+            "name": "Index Only Scan",
+            "on": "orders",
+            "expected": 88254,
+            "actual": 90000,
+            "loops": 1
+          }
+        ],
+        "plan": "Aggregate  (cost=48951.11..48951.12 rows=1 width=8) (actual rows=1.00 loops=1)\n  Buffers: shared hit=13549 read=3282\n  ->  Hash Join  (cost=4516.05..48068.57 rows=176508 width=8) (actual rows=180000.00 loops=1)\n        Hash Cond: (oi.order_id = o.id)\n        Buffers: shared hit=13549 read=3282\n        ->  Seq Scan on order_item oi  (cost=0.00..37830.00 rows=2180000 width=16) (actual rows=2180000.00 loops=1)\n              Buffers: shared hit=12748 read=3282\n        ->  Hash  (cost=3412.87..3412.87 rows=88254 width=8) (actual rows=90000.00 loops=1)\n              Buckets: 131072  Batches: 1  Memory Usage: 4540kB\n              Buffers: shared hit=801\n              ->  Index Only Scan using orders_seller on orders o  (cost=0.43..3412.87 rows=88254 width=8) (actual rows=90000.00 loops=1)\n                    Index Cond: (seller_id = 8)\n                    Heap Fetches: 64\n                    Index Searches: 1\n                    Buffers: shared hit=801"
+      },
+      "oneTable": {
+        "first": 1911,
+        "buffers": 1911,
+        "steps": [
+          {
+            "name": "Aggregate",
+            "expected": 1,
+            "actual": 1,
+            "loops": 1
+          },
+          {
+            "name": "Bitmap Heap Scan",
+            "on": "orders",
+            "expected": 88254,
+            "actual": 90000,
+            "loops": 1
+          },
+          {
+            "name": "Bitmap Index Scan",
+            "on": "orders_seller",
+            "expected": 88254,
+            "actual": 90000,
+            "loops": 1
+          }
+        ],
+        "plan": "Aggregate  (cost=17329.21..17329.22 rows=1 width=8) (actual rows=1.00 loops=1)\n  Buffers: shared hit=1911\n  ->  Bitmap Heap Scan on orders  (cost=2548.40..17108.57 rows=88254 width=4) (actual rows=90000.00 loops=1)\n        Recheck Cond: (seller_id = 8)\n        Heap Blocks: exact=1112\n        Buffers: shared hit=1911\n        ->  Bitmap Index Scan on orders_seller  (cost=0.00..2526.33 rows=88254 width=0) (actual rows=90000.00 loops=1)\n              Index Cond: (seller_id = 8)\n              Index Searches: 1\n              Buffers: shared hit=799"
+      },
+      "stats": {
+        "distinct": 1008,
+        "values": [
+          1,
+          2,
+          8,
+          3,
+          4,
+          5,
+          6,
+          7,
+          1604,
+          1744,
+          1119,
+          1259,
+          1535,
+          1062,
+          1146,
+          1432,
+          1826,
+          1528,
+          1673,
+          1718,
+          1934
+        ],
+        "shares": [
+          0.2759,
+          0.11513333,
+          0.08096667,
+          0.025866667,
+          0.008933334,
+          0.004833333,
+          0.0017,
+          0.0010333334,
+          0.00093333336,
+          0.00093333336,
+          0.0009,
+          0.0009,
+          0.0009,
+          0.00086666667,
+          0.00086666667,
+          0.00086666667,
+          0.00086666667,
+          0.00083333335,
+          0.00083333335,
+          0.00083333335,
+          0.00083333335
+        ]
+      }
+    }
+  ],
+  "together": {
+    "actual": {
+      "brand": 10013,
+      "category": 19845,
+      "both": 10013,
+      "none": 0
+    },
+    "separate": [
+      {
+        "brand": 9667,
+        "category": 19167,
+        "both": 185,
+        "none": 199
+      },
+      {
+        "brand": 8767,
+        "category": 17833,
+        "both": 156,
+        "none": 172
+      },
+      {
+        "brand": 10233,
+        "category": 21200,
+        "both": 217,
+        "none": 207
+      },
+      {
+        "brand": 9600,
+        "category": 19233,
+        "both": 185,
+        "none": 189
+      },
+      {
+        "brand": 9500,
+        "category": 19000,
+        "both": 180,
+        "none": 191
+      }
+    ],
+    "largerSample": [
+      {
+        "brand": 9870,
+        "category": 19480,
+        "both": 192,
+        "none": 199
+      },
+      {
+        "brand": 10140,
+        "category": 20053,
+        "both": 203,
+        "none": 204
+      },
+      {
+        "brand": 10027,
+        "category": 20057,
+        "both": 201,
+        "none": 203
+      }
+    ],
+    "dependencies": [
+      {
+        "brand": 9600,
+        "category": 18600,
+        "both": 9600,
+        "none": 9600
+      },
+      {
+        "brand": 10733,
+        "category": 20067,
+        "both": 10733,
+        "none": 10733
+      },
+      {
+        "brand": 9800,
+        "category": 19133,
+        "both": 9800,
+        "none": 9800
+      },
+      {
+        "brand": 10367,
+        "category": 19933,
+        "both": 10367,
+        "none": 10367
+      },
+      {
+        "brand": 10133,
+        "category": 20167,
+        "both": 10133,
+        "none": 10133
+      }
+    ],
+    "mcv": [
+      {
+        "brand": 10000,
+        "category": 19533,
+        "both": 10000,
+        "none": 1
+      },
+      {
+        "brand": 10167,
+        "category": 19733,
+        "both": 10167,
+        "none": 1
+      },
+      {
+        "brand": 9400,
+        "category": 18933,
+        "both": 9400,
+        "none": 1
+      },
+      {
+        "brand": 9667,
+        "category": 20033,
+        "both": 9667,
+        "none": 1
+      },
+      {
+        "brand": 9367,
+        "category": 19733,
+        "both": 9367,
+        "none": 1
+      }
+    ],
+    "kindsTogether": [
+      {
+        "brand": 10233,
+        "category": 20833,
+        "both": 10233,
+        "none": 1
+      },
+      {
+        "brand": 10600,
+        "category": 20767,
+        "both": 10600,
+        "none": 1
+      },
+      {
+        "brand": 9200,
+        "category": 18633,
+        "both": 9200,
+        "none": 1
+      },
+      {
+        "brand": 9667,
+        "category": 19033,
+        "both": 9667,
+        "none": 1
+      },
+      {
+        "brand": 10600,
+        "category": 20000,
+        "both": 10600,
+        "none": 1
+      }
+    ]
+  },
+  "prepared": {
+    "counts": "0|7",
+    "custom": [
+      {
+        "buffers": 4156,
+        "name": "Index Scan",
+        "on": "orders",
+        "expected": 4867,
+        "actual": 4985,
+        "loops": 1
+      },
+      {
+        "buffers": 4156,
+        "name": "Index Scan",
+        "on": "orders",
+        "expected": 4867,
+        "actual": 4985,
+        "loops": 1
+      },
+      {
+        "buffers": 4156,
+        "name": "Index Scan",
+        "on": "orders",
+        "expected": 4867,
+        "actual": 4985,
+        "loops": 1
+      },
+      {
+        "buffers": 4156,
+        "name": "Index Scan",
+        "on": "orders",
+        "expected": 4867,
+        "actual": 4985,
+        "loops": 1
+      },
+      {
+        "buffers": 4156,
+        "name": "Index Scan",
+        "on": "orders",
+        "expected": 4867,
+        "actual": 4985,
+        "loops": 1
+      },
+      {
+        "buffers": 4156,
+        "name": "Index Scan",
+        "on": "orders",
+        "expected": 4867,
+        "actual": 4985,
+        "loops": 1
+      },
+      {
+        "buffers": 4156,
+        "name": "Index Scan",
+        "on": "orders",
+        "expected": 4867,
+        "actual": 4985,
+        "loops": 1
+      }
+    ],
+    "generic": {
+      "buffers": 12346,
+      "name": "Seq Scan",
+      "on": "orders",
+      "expected": 200000,
+      "actual": 4985,
+      "loops": 1
+    }
+  },
+  "oneDay": {
+    "actual": 2880,
+    "cast": {
+      "expected": 5000,
+      "usesIndex": false
+    },
+    "range": {
+      "expected": 2727,
+      "usesIndex": true
+    }
+  },
+  "peakMiB": 664
+}

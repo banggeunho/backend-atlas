@@ -1,7 +1,7 @@
 import { escapeHtml } from './text.mjs';
 
-// 이 안의 글자는 누르는 요소나 제목, 도식, 코드라서 용어로 잇지 않는다.
-const SKIP = new Set(['svg', 'button', 'summary', 'a', 'pre', 'h1', 'h2', 'h3', 'dt', 'small']);
+// 이 안의 글자는 누르는 요소나 제목, 책 이름, 도식, 코드라서 용어로 잇지 않는다.
+const SKIP = new Set(['svg', 'button', 'summary', 'a', 'pre', 'h1', 'h2', 'h3', 'dt', 'small', 'cite']);
 const PARTICLES = '은|는|이|가|을|를|의|에|로|으로|와|과|도|만|까지|부터|마다|처럼|보다|라|나|든|인|일|입|였|하|한|할|합|해|했|되|된|될|됩|돼|됐|시|당|별|들';
 const TOKEN = /<code>([^<]*)<\/code>|<(\/?)([a-z][a-z0-9]*)[^>]*>|[^<]+/g;
 
@@ -21,10 +21,10 @@ export const createMatcher = (entries) => {
   return { byAlias, regex: byAlias.size ? new RegExp(`(?<![가-힣A-Za-z0-9_#&])(?:${pattern})`, 'g') : null };
 };
 
-const anchor = (entry, text) => `<a class="term" href="../glossary.html#${termId(entry)}" data-term="${termId(entry)}">${text}</a>`;
+const anchor = (entry, text, root) => `<a class="term" href="${root}glossary.html#${termId(entry)}" data-term="${termId(entry)}">${text}</a>`;
 
 // 절마다, 그리고 접힌 카드마다 처음 나온 용어만 잇는다. 접힌 카드 안에서만 이으면 펼치지 않은 독자가 놓친다.
-export const linkTerms = (html, { byAlias, regex }) => {
+export const linkTerms = (html, { byAlias, regex }, root = '../') => {
   if (!regex) return { html, used: [] };
   const used = new Set();
   let scopes = [new Set()];
@@ -34,7 +34,7 @@ export const linkTerms = (html, { byAlias, regex }) => {
     if (scopes.at(-1).has(entry)) return text;
     scopes.at(-1).add(entry);
     used.add(entry);
-    return anchor(entry, text);
+    return anchor(entry, text, root);
   };
 
   const enter = (name) => {
@@ -67,7 +67,7 @@ const text = (value, path, max) => {
   return value.length > max ? [`${path}: ${value.length}자, 상한 ${max}자`] : [];
 };
 
-const repeated = (values) => [...new Set(values.filter((v, i) => values.indexOf(v) !== i))];
+export const repeated = (values) => [...new Set(values.filter((v, i) => values.indexOf(v) !== i))];
 
 const checkEntry = (entry, chapters, slugs) => [
   ...(entry.only ?? []).filter((s) => !slugs.has(s)).map((s) => `${entry.term}: 없는 권 ${s}`),

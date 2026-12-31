@@ -1,0 +1,12 @@
+{
+  "order": 26,
+  "shelf": "design",
+  "title": "Next.js와 React",
+  "path": [
+    "브라우저",
+    "HTML",
+    "서버 렌더링",
+    "캐시",
+    "데이터"
+  ]
+}

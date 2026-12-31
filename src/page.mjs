@@ -3,7 +3,7 @@ import { createMatcher, entriesFor, linkTerms, termId } from './glossary.mjs';
 import { isTheory } from './schema.mjs';
 import { escapeHtml, inline } from './text.mjs';
 
-const shell = ({ title, root, nav, body, script }) => `<!doctype html>
+export const shell = ({ title, root, nav, body, script }) => `<!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${escapeHtml(title)}</title><link rel="stylesheet" href="${root}assets/style.css"></head>
 <body><nav class="top">${nav}</nav><main>${body}</main><footer></footer>${script ? `<script type="module" src="${root}assets/page.mjs"></script>` : ''}</body></html>`;
@@ -139,18 +139,22 @@ const plainSection = sectionWith((index) => ` id="${partId(index)}"`);
 
 const theorySection = (part, index) => (part.key ? framedSection : plainSection)(part, index);
 
-const chapterLink = (books, path, root) => {
+export const findChapter = (books, path) => {
   const book = books.find((b) => path.startsWith(`${b.slug}/`));
-  const chapter = book?.chapters.find((c) => path === `${book.slug}/${c.slug}`);
+  return { book, chapter: book?.chapters.find((c) => path === `${book.slug}/${c.slug}`) };
+};
+
+const chapterLink = (books, path, root) => {
+  const { book, chapter } = findChapter(books, path);
   return chapter ? `<a href="${root}${path}.html">${escapeHtml(book.title)} ${chapter.number}장에서 자세히 보기</a>` : '';
 };
 
-const termBox = (entry, { books, here }) =>
-  `<div class="term-box" id="${termId(entry)}" popover role="dialog" aria-label="${escapeHtml(entry.term)}"><strong>${inline(entry.term)}</strong><p>${inline(entry.is)}</p><div>${entry.chapter === here ? '' : chapterLink(books, entry.chapter, '../')}<button type="button" popovertarget="${termId(entry)}" popovertargetaction="hide">닫기</button></div></div>`;
+const termBox = (entry, { books, here, root }) =>
+  `<div class="term-box" id="${termId(entry)}" popover role="dialog" aria-label="${escapeHtml(entry.term)}"><strong>${inline(entry.term)}</strong><p>${inline(entry.is)}</p><div>${entry.chapter === here ? '' : chapterLink(books, entry.chapter, root)}<button type="button" popovertarget="${termId(entry)}" popovertargetaction="hide">닫기</button></div></div>`;
 
-const withTerms = (body, { glossary, books, here, shelf = here.split('/')[0] }) => {
-  const { html, used } = linkTerms(body, createMatcher(entriesFor(glossary, shelf)));
-  return html + used.map((e) => termBox(e, { books, here })).join('');
+export const withTerms = (body, { glossary, books, here, shelf = here.split('/')[0], root = '../' }) => {
+  const { html, used } = linkTerms(body, createMatcher(entriesFor(glossary, shelf)), root);
+  return html + used.map((e) => termBox(e, { books, here, root })).join('');
 };
 
 const sources = (list) =>
@@ -168,7 +172,7 @@ export const chapterPage = (book, chapter, { glossary = [], books = [book] } = {
     title: `${chapter.title} | ${book.title}`,
     root: '../',
     script: true,
-    nav: `<a href="../index.html">책 목록</a><span>${escapeHtml(book.title)} ${chapter.number}장</span>`,
+    nav: `<a href="../index.html#${book.slug}">책 목록</a><span>${escapeHtml(book.title)} ${chapter.number}장</span>`,
     body: placeMap(book.path, chapter.place) + withTerms([
       `<h1>${inline(chapter.title)}</h1><p class="lead">${inline(chapter.symptom)}</p>`,
       situation(chapter.situation),
@@ -267,24 +271,4 @@ export const glossaryPage = (glossary, books) =>
       .sort(byName)
       .map((e) => `<div id="${termId(e)}"><dt>${inline(e.term)}</dt><dd>${inline(e.is)}</dd><dd class="here">${chapterLink(books, e.chapter, '')}</dd></div>`)
       .join('')}</dl>`,
-  });
-
-const shelf = (books) =>
-  `<ul class="books">${books
-    .map((b) => `<li class="sheet"><h3>${inline(b.title)}</h3><ol>${b.chapters.map((c) => `<li value="${c.number}"><a href="${b.slug}/${c.slug}.html">${inline(c.title)}</a></li>`).join('')}</ol></li>`)
-    .join('')}</ul>`;
-
-const theoryBook = (book) => `<li class="sheet"><h3>${inline(book.title)}</h3>${outline(book, { root: '' })}</li>`;
-
-const theoryShelf = (books) =>
-  books.length
-    ? `<h2>개념 정리</h2><p>장애 상황 없이 이론을 차례로 설명합니다. 앞 장이 다음 장의 바탕이 되므로 1장부터 읽으세요.</p><ul class="books">${books.map(theoryBook).join('')}</ul>`
-    : '';
-
-export const indexPage = (books) =>
-  shell({
-    title: '백엔드와 시스템 아키텍처',
-    root: '',
-    nav: '<span>책 목록</span>',
-    body: `<h1>백엔드와 시스템 아키텍처</h1><p class="lead">실무에서 만나는 증상에서 출발해, 그림으로 원리를 익히는 책입니다.</p><p><a href="glossary.html">용어 사전</a></p>${shelf(books.filter((b) => !isTheory(b)))}${theoryShelf(books.filter(isTheory))}`,
   });

@@ -1,0 +1,739 @@
+{
+  "number": 3,
+  "title": "모듈을 하나 더했더니 서버가 뜨지 않는다",
+  "symptom": "쿠폰 서비스에 주문 서비스를 받게 했더니 서버가 켜지다 멈춥니다. 더한 것은 생성자의 한 줄입니다.",
+  "place": [
+    "유스케이스",
+    "도메인"
+  ],
+  "situation": {
+    "story": [
+      "첫 구매 쿠폰을 만들었습니다. 첫 구매인지 알려면 주문 내역이 필요해 쿠폰 서비스가 주문 서비스를 받게 했습니다.",
+      "코드 검사는 통과했습니다. 형도 모두 맞았습니다.",
+      "그런데 서버가 켜지지 않습니다. `Cannot access 'Orders' before initialization`이라는 말만 남습니다.",
+      "주문 서비스는 이미 쿠폰 서비스를 받고 있었습니다. 반년 전에 다른 사람이 쓴 줄입니다."
+    ],
+    "facts": [
+      {
+        "label": "더한 코드",
+        "value": "생성자 한 줄"
+      },
+      {
+        "label": "형 검사",
+        "value": "통과"
+      },
+      {
+        "label": "서버",
+        "value": "켜지지 않음"
+      },
+      {
+        "label": "도는 부품",
+        "value": "주문과 쿠폰"
+      }
+    ]
+  },
+  "concepts": [
+    {
+      "term": "순환 의존",
+      "is": "부품들이 서로를 필요로 해 돌고 도는 관계입니다.",
+      "here": "주문이 쿠폰을, 쿠폰이 주문을 받습니다."
+    },
+    {
+      "term": "NestJS",
+      "is": "필요한 부품을 찾아 만들고 넣어 주는 Node.js의 서버 프레임워크입니다.",
+      "here": "생성자에 적힌 형을 보고 부품을 찾습니다."
+    },
+    {
+      "term": "forwardRef",
+      "is": "아직 정해지지 않은 부품을 나중에 찾으라고 알리는 NestJS의 표시입니다.",
+      "here": "켜지게는 하지만 관계는 그대로입니다."
+    }
+  ],
+  "predict": {
+    "question": "형 검사는 통과했는데 왜 켜지지 않을까요?",
+    "options": [
+      {
+        "text": "형이 맞는지만 보고 읽고 만들 순서는 보지 않아서",
+        "why": "형은 맞습니다. 하지만 서로 가져오는 두 파일은 한쪽을 덜 읽은 채 씁니다. 이것은 켤 때 드러납니다.",
+        "correct": true
+      },
+      {
+        "text": "NestJS의 버그라서",
+        "why": "서로 먼저 있어야 하니, 따로 알려 주지 않으면 NestJS도 순서를 정하지 못합니다."
+      },
+      {
+        "text": "쿠폰 서비스를 모듈에 적지 않아서",
+        "why": "적지 않아도 멈추지만 그때는 부품을 찾을 수 없다는 다른 말이 보입니다."
+      }
+    ]
+  },
+  "animation": {
+    "type": "sequence",
+    "label": "서버가 부품을 만드는 순서",
+    "actors": [
+      {
+        "id": "n",
+        "label": "켜는 코드"
+      },
+      {
+        "id": "o",
+        "label": "주문"
+      },
+      {
+        "id": "c",
+        "label": "쿠폰"
+      }
+    ],
+    "states": [
+      {
+        "id": "both",
+        "label": "서로 받음",
+        "captions": [
+          "주문을 만들려면 쿠폰이 먼저 있어야 합니다.",
+          "쿠폰을 만들려면 주문이 먼저 있어야 합니다.",
+          "파일을 다 읽은 뒤에도 만들 순서가 없습니다. 서버가 켜지지 않습니다."
+        ],
+        "events": [
+          {
+            "type": "message",
+            "from": "n",
+            "to": "o",
+            "at": 0.2,
+            "arrive": 0.6,
+            "label": "만들기",
+            "step": 1
+          },
+          {
+            "type": "message",
+            "from": "o",
+            "to": "c",
+            "at": 1.6,
+            "arrive": 2.0,
+            "label": "쿠폰 먼저",
+            "step": 1,
+            "tone": "warn"
+          },
+          {
+            "type": "message",
+            "from": "c",
+            "to": "o",
+            "at": 3.0,
+            "arrive": 3.4,
+            "label": "주문 먼저",
+            "step": 2,
+            "tone": "warn"
+          },
+          {
+            "type": "mark",
+            "actor": "n",
+            "at": 4.6,
+            "label": "멈춤",
+            "step": 3,
+            "tone": "bad"
+          }
+        ]
+      },
+      {
+        "id": "one",
+        "label": "한쪽만 앎",
+        "captions": [
+          "주문을 만들려면 쿠폰이 먼저 있어야 합니다.",
+          "쿠폰은 아무것도 필요 없어 바로 만들어집니다.",
+          "쿠폰을 넣어 주문을 만듭니다. 첫 구매인지는 주문이 알려 줍니다."
+        ],
+        "events": [
+          {
+            "type": "message",
+            "from": "n",
+            "to": "o",
+            "at": 0.2,
+            "arrive": 0.6,
+            "label": "만들기",
+            "step": 1
+          },
+          {
+            "type": "message",
+            "from": "o",
+            "to": "c",
+            "at": 1.6,
+            "arrive": 2.0,
+            "label": "쿠폰 먼저",
+            "step": 1
+          },
+          {
+            "type": "mark",
+            "actor": "c",
+            "at": 3.0,
+            "label": "바로 만듦",
+            "step": 2,
+            "tone": "ok"
+          },
+          {
+            "type": "message",
+            "from": "c",
+            "to": "o",
+            "at": 4.2,
+            "arrive": 4.6,
+            "label": "넣어 줌",
+            "step": 3,
+            "tone": "ok"
+          },
+          {
+            "type": "mark",
+            "actor": "n",
+            "at": 5.6,
+            "label": "켜짐",
+            "step": 3,
+            "tone": "ok"
+          }
+        ]
+      }
+    ]
+  },
+  "conclusion": "서로 부르면 한쪽만 고칠 수 없습니다. 필요한 값을 건네거나, 함께 쓰는 것을 꺼내 방향을 하나로 만듭니다.",
+  "sections": [
+    {
+      "title": "서로 먼저 만들어 달라고 합니다",
+      "blocks": [
+        {
+          "text": "주문은 쿠폰을 쓸 수 있는지 물으려고 쿠폰 서비스를 받습니다. 쿠폰은 첫 구매인지 알려고 주문 서비스를 받습니다. 각각은 자연스러운데 **둘을 합치면 만들 순서가 없습니다**. 이렇게 돌고 도는 관계를 순환 의존이라고 합니다."
+        },
+        {
+          "code": {
+            "title": "서로 받는 두 서비스",
+            "source": "// orders.ts\nimport { Injectable } from\n  '@nestjs/common';\nimport { Coupons } from './coupons.js';\n@Injectable()\nexport class Orders {\n  constructor(\n    private readonly coupons: Coupons,\n  ) {}\n  countOf(user: string) { return 0; }\n}\n// coupons.ts\nimport { Injectable } from\n  '@nestjs/common';\nimport { Orders } from './orders.js';\n@Injectable()\nexport class Coupons {\n  constructor(\n    private readonly orders: Orders,\n  ) {}\n}"
+          }
+        },
+        {
+          "text": "셋이 돌아도 같습니다. 주문이 쿠폰을, 쿠폰이 회원을, 회원이 다시 주문을 받으면 순환입니다. 어느 줄도 혼자서는 틀리지 않아서, **마지막에 더한 사람**이 억울하게 오류를 만납니다."
+        },
+        {
+          "figure": {
+            "kind": "구성도",
+            "answers": "켜질 때 무엇이 필요할까?",
+            "note": "먼저 만들 수 있는 부품이 하나라도 있어야 시작합니다.",
+            "diagram": {
+              "type": "table",
+              "label": "만들 부품",
+              "columns": [
+                "먼저 있어야 하는 것",
+                "만들 수 있나"
+              ],
+              "rows": [
+                {
+                  "label": "주문",
+                  "cells": [
+                    "쿠폰",
+                    {
+                      "text": "쿠폰을 기다림",
+                      "tone": "warn"
+                    }
+                  ]
+                },
+                {
+                  "label": "쿠폰",
+                  "cells": [
+                    "주문",
+                    {
+                      "text": "주문을 기다림",
+                      "tone": "warn"
+                    }
+                  ]
+                },
+                {
+                  "label": "가격",
+                  "cells": [
+                    "없음",
+                    {
+                      "text": "바로 됨",
+                      "tone": "ok"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "멈추는 곳이 두 군데입니다",
+      "blocks": [
+        {
+          "experiment": {
+            "setup": "위의 두 서비스를 NestJS로 켜 봤습니다. 네 방법으로 고치고, 파일을 읽는 방식 둘에서 각각 켰습니다.",
+            "output": "고친 방법\tES 모듈\tCommonJS\n서로 받음\t파일을 읽다 멈춤\t부품을 찾다 멈춤\nforwardRef만 붙임\t파일을 읽다 멈춤\t켜짐\n받는 형도 감쌈\t켜짐\t켜짐\n한쪽만 알게 고침\t켜짐\t켜짐",
+            "reading": "같은 순환인데 ES 모듈에서는 **파일을 읽다가**, CommonJS에서는 NestJS가 **부품을 찾다가** 멈췄습니다. `forwardRef`는 뒤의 것만 풀어 줍니다. 한쪽만 알게 고친 것은 어디서나 켜졌고 특별한 표시도 필요 없었습니다."
+          }
+        },
+        {
+          "text": "ES 모듈에서 두 파일이 서로를 가져오면 한쪽은 **아직 다 읽지 않은 파일**의 클래스를 쓰게 됩니다. NestJS가 쓰는 설정을 켜면 TypeScript는 받을 형의 이름을 실행할 코드에도 적습니다. 그래서 읽는 순간 그 클래스가 필요합니다. `type Later<T> = T`로 감싸 `Later<Orders>`라고 적으면 이름이 숨어 넘어갑니다."
+        },
+        {
+          "figure": {
+            "kind": "진단 흐름도",
+            "answers": "켜지지 않을 때 어떤 말이 보이나?",
+            "note": "말이 다르면 멈춘 곳도 다릅니다.",
+            "diagram": {
+              "type": "table",
+              "label": "보인 말",
+              "columns": [
+                "뜻",
+                "볼 곳"
+              ],
+              "rows": [
+                {
+                  "label": "before initialization",
+                  "cells": [
+                    "덜 읽은 파일의 클래스를 씀",
+                    "서로 가져오는 두 파일"
+                  ]
+                },
+                {
+                  "label": "can't resolve dependencies",
+                  "cells": [
+                    "넣을 부품을 못 찾음",
+                    "순환, 또는 모듈에 안 적음"
+                  ]
+                },
+                {
+                  "label": "켜지는데 undefined",
+                  "cells": [
+                    "부르는 때에 따라 비어 있음",
+                    "파일 맨 위에서 바로 쓰는 값"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "방향을 하나로 만듭니다",
+      "blocks": [
+        {
+          "code": {
+            "title": "한쪽만 아는 두 서비스",
+            "source": "// orders.ts\nimport { Injectable } from\n  '@nestjs/common';\nimport { Coupons } from './coupons.js';\n@Injectable()\nexport class Orders {\n  private readonly users: string[] = [];\n  constructor(\n    private readonly coupons: Coupons,\n  ) {}\n  place(user: string, code: string) {\n    const old = this.users.includes(user);\n    const buyer = { first: !old };\n    const ok =\n      this.coupons.canUse(code, buyer);\n    if (ok) this.users.push(user);\n    return ok;\n  }\n}\n// coupons.ts\nimport { Injectable } from\n  '@nestjs/common';\n@Injectable()\nexport class Coupons {\n  // 주문을 찾지 않고 들은 대로 따진다\n  canUse(code: string,\n    buyer: { first: boolean }) {\n    return code !== 'WELCOME'\n      || buyer.first;\n  }\n}"
+          }
+        },
+        {
+          "text": "쿠폰에게 필요했던 것은 주문 서비스가 아니라 **첫 구매인지 아닌지**라는 값 하나였습니다. 부르는 쪽이 그 값을 알려 주면 쿠폰은 주문을 몰라도 됩니다. 쿠폰의 테스트에서 가짜 주문도 사라집니다."
+        },
+        {
+          "text": "건넨 값은 그 뒤에 바뀔 수 있습니다. 한 사람이 주문 둘을 동시에 보내면 DB에서 읽은 두 주문이 모두 첫 구매로 보입니다. 쿠폰을 **쓴 기록에 유니크 제약**을 걸어 하나만 남게 합니다."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "쿠폰을 테스트할 때 필요한 것",
+            "note": "화살표 하나가 사라지면 준비할 것도 사라집니다.",
+            "diagram": {
+              "type": "table",
+              "label": "준비할 것",
+              "columns": [
+                "서로 받음",
+                "한쪽만 앎"
+              ],
+              "rows": [
+                {
+                  "label": "주문 서비스",
+                  "cells": [
+                    {
+                      "text": "가짜가 필요함",
+                      "tone": "bad"
+                    },
+                    {
+                      "text": "없음",
+                      "tone": "ok"
+                    }
+                  ]
+                },
+                {
+                  "label": "주문이 받는 부품들",
+                  "cells": [
+                    {
+                      "text": "따라옴",
+                      "tone": "bad"
+                    },
+                    {
+                      "text": "없음",
+                      "tone": "ok"
+                    }
+                  ]
+                },
+                {
+                  "label": "첫 구매인지",
+                  "cells": [
+                    "주문 내역을 꾸밈",
+                    {
+                      "text": "참, 거짓을 넣음",
+                      "tone": "ok"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "card": {
+            "term": "값을 건넬 수 없을 때는?",
+            "summary": "셋 가운데 하나를 고릅니다",
+            "body": [
+              "둘이 함께 쓰는 것이 있으면 **셋째로 꺼냅니다**. 주문 내역을 세는 코드를 따로 두고 둘 다 그것을 받습니다. 둘의 순서를 아는 코드가 필요하면 **위에 유스케이스를 하나** 둡니다. 그 코드가 둘을 차례로 부릅니다.",
+              "주문이 끝난 뒤 쿠폰이 할 일이라면 **일어난 일을 알립니다**. 주문은 “주문됨”을 적고, 쿠폰이 듣습니다. 다만 나중에 따로 되므로 그사이 꺼지면 어떻게 할지 정해야 합니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "순환을 끊는 네 방법",
+              "note": "위에서부터 쉬운 방법입니다.",
+              "diagram": {
+                "type": "table",
+                "label": "방법",
+                "columns": [
+                  "맞는 때",
+                  "치르는 값"
+                ],
+                "rows": [
+                  {
+                    "label": "값으로 건넴",
+                    "cells": [
+                      "필요한 것이 사실 하나",
+                      {
+                        "text": "건넨 뒤 바뀔 수 있음",
+                        "tone": "warn"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "셋째로 꺼냄",
+                    "cells": [
+                      "둘이 같은 것을 씀",
+                      "파일이 하나 늘어남"
+                    ]
+                  },
+                  {
+                    "label": "위에서 부름",
+                    "cells": [
+                      "둘을 차례로 써야 함",
+                      "순서 코드가 늘어남"
+                    ]
+                  },
+                  {
+                    "label": "일어난 일을 알림",
+                    "cells": [
+                      "나중에 해도 됨",
+                      {
+                        "text": "늦음과 유실을 다룸",
+                        "tone": "warn"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "card": {
+            "term": "forwardRef는 언제 쓰나요?",
+            "summary": "급히 켜야 할 때 잠깐 씁니다",
+            "body": [
+              "`forwardRef`는 “나중에 정해질 부품”이라고 알려 순서를 풀어 줍니다. 서버는 켜지지만 **두 서비스는 여전히 서로를 압니다**. 한쪽을 고치면 다른 쪽도 다시 봐야 하는 것은 그대로입니다.",
+              "NestJS 문서도 순환은 될 수 있으면 피하라고 합니다. 어느 쪽의 생성자가 먼저 불릴지도 정해져 있지 않습니다. 그래서 생성자 안에서 상대를 부르면 안 됩니다."
+            ],
+            "figure": {
+              "kind": "상태도",
+              "answers": "순환을 발견한 날부터",
+              "note": "표시만 붙이고 잊으면 다음 순환이 쉽게 생깁니다.",
+              "diagram": {
+                "type": "table",
+                "label": "단계",
+                "columns": [
+                  "하는 일",
+                  "남은 문제"
+                ],
+                "rows": [
+                  {
+                    "label": "막 발견함",
+                    "cells": [
+                      "서버가 안 켜짐",
+                      {
+                        "text": "배포가 멈춤",
+                        "tone": "bad"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "표시를 붙임",
+                    "cells": [
+                      "켜짐",
+                      {
+                        "text": "서로 앎",
+                        "tone": "warn"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "방향을 고침",
+                    "cells": [
+                      "표시를 뗌",
+                      {
+                        "text": "없음",
+                        "tone": "ok"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "다시 생기지 않게 막습니다",
+      "blocks": [
+        {
+          "figure": {
+            "kind": "장애 전파도",
+            "answers": "쿠폰 한 줄을 고치면 어디까지 볼까?",
+            "note": "순환 안의 부품은 하나를 고쳐도 모두 다시 봅니다.",
+            "diagram": {
+              "type": "table",
+              "label": "쿠폰을 고쳤을 때",
+              "columns": [
+                "순환이 있음",
+                "한 방향"
+              ],
+              "rows": [
+                {
+                  "label": "쿠폰",
+                  "cells": [
+                    "봄",
+                    "봄"
+                  ]
+                },
+                {
+                  "label": "주문",
+                  "cells": [
+                    "봄",
+                    "봄"
+                  ]
+                },
+                {
+                  "label": "쿠폰이 부르는 주문의 기능",
+                  "cells": [
+                    {
+                      "text": "봄",
+                      "tone": "bad"
+                    },
+                    "없음"
+                  ]
+                },
+                {
+                  "label": "그것이 다시 부르는 쿠폰",
+                  "cells": [
+                    {
+                      "text": "또 봄",
+                      "tone": "bad"
+                    },
+                    "없음"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "steps": [
+            {
+              "symptom": "1. 순환을 찾습니다",
+              "look": "`madge`나 `dependency-cruiser`로 서로 가져오는 파일을 찾습니다.",
+              "judge": "셋 이상이 도는 순환은 눈으로 찾기 어렵습니다."
+            },
+            {
+              "symptom": "2. 왜 필요한지 적습니다",
+              "look": "화살표마다 상대에게서 쓰는 것을 한 줄로 적습니다.",
+              "judge": "값 하나만 쓴다면 그 화살표를 없앨 수 있습니다."
+            },
+            {
+              "symptom": "3. 약한 쪽을 끊습니다",
+              "look": "쓰는 것이 적은 화살표를 값이나 알림으로 바꿉니다.",
+              "judge": "`forwardRef`를 떼어도 켜지고, 1의 검사에도 나오지 않으면 끝입니다."
+            },
+            {
+              "symptom": "4. 검사로 남깁니다",
+              "look": "새 순환이 생기면 배포 전에 멈추게 합니다.",
+              "judge": "이미 있는 것은 목록에 적고 늘지 않게만 합니다."
+            }
+          ]
+        },
+        {
+          "myth": {
+            "wrong": "서로 다른 폴더나 모듈로 나누면 순환이 없어진다.",
+            "right": "폴더를 옮겨도 서로 부르면 순환입니다. 모듈끼리도 같은 일이 생기고, 그때는 어디서 도는지 찾기가 더 어렵습니다."
+          }
+        },
+        {
+          "text": "형만 가져오는 `import type`은 실행할 때 사라져 파일의 순환을 만들지 않습니다. 하지만 NestJS가 생성자의 형을 보고 부품을 찾는 곳에는 쓸 수 없습니다. 찾을 이름까지 사라지기 때문입니다."
+        },
+        {
+          "text": "쿠폰 팀은 첫 구매인지를 값으로 받게 고쳤습니다. 그 뒤 쿠폰의 테스트는 주문 없이 돌고, 주문을 고치는 사람은 쿠폰의 속을 볼 일이 없어졌습니다."
+        }
+      ]
+    }
+  ],
+  "practice": {
+    "question": "순환을 어떻게 끊을까요?",
+    "options": [
+      {
+        "id": "value",
+        "label": "값으로 건네기"
+      },
+      {
+        "id": "third",
+        "label": "셋째로 꺼내기"
+      },
+      {
+        "id": "above",
+        "label": "위에서 부르기"
+      },
+      {
+        "id": "event",
+        "label": "일어난 일 알리기"
+      }
+    ],
+    "cases": [
+      {
+        "label": "회원 등급",
+        "conditions": [
+          "쿠폰이 회원 등급을 알려고 회원 서비스를 부릅니다.",
+          "부르는 쪽은 이미 회원을 읽어 뒀습니다."
+        ],
+        "judge": {
+          "value": {
+            "fit": "best",
+            "why": "등급이라는 값만 건네면 화살표 하나가 사라집니다."
+          },
+          "third": {
+            "fit": "poor",
+            "why": "꺼낼 만큼 함께 쓰는 것이 없습니다."
+          },
+          "above": {
+            "fit": "ok",
+            "why": "부르는 쪽이 없다면 만들 수 있습니다."
+          },
+          "event": {
+            "fit": "poor",
+            "why": "지금 답해야 하는 일입니다."
+          }
+        }
+      },
+      {
+        "label": "배송비 계산",
+        "conditions": [
+          "주문과 반품이 서로의 배송비 함수를 씁니다.",
+          "두 함수의 규칙은 같습니다."
+        ],
+        "judge": {
+          "value": {
+            "fit": "poor",
+            "why": "규칙이 여전히 두 곳에 있습니다."
+          },
+          "third": {
+            "fit": "best",
+            "why": "배송비 규칙을 따로 꺼내 둘 다 부릅니다."
+          },
+          "above": {
+            "fit": "poor",
+            "why": "순서의 문제가 아닙니다."
+          },
+          "event": {
+            "fit": "poor",
+            "why": "알릴 일이 아니라 셈입니다."
+          }
+        }
+      },
+      {
+        "label": "구매 뒤 적립",
+        "conditions": [
+          "주문이 적립을 부르고 적립이 주문 금액을 물어봅니다.",
+          "적립은 몇 분 늦어도 됩니다."
+        ],
+        "judge": {
+          "value": {
+            "fit": "ok",
+            "why": "금액을 건네기만 해도 순환은 끊깁니다."
+          },
+          "third": {
+            "fit": "poor",
+            "why": "함께 쓰는 규칙이 없습니다."
+          },
+          "above": {
+            "fit": "ok",
+            "why": "함께 끝나야 한다면 맞는 방법입니다."
+          },
+          "event": {
+            "fit": "best",
+            "why": "금액을 담아 “구매 확정”을 알리면 적립이 나중에 합니다."
+          }
+        }
+      },
+      {
+        "label": "결제와 재고",
+        "conditions": [
+          "결제가 재고를, 재고가 결제를 부릅니다.",
+          "재고를 잡고 결제하고 확정하는 순서입니다."
+        ],
+        "judge": {
+          "value": {
+            "fit": "poor",
+            "why": "값 하나로 끝나지 않고 순서가 있습니다."
+          },
+          "third": {
+            "fit": "poor",
+            "why": "같은 코드를 쓰는 것이 아닙니다."
+          },
+          "above": {
+            "fit": "best",
+            "why": "주문하기라는 유스케이스가 둘을 차례로 부릅니다."
+          },
+          "event": {
+            "fit": "ok",
+            "why": "결제가 오래 걸리면 고를 수 있지만 다룰 일이 늘어납니다."
+          }
+        }
+      }
+    ],
+    "rule": "필요한 것이 값이면 건네고, 같은 규칙이면 꺼내고, 순서가 있으면 위에서 부르고, 늦어도 되면 알립니다."
+  },
+  "explain": {
+    "prompt": "동료가 “forwardRef 붙이니까 되는데요?”라고 합니다. 30초 안에 답해 보세요.",
+    "answer": "켜지는 것은 맞지만 주문과 쿠폰이 서로를 아는 것은 그대로입니다. 주문을 고칠 때도 쿠폰을 다시 봐야 하고, 테스트마다 둘 다 필요합니다. 쿠폰이 주문에서 쓰는 것을 보면 첫 구매인지 하나뿐입니다. 부르는 주문이 그 값을 건네면 쿠폰은 주문을 몰라도 됩니다. 급하면 표시를 붙여 켜고, 이번 주에 방향을 고친 뒤 떼어요."
+  },
+  "sources": [
+    {
+      "title": "NestJS: 순환 의존",
+      "url": "https://docs.nestjs.com/fundamentals/circular-dependency",
+      "version": "12판"
+    },
+    {
+      "title": "MDN: 모듈의 순환",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Modules#cyclic_imports",
+      "version": "2026-12"
+    },
+    {
+      "title": "TypeScript: 데코레이터의 메타데이터",
+      "url": "https://www.typescriptlang.org/tsconfig/#emitDecoratorMetadata",
+      "version": "2026-12"
+    },
+    {
+      "title": "dependency-cruiser: 순환 규칙",
+      "url": "https://github.com/sverweij/dependency-cruiser/blob/main/doc/rules-reference.md",
+      "version": "2026-12"
+    }
+  ]
+}

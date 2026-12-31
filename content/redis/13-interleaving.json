@@ -1,0 +1,1375 @@
+{
+  "number": 13,
+  "title": "100번만 허용했는데 왜 103번이 통과했나",
+  "symptom": "한 사람에 분당 100번으로 막았는데 103번이 통과했습니다. 어떤 사람은 하루가 지나도 막혀 있었습니다.",
+  "place": [
+    "명령 실행"
+  ],
+  "situation": {
+    "story": [
+      "한 쇼핑몰은 쿠폰 받기 요청을 한 사람에 1분에 100번까지만 받습니다. 요청이 올 때마다 캐시 서버에 횟수를 적고, 100번이 넘으면 거절합니다. 앱 서버는 네 대입니다.",
+      "행사 날의 기록에는 이상한 사람이 셋 있었습니다. 첫 사람은 1분에 103번이 통과했습니다. 둘째 사람은 하루가 지나도 계속 거절됐습니다. 셋째 사람은 90번쯤 눌렀는데 막혔습니다.",
+      "캐시 서버는 명령을 한 번에 하나씩 실행합니다(2장). 그러니 숫자가 틀릴 리 없다고 생각했습니다. 명령은 하나도 틀리지 않았습니다. 틀린 곳은 **명령과 명령 사이**였습니다.",
+      "이 장에서는 세 사람의 원인을 하나씩 찾습니다. 판단과 변경을 캐시 서버에서 한 번에 끝내는 방법들을 견주고, 응답을 받지 못한 명령을 어떻게 다룰지 정합니다."
+    ],
+    "facts": [
+      {
+        "label": "허용한 횟수",
+        "value": "한 사람에 분당 100번"
+      },
+      {
+        "label": "첫 사람",
+        "value": "103번 통과"
+      },
+      {
+        "label": "둘째 사람",
+        "value": "하루 뒤에도 막힘"
+      },
+      {
+        "label": "앱 서버",
+        "value": "4대"
+      }
+    ]
+  },
+  "concepts": [
+    {
+      "term": "한 번에 끝낸다",
+      "is": "시작해서 끝날 때까지 다른 연결의 명령이 끼어들지 못한다는 뜻입니다. 명령 하나는 언제나 이렇게 실행됩니다.",
+      "here": "횟수를 읽고 더하는 일이 한 번에 끝나야 합니다."
+    },
+    {
+      "term": "INCR",
+      "is": "키에 든 숫자에 1을 더하고, 더한 뒤의 수를 돌려주는 명령입니다. 키가 없으면 0에서 시작합니다.",
+      "here": "`limit:coupon:user7`에 요청의 횟수를 셉니다."
+    },
+    {
+      "term": "MULTI와 EXEC",
+      "is": "명령을 줄 세워 두었다가 한꺼번에 이어서 실행하는 방법입니다. 이렇게 실행되는 명령들을 묶음이라고 부릅니다.",
+      "here": "세기와 만료 걸기를 떼어 놓지 않으려고 씁니다."
+    },
+    {
+      "term": "Lua 스크립트",
+      "is": "캐시 서버 안에서 도는 작은 프로그램입니다. 도는 동안 다른 명령이 끼어들지 못합니다.",
+      "here": "값을 보고 갈라지는 판단을 캐시 서버에 맡깁니다."
+    }
+  ],
+  "animation": {
+    "type": "sequence",
+    "label": "99번 쓴 사람의 요청 둘이 겹쳤을 때",
+    "actors": [
+      {
+        "id": "a",
+        "label": "앱 서버 1"
+      },
+      {
+        "id": "b",
+        "label": "앱 서버 2"
+      },
+      {
+        "id": "r",
+        "label": "캐시"
+      }
+    ],
+    "states": [
+      {
+        "id": "rw",
+        "label": "읽고 쓰기",
+        "captions": [
+          "캐시에는 99가 있습니다. 앱 서버 1이 읽습니다.",
+          "앱 서버 1이 쓰기 전에 앱 서버 2도 99를 읽습니다.",
+          "둘 다 “아직 100이 아니다”라고 판단하고 통과시킵니다.",
+          "둘 다 100을 씁니다. 101번이 통과했는데 숫자는 100입니다."
+        ],
+        "events": [
+          {
+            "type": "mark",
+            "actor": "r",
+            "at": 0.25,
+            "label": "99",
+            "tone": "normal",
+            "step": 1
+          },
+          {
+            "type": "message",
+            "from": "r",
+            "to": "a",
+            "at": 1.35,
+            "arrive": 1.75,
+            "label": "99",
+            "tone": "normal",
+            "labelAt": 0.7,
+            "step": 1
+          },
+          {
+            "type": "message",
+            "from": "r",
+            "to": "b",
+            "at": 2.2,
+            "arrive": 2.6,
+            "label": "99",
+            "tone": "warn",
+            "step": 2
+          },
+          {
+            "type": "mark",
+            "actor": "a",
+            "at": 3.1,
+            "label": "통과",
+            "tone": "bad",
+            "step": 3
+          },
+          {
+            "type": "mark",
+            "actor": "b",
+            "at": 4.25,
+            "label": "통과",
+            "tone": "bad",
+            "step": 3
+          },
+          {
+            "type": "message",
+            "from": "a",
+            "to": "r",
+            "at": 5.35,
+            "arrive": 5.75,
+            "label": "100 쓰기",
+            "tone": "normal",
+            "labelAt": 0.25,
+            "step": 4
+          },
+          {
+            "type": "message",
+            "from": "b",
+            "to": "r",
+            "at": 6.2,
+            "arrive": 6.6,
+            "label": "100 쓰기",
+            "tone": "bad",
+            "step": 4
+          },
+          {
+            "type": "mark",
+            "actor": "r",
+            "at": 7.1,
+            "label": "100",
+            "tone": "bad",
+            "step": 4
+          }
+        ]
+      },
+      {
+        "id": "incr",
+        "label": "INCR",
+        "captions": [
+          "캐시에는 99가 있습니다. 앱 서버 1이 1을 더하라고 보냅니다.",
+          "읽기와 더하기가 명령 하나라 끼어들 틈이 없습니다. 100이 돌아옵니다.",
+          "앱 서버 2의 명령은 그다음에 실행되어 101이 돌아옵니다.",
+          "돌아온 수로 판단합니다. 100은 통과하고 101은 거절합니다."
+        ],
+        "events": [
+          {
+            "type": "mark",
+            "actor": "r",
+            "at": 0.25,
+            "label": "99",
+            "tone": "normal",
+            "step": 1
+          },
+          {
+            "type": "message",
+            "from": "a",
+            "to": "r",
+            "at": 1.35,
+            "arrive": 1.75,
+            "label": "INCR",
+            "tone": "normal",
+            "labelAt": 0.25,
+            "step": 1
+          },
+          {
+            "type": "message",
+            "from": "r",
+            "to": "a",
+            "at": 2.2,
+            "arrive": 2.6,
+            "label": "100",
+            "tone": "ok",
+            "labelAt": 0.7,
+            "step": 2
+          },
+          {
+            "type": "message",
+            "from": "b",
+            "to": "r",
+            "at": 3.05,
+            "arrive": 3.45,
+            "label": "INCR",
+            "tone": "normal",
+            "step": 3
+          },
+          {
+            "type": "message",
+            "from": "r",
+            "to": "b",
+            "at": 3.9,
+            "arrive": 4.3,
+            "label": "101",
+            "tone": "ok",
+            "step": 3
+          },
+          {
+            "type": "mark",
+            "actor": "a",
+            "at": 4.8,
+            "label": "통과",
+            "tone": "ok",
+            "step": 4
+          },
+          {
+            "type": "mark",
+            "actor": "b",
+            "at": 5.95,
+            "label": "거절",
+            "tone": "ok",
+            "step": 4
+          }
+        ]
+      }
+    ]
+  },
+  "conclusion": "판단과 변경은 캐시 서버에서 한 번에 끝냅니다. 응답을 못 받은 변경은 실행됐는지 모르니 그냥 다시 보내지 않습니다.",
+  "predict": {
+    "question": "지금까지 99번 쓴 사람의 요청 네 개가 앱 서버 네 대에 하나씩 동시에 왔습니다. 횟수를 읽고, 100보다 작으면 1을 더해 씁니다. 몇 번까지 통과할 수 있을까요?",
+    "options": [
+      {
+        "text": "100번. 캐시 서버가 하나씩 실행하므로 하나만 통과한다",
+        "why": "명령은 하나씩 실행되지만 읽기 네 번이 쓰기보다 먼저 올 수 있습니다."
+      },
+      {
+        "text": "103번. 네 대가 모두 99를 읽고 통과시킬 수 있다",
+        "correct": true,
+        "why": "읽기와 쓰기 사이에 다른 서버의 읽기가 끼어듭니다. 99 + 4 = 103입니다."
+      },
+      {
+        "text": "101번. 겹치는 것은 둘까지다",
+        "why": "함께 읽을 수 있는 수에는 제한이 없습니다. 겹친 요청이 많을수록 더 많이 통과합니다."
+      }
+    ]
+  },
+  "sections": [
+    {
+      "title": "네 서버가 모두 99를 읽었다",
+      "blocks": [
+        {
+          "text": "첫 사람부터 봅니다. 문제가 된 코드는 횟수를 읽고, 앱에서 판단한 뒤, 더한 값을 다시 씁니다."
+        },
+        {
+          "code": {
+            "title": "읽고 판단한 뒤 쓰기(틀린 예)",
+            "source": "async function allowed(user) {\n  const key = `limit:coupon:${user}`;\n  const used =\n    Number(await client.get(key) ?? 0);\n  if (used >= 100) return false;\n  // 이 사이에 다른 앱 서버도 읽는다\n  await client.set(\n    key, used + 1, { EX: 60 });\n  return true;\n}"
+          }
+        },
+        {
+          "text": "`GET`도 `SET`도 한 번에 끝납니다. 하지만 **둘 사이**는 비어 있습니다. 네 앱 서버가 모두 99를 읽은 다음 쓰면, 네 요청이 모두 통과합니다. 네 번 모두 100을 쓰므로 캐시에는 100만 남습니다. 숫자만 봐서는 103번이 통과한 것을 알 수 없습니다."
+        },
+        {
+          "text": "고치는 법은 단순합니다. 먼저 더하고, **돌아온 값으로 판단**합니다. `INCR`은 읽기와 더하기와 쓰기를 명령 하나로 끝냅니다. 같은 수를 두 요청이 받을 수 없으므로 100 이하를 받은 요청은 꼭 100개입니다."
+        },
+        {
+          "code": {
+            "title": "더한 뒤 돌아온 값으로 판단하기",
+            "source": "const used = await client.incr(key);\nreturn used <= 100;"
+          }
+        },
+        {
+          "myth": {
+            "wrong": "명령을 하나씩 실행하니 동시성 문제가 없다.",
+            "right": "명령 하나의 도중에는 끼어들지 못합니다. 읽는 명령과 쓰는 명령으로 나누면 그 사이에 다른 앱 서버의 명령이 얼마든지 실행됩니다."
+          }
+        }
+      ]
+    },
+    {
+      "title": "만료를 걸지 못한 키는 풀리지 않는다",
+      "blocks": [
+        {
+          "text": "1분마다 새로 세려면 키가 60초 뒤 만료되어야 합니다. `INCR`은 만료를 걸지 않으므로 `EXPIRE`를 따로 보냈습니다. 둘째 사람의 요청에서는 `INCR`이 실행된 직후 **앱 서버가 꺼졌습니다.** 배포로 재시작한 것이었습니다."
+        },
+        {
+          "text": "캐시 서버에는 만료 없는 횟수 키가 남았습니다. 코드는 첫 요청에서만 `EXPIRE`를 보냈으므로, 다시 걸 사람이 없습니다. 횟수는 100을 넘긴 채 영영 줄지 않습니다. 그래서 **세기와 만료 걸기도 한 번에** 끝내야 합니다."
+        },
+        {
+          "code": {
+            "title": "MULTI로 세기와 만료를 함께",
+            "source": "async function allowed(user) {\n  const key = `limit:coupon:${user}`;\n  const [used] = await client.multi()\n    .incr(key)\n    // 만료가 없을 때만 60초를 건다\n    .expire(key, 60, 'NX')\n    .exec();\n  return used <= 100;\n}"
+          }
+        },
+        {
+          "text": "`MULTI`를 보내면 캐시 서버는 뒤의 명령을 실행하지 않고 줄만 세웁니다. `EXEC`가 와야 이어서 실행하고, 그동안 다른 명령은 끼어들지 못합니다. 앱 서버가 `EXEC` 전에 꺼지면 **아무것도 실행되지 않습니다.** 세기만 되고 만료가 빠지는 일이 없습니다."
+        },
+        {
+          "text": "`EXPIRE`의 `NX`는 만료가 **없을 때만** 걸라는 조건입니다. 빼면 요청마다 60초가 다시 시작됩니다. 막힌 사람이 계속 누르는 동안에는 제한이 풀리지 않습니다. `NX`가 있으면 만료 없이 남아 있던 키도 다음 요청에서 고쳐집니다."
+        },
+        {
+          "figure": {
+            "kind": "타임라인",
+            "answers": "NX를 빼면 왜 제한이 풀리지 않을까?",
+            "note": "횟수 키 하나에 0초, 50초, 100초에 요청이 온 모습입니다.",
+            "diagram": {
+              "type": "sequence",
+              "label": "요청이 이어질 때 만료 시각이 바뀌는 모습",
+              "actors": [
+                {
+                  "id": "u",
+                  "label": "요청"
+                },
+                {
+                  "id": "r",
+                  "label": "횟수 키"
+                }
+              ],
+              "states": [
+                {
+                  "id": "no",
+                  "label": "NX 없음",
+                  "note": "요청이 올 때마다 60초를 다시 겁니다. 60초 안에 또 오는 한 끝나지 않습니다.",
+                  "events": [
+                    {
+                      "type": "message",
+                      "from": "u",
+                      "to": "r",
+                      "at": 0.2,
+                      "arrive": 0.6,
+                      "label": "0초 1번째",
+                      "tone": "normal"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "r",
+                      "at": 1.1,
+                      "label": "60초 뒤 만료",
+                      "tone": "normal"
+                    },
+                    {
+                      "type": "message",
+                      "from": "u",
+                      "to": "r",
+                      "at": 2.2,
+                      "arrive": 2.6,
+                      "label": "50초 101번째",
+                      "tone": "normal"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "r",
+                      "at": 3.1,
+                      "label": "또 60초 뒤",
+                      "tone": "bad"
+                    },
+                    {
+                      "type": "message",
+                      "from": "u",
+                      "to": "r",
+                      "at": 4.2,
+                      "arrive": 4.6,
+                      "label": "100초 102번째",
+                      "tone": "normal"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "r",
+                      "at": 5.1,
+                      "label": "또 60초 뒤",
+                      "tone": "bad"
+                    }
+                  ]
+                },
+                {
+                  "id": "nx",
+                  "label": "NX 있음",
+                  "note": "처음 건 만료가 그대로 갑니다. 60초가 되면 다시 1부터 셉니다.",
+                  "events": [
+                    {
+                      "type": "message",
+                      "from": "u",
+                      "to": "r",
+                      "at": 0.2,
+                      "arrive": 0.6,
+                      "label": "0초 1번째",
+                      "tone": "normal"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "r",
+                      "at": 1.1,
+                      "label": "60초 뒤 만료",
+                      "tone": "normal"
+                    },
+                    {
+                      "type": "message",
+                      "from": "u",
+                      "to": "r",
+                      "at": 2.2,
+                      "arrive": 2.6,
+                      "label": "50초 101번째",
+                      "tone": "normal"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "r",
+                      "at": 3.1,
+                      "label": "10초 뒤 만료",
+                      "tone": "ok"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "r",
+                      "at": 4.25,
+                      "label": "만료됨",
+                      "tone": "muted"
+                    },
+                    {
+                      "type": "message",
+                      "from": "u",
+                      "to": "r",
+                      "at": 5.35,
+                      "arrive": 5.75,
+                      "label": "100초 1번째",
+                      "tone": "ok"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "`EXPIRE`의 `NX`는 7.0부터 있습니다. 더 낮은 버전에서는 Lua 스크립트로 같은 일을 합니다. `TTL`은 만료가 없는 키에 -1을 돌려줍니다."
+        },
+        {
+          "code": {
+            "title": "Lua로 세고 만료가 없으면 걸기",
+            "source": "-- KEYS[1] 횟수 키, ARGV[1] 초\nlocal used = redis.call('INCR', KEYS[1])\nif redis.call('TTL', KEYS[1]) < 0 then\n  redis.call('EXPIRE', KEYS[1], ARGV[1])\nend\nreturn used"
+          }
+        },
+        {
+          "text": "Redis 8.8과 Valkey 9.2부터는 명령 하나로 됩니다. `INCREX`는 더하기, 상한, 만료를 함께 받습니다. `ENX`가 앞의 `NX`와 같은 뜻입니다. 응답의 둘째 값은 **실제로 늘어난 양**이라, 0이면 상한에 닿은 것이니 거절합니다. 이때는 만료도 걸지 않으므로, 이미 만료 없이 막힌 키는 따로 고칩니다."
+        },
+        {
+          "code": {
+            "title": "INCREX로 줄이기",
+            "source": "INCREX limit:coupon:user7 BYINT 1\n  UBOUND 100 EX 60 ENX\n# 1) 100  2) 1  → 100번째, 통과\n# 1) 100  2) 0  → 늘지 않음, 거절"
+          }
+        },
+        {
+          "experiment": {
+            "setup": "세 상황을 만들었습니다. 99번 쓴 사람의 요청 넷이 함께 옴, 도중에 앱 서버가 꺼짐, 막힌 사람이 쉬지 않고 계속 누름입니다. 마지막은 60초를 1초로 줄였습니다. “EXPIRE 따로”는 첫 요청에서만 만료를 겁니다. 앱은 `SET` 뒤, 따로 보낼 `EXPIRE` 앞, `EXEC` 앞에서 껐습니다. 아래 두 줄은 실행된 뒤 응답을 받기 전입니다.",
+            "output": "방법\t통과한 수\t앱이 꺼진 뒤\t계속 누를 때\nGET 뒤 SET\t103\t만료 있음\t풀림\nINCR, EXPIRE 따로\t100\t만료 없음\t풀림\nMULTI, NX 없음\t100\t세지 않음\t안 풀림\nMULTI, NX 있음\t100\t세지 않음\t풀림\nLua\t100\t만료 있음\t풀림\nINCREX\t100\t만료 있음\t풀림",
+            "reading": "세 칸이 모두 괜찮은 것은 아래의 세 줄입니다. “세지 않음”은 `EXEC` 전에 꺼져 아무것도 실행되지 않은 것입니다. 스크립트와 `INCREX`는 정상 실행된 뒤 응답만 잃었으므로 만료도 함께 걸렸습니다."
+          }
+        }
+      ]
+    },
+    {
+      "title": "MULTI는 되돌리지 않는다",
+      "blocks": [
+        {
+          "text": "`MULTI`는 Redis와 Valkey의 문서에서 트랜잭션이라고 부릅니다. 하지만 DB의 트랜잭션과 다릅니다. 도중에 끼어들지 못하게 할 뿐, **하나가 실패해도 나머지를 되돌리지 않습니다.** 모두 반영하거나 모두 취소한다는 원자성(트랜잭션 권 0장)이 없습니다."
+        },
+        {
+          "code": {
+            "title": "가운데가 실패해도 앞뒤는 남는다",
+            "source": "SET coupon:first user7\nSET coupon:left 100\n\nMULTI\nDECR coupon:left\nSADD coupon:first user9\nINCR coupon:tried\nEXEC\n# 1) 99         ← 줄었다\n# 2) WRONGTYPE  ← 문자열에 SADD를 썼다\n# 3) 1          ← 그대로 실행됐다"
+          }
+        },
+        {
+          "text": "실패가 **언제** 나는지에 따라 다릅니다. 명령의 이름이나 인자의 수가 틀리면 줄을 세울 때 알 수 있어, `EXEC`가 전체를 실행하지 않습니다. 자료형이 다른 것처럼 실행해 봐야 아는 실패는 이미 앞의 명령이 끝난 뒤입니다."
+        },
+        {
+          "text": "node-redis는 이때 `exec()`를 `MultiErrorReply`로 실패시킵니다. 오류의 `replies`에 명령마다의 결과가 들어 있습니다. **실패로 왔지만 나머지는 실행된 것**이므로, 통째로 다시 보내면 앞의 `DECR`이 한 번 더 실행됩니다."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "MULTI는 DB 트랜잭션과 무엇이 다를까?",
+            "note": "문서에서 “atomic”이라고 적힌 곳은 대개 끼어들지 못한다는 뜻입니다.",
+            "diagram": {
+              "type": "table",
+              "label": "DB 트랜잭션과 캐시 서버의 MULTI가 해 주는 일",
+              "columns": [
+                "DB 트랜잭션",
+                "MULTI … EXEC"
+              ],
+              "rows": [
+                {
+                  "label": "도중에 끼어들기",
+                  "cells": [
+                    "격리 수준에 따름",
+                    {
+                      "text": "못 함",
+                      "tone": "ok"
+                    }
+                  ]
+                },
+                {
+                  "label": "실행 중 하나가 실패",
+                  "cells": [
+                    "롤백하면 모두 취소",
+                    {
+                      "text": "나머지가 남음",
+                      "tone": "bad"
+                    }
+                  ]
+                },
+                {
+                  "label": "중간 값을 보고 갈라지기",
+                  "cells": [
+                    {
+                      "text": "됨",
+                      "tone": "ok"
+                    },
+                    {
+                      "text": "안 됨",
+                      "tone": "bad"
+                    }
+                  ]
+                },
+                {
+                  "label": "명령 이름이 틀림",
+                  "cells": [
+                    "DB마다 다름",
+                    "아무것도 실행 안 함"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "myth": {
+            "wrong": "MULTI로 묶었으니 실패하면 롤백된다.",
+            "right": "Redis와 Valkey의 `MULTI`에는 롤백이 없습니다. 실행 중에 하나가 실패하면 그것만 빠지고 앞뒤의 변경은 남습니다."
+          }
+        }
+      ]
+    },
+    {
+      "title": "중간 값을 보고 갈라져야 하면",
+      "blocks": [
+        {
+          "text": "횟수 세기는 먼저 더하고 나중에 판단해도 됐습니다. 쿠폰은 다릅니다. **남은 수를 확인한 뒤에만** 줄여야 합니다. `MULTI`의 명령들은 `EXEC` 전에는 결과가 없으므로, 읽은 값으로 다음 명령을 정할 수 없습니다. 새 버전이라면 `INCREX`에 하한을 둬도 되지만, 이 쇼핑몰의 캐시 서버는 7.2입니다. 남은 방법은 둘입니다."
+        },
+        {
+          "text": "첫째는 `WATCH`입니다. 키를 지켜보게 한 뒤 값을 읽고 판단합니다. 그사이 누가 키를 바꿨으면 `EXEC`가 아무것도 실행하지 않고, node-redis는 `WatchError`를 던집니다. 그러면 처음부터 다시 합니다. 낙관적 락과 같은 방식입니다."
+        },
+        {
+          "code": {
+            "title": "지켜보다가 바뀌지 않았을 때만 줄이기",
+            "source": "// conn은 이 요청만 쓰는 연결이다\nasync function takeOne(conn, key) {\n  for (let i = 0; i < 5; i += 1) {\n    await conn.watch(key);\n    const left = Number(\n      await conn.get(key));\n    if (left <= 0) {\n      await conn.unwatch();\n      return -1;\n    }\n    try {\n      const [now] = await conn.multi()\n        .decr(key).exec();\n      return now;\n    } catch (error) {\n      const changed =\n        error instanceof WatchError;\n      if (!changed) throw error;\n      // 그사이 바뀌었다. 다시 읽는다\n    }\n  }\n  throw new Error('계속 겹침');\n}"
+          }
+        },
+        {
+          "card": {
+            "term": "WATCH에는 따로 쓰는 연결",
+            "summary": "앱의 요청들이 함께 쓰는 연결로 WATCH를 보내면 어떻게 될까",
+            "body": [
+              "`WATCH`는 요청이 아니라 **연결의 상태**입니다. 같은 연결로 다른 요청의 `EXEC`가 끝나면 지켜보던 키가 모두 풀립니다. 그러면 값이 바뀌었는데도 확인 없이 실행됩니다.",
+              "node-redis에서는 `createClientPool`로 연결 여러 개를 두고 `pool.execute`로 하나를 빌려 씁니다. 연결을 따로 두는 까닭은 3장에 더 있습니다."
+            ],
+            "animation": {
+              "type": "sequence",
+              "label": "연결 하나를 함께 쓸 때 WATCH가 풀리는 순서",
+              "actors": [
+                {
+                  "id": "a",
+                  "label": "요청 A"
+                },
+                {
+                  "id": "c",
+                  "label": "연결"
+                },
+                {
+                  "id": "b",
+                  "label": "요청 B"
+                }
+              ],
+              "states": [
+                {
+                  "id": "s",
+                  "label": "함께 쓰는 연결",
+                  "captions": [
+                    "A가 이 연결로 `WATCH`를 보냅니다. 키를 지켜보는 것은 A가 아니라 연결입니다.",
+                    "같은 연결을 쓰는 B가 자기 `MULTI`와 `EXEC`를 끝냅니다.",
+                    "`EXEC`가 끝나면 그 연결의 `WATCH`는 모두 풀립니다.",
+                    "A의 `EXEC`는 그사이 값이 바뀌었어도 그대로 실행됩니다."
+                  ],
+                  "events": [
+                    {
+                      "type": "message",
+                      "from": "a",
+                      "to": "c",
+                      "at": 0.2,
+                      "arrive": 0.6,
+                      "label": "WATCH",
+                      "tone": "normal",
+                      "step": 1
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "c",
+                      "at": 1.1,
+                      "label": "지켜봄",
+                      "tone": "ok",
+                      "step": 1
+                    },
+                    {
+                      "type": "message",
+                      "from": "b",
+                      "to": "c",
+                      "at": 2.2,
+                      "arrive": 2.6,
+                      "label": "MULTI, EXEC",
+                      "tone": "warn",
+                      "step": 2
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "c",
+                      "at": 3.1,
+                      "label": "풀림",
+                      "tone": "bad",
+                      "step": 3
+                    },
+                    {
+                      "type": "message",
+                      "from": "a",
+                      "to": "c",
+                      "at": 4.2,
+                      "arrive": 4.6,
+                      "label": "EXEC",
+                      "tone": "bad",
+                      "step": 4
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "c",
+                      "at": 5.1,
+                      "label": "확인 없이 실행",
+                      "tone": "bad",
+                      "step": 4
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "둘째는 **Lua 스크립트**입니다. 읽기, 판단, 쓰기를 모두 캐시 서버에서 하므로 다시 할 일이 없고 왕복도 한 번입니다. 겹치는 일이 잦은 선착순 쿠폰이라면 이쪽입니다. `WATCH`는 겹칠수록 다시 하는 횟수가 늘어납니다."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "네 방법은 무엇을 할 수 있고 무엇을 치를까?",
+            "note": "위에서부터 보고, 필요한 일을 할 수 있는 첫 방법을 고릅니다.",
+            "diagram": {
+              "type": "table",
+              "label": "확인과 변경을 한 번에 끝내는 네 가지 방법",
+              "columns": [
+                "할 수 있는 일",
+                "치르는 것"
+              ],
+              "rows": [
+                {
+                  "label": "명령 하나",
+                  "cells": [
+                    "정해진 확인만",
+                    "없음"
+                  ]
+                },
+                {
+                  "label": "MULTI",
+                  "cells": [
+                    "여러 명령을 이어서",
+                    "중간 값을 못 봄"
+                  ]
+                },
+                {
+                  "label": "WATCH + MULTI",
+                  "cells": [
+                    "읽고 판단한 뒤 쓰기",
+                    {
+                      "text": "바뀌면 다시 함",
+                      "tone": "warn"
+                    }
+                  ]
+                },
+                {
+                  "label": "Lua 스크립트",
+                  "cells": [
+                    "판단과 여러 키 변경",
+                    {
+                      "text": "도는 동안 모두 기다림",
+                      "tone": "warn"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "앞 장들에 나온 쿠폰 셋도 이 순서로 고른 것입니다. 첫 한 명만 받는 쿠폰은 `SET … NX`(2장), 한 사람에 한 장은 `SADD`(4장)로 명령 하나면 됩니다. 남은 수까지만 주는 쿠폰은 확인한 뒤 줄여야 해서 스크립트였습니다(3장)."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "내 쿠폰에는 어느 방법이 맞을까?",
+            "note": "조건이 둘이면 명령 둘로 나누지 않고 스크립트 하나에 함께 넣습니다.",
+            "diagram": {
+              "type": "table",
+              "label": "쿠폰의 조건마다 맞는 방법",
+              "columns": [
+                "지킬 것",
+                "방법"
+              ],
+              "rows": [
+                {
+                  "label": "첫 한 명",
+                  "cells": [
+                    "한 명만 받음",
+                    "SET … NX"
+                  ]
+                },
+                {
+                  "label": "여름 쿠폰",
+                  "cells": [
+                    "한 사람에 한 장",
+                    "SADD"
+                  ]
+                },
+                {
+                  "label": "수량만 있는 쿠폰",
+                  "cells": [
+                    "남은 수까지만",
+                    "남은 수 스크립트"
+                  ]
+                },
+                {
+                  "label": "선착순 100장",
+                  "cells": [
+                    "둘 다",
+                    "스크립트 하나"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "**선착순 100장에 한 사람 한 장**이면 조건이 둘입니다. `SADD`를 먼저 하고 남은 수를 따로 줄이면, 품절인데 “이미 받음”으로 기록되는 사람이 생깁니다. 두 확인을 모두 통과한 뒤에만 쓰게 합니다."
+        },
+        {
+          "code": {
+            "title": "한 사람 한 장, 모두 100장",
+            "source": "-- KEYS[1] 받은 사람, KEYS[2] 남은 수\n-- ARGV[1] 회원\nif redis.call('SISMEMBER',\n  KEYS[1], ARGV[1]) == 1\nthen\n  return 'already'\nend\nlocal left = tonumber(\n  redis.call('GET', KEYS[2]) or '0')\nif left <= 0 then\n  return 'soldout'\nend\nredis.call('DECR', KEYS[2])\nredis.call('SADD', KEYS[1], ARGV[1])\nreturn 'ok'"
+          }
+        },
+        {
+          "text": "`ok`를 받아도 쿠폰은 아직 발급되지 않았습니다. 이어서 **DB에 저장해야** 합니다. 되돌리는 것은 DB에 없는 것이 **확실할 때만** 합니다. 이때 회원마다 발급 시도 번호를 함께 적어 두고, 번호가 같을 때만 기록을 지우고 남은 수를 늘립니다. 번호가 없으면 늦게 온 되돌리기가 새 발급까지 지웁니다. 최종 수량은 DB의 제약으로 막습니다(4장)."
+        }
+      ]
+    },
+    {
+      "title": "실패로 받았는데 세어져 있다",
+      "blocks": [
+        {
+          "text": "셋째 사람은 90번쯤 눌렀는데 100번이 세어져 있었습니다. 명령 사이의 틈은 모두 막았습니다. 남은 틈은 **실행과 응답 사이**입니다. 그날 앱 서버와 캐시 서버 사이의 연결이 몇 번 끊겼습니다."
+        },
+        {
+          "figure": {
+            "kind": "순서도",
+            "answers": "같은 실패인데 왜 숫자가 다를까?",
+            "note": "앱 서버가 받는 것은 첫째와 둘째가 같습니다. 실행됐는지는 캐시 서버만 압니다.",
+            "diagram": {
+              "type": "sequence",
+              "label": "INCR이 실패로 돌아온 두 경우",
+              "actors": [
+                {
+                  "id": "a",
+                  "label": "앱 서버"
+                },
+                {
+                  "id": "r",
+                  "label": "캐시"
+                }
+              ],
+              "states": [
+                {
+                  "id": "reply",
+                  "label": "응답을 잃음",
+                  "note": "캐시는 이미 셌습니다. 실패를 보고 다시 보내면 한 요청을 두 번 셉니다.",
+                  "events": [
+                    {
+                      "type": "message",
+                      "from": "a",
+                      "to": "r",
+                      "at": 0.2,
+                      "arrive": 0.6,
+                      "label": "INCR",
+                      "tone": "normal"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "r",
+                      "at": 1.1,
+                      "label": "1",
+                      "tone": "ok"
+                    },
+                    {
+                      "type": "message",
+                      "from": "r",
+                      "to": "a",
+                      "at": 2.2,
+                      "arrive": 2.6,
+                      "label": "1",
+                      "tone": "bad",
+                      "lost": true
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "a",
+                      "at": 3.1,
+                      "label": "실패",
+                      "tone": "bad"
+                    },
+                    {
+                      "type": "message",
+                      "from": "a",
+                      "to": "r",
+                      "at": 4.2,
+                      "arrive": 4.6,
+                      "label": "다시 INCR",
+                      "tone": "warn"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "r",
+                      "at": 5.1,
+                      "label": "2",
+                      "tone": "bad"
+                    }
+                  ]
+                },
+                {
+                  "id": "req",
+                  "label": "닿지 못함",
+                  "note": "캐시는 세지 않았습니다. 앱 서버가 받은 실패는 앞과 똑같습니다.",
+                  "events": [
+                    {
+                      "type": "message",
+                      "from": "a",
+                      "to": "r",
+                      "at": 0.2,
+                      "arrive": 0.6,
+                      "label": "INCR",
+                      "tone": "bad",
+                      "lost": true
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "r",
+                      "at": 1.1,
+                      "label": "없음",
+                      "tone": "muted"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "a",
+                      "at": 2.25,
+                      "label": "실패",
+                      "tone": "bad"
+                    },
+                    {
+                      "type": "message",
+                      "from": "a",
+                      "to": "r",
+                      "at": 3.35,
+                      "arrive": 3.75,
+                      "label": "다시 INCR",
+                      "tone": "ok"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "r",
+                      "at": 4.25,
+                      "label": "1",
+                      "tone": "ok"
+                    }
+                  ]
+                },
+                {
+                  "id": "id",
+                  "label": "번호를 붙임",
+                  "note": "이미 센 번호면 더하지 않습니다. 어느 경우든 한 번만 셉니다.",
+                  "events": [
+                    {
+                      "type": "message",
+                      "from": "a",
+                      "to": "r",
+                      "at": 0.2,
+                      "arrive": 0.6,
+                      "label": "번호 q1",
+                      "tone": "normal"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "r",
+                      "at": 1.1,
+                      "label": "1, q1 기억",
+                      "tone": "ok"
+                    },
+                    {
+                      "type": "message",
+                      "from": "r",
+                      "to": "a",
+                      "at": 2.2,
+                      "arrive": 2.6,
+                      "label": "1",
+                      "tone": "bad",
+                      "lost": true
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "a",
+                      "at": 3.1,
+                      "label": "실패",
+                      "tone": "bad"
+                    },
+                    {
+                      "type": "message",
+                      "from": "a",
+                      "to": "r",
+                      "at": 4.2,
+                      "arrive": 4.6,
+                      "label": "다시 q1",
+                      "tone": "normal"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "r",
+                      "at": 5.1,
+                      "label": "그대로 1",
+                      "tone": "ok"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "12장의 시간 제한도 같습니다. 멈춘 캐시 서버에 `INCR`을 보내고 0.1초 뒤 실패를 받았습니다. 서버가 다시 움직인 뒤 확인하니 **값은 1이었습니다.** 시간 초과는 “실행되지 않았다”가 아니라 “모른다”는 뜻입니다."
+        },
+        {
+          "experiment": {
+            "setup": "서로 다른 키에 `INCR` 20개를 보내고 연결을 끊었습니다. “응답을 잃음”은 캐시 서버가 모두 실행한 뒤 응답만 버린 것이고, “닿지 못함”은 명령이 도착하기 전에 버린 것입니다. 다시 붙은 뒤 키마다의 값을 읽었습니다. node-redis 6.4.0과 ioredis 6.2.0입니다.",
+            "output": "경우\t앱이 받은 것\t키마다의 값\n응답을 잃음, node-redis\t실패 20개\t1\n닿지 못함, node-redis\t실패 20개\t없음\n응답을 잃음, 앱이 다시 보냄\t성공 20개\t2\n응답을 잃음, ioredis 기본값\t성공 20개\t2\n응답을 잃음, ioredis 재전송 끔\t실패 20개\t1",
+            "reading": "첫 두 줄의 앱은 똑같이 실패를 받았습니다. 다시 보내자 20개가 모두 두 번 세어졌습니다. ioredis는 기본값에서 스스로 다시 보내므로, 오류 하나 없이 같은 일이 생겼습니다."
+          }
+        },
+        {
+          "text": "클라이언트의 우열이 아닙니다. 조회라면 알아서 다시 보내 주는 편이 편합니다. 중요한 것은 **다시 보내는 곳이 어디인지 아는 것**입니다. 클라이언트의 설정(ioredis는 `autoResendUnfulfilledCommands`), 앱의 재시도 코드, 사용자의 새로 고침까지 셉니다."
+        },
+        {
+          "myth": {
+            "wrong": "오류가 났으니 실행되지 않았다.",
+            "right": "연결이 끊기거나 시간이 넘은 오류로는 알 수 없습니다. `WRONGTYPE`처럼 캐시 서버가 돌려준 오류라면 그 명령은 실행되지 않았습니다. 스크립트라면 오류 앞의 변경은 남습니다."
+          }
+        },
+        {
+          "text": "횟수 제한에서는 **다시 보내지 않는 것**으로 충분합니다. 한 번쯤 덜 세도 괜찮습니다. 정확해야 하는 숫자라면 요청마다 번호를 붙여, 이미 센 요청은 다시 와도 더하지 않게 합니다. 이 번호가 멱등키(idempotency key)입니다."
+        },
+        {
+          "code": {
+            "title": "같은 요청은 한 번만 세기",
+            "source": "-- KEYS[1] 요청 번호 키, KEYS[2] 횟수 키\n-- ARGV[1] 번호를 기억할 초\nif redis.call('SET', KEYS[1], '1',\n  'NX', 'EX', ARGV[1])\nthen\n  redis.call('INCR', KEYS[2])\nend\nreturn redis.call('GET', KEYS[2])"
+          }
+        },
+        {
+          "text": "번호는 **처음 보낼 때** 만들어 다시 보낼 때도 그대로 씁니다. 번호를 기억하는 시간은 다시 보낼 수 있는 가장 긴 시간보다 길게 둡니다. 캐시 서버가 비면 번호도 사라지므로, 돈이나 최종 수량이라면 번호를 DB에 저장합니다."
+        },
+        {
+          "text": "이 코드는 계속 쌓는 횟수의 중복만 막습니다. 분당 제한에 쓰려면 횟수 키에 **만료도 걸어야** 합니다. 다시 온 요청에 처음과 같은 답을 주려면 통과했는지도 번호와 함께 적어 둡니다."
+        }
+      ]
+    },
+    {
+      "title": "횟수 제한에서 더 정할 것",
+      "blocks": [
+        {
+          "text": "숫자가 맞아도 정할 것이 남습니다. 먼저 **경계**입니다. 첫 요청 뒤 59초에 99번이 몰리고, 만료되자마자 100번이 또 오면 몇 초 사이에 199번이 통과합니다. 1분마다 새로 세는 방식에서는 정상입니다."
+        },
+        {
+          "text": "이어진 **어느 60초에도** 100번을 넘지 않아야 한다면 요청 시각을 모두 적고 60초가 지난 것을 빼며 셉니다(sliding window log). 요청 수만큼 메모리를 씁니다. 평균 속도를 지키되 잠깐 몰리는 것을 허용하려면 토큰 버킷을 씁니다(네트워크 권 5장)."
+        },
+        {
+          "text": "다음은 캐시 서버가 답하지 않을 때입니다. 통과시키면 제한이 없어지고, 막으면 모두가 쿠폰을 받지 못합니다. 이 쇼핑몰의 제한은 서버를 지키려는 것이므로 **통과**시킵니다. 비밀번호 시도처럼 뚫리면 안 되는 제한이라면 막습니다. 어느 쪽이든 기다림은 12장의 시간 제한으로 끊습니다."
+        }
+      ]
+    },
+    {
+      "title": "확인하고 옮기기도 한 번에",
+      "blocks": [
+        {
+          "text": "4장에서 남긴 문제가 있습니다. 문자열 장바구니를 해시로 옮기는 순간, 옛 키를 읽은 담기 요청이 옮긴 뒤에 옛 키에 저장하면 상품이 사라집니다. 옮기기만 한 번에 끝내서는 막지 못합니다. **담는 쪽도 새 키가 생겼는지 한 번에 확인하고** 써야 합니다."
+        },
+        {
+          "text": "그래서 배포를 둘로 나눕니다. 1차 배포에서는 아무것도 옮기지 않고, 담기와 조회가 모두 새 키를 먼저 보게 합니다. 담기는 아래와 같습니다. 모든 앱 서버가 이 코드로 바뀐 것을 확인한 뒤 2차 배포를 합니다."
+        },
+        {
+          "code": {
+            "title": "1차: 새 키가 있으면 새 키에 담기",
+            "source": "-- KEYS[1] 옛 문자열, KEYS[2] 새 해시\n-- ARGV: 상품, 수량\nlocal id, n = ARGV[1], tonumber(ARGV[2])\nif redis.call('EXISTS', KEYS[2]) == 1 then\n  local now = redis.call(\n    'HINCRBY', KEYS[2], id, n)\n  if now <= 0 then\n    redis.call('HDEL', KEYS[2], id)\n  end\n  redis.call('EXPIRE', KEYS[2], 604800)\n  return now\nend\nlocal cart = cjson.decode(\n  redis.call('GET', KEYS[1]) or '{}')\ncart[id] = (cart[id] or 0) + n\nredis.call('SET', KEYS[1],\n  cjson.encode(cart), 'EX', 604800)\nreturn cart[id]"
+          }
+        },
+        {
+          "code": {
+            "title": "2차: 담을 때 옮기고 정리하기",
+            "source": "-- KEYS와 ARGV는 1차와 같다\nlocal old = redis.call('GET', KEYS[1])\nif old then\n  for id, n in pairs(cjson.decode(old)) do\n    if n > 0 then\n      redis.call(\n        'HINCRBY', KEYS[2], id, n)\n    end\n  end\n  redis.call('DEL', KEYS[1])\nend\nlocal now = redis.call(\n  'HINCRBY', KEYS[2], ARGV[1], ARGV[2])\nif now <= 0 then\n  redis.call('HDEL', KEYS[2], ARGV[1])\nend\nredis.call('EXPIRE', KEYS[2], 604800)\nreturn now"
+          }
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "두 번으로 나누면 언제 어느 키에 담을까?",
+            "note": "2차 배포 중에는 1차와 2차 코드가 함께 돕니다. 1차는 새 키가 있는지 먼저 보고, 2차는 옛 키가 남았으면 옮긴 뒤 새 키에 담습니다.",
+            "diagram": {
+              "type": "table",
+              "label": "장바구니를 멈추지 않고 옮기는 두 번의 배포",
+              "columns": [
+                "담기 코드",
+                "이때의 키"
+              ],
+              "rows": [
+                {
+                  "label": "지금",
+                  "cells": [
+                    "옛 키를 읽고 씀",
+                    "옛 키만"
+                  ]
+                },
+                {
+                  "label": "1차 배포 뒤",
+                  "cells": [
+                    "새 키가 있으면 거기에",
+                    "옛 키만"
+                  ]
+                },
+                {
+                  "label": "2차 배포 중",
+                  "cells": [
+                    "담을 때 옮김",
+                    {
+                      "text": "둘이 섞임",
+                      "tone": "warn"
+                    }
+                  ]
+                },
+                {
+                  "label": "2차 배포 뒤",
+                  "cells": [
+                    "새 키에만",
+                    {
+                      "text": "새 키. 안 담으면 옛 키",
+                      "tone": "ok"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "2차 스크립트는 4장에서 미룬 두 가지도 끝냅니다. 0 이하가 된 필드를 지우고, 담기와 만료를 떼어 놓지 않습니다. 조회도 **스크립트 하나로** 새 키를 읽고 없으면 옛 키를 읽습니다. 명령 둘로 나누면 그사이 옮겨져 빈 장바구니가 보입니다. 다시 담지 않은 장바구니는 옛 키에 남았다가 7일 뒤 만료됩니다."
+        },
+        {
+          "text": "1차를 건너뛰고 지금의 코드와 2차 코드를 함께 돌리자, 순서를 무작위로 섞은 시험에서 상품이 사라졌습니다. 1차와 2차를 함께 돌렸을 때는 담은 수량이 모두 남았습니다."
+        }
+      ]
+    },
+    {
+      "title": "틀린 숫자의 원인 가리기",
+      "blocks": [
+        {
+          "text": "증상이 셋이면 원인도 셋이었습니다. 한도를 넘겼는지, 풀리지 않는지, 덜 썼는데 막혔는지로 볼 곳이 갈립니다."
+        },
+        {
+          "code": {
+            "title": "풀리지 않는 횟수 키 찾기",
+            "source": "TTL limit:coupon:user7\n# 0~60    → 정상, 곧 만료된다\n# -1      → 만료가 없다. 저절로 안 풀린다\n# -2      → 키가 없다. 새로 센다\n\n# 만료를 건다. 이미 있으면 바꾸지 않는다\nEXPIRE limit:coupon:user7 60 NX"
+          }
+        },
+        {
+          "steps": [
+            {
+              "symptom": "1. 한도를 넘겨 통과했습니다",
+              "look": "같은 키를 `GET`한 뒤 앱에서 판단하고 `SET`하는 코드를 찾습니다.",
+              "judge": "있으면 읽기와 쓰기 사이의 틈입니다. 없고 1분 경계의 앞뒤로 몰렸다면 새로 세는 방식의 정상 동작입니다."
+            },
+            {
+              "symptom": "2. 시간이 지나도 풀리지 않습니다",
+              "look": "위의 `TTL`을 몇 초 간격으로 두 번 봅니다.",
+              "judge": "`-1`이면 만료가 빠진 키입니다. 줄지 않고 60 근처로 되돌아가면 `EXPIRE`에 `NX`가 없는 것입니다."
+            },
+            {
+              "symptom": "3. 덜 썼는데 막혔습니다",
+              "look": "같은 시각 앱 서버의 연결 끊김과 시간 초과 기록을 봅니다. 클라이언트와 앱의 재시도 설정도 봅니다.",
+              "judge": "끊긴 때와 겹치고 다시 보내는 곳이 있으면 두 번 센 것을 의심하고, 요청 기록에서 같은 요청이 두 번 실행됐는지 확인합니다. 끊긴 기록이 없으면 여러 기능이 같은 키를 함께 쓰는지 봅니다."
+            },
+            {
+              "symptom": "4. 오류가 났는데 일부만 바뀌었습니다",
+              "look": "`MULTI`나 스크립트의 오류와 명령마다의 결과를 봅니다.",
+              "judge": "`EXECABORT`면 아무것도 실행되지 않았습니다. `MULTI`의 명령이 `WRONGTYPE`처럼 실행 중에 실패했으면 그 명령만 빠지고 앞뒤의 변경이 남습니다. 스크립트는 `redis.call`의 오류를 처리하지 않으면 거기서 멈추고 앞의 변경만 남깁니다."
+            }
+          ]
+        },
+        {
+          "card": {
+            "term": "스크립트를 부르는 법",
+            "summary": "요청마다 스크립트 전체를 보내야 할까",
+            "body": [
+              "`EVAL`은 부를 때마다 스크립트 전체를 보냅니다. `EVALSHA`는 스크립트의 해시값만 보내지만, 캐시 서버가 재시작하면 그 스크립트를 모릅니다. node-redis의 `defineScript`는 해시값으로 부르고, 모른다고 하면 알아서 전체를 다시 보냅니다.",
+              "스크립트가 쓰는 키는 모두 `KEYS`로 넘깁니다. 캐시 서버를 여러 대로 나누면 그 키들이 같은 슬롯에 있어야 합니다(16장). 도는 동안 모두가 기다리므로 짧게 씁니다(2장)."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "스크립트를 부르는 방법마다 무엇을 보낼까?",
+              "note": "짧은 스크립트라면 차이가 작습니다. 기능이 아니라 보내는 양이 다릅니다.",
+              "diagram": {
+                "type": "table",
+                "label": "스크립트를 부르는 세 방법이 보내는 것",
+                "columns": [
+                  "보내는 것",
+                  "서버가 모를 때"
+                ],
+                "rows": [
+                  {
+                    "label": "EVAL",
+                    "cells": [
+                      "스크립트 전체",
+                      "언제나 실행됨"
+                    ]
+                  },
+                  {
+                    "label": "EVALSHA",
+                    "cells": [
+                      "40글자 이름",
+                      {
+                        "text": "NOSCRIPT 오류",
+                        "tone": "warn"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "defineScript",
+                    "cells": [
+                      "40글자 이름",
+                      {
+                        "text": "알아서 전체를 보냄",
+                        "tone": "ok"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "text": "팀은 횟수 제한을 `MULTI`와 `EXPIRE … NX`로 바꿨습니다. 운영하는 캐시 서버가 7.2라 `INCREX`는 아직 쓸 수 없었습니다. `INCR`은 실패해도 다시 보내지 않게 했습니다. 만료 없이 남은 키는 다음 요청에서 저절로 고쳐졌습니다."
+        },
+        {
+          "text": "다음 행사에서 100번을 넘겨 통과한 사람은 없었고, 하루 넘게 막힌 사람도 없었습니다. 스크립트 하나로 끝나지 않는 긴 작업도 있습니다. 여러 서버 가운데 하나만 그 일을 하게 하는 방법은 14장에서 봅니다."
+        }
+      ]
+    }
+  ],
+  "practice": {
+    "question": "캐시 서버의 값을 확인하고 바꾸는 일입니다. 운영 버전은 7.2입니다. 무엇으로 할까요?",
+    "options": [
+      {
+        "id": "one",
+        "label": "명령 하나"
+      },
+      {
+        "id": "multi",
+        "label": "MULTI와 EXEC"
+      },
+      {
+        "id": "watch",
+        "label": "WATCH와 MULTI"
+      },
+      {
+        "id": "lua",
+        "label": "Lua 스크립트"
+      }
+    ],
+    "cases": [
+      {
+        "label": "상품 조회 수",
+        "conditions": [
+          "상품을 볼 때마다 1을 더합니다.",
+          "만료는 없고 판단할 것도 없습니다."
+        ],
+        "judge": {
+          "one": {
+            "fit": "best",
+            "why": "`INCR` 하나로 끝납니다. 끼어들 틈이 없습니다."
+          },
+          "multi": {
+            "fit": "ok",
+            "why": "결과는 같지만 명령 하나를 감쌀 까닭이 없습니다."
+          },
+          "watch": {
+            "fit": "poor",
+            "why": "인기 상품에서는 계속 겹쳐 다시 하게 됩니다."
+          },
+          "lua": {
+            "fit": "ok",
+            "why": "맞게 동작하지만 `INCR` 하나를 스크립트로 옮긴 것뿐입니다."
+          }
+        }
+      },
+      {
+        "label": "순위와 합계",
+        "conditions": [
+          "판매 순위와 오늘의 판매 합계를 함께 더합니다.",
+          "둘 사이의 중간 상태가 보이면 안 됩니다.",
+          "읽은 값으로 판단할 것은 없습니다."
+        ],
+        "judge": {
+          "one": {
+            "fit": "poor",
+            "why": "키가 둘이라 명령 하나로 끝낼 수 없습니다."
+          },
+          "multi": {
+            "fit": "best",
+            "why": "두 명령을 이어서 실행해 중간 상태가 보이지 않습니다. 판단이 없어 이것으로 됩니다."
+          },
+          "watch": {
+            "fit": "poor",
+            "why": "지켜볼 값이 없는데 겹칠 때마다 다시 합니다."
+          },
+          "lua": {
+            "fit": "ok",
+            "why": "되지만 관리할 스크립트가 하나 늘어납니다."
+          }
+        }
+      },
+      {
+        "label": "선착순 쿠폰",
+        "conditions": [
+          "남은 수가 있고 처음 받는 회원일 때만 줍니다.",
+          "수천 명이 같은 순간에 누릅니다."
+        ],
+        "judge": {
+          "one": {
+            "fit": "poor",
+            "why": "확인할 것이 둘이라 명령 하나로는 부족합니다."
+          },
+          "multi": {
+            "fit": "poor",
+            "why": "남은 수를 보고 멈출 수 없습니다."
+          },
+          "watch": {
+            "fit": "ok",
+            "why": "맞게 동작하지만 거의 모든 요청이 겹쳐 여러 번 다시 합니다."
+          },
+          "lua": {
+            "fit": "best",
+            "why": "두 확인과 두 변경을 한 번에 끝내고 다시 할 일이 없습니다."
+          }
+        }
+      },
+      {
+        "label": "복잡한 할인 계산",
+        "conditions": [
+          "장바구니를 읽어 앱의 라이브러리로 할인을 계산해 씁니다.",
+          "계산은 Lua로 옮길 수 없습니다.",
+          "한 회원의 장바구니라 겹치는 일이 드뭅니다."
+        ],
+        "judge": {
+          "one": {
+            "fit": "poor",
+            "why": "계산이 앱에 있어 읽기와 쓰기가 나뉩니다."
+          },
+          "multi": {
+            "fit": "poor",
+            "why": "읽은 값을 보고 계산할 수 없습니다."
+          },
+          "watch": {
+            "fit": "best",
+            "why": "앱에서 계산하고, 그사이 바뀌지 않았을 때만 씁니다. 겹침이 드물어 다시 할 일이 적습니다."
+          },
+          "lua": {
+            "fit": "poor",
+            "why": "계산을 옮길 수 없다는 조건에 맞지 않습니다."
+          }
+        }
+      }
+    ],
+    "rule": "명령 하나로 되는지 먼저 봅니다. 여러 변경이지만 판단이 없으면 MULTI입니다. 판단이 있으면 Lua이고, 판단을 앱에서 해야 하며 드물게 겹치면 WATCH입니다."
+  },
+  "explain": {
+    "prompt": "세 사람의 숫자가 틀린 까닭을 하나씩 말하고, 각각 어떻게 막는지 설명해 보세요.",
+    "answer": "첫 사람은 네 앱 서버가 같은 99를 읽고 모두 통과시켰습니다. INCR로 먼저 더하고 돌아온 값으로 판단합니다. 둘째 사람은 INCR 뒤 앱 서버가 꺼져 만료 없는 키가 남았습니다. MULTI로 INCR과 EXPIRE NX를 함께 실행합니다. 셋째 사람은 실행된 INCR의 응답을 잃고 다시 보내 두 번 셌습니다. 응답을 못 받은 변경은 실행됐는지 모르므로 다시 보내지 않거나, 요청 번호를 붙여 한 번만 셉니다."
+  },
+  "sources": [
+    {
+      "title": "Valkey: 트랜잭션(MULTI, WATCH, 롤백 없음)",
+      "url": "https://valkey.io/topics/transactions/",
+      "version": "9.2, 2026-12-28 확인"
+    },
+    {
+      "title": "Valkey: INCREX",
+      "url": "https://valkey.io/commands/increx/",
+      "version": "9.2, 2026-12-28 확인"
+    },
+    {
+      "title": "Redis: INCREX",
+      "url": "https://redis.io/docs/latest/commands/increx/",
+      "version": "8.12, 2026-12-28 확인"
+    },
+    {
+      "title": "Valkey: EXPIRE(NX는 7.0부터)",
+      "url": "https://valkey.io/commands/expire/",
+      "version": "9.2, 2026-12-28 확인"
+    },
+    {
+      "title": "Valkey: INCR과 횟수 제한의 예",
+      "url": "https://valkey.io/commands/incr/",
+      "version": "9.2, 2026-12-28 확인"
+    },
+    {
+      "title": "Valkey: Lua 스크립트",
+      "url": "https://valkey.io/topics/eval-intro/",
+      "version": "9.2, 2026-12-28 확인"
+    },
+    {
+      "title": "node-redis: 트랜잭션과 WATCH",
+      "url": "https://github.com/redis/node-redis/blob/master/docs/transactions.md",
+      "version": "6.4.0, 2026-12-28 확인"
+    },
+    {
+      "title": "node-redis: 명령 옵션(실행됐을 수 있는 오류)",
+      "url": "https://github.com/redis/node-redis/blob/master/docs/command-options.md",
+      "version": "6.4.0, 2026-12-28 확인"
+    },
+    {
+      "title": "ioredis: 자동 재연결과 재전송",
+      "url": "https://github.com/redis/ioredis#auto-reconnect",
+      "version": "6.2.0, 2026-12-28 확인"
+    }
+  ]
+}

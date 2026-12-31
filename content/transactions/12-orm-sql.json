@@ -1,0 +1,1435 @@
+{
+  "number": 12,
+  "title": "버전 컬럼을 붙였는데 왜 다른 사람의 수정이 사라졌을까",
+  "symptom": "이름만 고쳐 저장했는데 앞사람이 올린 가격이 옛 값으로 돌아갔습니다. 엔티티에는 버전 컬럼이 있습니다.",
+  "situation": {
+    "story": [
+      "쇼핑몰의 운영자 둘이 같은 상품의 편집 화면을 열었습니다. 가격은 10,000원이었습니다. 첫째가 가격을 12,000원으로 올려 저장했고, 조금 뒤 둘째가 이름만 고쳐 저장했습니다.",
+      "두 저장은 모두 성공했습니다. 그런데 가격이 다시 10,000원입니다. 팀은 이런 일을 막으려고 TypeORM 엔티티에 `@VersionColumn`을 붙여 두었습니다.",
+      "셋째 운영자는 같은 때에 할인 화면을 열어 두었습니다. 이 화면은 버전을 제대로 확인합니다. 그런데 10,000원을 보고 정한 할인 가격 9,000원도 거절되지 않고 저장됐습니다.",
+      "이 장에서는 `save()`가 보낸 SQL을 한 문장씩 따라가 가격과 버전이 함께 되돌아간 까닭을 봅니다. 그다음 2장의 방법을 TypeORM 코드로 옮깁니다."
+    ],
+    "facts": [
+      {
+        "label": "첫째의 저장",
+        "value": "10,000원을 12,000원으로"
+      },
+      {
+        "label": "둘째의 저장",
+        "value": "이름만 고침"
+      },
+      {
+        "label": "남은 가격",
+        "value": "10,000원"
+      },
+      {
+        "label": "남은 버전",
+        "value": "2에서 1로"
+      }
+    ]
+  },
+  "concepts": [
+    {
+      "term": "엔티티(entity)",
+      "is": "ORM에서 테이블의 한 행을 담는 객체입니다. TypeORM에서는 클래스의 필드와 컬럼을 짝지어 정합니다.",
+      "here": "상품 한 개의 이름, 가격, 버전을 담습니다."
+    },
+    {
+      "term": "save()",
+      "is": "TypeORM에서 객체를 넘기면 새 행은 넣고 이미 있는 행은 고치는 메서드입니다.",
+      "here": "편집 화면이 보낸 상품을 이것으로 저장했습니다."
+    },
+    {
+      "term": "update()",
+      "is": "TypeORM에서 조건과 바꿀 값을 받아 `UPDATE` 한 문장을 보내는 메서드입니다.",
+      "here": "조건에 버전을 넣을 수 있습니다."
+    },
+    {
+      "term": "버전 컬럼",
+      "is": "행이 바뀔 때마다 올리는 숫자입니다. 읽을 때와 저장할 때의 숫자를 견줘 그사이의 변경을 알아챕니다.",
+      "here": "`@VersionColumn`을 붙인 `version`입니다."
+    },
+    {
+      "term": "affected",
+      "is": "`update()`의 결과에 담긴 숫자입니다. PostgreSQL에서는 조건에 맞아 고친 행의 수입니다.",
+      "here": "0이면 화면을 연 뒤에 누가 고쳤거나 지운 것입니다."
+    }
+  ],
+  "place": [
+    "서버",
+    "트랜잭션",
+    "행·테이블"
+  ],
+  "animation": {
+    "type": "sequence",
+    "label": "둘째의 저장 방법에 따라 첫째의 가격과 셋째의 확인이 달라지는 과정",
+    "actors": [
+      {
+        "id": "a",
+        "label": "첫째"
+      },
+      {
+        "id": "d",
+        "label": "상품 행"
+      },
+      {
+        "id": "b",
+        "label": "둘째"
+      },
+      {
+        "id": "c",
+        "label": "셋째"
+      }
+    ],
+    "states": [
+      {
+        "id": "save",
+        "label": "save()",
+        "captions": [
+          "세 사람이 화면을 엽니다. 모두 가격 10,000원과 버전 1을 들고 있습니다.",
+          "첫째가 가격을 12,000원으로 고쳐 저장합니다. 행의 버전은 2가 됩니다.",
+          "둘째가 이름만 고쳐 `save()`합니다. TypeORM이 지금의 행을 다시 읽습니다.",
+          "화면의 값과 다른 컬럼은 이름, 가격, 버전입니다. 셋을 모두 씁니다.",
+          "행이 10,000원과 버전 1로 돌아갔습니다. 첫째의 가격은 사라졌습니다.",
+          "셋째는 버전 1을 조건에 넣어 저장합니다. 1줄이 바뀌어 통과합니다."
+        ],
+        "events": [
+          {
+            "type": "mark",
+            "actor": "d",
+            "at": 0.2,
+            "label": "10,000 / 버전 1",
+            "tone": "normal",
+            "step": 1
+          },
+          {
+            "type": "message",
+            "from": "a",
+            "to": "d",
+            "at": 1,
+            "arrive": 1.4,
+            "label": "가격",
+            "tone": "normal",
+            "step": 2
+          },
+          {
+            "type": "mark",
+            "actor": "d",
+            "at": 1.8,
+            "label": "12,000 / 버전 2",
+            "tone": "ok",
+            "step": 2
+          },
+          {
+            "type": "message",
+            "from": "b",
+            "to": "d",
+            "at": 2.7,
+            "arrive": 3.1,
+            "label": "다시 읽기",
+            "tone": "normal",
+            "step": 3
+          },
+          {
+            "type": "message",
+            "from": "d",
+            "to": "b",
+            "at": 3.4,
+            "arrive": 3.8,
+            "label": "버전 2",
+            "tone": "normal",
+            "step": 3
+          },
+          {
+            "type": "message",
+            "from": "b",
+            "to": "d",
+            "at": 4.2,
+            "arrive": 4.6,
+            "label": "셋을 씀",
+            "tone": "bad",
+            "step": 4
+          },
+          {
+            "type": "mark",
+            "actor": "d",
+            "at": 5,
+            "label": "10,000 / 버전 1",
+            "tone": "bad",
+            "step": 5
+          },
+          {
+            "type": "message",
+            "from": "c",
+            "to": "d",
+            "at": 5.9,
+            "arrive": 6.3,
+            "label": "버전 1이면",
+            "tone": "warn",
+            "step": 6,
+            "labelAt": 0.28
+          },
+          {
+            "type": "mark",
+            "actor": "d",
+            "at": 6.7,
+            "label": "9,000 / 버전 2",
+            "tone": "bad",
+            "step": 6
+          }
+        ]
+      },
+      {
+        "id": "update",
+        "label": "버전을 넣은 update()",
+        "captions": [
+          "세 사람이 화면을 엽니다. 모두 가격 10,000원과 버전 1을 들고 있습니다.",
+          "첫째가 가격을 12,000원으로 고쳐 저장합니다. 행의 버전은 2가 됩니다.",
+          "둘째가 이름을 저장하며 조건에 버전 1을 넣습니다. 행은 버전 2입니다.",
+          "0줄이 바뀝니다. 서버는 겹친 것을 알고 지금의 값을 다시 보여 줍니다.",
+          "둘째가 12,000원과 버전 2를 확인하고 이름을 다시 저장합니다.",
+          "셋째의 버전 1도 맞지 않아 0줄입니다. 셋째도 새 가격을 보고 정합니다."
+        ],
+        "events": [
+          {
+            "type": "mark",
+            "actor": "d",
+            "at": 0.2,
+            "label": "10,000 / 버전 1",
+            "tone": "normal",
+            "step": 1
+          },
+          {
+            "type": "message",
+            "from": "a",
+            "to": "d",
+            "at": 1,
+            "arrive": 1.4,
+            "label": "가격",
+            "tone": "normal",
+            "step": 2
+          },
+          {
+            "type": "mark",
+            "actor": "d",
+            "at": 1.8,
+            "label": "12,000 / 버전 2",
+            "tone": "ok",
+            "step": 2
+          },
+          {
+            "type": "message",
+            "from": "b",
+            "to": "d",
+            "at": 2.7,
+            "arrive": 3.1,
+            "label": "버전 1이면",
+            "tone": "warn",
+            "step": 3
+          },
+          {
+            "type": "message",
+            "from": "d",
+            "to": "b",
+            "at": 3.4,
+            "arrive": 3.8,
+            "label": "0줄",
+            "tone": "ok",
+            "step": 4
+          },
+          {
+            "type": "message",
+            "from": "b",
+            "to": "d",
+            "at": 4.2,
+            "arrive": 4.6,
+            "label": "버전 2면",
+            "tone": "normal",
+            "step": 5
+          },
+          {
+            "type": "mark",
+            "actor": "d",
+            "at": 5,
+            "label": "12,000 / 버전 3",
+            "tone": "ok",
+            "step": 5
+          },
+          {
+            "type": "message",
+            "from": "c",
+            "to": "d",
+            "at": 5.9,
+            "arrive": 6.3,
+            "label": "버전 1이면",
+            "tone": "warn",
+            "step": 6,
+            "labelAt": 0.28
+          },
+          {
+            "type": "message",
+            "from": "d",
+            "to": "c",
+            "at": 6.6,
+            "arrive": 7,
+            "label": "0줄",
+            "tone": "ok",
+            "step": 6,
+            "labelAt": 0.72
+          }
+        ]
+      }
+    ]
+  },
+  "conclusion": "`save()`는 지금의 행을 다시 읽어 객체와 다른 컬럼을 모두 씁니다. 옛 객체면 앞사람의 값도 버전도 되돌립니다.",
+  "predict": {
+    "question": "화면이 이제 바꾼 이름과 받아 둔 버전만 보냅니다. 첫째가 가격을 고쳐 버전이 2가 된 뒤, 둘째의 `save({ id, name, version: 1 })`는 어떻게 될까요?",
+    "options": [
+      {
+        "text": "버전이 다르다는 오류가 난다",
+        "why": "`save()`는 버전을 `UPDATE`의 조건에 넣지 않습니다. 지금의 버전과 다르다는 것을 알아도 오류를 내지 않습니다."
+      },
+      {
+        "text": "가격은 지켜지고 버전은 1로 돌아간다",
+        "correct": true,
+        "why": "가격은 보내지 않았으니 쓰지 않습니다. 버전 1은 지금의 2와 달라 바꿀 컬럼이 됩니다. 셋째의 확인은 또 통과합니다."
+      },
+      {
+        "text": "가격은 지켜지고 버전은 3이 된다",
+        "why": "버전을 빼고 이름만 보냈을 때의 결과입니다. 여기서는 보낸 버전 1이 지금의 2와 달라, 1을 더하지 않고 받은 숫자 1을 씁니다."
+      }
+    ]
+  },
+  "sections": [
+    {
+      "title": "save()는 지금의 행과 견줍니다",
+      "blocks": [
+        {
+          "text": "상품 엔티티와 편집 화면의 저장 코드입니다. 화면은 상품을 통째로 받아 두었다가, 저장 버튼을 누르면 고친 칸과 고치지 않은 칸을 **모두** 돌려보냅니다."
+        },
+        {
+          "code": {
+            "title": "상품 엔티티",
+            "source": "@Entity('product')\nexport class Product {\n  @PrimaryColumn({ type: 'bigint' })\n  id: string;\n\n  @Column({ type: 'text' })\n  name: string;\n\n  @Column({ type: 'int' })\n  price: number;\n\n  @VersionColumn({ type: 'int' })\n  version: number;\n}"
+          }
+        },
+        {
+          "code": {
+            "title": "편집 화면의 저장 코드",
+            "source": "export class ProductService {\n  constructor(\n    private products: Repository<Product>,\n  ) {}\n\n  // 화면을 열 때\n  open(id: string) {\n    return this.products\n      .findOneByOrFail({ id });\n  }\n\n  // 저장 버튼을 누를 때\n  submit(form: Product) {\n    return this.products.save(form);\n  }\n}"
+          }
+        },
+        {
+          "text": "둘째가 보낸 것은 새 이름, 가격 10,000, 버전 1입니다. 그 사이 첫째의 저장이 커밋돼 행은 가격 12,000, 버전 2입니다. 이때 `save()`가 보낸 SQL을 읽기 쉽게 매개변수를 채워 적었습니다."
+        },
+        {
+          "code": {
+            "title": "둘째의 save()가 보낸 SQL",
+            "source": "SELECT id, name, price, version\n  FROM product WHERE id = 1\n\nSTART TRANSACTION\n\nUPDATE product\n   SET name = '새 이름',\n       price = 10000,\n       version = 1\n WHERE id = 1\nRETURNING version\n\nCOMMIT"
+          }
+        },
+        {
+          "text": "첫 문장이 핵심입니다. `save()`는 화면을 열 때의 값을 기억하지 않습니다. 식별자로 **지금의 행을 다시 읽고**, 넘겨받은 객체와 다른 컬럼을 모두 `UPDATE`에 넣습니다. 둘째가 가격을 고쳤는지는 묻지 않습니다. 지금은 12,000인데 객체에는 10,000이 있으니 “10,000으로 바꾼다”가 됩니다."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "save()는 어떤 컬럼을 UPDATE에 넣을까?",
+            "note": "앞의 두 상태는 첫째의 저장이 커밋된 뒤이고, 마지막은 첫째가 저장하지 않았을 때입니다.",
+            "diagram": {
+              "type": "table",
+              "label": "둘째의 객체와 지금의 행을 견준 결과",
+              "columns": [
+                "둘째의 객체",
+                "지금의 행",
+                "UPDATE에"
+              ],
+              "rows": [
+                {
+                  "label": "이름",
+                  "cells": [
+                    "새 이름",
+                    "옛 이름",
+                    {
+                      "text": "새 이름",
+                      "tone": "ok"
+                    }
+                  ]
+                },
+                {
+                  "label": "가격",
+                  "cells": [
+                    "10,000",
+                    "12,000",
+                    {
+                      "text": "10,000",
+                      "tone": "bad"
+                    }
+                  ]
+                },
+                {
+                  "label": "버전",
+                  "cells": [
+                    "1",
+                    "2",
+                    {
+                      "text": "1",
+                      "tone": "bad"
+                    }
+                  ]
+                }
+              ],
+              "states": [
+                {
+                  "id": "whole",
+                  "label": "화면 전체",
+                  "note": "고치지 않은 가격과 버전도 지금과 달라 옛 값을 씁니다.",
+                  "rows": [
+                    {
+                      "label": "이름",
+                      "cells": [
+                        "새 이름",
+                        "옛 이름",
+                        {
+                          "text": "새 이름",
+                          "tone": "ok"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "가격",
+                      "cells": [
+                        "10,000",
+                        "12,000",
+                        {
+                          "text": "10,000",
+                          "tone": "bad"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "버전",
+                      "cells": [
+                        "1",
+                        "2",
+                        {
+                          "text": "1",
+                          "tone": "bad"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "partial",
+                  "label": "바꾼 이름만",
+                  "note": "없는 칸은 건너뜁니다. 버전은 지금 값에 1을 더합니다.",
+                  "rows": [
+                    {
+                      "label": "이름",
+                      "cells": [
+                        "새 이름",
+                        "옛 이름",
+                        {
+                          "text": "새 이름",
+                          "tone": "ok"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "가격",
+                      "cells": [
+                        "없음",
+                        "12,000",
+                        "넣지 않음"
+                      ]
+                    },
+                    {
+                      "label": "버전",
+                      "cells": [
+                        "없음",
+                        "2",
+                        {
+                          "text": "버전 + 1",
+                          "tone": "ok"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "alone",
+                  "label": "겹치지 않음",
+                  "note": "첫째가 저장하지 않았다면 이름만 다릅니다. 혼자 시험하면 늘 맞는 까닭입니다.",
+                  "rows": [
+                    {
+                      "label": "이름",
+                      "cells": [
+                        "새 이름",
+                        "옛 이름",
+                        {
+                          "text": "새 이름",
+                          "tone": "ok"
+                        }
+                      ]
+                    },
+                    {
+                      "label": "가격",
+                      "cells": [
+                        "10,000",
+                        "10,000",
+                        "넣지 않음"
+                      ]
+                    },
+                    {
+                      "label": "버전",
+                      "cells": [
+                        "1",
+                        "1",
+                        {
+                          "text": "버전 + 1",
+                          "tone": "ok"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "myth": {
+            "wrong": "`save()`는 내가 바꾼 컬럼만 쓴다.",
+            "right": "내가 바꾼 컬럼이 아니라 **지금의 행과 다른 컬럼**을 씁니다. 옛 객체를 넘기면 앞사람이 바꾼 컬럼도 여기에 듭니다."
+          }
+        },
+        {
+          "text": "값이 `undefined`인 칸은 견주지 않고 건너뜁니다. 그래서 바꾼 칸만 담아 `save({ id, name })`으로 부르면 가격은 지켜집니다. `null`은 다릅니다. 비우라는 뜻으로 보고 `NULL`을 씁니다."
+        },
+        {
+          "text": "2장에서 본 “읽고 계산해서 쓰기”와 같은 모양입니다. 읽은 때는 화면을 연 순간이고 쓴 때는 저장 버튼을 누른 순간이라, 사이가 몇 분씩 벌어집니다. `save()`가 중간에 한 번 더 읽지만 겹쳤는지 확인하는 데 쓰지는 않습니다."
+        }
+      ]
+    },
+    {
+      "title": "버전까지 되돌아갑니다",
+      "blocks": [
+        {
+          "text": "앞의 `UPDATE`를 다시 봅니다. `WHERE`에는 `id`만 있고 버전은 없습니다. 버전은 오히려 `SET`에 있습니다. `@VersionColumn`은 저장을 막는 장치가 아니라 **숫자를 올려 주는 장치**이고, 그마저 조건이 있습니다."
+        },
+        {
+          "text": "객체에 든 버전이 지금의 행과 같거나 아예 없으면 TypeORM은 `version = version + 1`을 넣습니다. 다르면 버전도 다른 컬럼과 똑같이 “바꿀 값”이 됩니다. 그래서 1을 더하는 대신 객체의 옛 숫자 1을 씁니다."
+        },
+        {
+          "myth": {
+            "wrong": "버전은 저장할 때마다 1씩 오른다.",
+            "right": "옛 버전을 든 객체를 `save()`하면 그 숫자로 되돌아갑니다. 객체가 지금의 행과 한 칸도 다르지 않으면 `UPDATE`를 보내지 않아 버전도 그대로입니다."
+          }
+        },
+        {
+          "text": "피해는 둘째의 저장에서 끝나지 않습니다. 버전 1인 행은 셋째가 화면을 열었을 때와 **구별되지 않습니다**. 확인하는 코드는 옳은데 견줄 숫자가 거짓이 됐습니다. 셋째의 할인 화면이 보낸 SQL로 봅니다."
+        },
+        {
+          "code": {
+            "title": "셋째의 update()가 보낸 SQL",
+            "source": "UPDATE product\n   SET price = 9000,\n       version = version + 1\n WHERE (id = 1 AND version = 1)"
+          }
+        },
+        {
+          "text": "화면을 연 뒤 누가 고쳤다면 버전이 달라 0줄이어야 합니다. 그런데 둘째가 버전을 1로 되돌려 놓아 조건에 맞는 행이 있습니다. 1줄이 바뀌고, 12,000원을 본 적 없는 셋째의 9,000원이 버전 2로 저장됩니다."
+        },
+        {
+          "experiment": {
+            "setup": "첫째가 가격을 12,000원, 버전 2로 만들어 커밋한 뒤, 둘째가 여러 방법으로 저장했습니다. `가격`과 `버전`은 둘째의 저장 뒤에 남은 값입니다. `셋째`는 이어서 버전 1을 조건에 넣어 보낸 할인 저장이고, 거절돼야 맞습니다. TypeORM 1.1.4를 썼습니다.",
+            "output": "둘째의 저장\t가격\t버전\t셋째\n객체 전체 save\t10,000\t1\t통과\n안 고치고 save\t10,000\t1\t통과\n이름만 save\t12,000\t3\t거절\n이름+버전 save\t12,000\t1\t통과\n버전 넣은 update\t12,000\t2\t거절\n잠그고 견줌\t12,000\t2\t거절",
+            "reading": "아무것도 고치지 않고 저장 버튼만 눌러도 첫째의 가격이 사라집니다. 이름만 보낸 `save()`는 가격을 지키지만 겹쳤다고 알리지 못합니다. 받아 둔 버전까지 담으면 그 1이 바꿀 값이 되어 셋째가 또 통과합니다. **`save()`에 버전을 담는 것은 확인이 아닙니다.** 마지막 두 방법만 둘째를 거절했습니다."
+          }
+        },
+        {
+          "text": "바꾼 칸만 보내는 것으로 충분한 화면도 있습니다. 하지만 둘째가 **옛 가격을 보고** 이름을 “만 원 특가”로 고쳤다면, 12,000원짜리 상품에 그 이름이 붙습니다. 보고 판단한 값이 달라졌는지까지 알려면 버전을 견줘야 합니다."
+        },
+        {
+          "myth": {
+            "wrong": "`@VersionColumn`을 붙이면 충돌을 막아 준다.",
+            "right": "붙이기만 하면 숫자를 올릴 뿐입니다. 읽은 버전을 조건에 넣거나 행을 잠그고 견주는 코드는 직접 써야 합니다."
+          }
+        },
+        {
+          "card": {
+            "term": "다른 ORM의 기본",
+            "summary": "버전 컬럼이 있으면 어느 ORM이나 같을까",
+            "body": [
+              "MikroORM은 버전 필드가 있는 엔티티를 저장할 때 버전을 견주고, 다르면 `OptimisticLockError`를 냅니다. 같은 이름의 기능이라도 ORM마다 하는 일이 다르니 **보낸 SQL의 `WHERE`**로 확인합니다.",
+              "Prisma 8의 `db.transaction()`은 콜백의 시간을 기본으로 제한하지 않습니다. `timeout`과 `isolationLevel`은 `transactionOptions`나 호출마다 줍니다. 쓰기가 충돌해 실패한 트랜잭션을 대신 다시 실행해 주지도 않습니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "ORM은 충돌을 어디까지 맡아 줄까?",
+              "note": "문서에 적힌 기본 동작입니다. TypeORM은 실행한 결과입니다.",
+              "diagram": {
+                "type": "table",
+                "label": "ORM마다 버전 확인과 다시 실행",
+                "columns": [
+                  "맡아 주는 것",
+                  "직접 할 것"
+                ],
+                "rows": [
+                  {
+                    "label": "TypeORM",
+                    "cells": [
+                      "버전 올리기",
+                      "버전 견주기"
+                    ]
+                  },
+                  {
+                    "label": "MikroORM",
+                    "cells": [
+                      "버전 견주기",
+                      "오류 뒤 처리"
+                    ]
+                  },
+                  {
+                    "label": "Prisma 8",
+                    "cells": [
+                      "커밋과 롤백",
+                      "충돌 뒤 다시 실행"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "겹친 때에 따라 결과가 다릅니다",
+      "blocks": [
+        {
+          "text": "지금까지는 첫째의 저장이 **커밋된 뒤** 둘째의 `save()`가 행을 다시 읽었습니다. 두 저장이 거의 동시에 오면 다릅니다. 둘 다 버전 1인 행을 다시 읽은 다음에 `UPDATE`를 보낼 수 있습니다."
+        },
+        {
+          "text": "이때는 둘 다 자기가 고친 컬럼만 지금과 다릅니다. 첫째는 가격만, 둘째는 이름만 쓰고 버전은 각자 1씩 더합니다. 두 수정이 모두 남습니다. 그래서 이 사고는 **날 때도 있고 안 날 때도 있습니다**."
+        },
+        {
+          "figure": {
+            "kind": "순서도",
+            "answers": "둘 다 다시 읽은 뒤에 쓰면 무엇이 남을까?",
+            "note": "요청은 첫째가 먼저 왔습니다. 두 `UPDATE`는 같은 행을 고치므로 하나씩 지나갑니다.",
+            "diagram": {
+              "type": "sequence",
+              "label": "두 save()가 같은 행을 다시 읽은 뒤 차례로 고치는 순서",
+              "actors": [
+                {
+                  "id": "a",
+                  "label": "첫째"
+                },
+                {
+                  "id": "d",
+                  "label": "상품 행"
+                },
+                {
+                  "id": "b",
+                  "label": "둘째"
+                }
+              ],
+              "states": [
+                {
+                  "id": "other",
+                  "label": "다른 컬럼",
+                  "note": "가격과 이름이 모두 남습니다.",
+                  "events": [
+                    {
+                      "type": "message",
+                      "from": "a",
+                      "to": "d",
+                      "at": 0.2,
+                      "arrive": 0.6,
+                      "label": "다시 읽기",
+                      "tone": "normal"
+                    },
+                    {
+                      "type": "message",
+                      "from": "b",
+                      "to": "d",
+                      "at": 1,
+                      "arrive": 1.4,
+                      "label": "다시 읽기",
+                      "tone": "normal"
+                    },
+                    {
+                      "type": "message",
+                      "from": "a",
+                      "to": "d",
+                      "at": 2,
+                      "arrive": 2.4,
+                      "label": "가격 12,000",
+                      "tone": "ok"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "d",
+                      "at": 2.8,
+                      "label": "버전 2",
+                      "tone": "normal"
+                    },
+                    {
+                      "type": "message",
+                      "from": "b",
+                      "to": "d",
+                      "at": 3.6,
+                      "arrive": 4,
+                      "label": "새 이름",
+                      "tone": "ok"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "d",
+                      "at": 4.4,
+                      "label": "12,000 새 이름",
+                      "tone": "ok"
+                    }
+                  ]
+                },
+                {
+                  "id": "same",
+                  "label": "같은 컬럼",
+                  "note": "먼저 온 첫째가 행은 나중에 고쳤습니다. 둘째의 11,000원이 사라집니다.",
+                  "events": [
+                    {
+                      "type": "message",
+                      "from": "a",
+                      "to": "d",
+                      "at": 0.2,
+                      "arrive": 0.6,
+                      "label": "다시 읽기",
+                      "tone": "normal"
+                    },
+                    {
+                      "type": "message",
+                      "from": "b",
+                      "to": "d",
+                      "at": 1,
+                      "arrive": 1.4,
+                      "label": "다시 읽기",
+                      "tone": "normal"
+                    },
+                    {
+                      "type": "message",
+                      "from": "b",
+                      "to": "d",
+                      "at": 2,
+                      "arrive": 2.4,
+                      "label": "가격 11,000",
+                      "tone": "warn"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "d",
+                      "at": 2.8,
+                      "label": "11,000",
+                      "tone": "normal"
+                    },
+                    {
+                      "type": "message",
+                      "from": "a",
+                      "to": "d",
+                      "at": 3.6,
+                      "arrive": 4,
+                      "label": "가격 12,000",
+                      "tone": "bad"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "d",
+                      "at": 4.4,
+                      "label": "12,000 / 버전 3",
+                      "tone": "bad"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "experiment": {
+            "setup": "두 `save()`가 모두 가격 10,000원, 버전 1을 다시 읽은 것을 확인한 뒤 `UPDATE`의 순서를 정했습니다. 요청은 늘 첫째가 먼저 왔습니다. 같은 컬럼을 고칠 때 첫째는 가격을 12,000원, 둘째는 11,000원으로 바꿉니다.",
+            "output": "고친 컬럼\t나중에 쓴 쪽\t가격\t버전\n가격과 이름\t둘째\t12,000\t3\n가격과 이름\t첫째\t12,000\t3\n둘 다 가격\t둘째\t11,000\t3\n둘 다 가격\t첫째\t12,000\t3",
+            "reading": "컬럼이 다르면 순서와 관계없이 둘 다 남습니다. 같으면 요청이 온 순서가 아니라 **행을 나중에 고친 쪽**의 값이 남습니다. 버전은 두 번 올라 3이지만 한쪽 가격이 사라졌다는 표시는 어디에도 없습니다."
+          }
+        },
+        {
+          "text": "혼자 시험하거나 두 요청을 한꺼번에 쏘는 시험만으로는 이 장의 사고를 놓칠 수 있습니다. **화면 둘을 먼저 열고, 첫째의 저장이 끝난 다음 둘째를 저장하는** 순서로 시험합니다."
+        }
+      ]
+    },
+    {
+      "title": "버전을 견주는 두 가지 코드",
+      "blocks": [
+        {
+          "text": "고치는 방법의 첫째는 2장의 낙관적 락을 그대로 옮긴 것입니다. 화면이 받은 버전을 `update()`의 **조건**에 넣고, 고친 행의 수를 봅니다."
+        },
+        {
+          "code": {
+            "title": "버전을 WHERE에 넣은 update()",
+            "source": "async rename(id: string, seen: number,\n             name: string) {\n  const { affected } =\n    await this.products.update(\n      { id, version: seen }, { name });\n  if (affected === 0)\n    throw new Error('다른 화면이 고친 상품');\n}"
+          }
+        },
+        {
+          "text": "보낸 SQL은 `UPDATE product SET name = …, version = version + 1 WHERE id = 1 AND version = 1` 한 문장입니다. 확인과 저장이 한 문장이라 둘이 동시에 보내도 하나만 1줄이 됩니다. 0줄은 오류가 아니므로 `affected`를 꼭 봅니다. 상품이 지워졌을 때도 0줄이니 다시 읽어 구분합니다."
+        },
+        {
+          "text": "둘째 방법은 행을 **잠그고 읽은 뒤** 화면의 버전과 직접 견주는 것입니다. 한 문장으로 쓰기 어려울 때, 곧 저장 전에 앱의 검사가 있거나 옵션과 이미지를 함께 저장할 때 씁니다. `db`는 `DataSource`입니다."
+        },
+        {
+          "code": {
+            "title": "잠그고 견준 뒤 update()",
+            "source": "async submit(form: Product) {\n  const mode = 'for_no_key_update';\n  await this.db.transaction(async (m) => {\n    const now = await m.findOneOrFail(\n      Product,\n      { where: { id: form.id },\n        lock: { mode } });\n    if (now.version !== form.version)\n      throw new Error('다른 화면이 고친 상품');\n    const { id, name, price } = form;\n    await m.update(Product,\n      { id }, { name, price });\n    // 옵션도 여기에서 m으로 저장한다\n  });\n}"
+          }
+        },
+        {
+          "text": "뒤에 온 저장은 잠그는 `SELECT`에서 앞의 트랜잭션이 끝나기를 기다립니다. 그다음 새 버전을 읽으므로 견주기가 맞습니다. 이미 잠갔으니 `update()`의 조건에는 `id`만 넣어도 됩니다. 화면의 버전은 견주는 데만 씁니다."
+        },
+        {
+          "text": "둘째 방법의 마지막을 `save(now)`로 쓰면 구멍이 남습니다. 옵션만 고친 화면에서는 상품에 바뀐 컬럼이 없어 `save()`가 `UPDATE`를 보내지 않고, **버전도 오르지 않습니다**. 그러면 다음 화면이 옛 버전으로도 통과해 옵션을 덮어씁니다. `update()`는 값이 같아도 버전을 올리므로 이 저장도 거절합니다."
+        },
+        {
+          "text": "두 방법은 상품을 고치는 **모든 코드가 버전을 올릴 때만** 맞습니다. 직접 쓴 SQL이 가격만 바꾸고 버전을 그대로 두면 둘 다 겹친 것을 모르고 통과합니다. 그런 SQL에는 `version = version + 1`을 함께 넣습니다."
+        },
+        {
+          "text": "락 모드는 SQL의 이름과 짝을 맞춰 고릅니다. 흔히 쓰는 `pessimistic_write`는 `FOR UPDATE`입니다. 상품처럼 다른 테이블이 외래 키로 가리키는 행에 쓰면, 그 상품을 장바구니에 담는 `INSERT`까지 기다립니다(5장). 키를 바꾸지 않으므로 여기서는 더 약한 모드를 썼습니다."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "TypeORM의 락 모드는 어떤 SQL이 될까?",
+            "note": "PostgreSQL에서 `findOne()`의 `lock`에 넣었을 때입니다. `+`는 `pessimistic_write`에 `onLocked`를 더한 예입니다. 함께 쥘 수 없는 락이 걸린 행을 만나면 `nowait`는 바로 실패하고 `skip_locked`는 건너뜁니다.",
+            "diagram": {
+              "type": "table",
+              "label": "SELECT 끝에 붙는 SQL과 lock 옵션",
+              "columns": [
+                "lock의 mode"
+              ],
+              "rows": [
+                {
+                  "label": "FOR UPDATE",
+                  "cells": [
+                    "pessimistic_write"
+                  ]
+                },
+                {
+                  "label": "FOR NO KEY UPDATE",
+                  "cells": [
+                    "for_no_key_update"
+                  ]
+                },
+                {
+                  "label": "FOR SHARE",
+                  "cells": [
+                    "pessimistic_read"
+                  ]
+                },
+                {
+                  "label": "FOR KEY SHARE",
+                  "cells": [
+                    "for_key_share"
+                  ]
+                },
+                {
+                  "label": "… NOWAIT",
+                  "cells": [
+                    "+ nowait"
+                  ]
+                },
+                {
+                  "label": "… SKIP LOCKED",
+                  "cells": [
+                    "+ skip_locked"
+                  ]
+                },
+                {
+                  "label": "붙지 않음",
+                  "cells": [
+                    {
+                      "text": "optimistic",
+                      "tone": "bad"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "마지막 줄의 `optimistic`은 이름과 달리 **저장을 지켜 주지 않습니다**. `lock: { mode: 'optimistic', version: 1 }`은 행을 평범하게 읽은 뒤 앱에서 버전을 견주고, 다르면 오류를 냅니다. 읽은 다음 첫째가 저장하면, 이어지는 `save()`는 앞에서처럼 가격과 버전을 되돌립니다."
+        },
+        {
+          "card": {
+            "term": "TypeORM 1로 올릴 때",
+            "summary": "0.3에서 쓰던 락 코드가 왜 컴파일되지 않을까",
+            "body": [
+              "1.0에서 락 모드 둘이 사라졌습니다. `pessimistic_partial_write`는 `pessimistic_write`에 `onLocked: 'skip_locked'`를, `pessimistic_write_or_fail`은 `onLocked: 'nowait'`를 붙여 씁니다. 쿼리 빌더에서는 `setOnLocked()`입니다.",
+              "관계를 읽는 기본 방식(`join`)에서 `relations`나 자동 로딩으로 읽는 `nullable: false`인 `@ManyToOne` 관계에는 이제 `INNER JOIN`을 씁니다. 짝이 없는 행은 결과에서 빠집니다. 상대 엔티티에 `@DeleteDateColumn`이 있으면 `withDeleted: true`일 때만 그렇습니다.",
+              "데이터 소스의 `isolationLevel` 옵션을 정하면 격리 수준을 따로 주지 않은 트랜잭션에 모두 적용됩니다. `save()`가 스스로 여는 것도 포함됩니다.",
+              "`synchronize: true`는 앱이 뜰 때 엔티티에 맞춰 테이블을 고쳐 데이터를 잃을 수 있으므로 운영에서는 끕니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "사라진 락 모드는 무엇으로 바꿀까?",
+              "note": "왼쪽이 0.3의 이름입니다. `mode`는 둘 다 `pessimistic_write`입니다.",
+              "diagram": {
+                "type": "table",
+                "label": "사라진 락 모드와 바꿔 쓸 옵션",
+                "columns": [
+                  "onLocked",
+                  "붙는 SQL"
+                ],
+                "rows": [
+                  {
+                    "label": "…partial_write",
+                    "cells": [
+                      "skip_locked",
+                      "SKIP LOCKED"
+                    ]
+                  },
+                  {
+                    "label": "…write_or_fail",
+                    "cells": [
+                      "nowait",
+                      "NOWAIT"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "text": "재고처럼 계산까지 DB에 맡길 수 있으면 버전도 필요 없습니다. 2장의 조건부 `UPDATE`는 SQL을 메서드로 이어 적는 쿼리 빌더로 씁니다. 값 자리에 함수를 넣으면 매개변수가 아니라 **SQL 식**으로 들어갑니다. 요청에서 받은 문자열은 여기에 넣지 않습니다. 재고 엔티티에 `@VersionColumn`이 있으면 이때도 버전이 1 오릅니다."
+        },
+        {
+          "code": {
+            "title": "재고를 줄이는 조건부 UPDATE",
+            "source": "const { affected } = await manager\n  .createQueryBuilder()\n  .update(Stock)\n  .set({\n    quantity: () => 'quantity - 1' })\n  .where('productId = :id', { id })\n  .andWhere('quantity >= 1')\n  .execute();\nif (affected === 0)\n  throw new Error('품절');"
+          }
+        }
+      ]
+    },
+    {
+      "title": "격리 수준은 맨 바깥에 줍니다",
+      "blocks": [
+        {
+          "text": "2장에는 REPEATABLE READ로 충돌을 오류 `40001`로 받는 방법도 있었습니다. TypeORM에서는 `transaction()`의 첫 인자로 격리 수준을 줍니다. 그런데 이미 열린 트랜잭션 안에서 주면 **조용히 무시됩니다**."
+        },
+        {
+          "text": "쓰기 전에 알아 둘 것이 있습니다. 이 방법은 읽기와 쓰기가 **한 트랜잭션**에 있을 때만 충돌을 알아챕니다. 화면을 연 조회는 이미 끝난 다른 트랜잭션이므로, REPEATABLE READ에서 옛 객체를 저장해도 오류 없이 가격과 버전이 되돌아갑니다. 이 장의 사고는 앞의 두 방법으로 막습니다."
+        },
+        {
+          "text": "앞의 두 방법은 기본 격리 수준인 READ COMMITTED에서 설명했습니다. REPEATABLE READ나 SERIALIZABLE에서는 앞의 저장을 기다린 뒤 `40001`로 끝날 수 있습니다. 이때는 트랜잭션 전체를 다시 실행합니다(4장)."
+        },
+        {
+          "code": {
+            "title": "안쪽에만 준 격리 수준",
+            "source": "await db.transaction(async (outer) => {\n  await outer.transaction(\n    'REPEATABLE READ', async (inner) => {\n      await check(inner);\n    });\n});"
+          }
+        },
+        {
+          "code": {
+            "title": "보낸 SQL (check는 격리 수준을 조회)",
+            "source": "START TRANSACTION\nSAVEPOINT typeorm_1\nSHOW transaction_isolation\n  → read committed\nRELEASE SAVEPOINT typeorm_1\nCOMMIT"
+          }
+        },
+        {
+          "text": "받은 `manager`에서 연 `transaction()`은 새 트랜잭션이 아니라 `SAVEPOINT`입니다. 되돌아갈 자리를 하나 표시할 뿐이고, 격리 수준은 바깥의 `read committed` 그대로입니다. PostgreSQL은 첫 조회나 변경 뒤에는 격리 수준을 바꿔 주지도 않습니다."
+        },
+        {
+          "text": "그렇다고 콜백 안에서 `db.transaction('REPEATABLE READ', …)`을 부르면 **다른 연결의 별도 트랜잭션**이 됩니다. 격리 수준은 적용되지만 바깥이 롤백해도 안쪽은 커밋된 채 남습니다(11장). 그래서 격리 수준은 트랜잭션을 여는 맨 바깥 한 곳에서 정합니다."
+        },
+        {
+          "figure": {
+            "kind": "구성도",
+            "answers": "콜백 안에서 다시 연 트랜잭션은 어디에 생길까?",
+            "note": "바깥은 `db.transaction(async (outer) => …)`으로 열었습니다.",
+            "diagram": {
+              "type": "flow",
+              "label": "안쪽 transaction()을 부른 객체에 따라 달라지는 연결과 격리 수준",
+              "nodes": [
+                {
+                  "id": "o",
+                  "label": "바깥 콜백",
+                  "col": 0,
+                  "row": 0,
+                  "sub": "연결 1"
+                },
+                {
+                  "id": "i",
+                  "label": "안쪽 콜백",
+                  "col": 1,
+                  "row": 0,
+                  "sub": "REPEATABLE READ"
+                },
+                {
+                  "id": "c1",
+                  "label": "연결 1",
+                  "col": 0,
+                  "row": 1,
+                  "sub": "read committed"
+                },
+                {
+                  "id": "c2",
+                  "label": "연결 2",
+                  "col": 1,
+                  "row": 1
+                }
+              ],
+              "edges": [
+                {
+                  "id": "oc",
+                  "from": "o",
+                  "to": "c1"
+                },
+                {
+                  "id": "i1",
+                  "from": "i",
+                  "to": "c1"
+                },
+                {
+                  "id": "i2",
+                  "from": "i",
+                  "to": "c2"
+                }
+              ],
+              "states": [
+                {
+                  "id": "outer",
+                  "label": "outer.transaction()",
+                  "note": "같은 트랜잭션입니다. 격리 수준은 바뀌지 않습니다.",
+                  "nodes": {
+                    "i": {
+                      "tone": "warn"
+                    },
+                    "c1": {
+                      "tone": "warn"
+                    },
+                    "c2": {
+                      "tone": "muted",
+                      "sub": "쓰지 않음"
+                    }
+                  },
+                  "edges": {
+                    "i1": {
+                      "tone": "warn",
+                      "label": "SAVEPOINT"
+                    },
+                    "i2": {
+                      "tone": "muted"
+                    }
+                  }
+                },
+                {
+                  "id": "db",
+                  "label": "db.transaction()",
+                  "note": "격리 수준은 맞지만 바깥과 따로 커밋합니다.",
+                  "nodes": {
+                    "i": {
+                      "tone": "bad"
+                    },
+                    "c2": {
+                      "tone": "bad",
+                      "sub": "repeatable read"
+                    }
+                  },
+                  "edges": {
+                    "i2": {
+                      "tone": "bad",
+                      "label": "따로 커밋"
+                    },
+                    "i1": {
+                      "tone": "muted"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "card": {
+            "term": "SAVEPOINT",
+            "summary": "트랜잭션의 일부만 되돌릴 수 있을까",
+            "body": [
+              "트랜잭션 안에 되돌아갈 자리를 표시하는 SQL입니다. `ROLLBACK TO SAVEPOINT`를 보내면 그 뒤의 변경만 취소하고 트랜잭션은 계속됩니다. 문장이 실패해 중단된 트랜잭션도 이 자리로 돌아가면 다시 쓸 수 있습니다.",
+              "안쪽 `transaction()`이 실패하면 TypeORM은 `SAVEPOINT`까지 되돌리고 오류를 다시 던집니다. 바깥에서 그 오류를 잡으면 앞의 변경은 커밋됩니다. 반대로 바깥이 롤백하면 이미 성공한 안쪽도 함께 사라집니다."
+            ],
+            "figure": {
+              "kind": "순서도",
+              "answers": "안쪽만 실패하면 무엇이 남을까?",
+              "note": "바깥에서 안쪽의 오류를 잡았을 때입니다.",
+              "diagram": {
+                "type": "sequence",
+                "label": "안쪽 트랜잭션이 실패해 SAVEPOINT까지 되돌리는 순서",
+                "actors": [
+                  {
+                    "id": "s",
+                    "label": "서버"
+                  },
+                  {
+                    "id": "d",
+                    "label": "DB"
+                  }
+                ],
+                "events": [
+                  {
+                    "type": "message",
+                    "from": "s",
+                    "to": "d",
+                    "at": 0.2,
+                    "arrive": 0.6,
+                    "label": "가격 고침",
+                    "tone": "ok"
+                  },
+                  {
+                    "type": "message",
+                    "from": "s",
+                    "to": "d",
+                    "at": 1,
+                    "arrive": 1.4,
+                    "label": "SAVEPOINT",
+                    "tone": "normal"
+                  },
+                  {
+                    "type": "message",
+                    "from": "s",
+                    "to": "d",
+                    "at": 1.8,
+                    "arrive": 2.2,
+                    "label": "이름 고침",
+                    "tone": "warn"
+                  },
+                  {
+                    "type": "message",
+                    "from": "d",
+                    "to": "s",
+                    "at": 2.6,
+                    "arrive": 3,
+                    "label": "다음 문장 오류",
+                    "tone": "bad"
+                  },
+                  {
+                    "type": "message",
+                    "from": "s",
+                    "to": "d",
+                    "at": 3.4,
+                    "arrive": 3.8,
+                    "label": "SAVEPOINT로 되돌림",
+                    "tone": "normal"
+                  },
+                  {
+                    "type": "message",
+                    "from": "s",
+                    "to": "d",
+                    "at": 4.2,
+                    "arrive": 4.6,
+                    "label": "COMMIT",
+                    "tone": "ok"
+                  },
+                  {
+                    "type": "mark",
+                    "actor": "d",
+                    "at": 5,
+                    "label": "가격만 남음",
+                    "tone": "ok"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "text": "트랜잭션을 열지 않고 부른 `save()`도 `UPDATE`를 스스로 여는 트랜잭션으로 감쌉니다. 앞의 SQL에서 봤듯 다시 읽는 `SELECT`는 그 **밖**에 있습니다. 여러 `save()`를 묶어 주지도 않으니, 함께 저장할 것은 직접 연 `transaction()`에 넣습니다."
+        },
+        {
+          "text": "롤백은 DB만 되돌리고 **메모리의 엔티티는 되돌리지 않습니다**. 버전 1인 상품의 가격을 9,000원으로 고쳐 저장하면, `save()`는 `UPDATE`가 돌려준 새 버전 2를 객체에 적습니다. 그 뒤 롤백하면 행은 버전 1로 돌아가지만 객체에는 9,000과 버전 2가 남습니다."
+        },
+        {
+          "text": "그 사이 남이 이름을 고쳐 행도 버전 2가 됐다고 합시다. 같은 객체를 다시 `save()`하면 버전이 우연히 같아 겹친 표시가 없고, 객체에 든 옛 이름은 지금과 달라 되돌려 씁니다. 다시 실행할 때는 콜백 안에서 새로 읽습니다."
+        }
+      ]
+    },
+    {
+      "title": "내 저장 코드에서 찾기",
+      "blocks": [
+        {
+          "text": "이 사고는 보낸 SQL에 자국을 남깁니다. 정상인 저장은 `SET`에 `\"version\" = \"version\" + 1`을 씁니다. 옛 객체를 저장하면 그 자리에 숫자가 오고, 통계에는 `$1` 같은 매개변수로 남습니다. `pg_stat_statements` 확장을 켜 두었다면 DB에서 바로 찾습니다."
+        },
+        {
+          "code": {
+            "title": "버전을 숫자로 쓴 저장 찾기",
+            "source": "SELECT calls, query\nFROM pg_stat_statements\nWHERE dbid = (\n    SELECT oid FROM pg_database\n    WHERE datname = current_database())\n  AND query LIKE\n  'UPDATE \"product\" SET %'\n  AND query ~\n  '\"version\" = \\$\\d+.* WHERE '\nORDER BY calls DESC;"
+          }
+        },
+        {
+          "text": "통계는 서버 전체에 쌓이므로 지금 DB의 것만 고릅니다. `WHERE`의 앞만 보므로 버전을 조건에 넣은 옳은 `update()`는 나오지 않습니다. 테이블과 컬럼의 이름은 맞게 바꿔 넣습니다. 숫자를 직접 적은 SQL도 여기에 나옵니다. 남이 실행한 문장까지 보려면 `pg_read_all_stats` 권한이 필요합니다."
+        },
+        {
+          "steps": [
+            {
+              "symptom": "1. 되돌아간 값인지 봅니다",
+              "look": "변경 기록이나 요청 로그에서 그 상품의 저장을 시간순으로 놓고, 가격이 바로 앞의 값이 아니라 그보다 옛 값과 같은지 봅니다.",
+              "judge": "옛 값과 같고 마지막 저장이 가격을 고치지 않은 화면이면 옛 객체를 통째로 저장한 것이 유력합니다. 처음 보는 값이면 누군가 고친 것입니다."
+            },
+            {
+              "symptom": "2. 버전을 숫자로 쓴 문장을 찾습니다",
+              "look": "위의 조회를 실행하거나, TypeORM의 `logging`을 시험 환경에서 켜고 저장 버튼을 누릅니다.",
+              "judge": "나오면 버전을 직접 지정한 저장이 있었다는 뜻입니다. 옛 화면의 객체인지, 롤백한 뒤 다시 쓴 객체인지, 직접 쓴 SQL인지는 3번의 코드와 요청 로그로 가립니다. 0줄이어도 통계가 지워졌거나 화면이 버전을 보내지 않았을 수 있습니다."
+            },
+            {
+              "symptom": "3. 저장 코드를 읽습니다",
+              "look": "`save()`에 넘기는 객체가 어디에서 왔는지 봅니다. 요청 본문, 캐시, 앞의 트랜잭션에서 읽은 객체를 찾습니다.",
+              "judge": "같은 트랜잭션에서 잠그고 읽은 객체가 아니면 고칠 후보입니다. 버전 확인이 `optimistic` 락뿐인 곳도 후보입니다."
+            },
+            {
+              "symptom": "4. 순서를 정해 시험합니다",
+              "look": "화면 둘을 열고 첫째의 저장을 끝낸 뒤 둘째를 저장합니다. 이어서 옛 버전을 든 셋째도 저장합니다.",
+              "judge": "둘 다 거절되고 첫째의 값이 남아야 합니다. 하나라도 통과하면 먼저 첫째의 저장이 버전을 올렸는지 봅니다. 올렸다면 통과한 코드가 화면의 버전을 조건에 넣었거나 잠근 뒤 견줬는지 봅니다. 옵션만 고친 저장도 시험합니다."
+            }
+          ]
+        },
+        {
+          "text": "팀은 편집 화면을 **잠그고 견주는 코드**로 바꾸고, 옵션만 고쳐도 상품의 버전이 오르게 했습니다. 상품과 함께 옵션도 저장하고, 가격에는 앱의 검사가 있기 때문입니다. 가격만 고치는 할인 화면은 버전을 넣은 `update()`를 그대로 두었습니다. 요청 본문을 `save()`에 바로 넘기는 코드는 리뷰에서 막기로 했습니다."
+        },
+        {
+          "text": "같은 순서로 다시 저장하자 둘째는 “다른 화면이 고친 상품”이라는 안내와 함께 12,000원을 봤습니다. 이름을 다시 저장하니 가격은 12,000원, 버전은 3이 됐고, 셋째의 옛 할인은 거절됐습니다. 이미 되돌아간 가격은 변경 기록과 대조해 따로 고쳤습니다."
+        }
+      ]
+    }
+  ],
+  "practice": {
+    "question": "TypeORM으로 저장하는 방법을 고르는 상황입니다. 조건을 읽고 가장 알맞은 것을 골라 보세요.",
+    "options": [
+      {
+        "id": "save",
+        "label": "`save()`"
+      },
+      {
+        "id": "update",
+        "label": "버전을 넣은 `update()`"
+      },
+      {
+        "id": "lock",
+        "label": "잠그고 견준 뒤 저장"
+      },
+      {
+        "id": "cond",
+        "label": "조건부 `UPDATE`"
+      }
+    ],
+    "cases": [
+      {
+        "label": "배송 안내 수정",
+        "conditions": [
+          "운영자 여럿이 화면에서 안내 문구 하나를 고칩니다.",
+          "읽은 뒤 남이 고쳤으면 거절하고 새 문구를 보여 줍니다.",
+          "테이블 하나이고 앱의 검사는 없습니다.",
+          "락을 쥐고 DB와 여러 번 오가지 않으려 합니다."
+        ],
+        "judge": {
+          "save": {
+            "fit": "poor",
+            "why": "남이 고쳤는지 알리지 않습니다. 화면이 옛 버전을 보내면 버전까지 되돌립니다."
+          },
+          "update": {
+            "fit": "best",
+            "why": "한 문장에서 확인하고 저장합니다. `affected`가 0이면 새 문구를 보여 줍니다."
+          },
+          "lock": {
+            "fit": "ok",
+            "why": "결과는 맞습니다. 테이블 하나를 고치려고 락을 쥔 채 여러 번 오갑니다."
+          },
+          "cond": {
+            "fit": "poor",
+            "why": "문구에는 재고처럼 DB가 판단할 조건이 없습니다. 읽은 때와 달라졌는지 알려면 버전이 필요합니다."
+          }
+        }
+      },
+      {
+        "label": "상품과 옵션",
+        "conditions": [
+          "상품과 옵션 여러 개를 한꺼번에 저장합니다.",
+          "지금의 옵션을 읽어 앱의 규칙으로 검사합니다.",
+          "검사하는 동안 같은 편집 화면이 끼어들면 안 됩니다.",
+          "화면을 연 뒤 바뀌었으면 거절합니다."
+        ],
+        "judge": {
+          "save": {
+            "fit": "poor",
+            "why": "검사하는 동안 다른 화면이 저장할 수 있고, 겹쳤는지도 알리지 않습니다."
+          },
+          "update": {
+            "fit": "poor",
+            "why": "한 문장만으로는 앱의 검사가 끝날 때까지 다른 화면을 세워 둘 수 없습니다."
+          },
+          "lock": {
+            "fit": "best",
+            "why": "상품 행을 잠가 다른 화면을 기다리게 하고, 버전을 견준 뒤 검사와 저장을 한 트랜잭션에서 끝냅니다. 옵션만 바뀌어도 상품의 버전을 올립니다."
+          },
+          "cond": {
+            "fit": "poor",
+            "why": "앱의 규칙과 여러 테이블의 저장을 조건 하나로 옮기기 어렵습니다."
+          }
+        }
+      },
+      {
+        "label": "포인트 쓰기",
+        "conditions": [
+          "포인트가 충분하면 쓴 만큼 뺍니다.",
+          "화면에서 본 뒤 잔액이 바뀌어도 충분하면 됩니다.",
+          "한 회원의 요청이 겹칠 수 있습니다."
+        ],
+        "judge": {
+          "save": {
+            "fit": "poor",
+            "why": "앱이 계산한 잔액을 덮어써, 겹친 요청의 차감이 사라질 수 있습니다."
+          },
+          "update": {
+            "fit": "poor",
+            "why": "잔액이 충분한데도 버전이 달라 거절합니다. 바뀌어도 된다는 조건에 맞지 않습니다."
+          },
+          "lock": {
+            "fit": "poor",
+            "why": "이 방법은 버전이 다르면 거절합니다. 잔액이 충분한 요청까지 돌려보냅니다."
+          },
+          "cond": {
+            "fit": "best",
+            "why": "지금의 잔액에서 바로 확인하고 뺍니다. 0줄이면 포인트가 모자란 것입니다."
+          }
+        }
+      },
+      {
+        "label": "새 리뷰 등록",
+        "conditions": [
+          "회원이 새 리뷰를 씁니다.",
+          "식별자는 DB가 만들고 객체에는 없습니다.",
+          "고칠 행도, 견줄 옛 버전도 없습니다."
+        ],
+        "judge": {
+          "save": {
+            "fit": "best",
+            "why": "새 행을 넣습니다. 덮어쓸 앞사람의 값이 없어 이 장의 사고가 나지 않습니다."
+          },
+          "update": {
+            "fit": "poor",
+            "why": "조건에 넣을 식별자가 없고, 새 행을 만들지도 못합니다. 식별자에 `undefined`를 넘기면 기본 설정에서는 오류가 납니다."
+          },
+          "lock": {
+            "fit": "poor",
+            "why": "아직 없는 행은 잠그거나 견줄 수 없습니다."
+          },
+          "cond": {
+            "fit": "poor",
+            "why": "있는 행을 고치는 문장이라 새 리뷰를 넣지 못합니다."
+          }
+        }
+      }
+    ],
+    "rule": "덮어쓸 행이 이미 있나? 지금 값만으로 판단할 수 있나, 화면에서 본 값과 같아야 하나? 확인과 저장을 한 문장으로 끝낼 수 있나?"
+  },
+  "explain": {
+    "prompt": "`@VersionColumn`이 있는데도 앞사람의 가격과 버전이 되돌아간 까닭과 고치는 방법을 동료에게 설명해 보세요.",
+    "answer": "`save()`는 지금의 행을 다시 읽어 객체와 다른 컬럼을 모두 씁니다. 앞의 저장이 커밋된 뒤 옛 객체를 넘기면 옛 가격과 옛 버전도 바꿀 값이 됩니다. `WHERE`에는 버전이 없어 막지 못하고, 버전이 되돌아가 다른 화면의 확인까지 통과합니다. 읽은 버전을 `update()`의 조건에 넣어 `affected`를 보거나, 행을 잠그고 읽어 버전을 직접 견준 뒤 `update()`로 저장합니다. 격리 수준은 화면을 열어 둔 사이의 변경을 막지 못합니다."
+  },
+  "sources": [
+    {
+      "title": "TypeORM 소스: 다시 읽은 행과 객체를 견주는 과정",
+      "url": "https://github.com/typeorm/typeorm/blob/1.1.4/packages/typeorm/src/persistence/SubjectChangedColumnsComputer.ts",
+      "version": "1.1.4, 2026-12-28 확인"
+    },
+    {
+      "title": "TypeORM 소스: save()가 지금의 행을 읽는 과정",
+      "url": "https://github.com/typeorm/typeorm/blob/1.1.4/packages/typeorm/src/persistence/SubjectDatabaseEntityLoader.ts",
+      "version": "1.1.4, 2026-12-28 확인"
+    },
+    {
+      "title": "TypeORM 소스: save()가 보내는 UPDATE의 조건",
+      "url": "https://github.com/typeorm/typeorm/blob/1.1.4/packages/typeorm/src/persistence/SubjectExecutor.ts",
+      "version": "1.1.4, 2026-12-28 확인"
+    },
+    {
+      "title": "TypeORM 소스: 버전에 1을 더하는 조건",
+      "url": "https://github.com/typeorm/typeorm/blob/1.1.4/packages/typeorm/src/query-builder/UpdateQueryBuilder.ts",
+      "version": "1.1.4, 2026-12-28 확인"
+    },
+    {
+      "title": "TypeORM 소스: 락 모드의 SQL과 optimistic 락의 검사",
+      "url": "https://github.com/typeorm/typeorm/blob/1.1.4/packages/typeorm/src/query-builder/SelectQueryBuilder.ts",
+      "version": "1.1.4, 2026-12-28 확인"
+    },
+    {
+      "title": "TypeORM: Repository의 save()와 update()",
+      "url": "https://typeorm.io/docs/working-with-entity-manager/repository-api/",
+      "version": "2026-12-28 확인"
+    },
+    {
+      "title": "TypeORM: 엔티티와 @VersionColumn",
+      "url": "https://typeorm.io/docs/entity/entities/",
+      "version": "2026-12-28 확인"
+    },
+    {
+      "title": "TypeORM: 락 모드와 setOnLocked",
+      "url": "https://typeorm.io/docs/query-builder/select-query-builder/",
+      "version": "2026-12-28 확인"
+    },
+    {
+      "title": "TypeORM: 트랜잭션과 격리 수준",
+      "url": "https://typeorm.io/docs/transactions/",
+      "version": "2026-12-28 확인"
+    },
+    {
+      "title": "TypeORM: 0.3에서 1.0으로 올리기",
+      "url": "https://typeorm.io/docs/releases/1.0/upgrading-from-0.3/",
+      "version": "2026-12-28 확인"
+    },
+    {
+      "title": "TypeORM: 데이터 소스 옵션(synchronize)",
+      "url": "https://typeorm.io/docs/data-source/data-source-options/",
+      "version": "2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: SAVEPOINT",
+      "url": "https://www.postgresql.org/docs/19/sql-savepoint.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: SET TRANSACTION(격리 수준을 바꿀 수 있는 때)",
+      "url": "https://www.postgresql.org/docs/19/sql-set-transaction.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: 격리 수준",
+      "url": "https://www.postgresql.org/docs/19/transaction-iso.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: 행 락의 종류",
+      "url": "https://www.postgresql.org/docs/19/explicit-locking.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: pg_stat_statements",
+      "url": "https://www.postgresql.org/docs/19/pgstatstatements.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "MikroORM: 낙관적 락",
+      "url": "https://mikro-orm.io/docs/transactions",
+      "version": "2026-12-28 확인"
+    },
+    {
+      "title": "Prisma: 트랜잭션(시간 제한, 격리 수준, 다시 실행)",
+      "url": "https://www.prisma.io/docs/orm/fundamentals/transactions",
+      "version": "8, 2026-12-28 확인"
+    }
+  ]
+}

@@ -1,0 +1,1739 @@
+{
+  "number": 8,
+  "title": "주문은 저장됐는데 왜 확인 메일 작업은 없을까",
+  "symptom": "주문 몇 건에 확인 메일이 가지 않았습니다. 주문은 DB에 있는데 메일 작업이 없고, 오류 기록도 없습니다.",
+  "situation": {
+    "story": [
+      "한 쇼핑몰은 주문을 받으면 확인 메일을 보냅니다. 메일은 느려서 요청 안에서 보내지 않습니다. 서버는 주문을 커밋한 뒤 Redis 작업 큐에 할 일을 넣고 바로 응답합니다. 따로 도는 프로그램이 작업을 꺼내 메일을 보냅니다.",
+      "어느 날 고객 몇 명이 메일을 받지 못했다고 알렸습니다. 주문 여섯 건은 DB에 있었습니다. 하지만 작업 큐의 완료 목록에도 실패 목록에도 그 주문이 없었습니다.",
+      "여섯 건의 시각은 모두 배포로 서버를 바꾸던 때였습니다. 끝나지 않은 서버를 강제로 종료한 순간과 겹쳤습니다.",
+      "이 장에서는 작업이 왜 빠졌는지 보고, 작업을 주문과 함께 저장합니다. 그다음 여러 프로그램이 작업을 나눠 갖고, 멈춘 작업을 되찾는 방법을 봅니다."
+    ],
+    "facts": [
+      {
+        "label": "저장된 주문",
+        "value": "6건"
+      },
+      {
+        "label": "메일 작업",
+        "value": "없음"
+      },
+      {
+        "label": "오류 기록",
+        "value": "없음"
+      },
+      {
+        "label": "겹친 일",
+        "value": "배포 중 강제 종료"
+      }
+    ]
+  },
+  "concepts": [
+    {
+      "term": "트랜잭션(transaction)",
+      "is": "여러 저장을 묶어 모두 확정(커밋)하거나 모두 취소(롤백)하게 하는 DB의 단위입니다.",
+      "here": "주문과 작업을 이 안에 함께 넣습니다."
+    },
+    {
+      "term": "작업 큐(job queue)",
+      "is": "나중에 처리할 일을 쌓아 두고 하나씩 꺼내는 저장소입니다.",
+      "here": "처음에는 Redis에 있었습니다. 이 장에서 DB의 테이블로 옮깁니다."
+    },
+    {
+      "term": "워커(worker)",
+      "is": "작업을 가져가 처리하는 프로그램입니다. 여러 개를 함께 띄울 수 있습니다.",
+      "here": "메일을 보냅니다. Node.js의 워커 스레드와는 다른 말입니다."
+    },
+    {
+      "term": "행 락(row lock)",
+      "is": "한 트랜잭션이 고치거나 잠근 행을 다른 트랜잭션이 함께 고치지 못하게 하는 표시입니다. 트랜잭션이 끝나면 풀립니다.",
+      "here": "워커 둘이 같은 작업을 가져가지 못하게 합니다."
+    }
+  ],
+  "place": [
+    "서버",
+    "트랜잭션",
+    "락",
+    "행·테이블"
+  ],
+  "animation": {
+    "type": "sequence",
+    "label": "주문 저장과 작업 넣기 사이에 서버가 종료될 때 두 저장소에 남는 것",
+    "actors": [
+      {
+        "id": "s",
+        "label": "주문 서버"
+      },
+      {
+        "id": "d",
+        "label": "DB"
+      },
+      {
+        "id": "q",
+        "label": "Redis 큐"
+      }
+    ],
+    "states": [
+      {
+        "id": "after",
+        "label": "커밋 뒤에 넣기",
+        "captions": [
+          "서버가 주문을 저장하고 커밋합니다. DB에 주문이 남습니다.",
+          "작업을 넣기 전에 서버가 강제로 종료됩니다.",
+          "작업을 넣는 코드는 실행되지 못했습니다. Redis 작업 큐는 비어 있습니다.",
+          "주문은 있고 작업은 없습니다. 실패한 문장이 없어 오류도 남지 않습니다."
+        ],
+        "events": [
+          {
+            "type": "message",
+            "from": "s",
+            "to": "d",
+            "at": 0.2,
+            "arrive": 0.6,
+            "label": "주문 저장",
+            "tone": "normal",
+            "step": 1
+          },
+          {
+            "type": "message",
+            "from": "s",
+            "to": "d",
+            "at": 1.05,
+            "arrive": 1.45,
+            "label": "커밋",
+            "tone": "ok",
+            "step": 1
+          },
+          {
+            "type": "mark",
+            "actor": "d",
+            "at": 1.95,
+            "label": "주문 있음",
+            "tone": "ok",
+            "step": 1
+          },
+          {
+            "type": "mark",
+            "actor": "s",
+            "at": 3.1,
+            "label": "강제 종료",
+            "tone": "bad",
+            "step": 2
+          },
+          {
+            "type": "mark",
+            "actor": "q",
+            "at": 4.25,
+            "label": "작업 없음",
+            "tone": "bad",
+            "step": 3
+          },
+          {
+            "type": "mark",
+            "actor": "d",
+            "at": 5.4,
+            "label": "메일이 안 감",
+            "tone": "bad",
+            "step": 4
+          }
+        ]
+      },
+      {
+        "id": "before",
+        "label": "커밋 전에 넣기",
+        "captions": [
+          "서버가 주문을 저장합니다. 아직 커밋하지 않았습니다.",
+          "작업을 먼저 넣습니다. Redis 작업 큐에는 바로 남습니다.",
+          "커밋하기 전에 서버가 강제로 종료됩니다. DB가 주문을 취소합니다.",
+          "이번에는 작업만 남습니다. 워커는 없는 주문의 메일을 보내려 합니다."
+        ],
+        "events": [
+          {
+            "type": "message",
+            "from": "s",
+            "to": "d",
+            "at": 0.2,
+            "arrive": 0.6,
+            "label": "주문 저장",
+            "tone": "normal",
+            "step": 1
+          },
+          {
+            "type": "message",
+            "from": "s",
+            "to": "q",
+            "at": 1.05,
+            "arrive": 1.45,
+            "label": "작업 넣기",
+            "tone": "normal",
+            "labelAt": 0.75,
+            "step": 2
+          },
+          {
+            "type": "mark",
+            "actor": "q",
+            "at": 1.95,
+            "label": "작업 있음",
+            "tone": "warn",
+            "step": 2
+          },
+          {
+            "type": "mark",
+            "actor": "s",
+            "at": 3.1,
+            "label": "강제 종료",
+            "tone": "bad",
+            "step": 3
+          },
+          {
+            "type": "mark",
+            "actor": "d",
+            "at": 4.25,
+            "label": "주문 취소됨",
+            "tone": "muted",
+            "step": 3
+          },
+          {
+            "type": "mark",
+            "actor": "q",
+            "at": 5.4,
+            "label": "주문 없는 작업",
+            "tone": "bad",
+            "step": 4
+          }
+        ]
+      },
+      {
+        "id": "together",
+        "label": "함께 커밋",
+        "captions": [
+          "서버가 트랜잭션을 열고 주문을 저장합니다.",
+          "같은 트랜잭션에서 작업도 DB의 행으로 저장합니다.",
+          "커밋 한 번에 둘이 함께 남습니다. 커밋 전에 죽었다면 둘 다 취소됩니다.",
+          "커밋 뒤에 서버가 죽어도 작업 행이 남아 있어 워커가 가져갑니다."
+        ],
+        "events": [
+          {
+            "type": "message",
+            "from": "s",
+            "to": "d",
+            "at": 0.2,
+            "arrive": 0.6,
+            "label": "주문 저장",
+            "tone": "normal",
+            "step": 1
+          },
+          {
+            "type": "message",
+            "from": "s",
+            "to": "d",
+            "at": 1.05,
+            "arrive": 1.45,
+            "label": "작업 저장",
+            "tone": "normal",
+            "step": 2
+          },
+          {
+            "type": "message",
+            "from": "s",
+            "to": "d",
+            "at": 1.9,
+            "arrive": 2.3,
+            "label": "커밋",
+            "tone": "ok",
+            "step": 3
+          },
+          {
+            "type": "mark",
+            "actor": "d",
+            "at": 2.8,
+            "label": "주문과 작업",
+            "tone": "ok",
+            "step": 3
+          },
+          {
+            "type": "mark",
+            "actor": "s",
+            "at": 3.95,
+            "label": "강제 종료",
+            "tone": "bad",
+            "step": 4
+          },
+          {
+            "type": "mark",
+            "actor": "d",
+            "at": 5.1,
+            "label": "워커가 가져감",
+            "tone": "ok",
+            "step": 4
+          }
+        ]
+      }
+    ]
+  },
+  "conclusion": "작업을 주문과 같은 트랜잭션에 저장하면 빠지지 않습니다. 나눠 갖기와 멈춘 작업 되찾기는 따로 정합니다.",
+  "predict": {
+    "question": "주문과 작업 행을 한 트랜잭션에 저장했습니다. 커밋은 됐는데 고객에게 응답하기 전에 서버가 죽었습니다. 무엇이 남을까요?",
+    "options": [
+      {
+        "text": "주문만 남는다",
+        "why": "작업 행도 같은 커밋에 들어 있습니다. 하나만 남을 수 없습니다."
+      },
+      {
+        "text": "주문과 작업이 모두 남는다",
+        "correct": true,
+        "why": "커밋이 끝났으므로 둘 다 확정됐습니다. 서버가 없어도 워커가 작업을 가져갑니다."
+      },
+      {
+        "text": "둘 다 취소된다",
+        "why": "커밋하기 전에 죽었을 때의 결과입니다. 커밋된 것은 서버가 죽어도 취소되지 않습니다."
+      }
+    ]
+  },
+  "sections": [
+    {
+      "title": "커밋과 넣기 사이에 빠집니다",
+      "blocks": [
+        {
+          "text": "문제가 된 코드는 주문을 커밋한 다음 줄에서 작업을 넣습니다. 순서가 맞아 보이고, 평소에는 잘 동작합니다."
+        },
+        {
+          "code": {
+            "title": "문제가 된 저장 코드",
+            "source": "await db.transaction(async (manager) => {\n  await manager.insert(Order, order);\n});\n// 여기서 서버가 죽으면 작업이 없다\nawait mailQueue.add('order-mail', {\n  orderId: order.id,\n});"
+          }
+        },
+        {
+          "text": "두 줄은 서로 다른 저장소에 씁니다. DB의 커밋은 Redis에 넣는 일까지 묶어 주지 않습니다. 커밋이 끝난 뒤 서버가 죽으면 **주문은 확정됐고 작업은 넣은 적이 없는** 상태가 됩니다. 아무 문장도 실패하지 않아 오류도 남지 않습니다."
+        },
+        {
+          "figure": {
+            "kind": "트래픽 흐름도",
+            "answers": "작업은 어디에서 끊길까?",
+            "note": "워커는 작업만 보고 움직입니다. 작업이 없으면 주문이 있어도 메일을 보내지 않습니다.",
+            "diagram": {
+              "type": "flow",
+              "label": "주문 서버에서 저장소를 거쳐 메일을 보내는 워커까지 이어지는 길",
+              "nodes": [
+                {
+                  "id": "s",
+                  "label": "주문 서버",
+                  "col": 0.5,
+                  "row": 0
+                },
+                {
+                  "id": "o",
+                  "label": "주문",
+                  "sub": "DB",
+                  "col": 0,
+                  "row": 1
+                },
+                {
+                  "id": "j",
+                  "label": "작업",
+                  "col": 1,
+                  "row": 1
+                },
+                {
+                  "id": "w",
+                  "label": "메일 워커",
+                  "col": 1,
+                  "row": 2
+                }
+              ],
+              "edges": [
+                {
+                  "id": "so",
+                  "from": "s",
+                  "to": "o"
+                },
+                {
+                  "id": "sj",
+                  "from": "s",
+                  "to": "j"
+                },
+                {
+                  "id": "jw",
+                  "from": "j",
+                  "to": "w"
+                }
+              ],
+              "states": [
+                {
+                  "id": "two",
+                  "label": "저장소 둘",
+                  "note": "길마다 따로 끊길 수 있습니다. 오른쪽이 끊기면 워커는 주문이 있는 줄도 모릅니다.",
+                  "nodes": {
+                    "o": {
+                      "tone": "ok",
+                      "sub": "DB, 커밋됨"
+                    },
+                    "j": {
+                      "tone": "bad",
+                      "sub": "Redis, 없음"
+                    },
+                    "w": {
+                      "tone": "muted",
+                      "sub": "할 일 없음"
+                    }
+                  },
+                  "edges": {
+                    "so": {
+                      "tone": "ok",
+                      "label": "커밋"
+                    },
+                    "sj": {
+                      "tone": "bad",
+                      "dash": true,
+                      "blocked": true
+                    },
+                    "jw": {
+                      "tone": "muted"
+                    }
+                  }
+                },
+                {
+                  "id": "one",
+                  "label": "한 트랜잭션",
+                  "note": "커밋 한 번이 두 행을 함께 남깁니다. 한쪽만 끊길 수 없습니다.",
+                  "nodes": {
+                    "o": {
+                      "tone": "ok",
+                      "sub": "DB의 행"
+                    },
+                    "j": {
+                      "tone": "ok",
+                      "sub": "DB의 행"
+                    },
+                    "w": {
+                      "tone": "ok",
+                      "sub": "가져가서 보냄"
+                    }
+                  },
+                  "edges": {
+                    "so": {
+                      "tone": "ok",
+                      "label": "커밋"
+                    },
+                    "sj": {
+                      "tone": "ok",
+                      "label": "같은 커밋"
+                    },
+                    "jw": {
+                      "tone": "ok",
+                      "label": "조회"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "넣기가 실패했을 때 다시 시도하는 코드로는 막지 못합니다. 그 코드를 실행할 서버가 없기 때문입니다. 서버를 천천히 종료하면 줄어들지만, 메모리가 모자라 죽거나 장비가 꺼지는 일까지 없앨 수는 없습니다."
+        },
+        {
+          "text": "순서를 뒤집어 커밋하기 전에 넣으면 반대쪽 틈이 생깁니다. 작업은 이미 나갔는데 주문이 롤백될 수 있습니다. 롤백되지 않더라도 워커가 커밋보다 먼저 움직이면 주문을 찾지 못합니다."
+        },
+        {
+          "experiment": {
+            "setup": "주문 하나를 저장하는 프로그램을 정한 자리에서 강제로 종료하고, 남은 행을 셌습니다. 따로 넣는 두 방법의 작업 큐는 주문 DB와 따로 커밋되는 저장소로 대신했습니다.",
+            "output": "방법\t종료한 때\t주문\t작업\n커밋 뒤에 넣기\t커밋 뒤\t1\t0\n커밋 전에 넣기\t커밋 전\t0\t1\n함께 커밋\t커밋 전\t0\t0\n함께 커밋\t커밋 뒤\t1\t1",
+            "reading": "따로 넣으면 순서를 바꿔도 한쪽만 남는 자리가 있습니다. 함께 커밋하면 언제 죽어도 둘 다 있거나 둘 다 없습니다. 둘 다 없을 때는 주문도 받지 않은 것이라, 고객에게 성공이라고 알린 적이 없습니다."
+          }
+        },
+        {
+          "myth": {
+            "wrong": "커밋한 다음 줄에서 바로 넣으면 사이가 짧아 괜찮다.",
+            "right": "짧아도 틈은 있습니다. 요청이 많은 서버를 강제로 종료하면 그 순간 이 틈을 지나던 주문이 빠집니다. 배포할 때마다 되풀이될 수 있습니다."
+          }
+        }
+      ]
+    },
+    {
+      "title": "작업도 행으로 함께 커밋합니다",
+      "blocks": [
+        {
+          "text": "해법은 작업을 DB의 행으로 만드는 것입니다. 이 행을 **작업 행**이라고 부르겠습니다. 주문과 같은 DB에 있으니 한 트랜잭션에 넣을 수 있습니다."
+        },
+        {
+          "code": {
+            "title": "작업 테이블",
+            "source": "CREATE TABLE job (\n  id          bigint GENERATED ALWAYS\n              AS IDENTITY PRIMARY KEY,\n  kind        text   NOT NULL,\n  order_id    bigint NOT NULL,\n  status      text   NOT NULL\n              DEFAULT 'pending',\n  attempt     integer NOT NULL DEFAULT 0,\n  lease_until timestamptz,\n  created_at  timestamptz NOT NULL\n              DEFAULT now(),\n  UNIQUE (kind, order_id)\n);\nCREATE INDEX job_pending ON job (id)\n  WHERE status = 'pending';"
+          }
+        },
+        {
+          "text": "`attempt`와 `lease_until`은 뒤에서 멈춘 작업을 되찾을 때 씁니다. 마지막 인덱스는 **대기 중인 작업만** 담는 부분 인덱스입니다. 끝난 작업이 쌓여도 다음 작업을 찾는 부담이 덜 늘어납니다. `UNIQUE`는 같은 주문의 메일 작업이 두 번 들어가지 않게 합니다."
+        },
+        {
+          "code": {
+            "title": "주문과 작업을 함께 저장하기",
+            "source": "BEGIN;\nINSERT INTO orders (id, customer_id,\n  created_at, updated_at, seller_id,\n  total_amount, status, order_no)\nVALUES (900001, 42, now(), now(), 1,\n  30000, 'paid', 'ORD-900001');\nINSERT INTO job (kind, order_id)\nVALUES ('order-mail', 900001);\nCOMMIT;"
+          }
+        },
+        {
+          "text": "ORM을 쓴다면 두 저장이 **같은 트랜잭션의 연결**로 나가는지 확인합니다. 작업을 저장하는 함수가 다른 연결을 쓰면 행으로 만들어도 따로 커밋됩니다. 11장에서 이 실수를 자세히 봅니다."
+        },
+        {
+          "text": "메일을 보내는 일은 여전히 트랜잭션 밖에 있습니다. 트랜잭션이 보장하는 것은 **할 일이 적혀 있다**는 것까지입니다. 이제 워커가 이 행을 하나씩 가져가야 합니다."
+        },
+        {
+          "card": {
+            "term": "LISTEN과 NOTIFY",
+            "summary": "새 작업이 생긴 것을 워커가 바로 알 수 있을까",
+            "body": [
+              "워커는 보통 1초나 5초마다 테이블을 조회합니다. 더 빨리 알리려면 작업을 저장하는 트랜잭션에서 `NOTIFY`를 보내고, 워커가 `LISTEN`으로 받습니다. 알림은 커밋할 때 나가고, 롤백하면 나가지 않습니다.",
+              "알림은 저장되지 않습니다. 그때 연결이 끊겨 있던 워커는 받지 못합니다. 그래서 알림을 받아도 할 일은 테이블에서 찾고, 주기적인 조회도 그대로 둡니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "알림은 언제 도착할까?",
+              "note": "늦게 듣기 시작한 워커는 첫 조회에서 밀린 작업을 찾습니다.",
+              "diagram": {
+                "type": "table",
+                "label": "트랜잭션의 결과와 워커의 상태에 따라 알림이 도착하는지",
+                "columns": [
+                  "알림",
+                  "작업 행"
+                ],
+                "rows": [
+                  {
+                    "label": "커밋, 듣는 중",
+                    "cells": [
+                      {
+                        "text": "도착",
+                        "tone": "ok"
+                      },
+                      {
+                        "text": "있음",
+                        "tone": "ok"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "롤백",
+                    "cells": [
+                      {
+                        "text": "안 나감",
+                        "tone": "muted"
+                      },
+                      {
+                        "text": "없음",
+                        "tone": "muted"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "커밋, 연결 끊김",
+                    "cells": [
+                      {
+                        "text": "놓침",
+                        "tone": "bad"
+                      },
+                      {
+                        "text": "있음",
+                        "tone": "ok"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "워커 넷이 한 작업에 몰립니다",
+      "blocks": [
+        {
+          "text": "워커를 넷 띄웠다고 합시다. 넷 모두 번호가 가장 작은 대기 작업을 고릅니다. 같은 작업을 둘이 가져가면 안 되니 고르면서 `FOR UPDATE`로 잠급니다. 그러면 첫 워커가 작업 1을 쥐고, **나머지 셋도 작업 1에서 기다립니다**. 작업 2부터는 비어 있는데도 그렇습니다."
+        },
+        {
+          "text": "첫 워커가 작업 1을 `running`으로 바꾸고 커밋하면 셋이 깨어납니다. 기본 격리 수준(READ COMMITTED)에서 기다리던 문장은 작업 1의 조건을 다시 확인하고, 이제 대기가 아니니 다음 작업으로 갑니다. 하나가 작업 2를 쥐면 나머지 둘은 **거기서 또 기다립니다**. 가져가는 문장이 짧아도 작업마다 이 줄이 되풀이됩니다."
+        },
+        {
+          "figure": {
+            "kind": "내부 구조도",
+            "answers": "워커 넷은 왜 한 작업 앞에 줄을 설까?",
+            "note": "넷 가운데 셋만 그렸습니다. 넷째도 셋째처럼 움직입니다. 누가 먼저 깨어날지는 정해져 있지 않습니다.",
+            "diagram": {
+              "type": "flow",
+              "label": "워커 셋이 작업을 가져갈 때 기다리는 곳과 가져가는 작업",
+              "nodes": [
+                {
+                  "id": "w1",
+                  "label": "워커 1",
+                  "col": 0,
+                  "row": 0
+                },
+                {
+                  "id": "w2",
+                  "label": "워커 2",
+                  "col": 1,
+                  "row": 0
+                },
+                {
+                  "id": "w3",
+                  "label": "워커 3",
+                  "col": 2,
+                  "row": 0
+                },
+                {
+                  "id": "j1",
+                  "label": "작업 1",
+                  "col": 0,
+                  "row": 1
+                },
+                {
+                  "id": "j2",
+                  "label": "작업 2",
+                  "col": 1,
+                  "row": 1
+                },
+                {
+                  "id": "j3",
+                  "label": "작업 3",
+                  "col": 2,
+                  "row": 1
+                }
+              ],
+              "edges": [
+                {
+                  "id": "a",
+                  "from": "w1",
+                  "to": "j1"
+                },
+                {
+                  "id": "b1",
+                  "from": "w2",
+                  "to": "j1"
+                },
+                {
+                  "id": "c1",
+                  "from": "w3",
+                  "to": "j1"
+                },
+                {
+                  "id": "b2",
+                  "from": "w2",
+                  "to": "j2"
+                },
+                {
+                  "id": "c3",
+                  "from": "w3",
+                  "to": "j3"
+                }
+              ],
+              "states": [
+                {
+                  "id": "wait",
+                  "label": "FOR UPDATE",
+                  "note": "모두 번호가 가장 작은 작업 1을 고릅니다. 작업 2와 3은 비어 있는데 아무도 가져가지 않습니다.",
+                  "nodes": {
+                    "w1": {
+                      "tone": "ok",
+                      "sub": "작업 1을 쥠"
+                    },
+                    "w2": {
+                      "tone": "warn",
+                      "sub": "기다림"
+                    },
+                    "w3": {
+                      "tone": "warn",
+                      "sub": "기다림"
+                    },
+                    "j1": {
+                      "tone": "ok",
+                      "sub": "잠김"
+                    },
+                    "j2": {
+                      "tone": "muted",
+                      "sub": "대기"
+                    },
+                    "j3": {
+                      "tone": "muted",
+                      "sub": "대기"
+                    }
+                  },
+                  "edges": {
+                    "a": {
+                      "tone": "ok"
+                    },
+                    "b1": {
+                      "tone": "warn",
+                      "dash": true
+                    },
+                    "c1": {
+                      "tone": "warn",
+                      "dash": true
+                    },
+                    "b2": {
+                      "hidden": true
+                    },
+                    "c3": {
+                      "hidden": true
+                    }
+                  }
+                },
+                {
+                  "id": "next",
+                  "label": "워커 1이 커밋",
+                  "note": "워커 2가 작업 2로 넘어갑니다. 워커 3도 넘어가지만 이번에는 작업 2에서 기다립니다.",
+                  "nodes": {
+                    "w1": {
+                      "tone": "muted",
+                      "sub": "끝남"
+                    },
+                    "w2": {
+                      "tone": "ok",
+                      "sub": "작업 2를 쥠"
+                    },
+                    "w3": {
+                      "tone": "warn",
+                      "sub": "작업 2를 기다림"
+                    },
+                    "j1": {
+                      "tone": "muted",
+                      "sub": "처리 중"
+                    },
+                    "j2": {
+                      "tone": "ok",
+                      "sub": "잠김"
+                    },
+                    "j3": {
+                      "tone": "muted",
+                      "sub": "대기"
+                    }
+                  },
+                  "edges": {
+                    "a": {
+                      "hidden": true
+                    },
+                    "b1": {
+                      "hidden": true
+                    },
+                    "c1": {
+                      "hidden": true
+                    },
+                    "b2": {
+                      "tone": "ok"
+                    },
+                    "c3": {
+                      "hidden": true
+                    }
+                  }
+                },
+                {
+                  "id": "skip",
+                  "label": "SKIP LOCKED",
+                  "note": "잠긴 작업은 지나치고 다음 작업을 가져갑니다. 아무도 기다리지 않습니다.",
+                  "nodes": {
+                    "w1": {
+                      "tone": "ok",
+                      "sub": "작업 1을 쥠"
+                    },
+                    "w2": {
+                      "tone": "ok",
+                      "sub": "작업 2를 쥠"
+                    },
+                    "w3": {
+                      "tone": "ok",
+                      "sub": "작업 3을 쥠"
+                    },
+                    "j1": {
+                      "tone": "ok",
+                      "sub": "잠김"
+                    },
+                    "j2": {
+                      "tone": "ok",
+                      "sub": "잠김"
+                    },
+                    "j3": {
+                      "tone": "ok",
+                      "sub": "잠김"
+                    }
+                  },
+                  "edges": {
+                    "a": {
+                      "tone": "ok"
+                    },
+                    "b1": {
+                      "hidden": true
+                    },
+                    "c1": {
+                      "hidden": true
+                    },
+                    "b2": {
+                      "tone": "ok"
+                    },
+                    "c3": {
+                      "tone": "ok"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "`SKIP LOCKED`는 잠긴 행을 만나면 기다리지 않고 지나칩니다. 작업은 어느 것이든 하나만 가져가면 되니 이 동작이 맞습니다. 네 워커는 작업 1, 2, 3, 4를 하나씩 받고 아무도 기다리지 않았습니다."
+        },
+        {
+          "code": {
+            "title": "작업 하나 가져가기",
+            "source": "UPDATE job SET status = 'running'\nWHERE id = (\n  SELECT id FROM job\n  WHERE status = 'pending'\n  ORDER BY id LIMIT 1\n  FOR UPDATE SKIP LOCKED)\nRETURNING id;"
+          }
+        },
+        {
+          "text": "락은 **고르는 하위 쿼리 안에** 있어야 합니다. 락 없이 고르고 바깥 `UPDATE`에서 상태만 견주면, 겹친 셋은 작업이 남아 있는데도 0줄을 받아 빈손으로 돌아갑니다. 그 조건마저 빼면 넷이 모두 같은 작업을 받습니다."
+        },
+        {
+          "text": "한 번에 여러 개를 가져갈 때는 고르는 일을 `WITH … AS MATERIALIZED`로 묶습니다. 고르는 부분을 **한 번만 실행하고** 그 결과를 쓰라는 뜻입니다. 앞의 문장처럼 `id = (하위 쿼리)`로 하나만 고를 때도 한 번만 실행됩니다."
+        },
+        {
+          "text": "한 테이블에 여러 종류의 작업을 담는다면 고르는 조건에 `AND kind = 'order-mail'`도 넣습니다. 빼면 메일 워커가 다른 일의 작업까지 가져갑니다."
+        },
+        {
+          "code": {
+            "title": "여러 개를 한 번에 가져가기",
+            "source": "WITH picked AS MATERIALIZED (\n  SELECT id FROM job\n  WHERE status = 'pending'\n  ORDER BY id LIMIT 10\n  FOR UPDATE SKIP LOCKED)\nUPDATE job SET status = 'running'\nFROM picked WHERE job.id = picked.id\nRETURNING job.id;"
+          }
+        },
+        {
+          "text": "`WHERE id IN (SELECT … LIMIT 10 …)`은 다릅니다. DB는 같은 문장도 여러 방법(실행 계획)으로 실행할 수 있습니다. `IN`에서는 바깥 행마다 하위 쿼리를 다시 실행하는 계획이 골라질 수 있고, 그때마다 다음 작업을 잠급니다. 기본 설정에서는 정한 수를 지켰습니다."
+        },
+        {
+          "text": "다른 계획을 고르도록 해시 조인, 병합 조인, 해시 집계, 정렬, 구체화, 메모이즈라는 여섯 방법의 설정을 모두 `off`로 바꿨습니다. 그러자 `LIMIT 1`인데도 대기 작업 100개가 모두 바뀌고 잠겼습니다. 계획은 데이터에 따라 바뀔 수 있으니 문장으로 묶어 둡니다."
+        },
+        {
+          "text": "`SKIP LOCKED`가 건너뛰는 것은 **행 락뿐**입니다. `ALTER TABLE`이 조회와 저장까지 막는 테이블 락을 잡으면 워커도 기다립니다(10장). 그리고 일부러 빠진 결과를 주므로, 남은 작업을 세는 조회에는 쓰지 않습니다."
+        }
+      ]
+    },
+    {
+      "title": "멈춘 작업은 기한으로 되찾습니다",
+      "blocks": [
+        {
+          "text": "가져간 워커가 도중에 죽으면 어떻게 될까요? 트랜잭션을 연 채로 메일을 보내고 있었다면 간단합니다. 연결이 끊기면 DB가 롤백하고, 작업은 다시 대기가 됩니다. 대신 처리하는 내내 **트랜잭션과 연결을 하나씩** 쥡니다."
+        },
+        {
+          "text": "그래서 짧은 일이 아니면 가져간 표시만 남기고 바로 커밋합니다. 락은 풀리지만 상태가 `running`이라 다른 워커가 고르지 않습니다. 그런데 이제 워커가 죽어도 저절로 돌아오지 않습니다. 작업은 `running`에 멈춰 있습니다."
+        },
+        {
+          "text": "이때 필요한 것이 **작업 기한(lease)**입니다. 가져갈 때 ‘이때까지 끝내겠다’는 시각을 함께 적습니다. 기한이 지났는데도 `running`이면 멈춘 것으로 보고 되찾습니다. 몇 번째로 가져갔는지도 `attempt`에 남깁니다."
+        },
+        {
+          "code": {
+            "title": "기한과 번호를 남기며 가져가기",
+            "source": "UPDATE job\nSET status = 'running',\n    attempt = attempt + 1,\n    lease_until = now() + interval '5 min'\nWHERE id = (\n  SELECT id FROM job\n  WHERE status = 'pending'\n  ORDER BY id LIMIT 1\n  FOR UPDATE SKIP LOCKED)\nRETURNING id, order_id, attempt;"
+          }
+        },
+        {
+          "text": "워커는 돌려받은 `id`와 `attempt`를 기억해 두었다가 완료를 표시할 때 씁니다. 되찾는 문장은 워커나 별도 프로그램이 1분마다 한 번쯤 실행합니다. 끝난 작업이 많이 쌓이면 이 문장을 위해 `running`만 담는 부분 인덱스도 둡니다."
+        },
+        {
+          "text": "**여러 개를 가져가는 문장에도** `attempt`와 `lease_until`을 똑같이 넣고, `RETURNING`에도 `order_id`와 `attempt`를 더해 작업마다 번호를 받습니다. 기한이 비어 있으면 워커가 죽었을 때 되찾는 문장이 알아보지 못합니다. 이때의 기한은 가져간 작업을 모두 처리할 시간으로 잡습니다."
+        },
+        {
+          "code": {
+            "title": "완료 표시와 되찾기",
+            "source": "-- 내가 가져간 번호일 때만 완료로 바꾼다\nUPDATE job SET status = 'done'\nWHERE id = 17 AND attempt = 1\n  AND status = 'running'\nRETURNING id;\n\n-- 기한이 지난 작업을 되찾는다\nUPDATE job\nSET status = CASE WHEN attempt < 5\n      THEN 'pending' ELSE 'failed' END\nWHERE status = 'running'\n  AND lease_until < now()\nRETURNING id, status;"
+          }
+        },
+        {
+          "figure": {
+            "kind": "상태도",
+            "answers": "작업 행은 어떤 상태를 지날까?",
+            "note": "되찾기는 `running`에서만 일어납니다. 다섯 번은 예로 든 값입니다.",
+            "diagram": {
+              "type": "flow",
+              "label": "작업 행의 상태가 대기에서 처리 중을 거쳐 완료나 실패로 바뀌는 길",
+              "nodes": [
+                {
+                  "id": "p",
+                  "label": "pending",
+                  "sub": "대기",
+                  "col": 0.5,
+                  "row": 0
+                },
+                {
+                  "id": "r",
+                  "label": "running",
+                  "sub": "번호와 기한이 있음",
+                  "col": 0.5,
+                  "row": 1
+                },
+                {
+                  "id": "d",
+                  "label": "done",
+                  "sub": "완료",
+                  "col": 0,
+                  "row": 2
+                },
+                {
+                  "id": "f",
+                  "label": "failed",
+                  "sub": "사람이 확인",
+                  "col": 1,
+                  "row": 2
+                }
+              ],
+              "edges": [
+                {
+                  "id": "pr",
+                  "from": "p",
+                  "to": "r",
+                  "shift": -38
+                },
+                {
+                  "id": "rp",
+                  "from": "r",
+                  "to": "p",
+                  "shift": 38
+                },
+                {
+                  "id": "rd",
+                  "from": "r",
+                  "to": "d"
+                },
+                {
+                  "id": "rf",
+                  "from": "r",
+                  "to": "f"
+                }
+              ],
+              "states": [
+                {
+                  "id": "ok",
+                  "label": "잘 끝남",
+                  "note": "가져가는 문장과 완료 표시가 각각 짧은 트랜잭션입니다.",
+                  "nodes": {
+                    "r": {
+                      "tone": "ok"
+                    },
+                    "d": {
+                      "tone": "ok"
+                    },
+                    "f": {
+                      "tone": "muted"
+                    }
+                  },
+                  "edges": {
+                    "pr": {
+                      "tone": "ok",
+                      "label": "가져감"
+                    },
+                    "rp": {
+                      "tone": "muted"
+                    },
+                    "rd": {
+                      "tone": "ok",
+                      "label": "번호가 맞음"
+                    },
+                    "rf": {
+                      "tone": "muted"
+                    }
+                  }
+                },
+                {
+                  "id": "dead",
+                  "label": "워커가 멈춤",
+                  "note": "기한이 지나면 대기로 돌아가 다른 워커가 가져갑니다.",
+                  "nodes": {
+                    "p": {
+                      "tone": "warn"
+                    },
+                    "r": {
+                      "tone": "warn",
+                      "sub": "기한이 지남"
+                    },
+                    "d": {
+                      "tone": "muted"
+                    },
+                    "f": {
+                      "tone": "muted"
+                    }
+                  },
+                  "edges": {
+                    "pr": {
+                      "tone": "muted"
+                    },
+                    "rp": {
+                      "tone": "warn",
+                      "label": "되찾기"
+                    },
+                    "rd": {
+                      "tone": "muted"
+                    },
+                    "rf": {
+                      "tone": "muted"
+                    }
+                  }
+                },
+                {
+                  "id": "fail",
+                  "label": "다섯 번째도 멈춤",
+                  "note": "같은 작업이 워커를 계속 죽일 수 있어 횟수에 끝을 둡니다.",
+                  "nodes": {
+                    "p": {
+                      "tone": "muted"
+                    },
+                    "r": {
+                      "tone": "bad",
+                      "sub": "기한이 지남"
+                    },
+                    "d": {
+                      "tone": "muted"
+                    },
+                    "f": {
+                      "tone": "bad"
+                    }
+                  },
+                  "edges": {
+                    "pr": {
+                      "tone": "muted"
+                    },
+                    "rp": {
+                      "tone": "muted"
+                    },
+                    "rd": {
+                      "tone": "muted"
+                    },
+                    "rf": {
+                      "tone": "bad",
+                      "label": "그만둠"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "기한은 평소 처리 시간보다 넉넉하게 잡습니다. 짧으면 살아 있는 워커의 작업을 빼앗고, 길면 죽은 워커의 작업이 오래 기다립니다. 더 오래 걸리는 작업은 워커가 도중에 기한을 늘립니다. 그때도 완료 표시처럼 `attempt`와 `status = 'running'`을 함께 확인합니다."
+        },
+        {
+          "text": "기한은 서버의 시계가 아니라 **DB의 시각**으로 적고 견줍니다. 되찾는 문장은 다른 일과 묶지 않고 따로 실행합니다. `now()`는 트랜잭션을 시작한 시각이라, 오래 열어 둔 트랜잭션에서는 그 뒤에 지난 기한을 알아보지 못합니다."
+        },
+        {
+          "card": {
+            "term": "기한을 견주는 시각",
+            "summary": "서버의 시계와 now()를 그대로 써도 될까",
+            "body": [
+              "서버마다 시계가 조금씩 다를 수 있습니다. 기한을 적을 때도 견줄 때도 DB의 시각을 쓰면 기준이 하나가 됩니다. 긴 트랜잭션 안에서 지금 시각이 꼭 필요하면 `clock_timestamp()`를 씁니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "방금 지난 기한을 알아볼까?",
+              "note": "트랜잭션을 연 뒤에 기한이 지난 작업 하나를 되찾았습니다.",
+              "diagram": {
+                "type": "table",
+                "label": "트랜잭션과 시각 함수에 따라 기한이 지난 작업을 되찾는지",
+                "columns": [
+                  "쓴 시각",
+                  "되찾음"
+                ],
+                "rows": [
+                  {
+                    "label": "먼저 연 트랜잭션",
+                    "cells": [
+                      "now()",
+                      {
+                        "text": "0개",
+                        "tone": "bad"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "먼저 연 트랜잭션",
+                    "cells": [
+                      "clock_timestamp()",
+                      {
+                        "text": "1개",
+                        "tone": "ok"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "새 트랜잭션",
+                    "cells": [
+                      "now()",
+                      {
+                        "text": "1개",
+                        "tone": "ok"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "둘이 같은 작업을 처리할 수 있습니다",
+      "blocks": [
+        {
+          "text": "기한이 지났다고 워커가 죽은 것은 아닙니다. 메일 서버의 응답이 늦었거나, 프로그램이 잠시 멈췄을 수도 있습니다. DB는 둘을 구별하지 못합니다. 그래서 되찾은 작업을 워커 2가 처리하는 동안 **워커 1이 깨어날 수 있습니다**."
+        },
+        {
+          "figure": {
+            "kind": "타임라인",
+            "answers": "늦게 깨어난 워커의 보고는 어떻게 될까?",
+            "note": "띠는 워커가 하는 일입니다. 두 워커 모두 작업의 행 락은 쥐고 있지 않습니다. 가져간 번호로만 구별합니다.",
+            "diagram": {
+              "type": "sequence",
+              "label": "기한이 지난 작업을 다른 워커가 가져간 뒤 앞의 워커가 깨어나는 순서",
+              "actors": [
+                {
+                  "id": "a",
+                  "label": "워커 1"
+                },
+                {
+                  "id": "d",
+                  "label": "DB"
+                },
+                {
+                  "id": "b",
+                  "label": "워커 2"
+                }
+              ],
+              "events": [
+                {
+                  "type": "message",
+                  "from": "a",
+                  "to": "d",
+                  "at": 0.2,
+                  "arrive": 0.6,
+                  "label": "가져감, 1번",
+                  "tone": "normal"
+                },
+                {
+                  "type": "band",
+                  "actor": "a",
+                  "at": 1.05,
+                  "until": 4.65,
+                  "label": "멈춤",
+                  "tone": "warn"
+                },
+                {
+                  "type": "mark",
+                  "actor": "d",
+                  "at": 1.45,
+                  "label": "기한이 지남",
+                  "tone": "warn"
+                },
+                {
+                  "type": "message",
+                  "from": "b",
+                  "to": "d",
+                  "at": 2.55,
+                  "arrive": 2.95,
+                  "label": "가져감, 2번",
+                  "tone": "normal"
+                },
+                {
+                  "type": "band",
+                  "actor": "b",
+                  "at": 3.4,
+                  "until": 4.3,
+                  "label": "메일 보냄",
+                  "tone": "ok"
+                },
+                {
+                  "type": "mark",
+                  "actor": "a",
+                  "at": 5.05,
+                  "label": "깨어나 메일 보냄",
+                  "tone": "bad"
+                }
+              ],
+              "states": [
+                {
+                  "id": "no",
+                  "label": "id만 확인",
+                  "note": "워커 1의 보고가 워커 2의 상태를 바꿉니다. 워커 2는 아직 완료를 알리지 않았습니다.",
+                  "events": [
+                    {
+                      "type": "message",
+                      "from": "a",
+                      "to": "d",
+                      "at": 6.45,
+                      "arrive": 6.85,
+                      "label": "완료, id만",
+                      "tone": "bad"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "d",
+                      "at": 7.35,
+                      "label": "done으로 바뀜",
+                      "tone": "bad"
+                    }
+                  ]
+                },
+                {
+                  "id": "yes",
+                  "label": "번호도 확인",
+                  "note": "지금 번호는 2번이라 워커 1의 보고는 0줄입니다. 메일은 이미 두 통 나갔습니다.",
+                  "events": [
+                    {
+                      "type": "message",
+                      "from": "a",
+                      "to": "d",
+                      "at": 6.45,
+                      "arrive": 6.85,
+                      "label": "완료, 1번",
+                      "tone": "normal"
+                    },
+                    {
+                      "type": "message",
+                      "from": "d",
+                      "to": "a",
+                      "at": 7.3,
+                      "arrive": 7.7,
+                      "label": "0줄",
+                      "tone": "ok"
+                    },
+                    {
+                      "type": "message",
+                      "from": "b",
+                      "to": "d",
+                      "at": 8.15,
+                      "arrive": 8.55,
+                      "label": "완료, 2번",
+                      "tone": "ok"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "번호를 확인하지 않으면 늦은 보고가 지금 상태를 바꿉니다. 그림처럼 워커 1의 완료가 먼저 적히면, 워커 2가 그 뒤 실패해도 작업은 완료로 남습니다. 번호가 맞을 때만 바꾸면 늦은 보고는 0줄로 끝납니다."
+        },
+        {
+          "text": "반대의 경우도 있습니다. 워커는 처리하다 오류가 나면 작업을 직접 대기로 돌려놓습니다. 워커 2가 완료한 뒤 워커 1의 이 보고가 늦게 오면, 끝난 작업이 되살아나 메일이 한 번 더 나갑니다. 그래서 여기서도 번호와 상태를 확인하고, 다섯 번째면 되찾을 때처럼 `failed`로 끝냅니다."
+        },
+        {
+          "experiment": {
+            "setup": "워커 1이 가져간 작업의 기한이 지난 뒤 워커 2가 가져갔습니다. 그다음 워커 1이 늦게 보고했습니다. `id`만 확인하는 문장과 번호까지 확인하는 문장을 견줬습니다.",
+            "output": "워커 1의 늦은 보고\t워커 2\tid만 확인\t번호도 확인\n완료\t처리 중\tdone\trunning\n실패, 다시 대기로\t완료함\tpending\tdone",
+            "reading": "뒤의 두 칸은 보고한 뒤의 상태입니다. 번호를 확인하면 워커 2의 상태가 그대로 남습니다. 이 확인이 지키는 것은 DB의 상태뿐입니다. 워커 1이 이미 보낸 메일은 되돌리지 못합니다."
+          }
+        },
+        {
+          "myth": {
+            "wrong": "`SKIP LOCKED`나 전용 작업 큐를 쓰면 작업이 정확히 한 번만 처리된다.",
+            "right": "가져가는 순간에 겹치지 않을 뿐입니다. 메일을 보낸 뒤 완료를 표시하기 전에 워커가 죽으면 다시 처리됩니다. 두 번 해도 괜찮게 만들어야 합니다."
+          }
+        },
+        {
+          "text": "그래서 처리하는 쪽이 **두 번 해도 결과가 같게** 만듭니다. 메일 서비스가 같은 요청을 한 번만 처리하게 해 주는 값(멱등키)을 받으면 작업의 `id`를 넘깁니다. `attempt`는 다시 할 때마다 바뀌므로 넘기지 않습니다."
+        },
+        {
+          "text": "DB만 고치는 작업이면 결과와 완료 표시를 한 트랜잭션에 넣습니다. 이때 완료 표시가 **0줄이면 롤백합니다**. 0줄은 오류가 아니라서 그냥 커밋하면 결과가 두 번 들어갑니다. 아래의 `commitIf`는 2장의 함수로, 안의 함수가 `true`를 돌려주면 커밋하고 아니면 롤백합니다."
+        },
+        {
+          "code": {
+            "title": "결과와 완료 표시를 함께 커밋하기",
+            "source": "// 0줄이면 남이 다시 가져간 작업이다\nconst DONE = `\n  UPDATE job SET status = 'done'\n   WHERE id = $1 AND attempt = $2\n     AND status = 'running'`;\nconst ADD = `\n  UPDATE customer_point\n     SET amount = amount + 100\n   WHERE customer_id = $1`;\n\nconst finishPoint = (client, job) =>\n  commitIf(client, async () => {\n    const done = await client.query(DONE,\n      [job.id, job.attempt]);\n    if (done.rowCount === 0) return false;\n    const added = await client.query(ADD,\n      [job.customerId]);\n    return added.rowCount === 1;\n  });"
+          }
+        },
+        {
+          "text": "주문한 고객에게 100점을 더하는 작업을 두 워커가 같이 맡게 했습니다. 0줄을 확인하지 않고 커밋하자 200점이 됐고, 0줄일 때 롤백하자 누가 먼저 끝내든 100점이었습니다."
+        },
+        {
+          "text": "순서가 필요한 작업도 있습니다. 워커가 여럿이면 뒤의 작업이 먼저 끝날 수 있습니다. 같은 주문의 작업끼리 순서를 지키려면, 그 주문의 앞 작업이 끝났는지 확인한 뒤 가져가야 합니다."
+        }
+      ]
+    },
+    {
+      "title": "Redis 작업 큐는 언제 쓸까요",
+      "blocks": [
+        {
+          "text": "Redis 작업 큐가 나쁜 것은 아닙니다. 지연 실행, 재시도 간격, 속도 제한처럼 DB에서는 직접 만들어야 하는 기능이 갖춰져 있습니다. 대신 **주문과 함께 저장되지 않습니다**."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "DB의 작업 행과 Redis 작업 큐는 무엇이 다를까?",
+            "note": "Redis 작업 큐는 BullMQ의 기본 구성입니다. 멈춘 작업을 한 번만 되돌리고, 다시 멈추면 실패로 끝냅니다.",
+            "diagram": {
+              "type": "table",
+              "label": "DB의 작업 행과 Redis 작업 큐가 맡아 주는 일과 직접 할 일",
+              "columns": [
+                "DB의 작업 행",
+                "Redis 작업 큐"
+              ],
+              "rows": [
+                {
+                  "label": "주문과 함께 저장",
+                  "cells": [
+                    {
+                      "text": "같은 트랜잭션",
+                      "tone": "ok"
+                    },
+                    {
+                      "text": "따로 저장",
+                      "tone": "bad"
+                    }
+                  ]
+                },
+                {
+                  "label": "워커가 멈추면",
+                  "cells": [
+                    "기한을 직접 만듦",
+                    {
+                      "text": "되찾되 횟수에 한도",
+                      "tone": "ok"
+                    }
+                  ]
+                },
+                {
+                  "label": "두 번 처리",
+                  "cells": [
+                    {
+                      "text": "될 수 있음",
+                      "tone": "warn"
+                    },
+                    {
+                      "text": "될 수 있음",
+                      "tone": "warn"
+                    }
+                  ]
+                },
+                {
+                  "label": "지연, 재시도, 속도",
+                  "cells": [
+                    "직접 만듦",
+                    {
+                      "text": "갖춰져 있음",
+                      "tone": "ok"
+                    }
+                  ]
+                },
+                {
+                  "label": "작업 보기",
+                  "cells": [
+                    "SQL로 조회",
+                    "화면을 따로 붙임"
+                  ]
+                },
+                {
+                  "label": "저장",
+                  "cells": [
+                    "DB 백업에 포함",
+                    "저장 설정이 필요"
+                  ]
+                },
+                {
+                  "label": "부담",
+                  "cells": [
+                    "DB에 쓰기가 늘어남",
+                    "운영할 저장소가 늘어남"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "처음에는 DB에 두고, 세 가지 신호가 보이면 옮깁니다. 첫째, 작업 테이블의 쓰기와 정리가 주문 쿼리를 느리게 합니다. 둘째, 지연 실행이나 속도 제한 같은 기능을 계속 새로 만들고 있습니다. 셋째, 작업이 주문과 관계없이 생기고 사라집니다."
+        },
+        {
+          "text": "부담은 주로 **쓰기**에서 옵니다. 작업 하나가 저장, 가져감, 완료로 적어도 세 번 쓰이고, 고칠 때마다 옛 행 버전이 남습니다. 끝난 작업은 기간을 정해 지우고, 옛 버전을 치우는 일(autovacuum)이 따라가는지 봅니다(PostgreSQL 권 3장)."
+        },
+        {
+          "text": "옮긴 뒤에도 빠지면 안 되는 작업이라면 작업 행은 남겨 둡니다. 주문과 함께 커밋한 작업 행을 별도 프로그램이 읽어 Redis 작업 큐에 넣습니다. **넣기 전에 죽어도 행이 남아** 다시 넣을 수 있습니다. 넣은 뒤에 Redis가 데이터를 잃는 일까지 막지는 못하므로, 끝난 기록과 작업 행을 맞춰 보고 빠진 것은 다시 넣습니다."
+        },
+        {
+          "card": {
+            "term": "트랜잭셔널 아웃박스(transactional outbox)",
+            "summary": "작업 행을 Redis로 옮기는 동안 죽으면 어떻게 될까",
+            "body": [
+              "보낼 것을 DB의 행으로 함께 커밋하고 다른 프로그램이 밖으로 옮기는 방식을 트랜잭셔널 아웃박스라고 부릅니다. 이 장의 작업 행이 보낼 것을 담는 자리(outbox)가 됩니다.",
+              "옮기는 프로그램은 Redis에 넣은 **다음에** 옮겼다고 표시합니다. 그 사이에 옮기는 프로그램이 죽으면 다시 넣게 되므로, 빠지지는 않지만 두 번 들어갈 수 있습니다. BullMQ는 `jobId`가 같은 작업이 남아 있으면 새로 넣지 않습니다. 끝난 작업을 지운 뒤에는 막지 못합니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "옮기다 죽으면 무엇이 남을까?",
+              "note": "표시를 먼저 하면 처음의 사고와 같은 틈이 다시 생깁니다.",
+              "diagram": {
+                "type": "table",
+                "label": "옮기는 순서와 죽은 때에 따라 생기는 결과",
+                "columns": [
+                  "넣고 표시",
+                  "표시하고 넣기"
+                ],
+                "rows": [
+                  {
+                    "label": "사이에 죽음",
+                    "cells": [
+                      {
+                        "text": "두 번 넣음",
+                        "tone": "warn"
+                      },
+                      {
+                        "text": "빠짐",
+                        "tone": "bad"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "다시 실행하면",
+                    "cells": [
+                      {
+                        "text": "남은 행을 넣음",
+                        "tone": "ok"
+                      },
+                      {
+                        "text": "넣을 행이 없음",
+                        "tone": "bad"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "card": {
+            "term": "BullMQ의 기본 동작",
+            "summary": "워커가 죽으면 Redis 작업 큐는 어떻게 할까",
+            "body": [
+              "BullMQ의 워커는 처리하는 동안 작업의 락(기본 30초)을 계속 늘립니다. 늘리지 못해 락이 풀리면, 기본 30초마다 도는 검사가 멈춘(stalled) 작업으로 보고 대기로 되돌립니다. CPU를 오래 쓰는 코드가 이벤트 루프를 막아도 이렇게 될 수 있습니다.",
+              "되돌리는 횟수에는 한도가 있습니다. `maxStalledCount`의 기본값은 1이라, 두 번째로 멈추면 실패로 끝납니다. 처리 중 오류가 났을 때의 재시도는 `attempts`를 따로 정해야 합니다.",
+              "Redis는 메모리가 차도 작업을 지우지 않게 `maxmemory-policy`를 `noeviction`으로 두고, 재시작에 대비해 저장(AOF)을 켭니다. 켜도 기본 설정에서는 장애 때 마지막 1초쯤의 작업을 잃을 수 있습니다.",
+              "BullMQ 6에는 PostgreSQL에 저장하는 방식도 있습니다. 앱의 커넥션 풀을 넘겨 쓸 수도 있습니다. 하지만 주문을 저장하는 연결로 넣는 것은 아니므로, DB에 있다는 것만으로 주문과 같은 트랜잭션이 되지는 않습니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "어떤 실패를 무엇이 다시 하게 할까?",
+              "note": "기본값은 BullMQ 6의 문서를 따랐습니다.",
+              "diagram": {
+                "type": "table",
+                "label": "실패의 종류마다 BullMQ가 하는 일과 정하는 설정",
+                "columns": [
+                  "기본 동작",
+                  "정하는 설정"
+                ],
+                "rows": [
+                  {
+                    "label": "워커가 멈춤",
+                    "cells": [
+                      "한 번 되돌림",
+                      "멈춘 횟수의 한도"
+                    ]
+                  },
+                  {
+                    "label": "처리 중 오류",
+                    "cells": [
+                      "재시도 없음",
+                      "attempts"
+                    ]
+                  },
+                  {
+                    "label": "Redis 메모리 부족",
+                    "cells": [
+                      "설정을 따름",
+                      "noeviction"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "빠진 작업과 밀린 작업을 찾습니다",
+      "blocks": [
+        {
+          "text": "작업이 행이 되면 주문과 짝을 맞춰 볼 수 있습니다. 첫 조회는 작업이 없는 주문을, 둘째는 상태마다 몇 개가 있고 얼마나 오래됐는지를 보여 줍니다. 두 테이블을 읽을 권한이면 됩니다."
+        },
+        {
+          "code": {
+            "title": "빠진 작업과 밀린 작업 찾기",
+            "source": "-- 하루 안의 주문 가운데 작업이 없는 것\nSELECT o.id FROM orders o\nWHERE o.created_at\n        > now() - interval '1 day'\n  AND NOT EXISTS (\n    SELECT 1 FROM job j\n    WHERE j.kind = 'order-mail'\n      AND j.order_id = o.id)\nORDER BY o.id;\n\n-- 상태마다 개수와 가장 오래된 시각\nSELECT status, count(*) AS jobs,\n       min(created_at) AS oldest,\n       count(*) FILTER (\n         WHERE status = 'running'\n           AND (lease_until < now()\n             OR lease_until IS NULL)\n       ) AS expired\nFROM job GROUP BY status;"
+          }
+        },
+        {
+          "steps": [
+            {
+              "symptom": "1. 작업이 있는지 봅니다",
+              "look": "위의 첫 조회를 실행합니다. 끝난 작업을 지우는 기간보다 짧은 범위만 봅니다.",
+              "judge": "주문이 나오면 저장할 때 빠진 것입니다. 작업을 주문과 다른 트랜잭션이나 다른 연결로 넣는 코드를 찾습니다. 지우는 기간보다 오래된 주문과 작업 행으로 바꾸기 전의 주문은 정상이어도 나옵니다."
+            },
+            {
+              "symptom": "2. 대기가 밀렸는지 봅니다",
+              "look": "둘째 조회에서 `pending`의 `oldest`를 몇 분 간격으로 두 번 봅니다.",
+              "judge": "시각도 그대로고 `done`도 늘지 않으면 워커가 멈췄는지, 오래 걸리는 작업을 처리하는 중인지 봅니다. `done`이 늘고 있으면 그 작업 하나가 잠겼는지 봅니다. 시각은 나아가는데 개수가 늘면 들어오는 양을 워커가 따라가지 못하는 것입니다."
+            },
+            {
+              "symptom": "3. 멈춘 작업이 있는지 봅니다",
+              "look": "같은 결과에서 `running`의 `expired`를 봅니다.",
+              "judge": "계속 0보다 크면 `running`인 행의 `id`와 `lease_until`을 봅니다. 되찾는 주기가 지나도 같은 작업이면 되찾는 프로그램을, 기한이 비었으면 가져가는 코드를 봅니다. `failed`가 있으면 다섯 번 모두 끝내지 못한 까닭을 처리 기록에서 찾습니다."
+            },
+            {
+              "symptom": "4. 워커가 무엇을 기다리는지 봅니다",
+              "look": "`SELECT pid, wait_event_type, wait_event, query FROM pg_stat_activity WHERE query ILIKE '%job%' AND pid <> pg_backend_pid();` 다른 사용자의 연결까지 보려면 `pg_read_all_stats` 권한이 필요합니다.",
+              "judge": "`Lock`과 `relation`이면 테이블 락을, `transactionid`나 `tuple`이면 대개 행 락을 기다립니다. 뒤의 것이면 `SKIP LOCKED`가 빠졌는지 봅니다. 짧은 대기는 보이지 않을 수 있으니 여러 번 봅니다."
+            }
+          ]
+        },
+        {
+          "text": "팀은 메일 작업을 주문과 같은 트랜잭션에 넣었습니다. 하루 작업이 수천 건이라 DB의 부담이 크지 않았고, 지연 실행 같은 기능도 필요하지 않았습니다."
+        },
+        {
+          "text": "빠진 여섯 건은 앞의 조회로 가려낼 수 없었습니다. 그때의 주문에는 작업 행이 하나도 없어 메일이 간 주문까지 모두 나옵니다. 그래서 배포하던 때의 주문을 메일 발송 기록과 대조해 찾고, **그 주문에만** 작업 행을 넣었습니다."
+        },
+        {
+          "text": "그 뒤 배포 중에 서버를 강제로 종료해 보았습니다. 커밋된 주문에는 모두 작업 행이 있었고, 메일을 보내던 워커를 종료했을 때는 기한이 지난 뒤 다른 워커가 보냈습니다. 드물게 두 통이 갈 수 있다는 점은 받아들였습니다."
+        },
+        {
+          "text": "워커는 잠긴 작업을 건너뛰고 다음 작업을 가져갈 수 있었습니다. 재고는 다릅니다. 모두가 같은 상품을 사면 **건너뛸 다음 행이 없습니다**. 그럴 때 무엇이 한계를 정하는지는 9장에서 봅니다."
+        }
+      ]
+    }
+  ],
+  "practice": {
+    "question": "주문이 저장된 뒤 이어서 할 일이 있습니다. 어디에 맡길까요?",
+    "options": [
+      {
+        "id": "row",
+        "label": "주문과 함께 작업 행 저장"
+      },
+      {
+        "id": "redis",
+        "label": "커밋한 뒤 Redis 작업 큐에 넣기"
+      },
+      {
+        "id": "inline",
+        "label": "요청 안에서 바로 처리"
+      },
+      {
+        "id": "relay",
+        "label": "작업 행을 Redis로 옮기기"
+      }
+    ],
+    "cases": [
+      {
+        "label": "주문 확인 메일",
+        "conditions": [
+          "주문이 있으면 메일도 꼭 가야 합니다.",
+          "메일을 보내는 데 몇 초가 걸리기도 합니다.",
+          "하루 수천 건이고, 지금 쓰는 저장소는 DB뿐입니다."
+        ],
+        "judge": {
+          "row": {
+            "fit": "best",
+            "why": "주문과 함께 커밋되어 빠지지 않습니다. 하루 수천 건이면 DB의 부담도 작고 새 저장소도 필요 없습니다."
+          },
+          "redis": {
+            "fit": "poor",
+            "why": "커밋과 넣기 사이에 서버가 죽으면 메일이 빠집니다."
+          },
+          "inline": {
+            "fit": "poor",
+            "why": "고객이 몇 초를 기다립니다. 메일은 주문의 트랜잭션에 넣을 수 없어, 커밋한 뒤 보내기 전에 죽으면 빠집니다."
+          },
+          "relay": {
+            "fit": "ok",
+            "why": "작업 행이 남아 다시 넣을 수 있습니다. 하지만 하루 수천 건을 위해 Redis와 옮기는 프로그램을 더 운영합니다."
+          }
+        }
+      },
+      {
+        "label": "추천 목록 갱신",
+        "conditions": [
+          "주문한 상품을 추천 점수에 더합니다.",
+          "몇 건이 빠져도 밤마다 전체를 다시 계산합니다.",
+          "Redis 작업 큐를 이미 운영하고, DB의 쓰기는 한계에 가깝습니다."
+        ],
+        "judge": {
+          "row": {
+            "fit": "poor",
+            "why": "빠져도 되는 일 때문에 한계에 가까운 DB에 쓰기를 더합니다."
+          },
+          "redis": {
+            "fit": "best",
+            "why": "드물게 빠져도 밤에 바로잡힙니다. DB의 쓰기도 늘지 않습니다."
+          },
+          "inline": {
+            "fit": "poor",
+            "why": "빠져도 되는 일을 고객의 응답 시간에 더합니다."
+          },
+          "relay": {
+            "fit": "poor",
+            "why": "빠지지 않게 하려고 작업 행을 쓰는데, 여기서는 그럴 필요가 없습니다."
+          }
+        }
+      },
+      {
+        "label": "주문 직후 포인트 표시",
+        "conditions": [
+          "주문 완료 화면에 쌓인 포인트를 바로 보여 줍니다.",
+          "같은 DB의 행 하나를 고치면 끝납니다.",
+          "주문이 취소되면 포인트도 쌓이면 안 됩니다."
+        ],
+        "judge": {
+          "row": {
+            "fit": "ok",
+            "why": "빠지지는 않지만 워커가 처리하기 전에는 화면에 보여 줄 값이 없습니다."
+          },
+          "redis": {
+            "fit": "poor",
+            "why": "화면에 바로 보여 줄 수 없고, 빠질 수도 있습니다."
+          },
+          "inline": {
+            "fit": "best",
+            "why": "같은 트랜잭션에서 한 문장으로 끝납니다. 주문이 롤백되면 포인트도 함께 취소됩니다."
+          },
+          "relay": {
+            "fit": "poor",
+            "why": "저장소를 하나 더 거치므로 화면에 바로 보여 주기가 더 어렵습니다."
+          }
+        }
+      },
+      {
+        "label": "판매자 알림 발송",
+        "conditions": [
+          "알림이 하나도 빠지면 안 됩니다.",
+          "초당 발송 수를 제한하고, 정한 시각부터 보내야 합니다. 조금 늦는 것은 괜찮습니다.",
+          "이 두 기능을 갖춘 Redis 작업 큐를 이미 운영합니다."
+        ],
+        "judge": {
+          "row": {
+            "fit": "ok",
+            "why": "빠지지는 않지만 속도 제한과 예약 발송을 직접 만들어야 합니다."
+          },
+          "redis": {
+            "fit": "poor",
+            "why": "기능은 맞지만 커밋과 넣기 사이에 빠질 수 있습니다."
+          },
+          "inline": {
+            "fit": "poor",
+            "why": "정한 시각까지 요청을 붙잡아 둘 수 없습니다."
+          },
+          "relay": {
+            "fit": "best",
+            "why": "빠진 것을 찾아 다시 넣는 일은 작업 행이, 속도 제한과 예약은 이미 있는 Redis 작업 큐가 맡습니다."
+          }
+        }
+      }
+    ],
+    "rule": "빠져도 나중에 바로잡히나? 응답에 결과가 필요한가? 지연 실행이나 속도 제한이 필요한가? DB가 늘어나는 쓰기를 견디나?"
+  },
+  "explain": {
+    "prompt": "주문은 있는데 메일 작업이 없던 까닭과, 작업 행으로 바꾼 뒤에도 메일이 두 번 갈 수 있는 까닭을 동료에게 설명해 보세요.",
+    "answer": "주문은 DB에, 작업은 Redis에 따로 저장했습니다. 커밋한 뒤 작업을 넣기 전에 서버가 죽어 주문만 남았습니다. 작업을 DB의 행으로 만들어 주문과 함께 커밋하면 둘 다 있거나 둘 다 없습니다. 워커는 `SKIP LOCKED`로 서로 다른 작업을 가져가고, 기한이 지난 작업은 되찾습니다. 다만 기한이 지난 워커가 살아 있을 수 있어 둘이 함께 처리할 수 있습니다. 가져간 번호로 DB의 상태는 지키지만 이미 보낸 메일은 되돌리지 못합니다."
+  },
+  "sources": [
+    {
+      "title": "PostgreSQL: SELECT(FOR UPDATE, SKIP LOCKED, LIMIT과 락)",
+      "url": "https://www.postgresql.org/docs/19/sql-select.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: 격리 수준(기다린 뒤 조건을 다시 확인함)",
+      "url": "https://www.postgresql.org/docs/19/transaction-iso.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: 명시적 락(행 락과 테이블 락)",
+      "url": "https://www.postgresql.org/docs/19/explicit-locking.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: WITH 쿼리와 MATERIALIZED",
+      "url": "https://www.postgresql.org/docs/19/queries-with.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: 계획 방법을 끄는 설정",
+      "url": "https://www.postgresql.org/docs/19/runtime-config-query.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: 현재 시각 함수(now, clock_timestamp)",
+      "url": "https://www.postgresql.org/docs/19/functions-datetime.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: 부분 인덱스",
+      "url": "https://www.postgresql.org/docs/19/indexes-partial.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: NOTIFY",
+      "url": "https://www.postgresql.org/docs/19/sql-notify.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: LISTEN",
+      "url": "https://www.postgresql.org/docs/19/sql-listen.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: VACUUM과 죽은 행",
+      "url": "https://www.postgresql.org/docs/19/routine-vacuuming.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: pg_stat_activity와 대기 이벤트",
+      "url": "https://www.postgresql.org/docs/19/monitoring-stats.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL 소스: 기다린 뒤 맞지 않는 행을 버리고 다음 행으로 넘어감",
+      "url": "https://github.com/postgres/postgres/blob/REL_19_0/src/backend/executor/nodeLockRows.c",
+      "version": "REL_19_0, 2026-12-28 확인"
+    },
+    {
+      "title": "BullMQ: 멈춘 작업",
+      "url": "https://docs.bullmq.io/guide/jobs/stalled",
+      "version": "6, 2026-12-28 확인"
+    },
+    {
+      "title": "BullMQ: WorkerOptions(lockDuration, maxStalledCount)",
+      "url": "https://docs.bullmq.io/api/interfaces/v6.WorkerOptions.html",
+      "version": "6, 2026-12-28 확인"
+    },
+    {
+      "title": "BullMQ: 실패한 작업의 재시도",
+      "url": "https://docs.bullmq.io/guide/retrying-failing-jobs",
+      "version": "6, 2026-12-28 확인"
+    },
+    {
+      "title": "BullMQ: 작업 번호와 중복",
+      "url": "https://docs.bullmq.io/guide/jobs/job-ids",
+      "version": "6, 2026-12-28 확인"
+    },
+    {
+      "title": "BullMQ: 운영 준비(저장, noeviction)",
+      "url": "https://docs.bullmq.io/guide/going-to-production",
+      "version": "6, 2026-12-28 확인"
+    },
+    {
+      "title": "BullMQ: 지연 실행",
+      "url": "https://docs.bullmq.io/guide/jobs/delayed",
+      "version": "6, 2026-12-28 확인"
+    },
+    {
+      "title": "BullMQ: 속도 제한",
+      "url": "https://docs.bullmq.io/guide/rate-limiting",
+      "version": "6, 2026-12-28 확인"
+    },
+    {
+      "title": "BullMQ: PostgreSQL에 저장하는 방식",
+      "url": "https://docs.bullmq.io/guide/postgresql",
+      "version": "6, 2026-12-28 확인"
+    }
+  ]
+}

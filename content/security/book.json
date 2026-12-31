@@ -1,0 +1,6 @@
+{
+  "order": 19,
+  "shelf": "operation",
+  "title": "보안",
+  "path": ["브라우저", "서버 앞", "API", "DB와 비밀값", "바깥 서비스"]
+}

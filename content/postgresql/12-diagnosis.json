@@ -1,0 +1,1520 @@
+{
+  "number": 12,
+  "title": "느리다는 신고가 셋이면 무엇부터 볼까",
+  "symptom": "한 화면이 느리고, 열한 시부터는 모든 화면이 느립니다. 오후에는 디스크가 찬다는 경보까지 왔습니다.",
+  "situation": {
+    "story": [
+      "한 오픈마켓의 DB 담당에게 하루에 신고가 셋 왔습니다. 아침에는 8번 판매자의 매출 화면만 느리다고 했습니다. 전날 밤 다른 시스템에서 주문 9만 건을 옮겨 온 판매자입니다.",
+      "열한 시부터는 주문 조회, 상품, 정산 화면이 함께 느려졌습니다. 그날 배포한 것은 없었습니다. 오후 두 시에는 디스크 사용률이 80%를 넘었다는 경보가 왔습니다.",
+      "회의에서는 셋을 묶어 DB가 힘에 부친다고 보고, 더 큰 서버로 옮기자는 말이 나왔습니다. 그런데 셋이 같은 까닭이라는 증거는 없었습니다.",
+      "이 장에서는 앞 장에서 배운 숫자를 신고마다 다른 순서로 꺼내 봅니다. 디스크에서 무엇을 지우면 안 되는지도 봅니다."
+    ],
+    "facts": [
+      {
+        "label": "아침",
+        "value": "매출 화면 하나만 느림"
+      },
+      {
+        "label": "열한 시부터",
+        "value": "여러 화면이 함께 느림"
+      },
+      {
+        "label": "오후 두 시",
+        "value": "디스크 사용률 80% 초과"
+      },
+      {
+        "label": "그날의 배포",
+        "value": "없음"
+      }
+    ]
+  },
+  "concepts": [
+    {
+      "term": "pg_stat_statements",
+      "is": "같은 모양의 쿼리를 묶어 부른 횟수, 걸린 시간, 접근한 페이지를 더해 두는 확장입니다.",
+      "here": "어제보다 많이 부른 쿼리를 이 값의 차이로 찾습니다."
+    },
+    {
+      "term": "대기 이벤트(wait event)",
+      "is": "연결이 지금 무엇을 기다리는지 적은 이름입니다. 락, 디스크, WAL 저장처럼 종류가 나뉩니다.",
+      "here": "비어 있으면 DB가 보고한 기다림이 없다는 뜻입니다."
+    },
+    {
+      "term": "누적 값(counter)",
+      "is": "어느 때부터 계속 더해 온 숫자입니다. 두 번 읽어 빼야 지금의 속도가 나옵니다.",
+      "here": "이 장에서 보는 통계는 대부분 누적 값입니다."
+    }
+  ],
+  "place": [
+    "쿼리",
+    "실행 계획",
+    "공유 버퍼",
+    "테이블·인덱스",
+    "WAL",
+    "레플리카·백업"
+  ],
+  "animation": {
+    "type": "flow",
+    "label": "세 신고가 서로 다른 첫 증거를 거쳐 원인에 닿는 진단 흐름도",
+    "nodes": [
+      {
+        "id": "report",
+        "label": "들어온 신고",
+        "sub": "어디까지, 언제부터",
+        "col": 0,
+        "row": 0
+      },
+      {
+        "id": "first",
+        "label": "처음 볼 숫자",
+        "col": 0,
+        "row": 1
+      },
+      {
+        "id": "second",
+        "label": "좁히는 증거",
+        "col": 0,
+        "row": 2
+      },
+      {
+        "id": "cause",
+        "label": "원인",
+        "col": 0,
+        "row": 3
+      },
+      {
+        "id": "act",
+        "label": "할 일",
+        "col": 0,
+        "row": 4
+      }
+    ],
+    "edges": [
+      {
+        "id": "report-first",
+        "from": "report",
+        "to": "first"
+      },
+      {
+        "id": "first-second",
+        "from": "first",
+        "to": "second"
+      },
+      {
+        "id": "second-cause",
+        "from": "second",
+        "to": "cause"
+      },
+      {
+        "id": "cause-act",
+        "from": "cause",
+        "to": "act"
+      }
+    ],
+    "states": [
+      {
+        "id": "one",
+        "label": "한 화면",
+        "captions": [
+          "매출 화면 하나만 느립니다. 다른 화면은 평소와 같습니다.",
+          "그 화면이 보낸 쿼리의 실행 계획을 봅니다.",
+          "예상 575건, 실제 9만 건으로 갈라진 단계를 찾습니다.",
+          "주문을 옮긴 뒤 통계를 만들지 않았습니다. 6장의 문제입니다.",
+          "`ANALYZE`를 하고 접근 횟수가 줄었는지 다시 봅니다."
+        ],
+        "nodes": {
+          "report": {
+            "sub": "매출 화면만 느림",
+            "step": 1
+          },
+          "first": {
+            "sub": "그 쿼리의 실행 계획",
+            "step": 2
+          },
+          "second": {
+            "sub": "예상 575, 실제 9만",
+            "tone": "warn",
+            "step": 3
+          },
+          "cause": {
+            "sub": "낡은 통계, 6장",
+            "tone": "bad",
+            "step": 4
+          },
+          "act": {
+            "sub": "ANALYZE",
+            "tone": "ok",
+            "step": 5
+          }
+        }
+      },
+      {
+        "id": "all",
+        "label": "전체",
+        "captions": [
+          "열한 시부터 여러 화면이 함께 느립니다. 배포는 없었습니다.",
+          "실행 중인 쿼리가 무엇을 기다리는지 봅니다. 대부분 비어 있습니다.",
+          "어제와 견주니 주문 번호 조회의 호출만 열 배였습니다.",
+          "외부 프로그램이 같은 조회를 되풀이해 부르고 있었습니다.",
+          "부르는 쪽에서 횟수를 줄입니다. 쿼리는 고칠 것이 없습니다."
+        ],
+        "nodes": {
+          "report": {
+            "sub": "여러 화면이 느림",
+            "step": 1
+          },
+          "first": {
+            "sub": "무엇을 기다리나",
+            "step": 2
+          },
+          "second": {
+            "sub": "어제보다 늘어난 호출",
+            "tone": "warn",
+            "step": 3
+          },
+          "cause": {
+            "sub": "외부 프로그램의 반복",
+            "tone": "bad",
+            "step": 4
+          },
+          "act": {
+            "sub": "부르는 횟수 줄이기",
+            "tone": "ok",
+            "step": 5
+          }
+        }
+      },
+      {
+        "id": "disk",
+        "label": "디스크",
+        "captions": [
+          "디스크 사용률이 80%를 넘었다는 경보가 왔습니다.",
+          "테이블, 인덱스, WAL, 임시 파일을 따로 셉니다.",
+          "WAL만 늘었습니다. 보관은 실패하지 않았고, 멈춘 슬롯이 붙잡은 양이 늘어난 크기와 비슷합니다.",
+          "지난주에 없앤 레플리카의 슬롯입니다. 10장의 문제입니다.",
+          "쓰지 않는지 확인하고 슬롯을 지웁니다. WAL 파일에는 손대지 않습니다."
+        ],
+        "nodes": {
+          "report": {
+            "sub": "사용률 80% 경보",
+            "step": 1
+          },
+          "first": {
+            "sub": "자리마다의 크기",
+            "step": 2
+          },
+          "second": {
+            "sub": "WAL과 멈춘 슬롯",
+            "tone": "warn",
+            "step": 3
+          },
+          "cause": {
+            "sub": "없앤 레플리카, 10장",
+            "tone": "bad",
+            "step": 4
+          },
+          "act": {
+            "sub": "슬롯 지우기",
+            "tone": "ok",
+            "step": 5
+          }
+        }
+      }
+    ]
+  },
+  "conclusion": "한 화면이면 그 쿼리의 계획을, 전체면 연결들이 무엇을 기다리는지를, 디스크면 자리마다의 크기를 먼저 봅니다.",
+  "sections": [
+    {
+      "title": "신고가 어디까지인지부터 가릅니다",
+      "blocks": [
+        {
+          "text": "세 신고의 까닭이 서로 다르면 DB를 키워도 하나도 풀리지 않을 수 있습니다. 먼저 **어디까지 느린지, 언제부터인지, 디스크에 여유가 있는지** 묻습니다."
+        },
+        {
+          "figure": {
+            "kind": "진단 흐름도",
+            "answers": "신고를 받으면 어떤 순서로 가를까?",
+            "note": "번호는 아래 진단 순서와 같습니다. 디스크를 먼저 묻는 것은 다 차면 저장이 모두 멈추기 때문입니다.",
+            "diagram": {
+              "type": "flow",
+              "label": "디스크, 한 쿼리, 기다림, 달라진 쿼리의 순서로 가르는 흐름도",
+              "nodes": [
+                {
+                  "id": "q1",
+                  "label": "1. 디스크가 곧 차나?",
+                  "col": 0,
+                  "row": 0
+                },
+                {
+                  "id": "a1",
+                  "label": "자리마다 세기",
+                  "sub": "테이블, WAL, 임시 파일",
+                  "col": 1,
+                  "row": 0,
+                  "tone": "bad"
+                },
+                {
+                  "id": "q2",
+                  "label": "2. 한 화면만 느린가?",
+                  "col": 0,
+                  "row": 1
+                },
+                {
+                  "id": "a2",
+                  "label": "실행 계획",
+                  "sub": "그 화면의 쿼리",
+                  "col": 1,
+                  "row": 1,
+                  "tone": "warn"
+                },
+                {
+                  "id": "q3",
+                  "label": "3. 무엇을 기다리나?",
+                  "sub": "실행 중인 연결",
+                  "col": 0,
+                  "row": 2
+                },
+                {
+                  "id": "a3",
+                  "label": "기다리는 대상",
+                  "sub": "락, 디스크, WAL",
+                  "col": 1,
+                  "row": 2,
+                  "tone": "warn"
+                },
+                {
+                  "id": "end",
+                  "label": "4. 달라진 쿼리 찾기",
+                  "sub": "호출 수와 접근 횟수",
+                  "col": 0,
+                  "row": 3,
+                  "tone": "ok"
+                }
+              ],
+              "edges": [
+                {
+                  "id": "q1-a1",
+                  "from": "q1",
+                  "to": "a1",
+                  "label": "예"
+                },
+                {
+                  "id": "q1-q2",
+                  "from": "q1",
+                  "to": "q2",
+                  "label": "아니요"
+                },
+                {
+                  "id": "q2-a2",
+                  "from": "q2",
+                  "to": "a2",
+                  "label": "예"
+                },
+                {
+                  "id": "q2-q3",
+                  "from": "q2",
+                  "to": "q3",
+                  "label": "아니요"
+                },
+                {
+                  "id": "q3-a3",
+                  "from": "q3",
+                  "to": "a3",
+                  "label": "있음"
+                },
+                {
+                  "id": "q3-end",
+                  "from": "q3",
+                  "to": "end",
+                  "label": "비어 있음"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "한 화면만 느리면 다른 쿼리는 멀쩡하다는 뜻입니다. 그 쿼리가 무엇을 읽는지 보면 됩니다. 전체가 느릴 때 고른 느린 쿼리는 남이 CPU나 디스크를 다 써서 **함께 느려진 쿼리**일 수 있습니다."
+        },
+        {
+          "text": "그래서 첫째 신고에서는 실행 계획을, 둘째 신고에서는 실행 중인 연결들이 **무엇을 기다리는지**를 먼저 봅니다. 셋째 신고에서는 속도가 아니라 크기를 셉니다."
+        }
+      ]
+    },
+    {
+      "title": "한 화면만 느리면 계획을 읽습니다",
+      "blocks": [
+        {
+          "text": "매출 화면이 보낸 쿼리는 6장에서 본 8번 판매자의 매출 합계입니다. 여기서는 되풀이한 횟수와 단계마다의 접근까지 읽습니다."
+        },
+        {
+          "code": {
+            "title": "8번 판매자의 매출 합계, 실행 계획 전체",
+            "source": "Aggregate (actual rows=1 loops=1)\n  Buffers: shared hit=272126\n  -> Nested Loop\n       (rows=1150)\n       (actual rows=180000 loops=1)\n       Buffers: shared hit=272126\n       -> Index Only Scan on orders o\n            (rows=575)\n            (actual rows=90000 loops=1)\n            Index Cond: (seller_id = 8)\n            Heap Fetches: 64\n            Buffers: shared hit=801\n       -> Index Scan on order_item oi\n            (rows=2)\n            (actual rows=2 loops=90000)\n            Index Cond: (order_id = o.id)\n            Buffers: shared hit=271325"
+          }
+        },
+        {
+          "text": "가장 깊이 들여 쓴 두 단계부터 봅니다. 첫 단계는 인덱스에서 8번의 주문을 찾았고, 64번만 테이블에 가서 보이는 행인지 확인했습니다. 801번 접근해서 **9만 건**이 나왔으니 이 단계의 접근은 많지 않습니다. 그런데 예상은 575건이었습니다."
+        },
+        {
+          "text": "둘째 단계는 `loops=90000`입니다. 주문마다 한 번씩, 9만 번 실행했습니다. `actual rows=2`는 한 번의 평균이라 모두 18만 줄입니다. 접근 271,325번을 9만으로 나누면 한 번에 약 3번입니다. **한 번은 가볍고 횟수가 많았습니다.**"
+        },
+        {
+          "text": "윗단계의 `Buffers`에는 아랫단계의 몫이 들어 있습니다. 801과 271,325를 더하면 `Nested Loop`의 272,126입니다. 줄마다 더하면 같은 접근을 여러 번 세게 됩니다."
+        },
+        {
+          "figure": {
+            "kind": "순서도",
+            "answers": "실행 계획에서는 무엇을 차례로 볼까?",
+            "note": "8번 판매자의 계획은 첫 질문에서 걸립니다. `LIMIT`로 일찍 멈춘 단계는 실제 행이 적은 것이 정상입니다.",
+            "diagram": {
+              "type": "flow",
+              "label": "예상과 실제, 버린 행, 임시 파일, 접근 횟수를 차례로 보는 순서도",
+              "nodes": [
+                {
+                  "id": "p1",
+                  "label": "예상과 실제가 다른가?",
+                  "sub": "안쪽 단계부터",
+                  "col": 0,
+                  "row": 0
+                },
+                {
+                  "id": "r1",
+                  "label": "통계",
+                  "sub": "6장",
+                  "col": 1,
+                  "row": 0,
+                  "tone": "warn"
+                },
+                {
+                  "id": "p2",
+                  "label": "버린 행이 많은가?",
+                  "sub": "Filter, OFFSET",
+                  "col": 0,
+                  "row": 1
+                },
+                {
+                  "id": "r2",
+                  "label": "인덱스와 쿼리",
+                  "sub": "4장",
+                  "col": 1,
+                  "row": 1,
+                  "tone": "warn"
+                },
+                {
+                  "id": "p3",
+                  "label": "임시 파일을 썼나?",
+                  "sub": "temp written",
+                  "col": 0,
+                  "row": 2
+                },
+                {
+                  "id": "r3",
+                  "label": "정렬과 해시",
+                  "sub": "7장",
+                  "col": 1,
+                  "row": 2,
+                  "tone": "warn"
+                },
+                {
+                  "id": "p4",
+                  "label": "행보다 접근이 많은가?",
+                  "sub": "Buffers",
+                  "col": 0,
+                  "row": 3
+                },
+                {
+                  "id": "r4",
+                  "label": "스캔, 옛 버전, 큰 값",
+                  "sub": "5·3·8장",
+                  "col": 1,
+                  "row": 3,
+                  "tone": "warn"
+                }
+              ],
+              "edges": [
+                {
+                  "id": "p1-r1",
+                  "from": "p1",
+                  "to": "r1",
+                  "label": "예"
+                },
+                {
+                  "id": "p1-p2",
+                  "from": "p1",
+                  "to": "p2",
+                  "label": "아니요"
+                },
+                {
+                  "id": "p2-r2",
+                  "from": "p2",
+                  "to": "r2",
+                  "label": "예"
+                },
+                {
+                  "id": "p2-p3",
+                  "from": "p2",
+                  "to": "p3",
+                  "label": "아니요"
+                },
+                {
+                  "id": "p3-r3",
+                  "from": "p3",
+                  "to": "r3",
+                  "label": "예"
+                },
+                {
+                  "id": "p3-p4",
+                  "from": "p3",
+                  "to": "p4",
+                  "label": "아니요"
+                },
+                {
+                  "id": "p4-r4",
+                  "from": "p4",
+                  "to": "r4",
+                  "label": "예"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "첫 질문에서 걸렸습니다. 575번만 되풀이할 줄 알고 고른 방법을 9만 번 되풀이했습니다. 다른 원인이 겹치지 않았는지 나머지도 봅니다. `Rows Removed by Filter`가 없으니 읽고 버린 행이 없고, `temp written`이 없으니 메모리를 넘은 정렬이나 해시도 없습니다."
+        },
+        {
+          "text": "계획만 보고 통계가 낡았다고 확정하지는 않습니다. `pg_stat_user_tables`의 `last_analyze`와 `last_autoanalyze`가 **모두** 주문을 옮긴 때보다 앞인 것을 확인했습니다. 앞은 사람이, 뒤는 autovacuum이 통계를 만든 때입니다."
+        },
+        {
+          "text": "`ANALYZE`를 하자 예상이 9만 건쯤이 되고, 주문마다 찾는 대신 주문 항목을 한 번 훑는 `Hash Join`으로 바뀌었습니다. 접근은 **16,831번**으로 줄고 매출 화면도 평소 속도로 돌아왔습니다."
+        },
+        {
+          "text": "이 계획은 19에서 6장처럼 병렬 쿼리를 끄고 얻었습니다. 18은 되풀이해 본 테이블 페이지도 세어 접근이 더 많습니다. 병렬 쿼리를 켜도 `ANALYZE` 앞은 같고, 뒤에는 세 프로세스가 나눠 읽어 16,834번입니다. 그때 `Gather` 아래의 `loops`는 **나눠 실행한 프로세스 수**일 수 있습니다."
+        },
+        {
+          "myth": {
+            "wrong": "공유 버퍼에서 찾은 비율이 99%면 읽기는 문제가 아니다.",
+            "right": "느린 계획은 27만 번을 모두 공유 버퍼에서 찾아 100%였습니다. 메모리에 있는 페이지를 되풀이해 봐도 CPU를 씁니다. 비율과 함께 접근한 횟수를 봅니다."
+          }
+        },
+        {
+          "card": {
+            "term": "auto_explain",
+            "summary": "지나간 느린 쿼리의 계획은 어떻게 남길까",
+            "body": [
+              "나중에 다시 실행하면 통계나 데이터가 바뀌어 느렸던 때의 계획을 못 볼 수 있습니다. `auto_explain`은 정한 시간을 넘긴 쿼리의 계획을 **그때 바로 로그에** 남깁니다. 기본 설정으로는 아무것도 남기지 않습니다.",
+              "`log_analyze`까지 켜면 실제 행 수도 나옵니다. 대신 로그에 남지 않는 쿼리까지 실행할 때마다 재므로 부담이 매우 클 수 있습니다. 단계마다 시간을 재는 `log_timing`을 끄거나 `sample_rate`로 일부만 잽니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "auto_explain은 무엇부터 켤까?",
+              "note": "슈퍼유저가 바꾸는 설정입니다. RDS에서는 파라미터 그룹에서 정합니다. 계획에는 쿼리의 값이 남을 수 있습니다.",
+              "diagram": {
+                "type": "table",
+                "label": "auto_explain 설정의 기본값과 켤 때 생기는 일",
+                "columns": [
+                  "기본",
+                  "켜면"
+                ],
+                "rows": [
+                  {
+                    "label": "log_min_duration",
+                    "cells": [
+                      "-1, 끔",
+                      "넘긴 쿼리의 계획"
+                    ]
+                  },
+                  {
+                    "label": "log_analyze",
+                    "cells": [
+                      "끔",
+                      "실제 행, 부담이 큼"
+                    ]
+                  },
+                  {
+                    "label": "log_timing",
+                    "cells": [
+                      "켬",
+                      "끄면 부담이 줄어듦"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "전체가 느리면 기다림부터 봅니다",
+      "blocks": [
+        {
+          "text": "둘째 신고에서는 먼저 지금 실행 중인 연결이 무엇을 기다리는지 셉니다. 한 번으로는 순간만 보이니 몇 초 간격으로 여러 번 실행합니다."
+        },
+        {
+          "code": {
+            "title": "실행 중인 연결이 기다리는 것 세기",
+            "source": "SELECT wait_event_type, wait_event,\n       count(*)\nFROM pg_stat_activity\nWHERE state = 'active'\n  AND backend_type = 'client backend'\n  AND pid <> pg_backend_pid()\nGROUP BY 1, 2\nORDER BY 3 DESC;"
+          }
+        },
+        {
+          "text": "종류가 `Lock`이면 테이블이나 행, 내부 작업에 필요한 락을, `IO`면 대개 디스크를 기다립니다. 락의 종류는 `wait_event`에 나옵니다. `Lock`에는 **기다리는 쪽만** 보입니다. 락을 쥔 채 쉬는 연결은 실행 중이 아니기 때문입니다. 막는 연결은 `pg_blocking_pids(pid)`로 찾습니다. 락을 쥔 연결도, 먼저 줄을 서서 기다리는 연결도 나옵니다(트랜잭션 권)."
+        },
+        {
+          "card": {
+            "term": "대기 이벤트의 이름",
+            "summary": "많이 보이는 이름은 무슨 뜻일까",
+            "body": [
+              "18부터 순차 스캔이나 비트맵 스캔 등은 읽기를 따로 둔 프로세스에 맡길 수 있습니다(5장). 그때 `DataFileRead` 대신 `AioIoCompletion`이 보입니다. 다른 프로세스가 입출력을 마치기를 기다린다는 뜻이라, 무슨 일인지는 쿼리와 함께 봅니다.",
+              "`WALWrite`의 종류는 `LWLock`입니다. `Lock`과 달리 서버 안의 자료구조를 잠깐 지키는 락입니다. 커밋이 몰리면 하나가 WAL을 저장하는 동안 나머지가 이 이름으로 기다립니다. `SyncRep`은 두 종류에 다 있습니다. `IPC`면 동기 레플리카의 답을, `LWLock`이면 서버 안의 락을 기다립니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "이 이름은 무엇을 기다린다는 뜻일까?",
+              "note": "왼쪽은 `wait_event`입니다. `Lock`만 종류의 이름이고, `SyncRep`은 종류가 `IPC`일 때입니다.",
+              "diagram": {
+                "type": "table",
+                "label": "자주 보이는 대기 이벤트의 뜻과 다음에 볼 곳",
+                "columns": [
+                  "기다리는 것",
+                  "다음"
+                ],
+                "rows": [
+                  {
+                    "label": "Lock",
+                    "cells": [
+                      "락",
+                      "막는 연결"
+                    ]
+                  },
+                  {
+                    "label": "DataFileRead",
+                    "cells": [
+                      "페이지 읽기",
+                      "읽는 쿼리"
+                    ]
+                  },
+                  {
+                    "label": "AioIoCompletion",
+                    "cells": [
+                      "입출력 완료",
+                      "그 쿼리"
+                    ]
+                  },
+                  {
+                    "label": "WalSync",
+                    "cells": [
+                      "WAL 저장",
+                      "9장"
+                    ]
+                  },
+                  {
+                    "label": "WALWrite",
+                    "cells": [
+                      "남의 저장",
+                      "9장"
+                    ]
+                  },
+                  {
+                    "label": "SyncRep",
+                    "cells": [
+                      "레플리카의 답",
+                      "10장"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "text": "이날은 여러 번 봐도 대부분 **비어 있었습니다**. DB가 보고한 기다림이 없다는 뜻입니다. 서버의 CPU 사용률도 열한 시부터 100%에 가까워 CPU가 모자란다고 의심했습니다. 남의 연결은 `pg_read_all_stats` 권한이 있어야 보이고, 없으면 0줄이 나올 수 있습니다."
+        },
+        {
+          "text": "다음은 어느 쿼리에 시간이 쓰였는지입니다. `pg_stat_statements` 확장은 같은 모양의 쿼리를 묶어 부른 횟수, 걸린 시간, 접근 횟수를 더해 둡니다. 다만 **쌓인 값**이라 몇 주 전의 배치가 맨 위에 있기도 합니다. 그래서 두 시점의 차이를 봅니다."
+        },
+        {
+          "code": {
+            "title": "1분 동안 늘어난 것만 보기",
+            "source": "-- 지금까지의 누적 값을 담아 둔다\nCREATE TEMP TABLE before AS\nSELECT * FROM pg_stat_statements;\n\n-- 1분 뒤 같은 연결에서 차이를 본다\nSELECT left(n.query, 40) AS query,\n  n.calls - coalesce(b.calls, 0) AS calls,\n  round((n.total_exec_time\n    - coalesce(b.total_exec_time, 0))\n    ::numeric) AS ms,\n  n.shared_blks_hit + n.shared_blks_read\n    - coalesce(b.shared_blks_hit\n      + b.shared_blks_read, 0) AS buffers\nFROM pg_stat_statements n\nLEFT JOIN before b USING\n  (userid, dbid, queryid, toplevel,\n   stats_since)\nWHERE n.queryid IS NOT NULL\nORDER BY ms DESC\nLIMIT 5;"
+          }
+        },
+        {
+          "text": "`ms`에는 **기다린 시간도** 들어 있습니다. `ms`는 큰데 `buffers`가 작으면 락을 기다린 쪽일 수 있으니, 원인으로 적기 전에 부른 횟수와 앞의 대기를 봅니다. 여기서도 `pg_read_all_stats` 권한이 없으면 오류 없이 **남의 쿼리가 빠지고** 내 것만 나옵니다."
+        },
+        {
+          "text": "이 확장은 미리 켜 둡니다. `shared_preload_libraries`에 넣고 서버를 다시 시작한 뒤, 조회할 데이터베이스에서 `CREATE EXTENSION`을 실행합니다. `compute_query_id`는 기본값(`auto`)이면 됩니다. 팀은 이 뷰를 시각과 함께 10분마다 저장해 두었습니다. 같은 방법으로 빼서 오늘 열한 시 뒤를 **어제 같은 시간**과 견줬습니다."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "1분 동안 누가 가장 많이 접근했을까?",
+            "note": "한 번의 접근은 4·5·6장에서 잰 값입니다. 1분에 부른 횟수는 주문 번호 100만(어제 10만), 매출 1, 목록 2천으로 가정했습니다. 매출은 견주기 쉽게 아침에 고치기 전의 값입니다.",
+            "diagram": {
+              "type": "bars",
+              "label": "1분의 버퍼 접근 횟수를 쿼리별로 견준 막대그래프",
+              "rows": [
+                {
+                  "label": "주문 번호 조회, 오늘",
+                  "value": 4000000,
+                  "display": "400만 번",
+                  "tone": "warn"
+                },
+                {
+                  "label": "주문 번호 조회, 어제",
+                  "value": 400000,
+                  "display": "40만 번",
+                  "tone": "ok"
+                },
+                {
+                  "label": "8번 판매자의 매출",
+                  "value": 272126,
+                  "display": "약 27만 번"
+                },
+                {
+                  "label": "판매자의 주문 목록",
+                  "value": 48000,
+                  "display": "4만 8천 번"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "주문 번호로 한 건을 찾는 조회는 한 번에 4번만 접근합니다. 어제도 같았고, 부른 횟수만 열 배가 됐습니다. 1분에 100만 번이면 1초에 약 1만 7천 번입니다. **가장 무거운 쿼리와 가장 많이 쓴 쿼리는 다릅니다.**"
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "쿼리의 총시간이 늘었다면 무엇이 달라졌을까?",
+            "note": "두 시점의 차이로 견줍니다. 둘 이상이 함께 달라질 수도 있습니다.",
+            "diagram": {
+              "type": "table",
+              "label": "많이 읽음, 자주 부름, 기다림에서 달라지는 숫자",
+              "columns": [
+                "달라지는 숫자",
+                "다음에 볼 것"
+              ],
+              "rows": [
+                {
+                  "label": "많이 읽음",
+                  "cells": [
+                    "한 번의 접근 횟수",
+                    "실행 계획"
+                  ]
+                },
+                {
+                  "label": "자주 부름",
+                  "cells": [
+                    "부른 횟수",
+                    "부른 쪽"
+                  ]
+                },
+                {
+                  "label": "기다림",
+                  "cells": [
+                    "한 번의 시간만",
+                    "대기 이벤트"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "부른 쪽은 `pg_stat_activity`의 `application_name`과 `client_addr`로 찾았습니다. 배송 상태를 확인하는 외부 프로그램이 새로 배포되면서 물어본 뒤 쉬던 시간이 빠졌습니다. 우리가 배포하지 않아도 **우리를 부르는 쪽**은 바뀔 수 있습니다."
+        },
+        {
+          "card": {
+            "term": "배포하지 않았는데 느려질 때",
+            "summary": "부른 횟수도 그대로라면 무엇을 볼까",
+            "body": [
+              "그때는 다른 넷을 봅니다. 데이터, 통계, 옛 버전, 체크포인트입니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "배포하지 않았는데 느려졌다면 무엇이 변했을까?",
+              "note": "변한 숫자가 있어야 의심합니다. 이 숫자가 그대로면 그 원인은 뒤로 미룹니다.",
+              "diagram": {
+                "type": "table",
+                "label": "배포 없이 느려지는 네 경우와 달라지는 숫자, 읽을 장",
+                "columns": [
+                  "달라지는 숫자",
+                  "장"
+                ],
+                "rows": [
+                  {
+                    "label": "데이터가 메모리보다 커짐",
+                    "cells": [
+                      "접근은 그대로, 밖에서 가져온 수가 늘어남",
+                      "4·5"
+                    ]
+                  },
+                  {
+                    "label": "통계가 낡음",
+                    "cells": [
+                      "한 쿼리의 접근이 갑자기 뜀",
+                      "6"
+                    ]
+                  },
+                  {
+                    "label": "정리가 밀림",
+                    "cells": [
+                      "같은 결과인데 접근이 서서히 늘어남",
+                      "3"
+                    ]
+                  },
+                  {
+                    "label": "체크포인트가 잦음",
+                    "cells": [
+                      "`num_requested`와 `wal_fpi`",
+                      "9"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "통계가 언제부터의 값인지 봅니다",
+      "blocks": [
+        {
+          "text": "어제 초기화한 서버와 석 달 쌓인 서버의 숫자는 견줄 수 없습니다. `pg_stat_statements`에는 쿼리마다 기록을 시작한 때인 `stats_since`가 있습니다(17부터). 앞의 쿼리는 이 값까지 같은 것만 뺍니다. 전체를 초기화한 때는 `pg_stat_statements_info`의 `stats_reset`에 있습니다."
+        },
+        {
+          "card": {
+            "term": "pg_stat_statements가 잊는 것",
+            "summary": "목록에 없으면 실행하지 않은 것일까",
+            "body": [
+              "담아 두는 쿼리의 수에는 한도가 있습니다. `pg_stat_statements.max`를 넘으면 **가장 적게 실행된** 쿼리의 기록부터 버립니다. 드물게 도는 무거운 배치가 사라질 수 있습니다. 버린 일은 `pg_stat_statements_info`의 `dealloc`에 남습니다.",
+              "다시 들어온 쿼리는 0부터 셉니다. 두 시점의 `stats_since`가 다르면 빼지 않고 새로 센 값을 그대로 봅니다. 16까지는 이 컬럼이 없어, 그사이 초기화되거나 버려졌다면 **차이가 양수여도 틀릴 수 있습니다**. 취소되거나 실패한 실행은 횟수와 시간에 더해지지 않으니 로그를 함께 봅니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "이 숫자를 그대로 믿어도 될까?",
+              "note": "`pg_stat_statements_info`는 줄 하나짜리 뷰입니다.",
+              "diagram": {
+                "type": "table",
+                "label": "누적 값을 읽기 전에 확인할 것과 뜻",
+                "columns": [
+                  "이런 때",
+                  "뜻"
+                ],
+                "rows": [
+                  {
+                    "label": "stats_reset",
+                    "cells": [
+                      "신고보다 뒤",
+                      "그 앞은 모름"
+                    ]
+                  },
+                  {
+                    "label": "stats_since",
+                    "cells": [
+                      "두 시점이 다름",
+                      "새로 센 값"
+                    ]
+                  },
+                  {
+                    "label": "dealloc",
+                    "cells": [
+                      "계속 늘어남",
+                      "빠진 쿼리가 있음"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "myth": {
+            "wrong": "목록 맨 위의 쿼리를 고치면 DB가 빨라진다.",
+            "right": "맨 위는 오래, 자주 쓴 쿼리일 뿐입니다. 느려진 때와 평소의 차이가 큰 쿼리를 먼저 봅니다."
+          }
+        },
+        {
+          "text": "원인이라고 적기 전에 두 가지를 더 맞춰 봅니다. **시각이 맞는지**(외부 프로그램의 호출이 열한 시에 늘었는지)와 **빼면 사라지는지**입니다. 쉬는 시간을 되돌리자 호출 수도 화면의 속도도 돌아왔습니다."
+        }
+      ]
+    },
+    {
+      "title": "디스크는 자리마다 따로 셉니다",
+      "blocks": [
+        {
+          "text": "셋째 신고입니다. ‘DB가 커졌다’는 말만으로는 할 일을 정할 수 없습니다. 테이블, 인덱스, 떼어 저장한 값(TOAST), WAL, 임시 파일은 커지는 까닭도 비우는 방법도 다릅니다."
+        },
+        {
+          "code": {
+            "title": "디스크를 쓰는 자리 나누기",
+            "source": "SET lock_timeout = '2s';\nSET statement_timeout = '30s';\n\n-- 연결한 데이터베이스의 큰 테이블\nSELECT oid::regclass AS name,\n  pg_relation_size(oid) AS table_bytes,\n  pg_indexes_size(oid) AS index_bytes,\n  pg_table_size(oid)\n    - pg_relation_size(oid) AS toast_etc\nFROM pg_class\nWHERE relkind IN ('r', 'm')\nORDER BY pg_total_relation_size(oid) DESC\nLIMIT 10;\n\n-- DB 서버 전체의 WAL과 임시 파일\nSELECT 'WAL' AS place, sum(size) AS bytes\nFROM pg_ls_waldir()\nUNION ALL\nSELECT '임시 파일', coalesce(sum(size), 0)\nFROM pg_tablespace t,\n  pg_ls_tmpdir(t.oid)\nWHERE t.spcname <> 'pg_global';"
+          }
+        },
+        {
+          "text": "`toast_etc`에는 빈 곳의 지도 같은 작은 파일도 들어 있습니다. 첫 쿼리는 **지금 연결한 데이터베이스**만 보므로 나머지는 `pg_database_size`로 봅니다. 뒤의 두 함수에는 `pg_monitor` 권한이 필요합니다."
+        },
+        {
+          "text": "크기를 세는 함수도 테이블마다 약한 락을 얻어, `VACUUM FULL`처럼 테이블을 모두 막는 작업이 돌면 기다립니다. 그래서 **락 하나를 2초 넘게** 기다리거나 문장 하나가 30초를 넘으면 그만두게 했습니다. 크기만 읽으니 그만둬도 됩니다."
+        },
+        {
+          "text": "임시 파일은 파일을 두는 자리인 **테이블스페이스마다** 세어 더합니다. `pg_ls_tmpdir()`에 자리를 적지 않으면 기본 자리만 봅니다. 0이어도 빼지는 않습니다. 쿼리가 끝나면 지워지고, 병렬 쿼리가 함께 쓰는 파일은 세지 못합니다. 찼다 비기를 되풀이했다면 `pg_stat_database`의 `temp_bytes`가 늘었는지 봅니다(7장)."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "디스크를 채운 자리마다 무엇을 해야 할까?",
+            "note": "한 자리를 비우는 방법이 다른 자리에는 해가 될 수 있습니다.",
+            "diagram": {
+              "type": "table",
+              "label": "디스크를 쓰는 자리마다 의심할 것과 읽을 장",
+              "columns": [
+                "의심할 것",
+                "장"
+              ],
+              "rows": [
+                {
+                  "label": "테이블",
+                  "cells": [
+                    "치우지 못한 옛 버전",
+                    "2·3"
+                  ]
+                },
+                {
+                  "label": "인덱스",
+                  "cells": [
+                    "빈자리, 쓰지 않는 인덱스",
+                    "2"
+                  ]
+                },
+                {
+                  "label": "TOAST",
+                  "cells": [
+                    "떼어 저장한 큰 값",
+                    "8"
+                  ]
+                },
+                {
+                  "label": "WAL",
+                  "cells": [
+                    "멈춘 슬롯, 보관 실패",
+                    "10·11"
+                  ]
+                },
+                {
+                  "label": "임시 파일",
+                  "cells": [
+                    "메모리를 넘은 정렬과 해시",
+                    "7"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "몇 시간 간격으로 재 보니 테이블은 그대로이고 **WAL만** 늘고 있었습니다. `pg_stat_archiver`의 `failed_count`는 그대로이고 `last_archived_time`은 방금이라, 보관은 되고 있었습니다(11장)."
+        },
+        {
+          "text": "10장의 쿼리로 슬롯을 보니 `active`가 `f`인 것이 하나 있었습니다. 지난주에 없앤 레플리카의 것입니다. 이 슬롯이 **붙잡은 바이트**가 늘어난 `pg_wal`의 크기와 비슷했습니다. 시험 서버에서도 같은 일이 생기는지 봤습니다."
+        },
+        {
+          "experiment": {
+            "setup": "받아 가는 서버가 없는 슬롯을 하나 두고 WAL을 약 450MB 만들었습니다. `max_wal_size`는 256MB입니다. 체크포인트를 끝낸 뒤 `pg_wal`에 있는 파일의 크기를 더했고, 슬롯을 지우고 체크포인트를 한 번 더 한 뒤 다시 더했습니다.",
+            "output": "때\tpg_wal의 크기\tWAL 파일(16MB)\n멈춘 슬롯이 있을 때\t448MB\t28개\n슬롯을 지운 뒤\t256MB\t16개",
+            "reading": "슬롯이 있는 동안에는 체크포인트를 해도 `max_wal_size`를 넘은 채 남았습니다. 슬롯을 지우자 다음 체크포인트가 필요 없는 파일을 치웠습니다."
+          }
+        },
+        {
+          "text": "운영에서도 그 레플리카가 정말 없는지 확인하고 슬롯을 지웠습니다. 다음 체크포인트 뒤에 `pg_wal`이 줄었고, 남은 공간도 더 줄지 않았습니다."
+        },
+        {
+          "figure": {
+            "kind": "장애 전파도",
+            "answers": "없앤 레플리카가 어떻게 주문 저장까지 멈출까?",
+            "note": "슬롯이 붙잡는 양에 상한을 두거나, 레플리카를 없앨 때 슬롯도 지웁니다.",
+            "diagram": {
+              "type": "flow",
+              "label": "남은 슬롯에서 WAL이 쌓이고 디스크가 차서 저장이 멈추는 전파도",
+              "nodes": [
+                {
+                  "id": "r",
+                  "label": "레플리카를 없앰",
+                  "sub": "슬롯은 남음",
+                  "col": 0,
+                  "row": 0
+                },
+                {
+                  "id": "w",
+                  "label": "WAL을 지우지 못함",
+                  "sub": "받아 갈 서버를 기다림",
+                  "col": 0,
+                  "row": 1,
+                  "tone": "warn"
+                },
+                {
+                  "id": "d",
+                  "label": "디스크가 가득 참",
+                  "col": 0,
+                  "row": 2,
+                  "tone": "bad"
+                },
+                {
+                  "id": "s",
+                  "label": "주문 저장이 멈춤",
+                  "sub": "WAL을 적을 자리가 없음",
+                  "col": 0,
+                  "row": 3,
+                  "tone": "bad"
+                }
+              ],
+              "edges": [
+                {
+                  "id": "r-w",
+                  "from": "r",
+                  "to": "w"
+                },
+                {
+                  "id": "w-d",
+                  "from": "w",
+                  "to": "d",
+                  "label": "며칠"
+                },
+                {
+                  "id": "d-s",
+                  "from": "d",
+                  "to": "s"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "`pg_wal`의 파일은 오래돼 보여도 **직접 지우지 않습니다**. 다시 켤 때나 복구할 때 필요한 기록일 수 있고(9·11장), 하나만 빠져도 서버가 켜지지 않을 수 있습니다. 붙잡은 쪽을 풀면 PostgreSQL이 치웁니다."
+        },
+        {
+          "card": {
+            "term": "RDS에서 디스크를 볼 때",
+            "summary": "서버 안을 못 보면 무엇으로 가를까",
+            "body": [
+              "RDS에서는 CloudWatch 지표로 먼저 가릅니다. `FreeStorageSpace`가 줄 때 `TransactionLogsDiskUsage`가 함께 늘면 WAL입니다. `OldestReplicationSlotLag`는 가장 밀린 슬롯이 붙잡은 양입니다.",
+              "저장 공간은 늘릴 수 있지만, 백업에서 새 DB로 복원해도 **더 작게 만들 수는 없습니다**."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "RDS의 지표는 무엇을 말해 줄까?",
+              "note": "지표 셋은 모두 바이트입니다. 테이블과 인덱스는 앞의 쿼리로 셉니다.",
+              "diagram": {
+                "type": "table",
+                "label": "RDS의 디스크 지표와 뜻",
+                "columns": [
+                  "뜻",
+                  "의심할 것"
+                ],
+                "rows": [
+                  {
+                    "label": "FreeStorageSpace",
+                    "cells": [
+                      "남은 공간",
+                      "줄어드는 속도"
+                    ]
+                  },
+                  {
+                    "label": "TransactionLogsDiskUsage",
+                    "cells": [
+                      "WAL의 크기",
+                      "슬롯, 보관"
+                    ]
+                  },
+                  {
+                    "label": "OldestReplicationSlotLag",
+                    "cells": [
+                      "가장 밀린 슬롯",
+                      "멈춘 레플리카"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "진단이 장애를 키우지 않게 합니다",
+      "blocks": [
+        {
+          "text": "급할 때 치는 명령도 부하입니다. `EXPLAIN`만 쓰면 계획만 세우고 끝나지만 `EXPLAIN ANALYZE`는 **쿼리를 정말 실행합니다**. 10분짜리 조회라면 하나가 더 돕니다."
+        },
+        {
+          "text": "조회라고 다 안전하지는 않습니다. `FOR UPDATE`나 `FOR SHARE`는 행을 잠그고, `nextval()`처럼 값을 바꾸는 함수를 부르기도 합니다. **행을 잠그지 않고, 값을 바꾸지 않고, 부하도 감당할 수 있는 조회만** `statement_timeout`을 두고 운영에서 실행합니다."
+        },
+        {
+          "text": "하나라도 아니거나 확신이 없으면 운영에서 `EXPLAIN`만 씁니다. 실제 행 수가 필요하면 **운영과 같은 크기의 시험 DB**에서 되돌릴 트랜잭션 안에 넣습니다."
+        },
+        {
+          "code": {
+            "title": "시험 DB에서 고치는 문장의 계획 보기",
+            "source": "BEGIN;\nSET LOCAL lock_timeout = '2s';\nSET LOCAL statement_timeout = '30s';\nSET LOCAL\n  idle_in_transaction_session_timeout\n  = '5s';\nEXPLAIN (ANALYZE, BUFFERS)\nUPDATE stock SET quantity = quantity - 1\n WHERE product_id = 42;\nROLLBACK;"
+          }
+        },
+        {
+          "experiment": {
+            "setup": "행 1만 개짜리 테이블에서 모든 행을 고치는 `UPDATE`를 `BEGIN`과 `ROLLBACK` 사이에 `EXPLAIN ANALYZE`로 실행했습니다. 앞뒤로 바뀐 값, 죽은 행의 추정치(`n_dead_tup`), 테이블의 크기를 견줬습니다. `autovacuum`은 껐고, `CREATE TABLE AS`로 만들어 처음부터 빈 페이지가 조금 있습니다.",
+            "output": "\t실행하기 전\t되돌린 뒤\n바뀐 값\t0행\t0행\n죽은 행(추정)\t0행\t10,000행\n테이블\t64장\t107장",
+            "reading": "값은 하나도 바뀌지 않았지만 새 버전 1만 개는 이미 적힌 뒤였습니다. 되돌리면 그 버전이 죽은 행이 됩니다(2장). 진단 한 번이 테이블을 부풀립니다."
+          }
+        },
+        {
+          "text": "락도 남습니다. 앞의 두 제한 시간은 락 하나를 기다리는 시간과 문장 하나의 시간만 끊습니다. 문장이 끝나도 **`ROLLBACK`까지는 고친 행의 락을 쥡니다**. 셋째 제한은 그대로 5초를 쉬면 연결을 끊습니다. 한 번에 보내고 계획은 나중에 읽습니다."
+        },
+        {
+          "card": {
+            "term": "급할 때 조심할 명령",
+            "summary": "고치려다 더 멈추게 하는 것은 무엇일까",
+            "body": [
+              "통계를 만드는 `ANALYZE`는 큰 테이블이면 표본만 읽고, 읽기와 쓰기를 막지 않습니다. `VACUUM`도 대개 막지 않지만, 테이블 끝의 빈 페이지를 잘라낼 때는 잠시 둘 다 막을 수 있습니다. 반대로 `VACUUM FULL`은 끝날 때까지 그 테이블의 읽기까지 막고, 새 파일을 만들 자리도 필요합니다.",
+              "`pg_stat_statements_reset()`으로 통계를 지우면 평소와 견줄 값이 사라집니다. 서버를 다시 시작해도 기다림의 증거가 사라집니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "이 명령은 운영에서 무엇을 막을까?",
+              "note": "`CONCURRENTLY`로 인덱스를 만들어도 테이블을 두 번 훑습니다. 막지 않는 것이지 가벼운 것은 아닙니다.",
+              "diagram": {
+                "type": "table",
+                "label": "진단과 조치에 쓰는 명령이 막는 것과 남기는 것",
+                "columns": [
+                  "읽기와 쓰기",
+                  "조심할 것"
+                ],
+                "rows": [
+                  {
+                    "label": "ANALYZE",
+                    "cells": [
+                      "안 막음",
+                      "디스크 읽기"
+                    ]
+                  },
+                  {
+                    "label": "VACUUM",
+                    "cells": [
+                      "대개 안 막음",
+                      "디스크 읽기"
+                    ]
+                  },
+                  {
+                    "label": "VACUUM FULL",
+                    "cells": [
+                      {
+                        "text": "모두 막음",
+                        "tone": "bad"
+                      },
+                      "새 파일의 자리"
+                    ]
+                  },
+                  {
+                    "label": "CREATE INDEX",
+                    "cells": [
+                      {
+                        "text": "쓰기를 막음",
+                        "tone": "warn"
+                      },
+                      "CONCURRENTLY로"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "팀이 바꾼 것과 다음 진단",
+      "blocks": [
+        {
+          "steps": [
+            {
+              "symptom": "1. 디스크에 여유가 있는지 봅니다",
+              "look": "남은 공간과 줄어드는 속도를 봅니다. 앞의 ‘디스크를 쓰는 자리 나누기’를 간격을 두고 두 번 실행해 늘어나는 자리를 찾습니다.",
+              "judge": "몇 시간 안에 찰 속도면 다른 신고보다 먼저입니다. WAL이면 멈춘 슬롯(10장)과 보관 실패(11장)를 둘 다 보고, 테이블이면 3장, TOAST면 8장, 찼다 비면 7장입니다. 여유가 있으면 2로 갑니다."
+            },
+            {
+              "symptom": "2. 한 화면만 느린지 봅니다",
+              "look": "같은 시각의 다른 화면과 견줍니다. 하나뿐이면 계획을 봅니다. 행을 잠그지 않고, 값을 바꾸지 않고, 부하도 감당할 수 있는 조회만 `statement_timeout`을 두고 `EXPLAIN (ANALYZE, BUFFERS)`로, 아니면 `EXPLAIN`만 씁니다. 읽을 권한이 필요합니다.",
+              "judge": "안쪽 단계부터 예상과 실제, 버린 행, 임시 파일, 접근 횟수의 순서로 봅니다. 여러 화면이 함께 느리면 3으로 갑니다."
+            },
+            {
+              "symptom": "3. 무엇을 기다리는지 봅니다",
+              "look": "‘실행 중인 연결이 기다리는 것 세기’를 몇 초 간격으로 여러 번 실행합니다. `pg_read_all_stats` 권한이 필요합니다.",
+              "judge": "`Lock`이면 막는 연결을 찾습니다. `DataFileRead`나 `AioIoCompletion`이면 입출력이 많은 쿼리를 찾으러 4로, `WalSync`나 `WALWrite`면 9장, `IPC`의 `SyncRep`이면 10장입니다. 대부분 비어 있어도 4로 갑니다. 0줄이면 권한부터 봅니다."
+            },
+            {
+              "symptom": "4. 평소와 달라진 쿼리를 찾습니다",
+              "look": "`pg_stat_statements`의 차이를 평소의 같은 시간과 견줍니다. `pg_read_all_stats` 권한이 필요합니다. 내 쿼리만 나오면 권한부터 봅니다.",
+              "judge": "횟수가 늘었으면 부른 쪽을, 한 번의 접근이 늘었으면 그 쿼리의 계획을 봅니다. 둘 다 그대로인데 시간만 늘었으면 3의 기다림과 서버의 CPU, 디스크를 다시 봅니다."
+            },
+            {
+              "symptom": "5. 원인인지 확인합니다",
+              "look": "원인이 시작된 시각과 느려진 시각을 견줍니다. 한 가지만 고치고 같은 숫자를 다시 봅니다.",
+              "judge": "숫자와 증상이 함께 돌아오면 원인으로 적습니다. 숫자만 돌아오고 여전히 느리면 다른 원인이 남은 것이니 1부터 다시 봅니다."
+            }
+          ]
+        },
+        {
+          "text": "DB를 키우자는 안은 접었습니다. 주문을 옮기는 작업의 끝에 `ANALYZE`를 넣었고(6장), 외부 프로그램에는 바뀐 주문만 묻게 했습니다. 레플리카를 없애는 절차에는 슬롯 확인을 넣고, 슬롯이 붙잡는 양에 상한을 두었습니다(10장)."
+        },
+        {
+          "text": "평소의 값도 계속 저장하기로 했습니다. **느려진 다음에 켜면 견줄 평소가 없기** 때문입니다."
+        },
+        {
+          "text": "진단할 때는 서버의 버전도 적습니다. 18까지는 계획 끝에 `JIT`가 보이기도 합니다. 조건과 식의 계산을 기계어로 만들어 실행하는 기능인데, 만드는 시간이 길면 의심합니다. 19부터는 기본으로 꺼져 있습니다. 이 권에서 다룬 변화를 모았습니다."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "18과 19에서 달라진 것은 몇 장에서 봤을까?",
+            "note": "버전은 처음 들어간 때입니다. RDS에서 쓰는 버전이 이보다 낮으면 앞 장에 적은 그 전의 방법을 씁니다.",
+            "diagram": {
+              "type": "table",
+              "label": "이 권에서 다룬 18과 19의 변화",
+              "columns": [
+                "버전과 장"
+              ],
+              "rows": [
+                {
+                  "label": "`WITHOUT OVERLAPS`",
+                  "cells": [
+                    "18, 1장"
+                  ]
+                },
+                {
+                  "label": "autovacuum 시작 기준의 상한",
+                  "cells": [
+                    "18, 3장"
+                  ]
+                },
+                {
+                  "label": "트랜잭션 ID 경고가 더 일찍",
+                  "cells": [
+                    "19, 3장"
+                  ]
+                },
+                {
+                  "label": "`REPACK (CONCURRENTLY)`",
+                  "cells": [
+                    "19, 3장"
+                  ]
+                },
+                {
+                  "label": "skip scan",
+                  "cells": [
+                    "18, 4장"
+                  ]
+                },
+                {
+                  "label": "`EXPLAIN ANALYZE`에 `Buffers`가 기본",
+                  "cells": [
+                    "18, 4장"
+                  ]
+                },
+                {
+                  "label": "비동기 입출력",
+                  "cells": [
+                    "18, 5장"
+                  ]
+                },
+                {
+                  "label": "조회도 visibility map에 표시",
+                  "cells": [
+                    "19, 5장"
+                  ]
+                },
+                {
+                  "label": "생성 컬럼의 기본이 저장하지 않음",
+                  "cells": [
+                    "18, 8장"
+                  ]
+                },
+                {
+                  "label": "TOAST 기본 압축이 lz4(지원하는 빌드)",
+                  "cells": [
+                    "19, 8장"
+                  ]
+                },
+                {
+                  "label": "`WAIT FOR LSN`",
+                  "cells": [
+                    "19, 10장"
+                  ]
+                },
+                {
+                  "label": "JIT가 기본으로 꺼짐",
+                  "cells": [
+                    "19, 12장"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "13장에서는 주문 1억 건을 두고 조회, 저장, 복구 가운데 어디가 가장 먼저 막히는지 셈해 봅니다."
+        }
+      ]
+    }
+  ],
+  "predict": {
+    "question": "디스크가 90% 찼고 `pg_wal`이 `max_wal_size`의 열 배입니다. 가장 먼저 할 일은?",
+    "options": [
+      {
+        "text": "`pg_wal`에서 오래된 파일을 지운다",
+        "why": "아직 필요한 WAL일 수 있습니다. 하나만 빠져도 서버가 다시 켜지지 않거나 복구가 끊깁니다."
+      },
+      {
+        "text": "멈춘 슬롯과 보관 실패가 있는지 본다",
+        "correct": true,
+        "why": "누가 WAL을 붙잡았는지 알아야 합니다. 붙잡은 쪽을 풀면 PostgreSQL이 필요 없는 파일을 치웁니다."
+      },
+      {
+        "text": "큰 테이블에 `VACUUM FULL`을 한다",
+        "why": "커진 곳은 테이블이 아닙니다. 새 파일을 만들 자리가 더 필요하고 WAL도 늘어 디스크가 더 빨리 찹니다."
+      }
+    ]
+  },
+  "practice": {
+    "question": "서로 다른 신고가 왔습니다. 조건을 읽고 가장 먼저 볼 것을 골라 보세요.",
+    "options": [
+      {
+        "id": "plan",
+        "label": "그 쿼리의 실행 계획"
+      },
+      {
+        "id": "caller",
+        "label": "많이 부르는 쪽"
+      },
+      {
+        "id": "wait",
+        "label": "기다리는 대상"
+      },
+      {
+        "id": "slot",
+        "label": "슬롯과 WAL 보관"
+      }
+    ],
+    "cases": [
+      {
+        "label": "느려진 검색",
+        "conditions": [
+          "상품 검색 하나만 느리고 다른 화면은 평소와 같습니다.",
+          "부른 횟수는 어제와 같습니다.",
+          "한 번의 접근이 200번에서 4만 번이 됐습니다."
+        ],
+        "judge": {
+          "plan": {
+            "fit": "best",
+            "why": "한 번에 읽는 양이 뛰었습니다. 어느 단계가 접근을 늘렸는지, 예상과 실제가 갈렸는지 봅니다."
+          },
+          "caller": {
+            "fit": "poor",
+            "why": "부른 횟수가 그대로입니다. 부르는 쪽을 줄여도 한 번은 여전히 느립니다."
+          },
+          "wait": {
+            "fit": "poor",
+            "why": "접근이 200배로 늘었으니 기다림보다 읽는 양이 먼저 설명해 줍니다."
+          },
+          "slot": {
+            "fit": "poor",
+            "why": "슬롯은 디스크를 채웁니다. 쿼리 하나의 접근을 늘리지는 않습니다."
+          }
+        }
+      },
+      {
+        "label": "바쁜 CPU",
+        "conditions": [
+          "모든 화면이 느리고 CPU를 다 씁니다.",
+          "실행 중인 연결은 대부분 대기 이벤트가 비어 있습니다.",
+          "재고 조회의 호출만 평소의 여덟 배이고 한 번의 접근은 같습니다."
+        ],
+        "judge": {
+          "plan": {
+            "fit": "poor",
+            "why": "한 번의 접근은 그대로입니다. 여덟 배가 된 호출을 먼저 봅니다."
+          },
+          "caller": {
+            "fit": "best",
+            "why": "달라진 것은 횟수뿐입니다. 어느 프로그램이 왜 더 자주 부르는지 찾습니다."
+          },
+          "wait": {
+            "fit": "poor",
+            "why": "보고된 기다림이 거의 없습니다. 락이나 디스크보다 늘어난 호출을 먼저 봅니다."
+          },
+          "slot": {
+            "fit": "poor",
+            "why": "디스크가 찬다는 조건이 없고, 달라진 숫자는 호출입니다."
+          }
+        }
+      },
+      {
+        "label": "멈춘 결제",
+        "conditions": [
+          "결제 저장이 모두 느리고 CPU는 한가합니다.",
+          "부른 횟수와 한 번의 접근은 평소와 같습니다.",
+          "실행 중인 연결의 대부분에 `Lock`이 보입니다."
+        ],
+        "judge": {
+          "plan": {
+            "fit": "poor",
+            "why": "접근은 그대로이고, 대부분이 락을 기다린다는 증거가 더 직접적입니다."
+          },
+          "caller": {
+            "fit": "poor",
+            "why": "부른 횟수도 평소와 같습니다."
+          },
+          "wait": {
+            "fit": "best",
+            "why": "실행 중인 연결 대부분이 락을 기다립니다. 막는 연결을 `pg_blocking_pids`로 찾습니다."
+          },
+          "slot": {
+            "fit": "poor",
+            "why": "남은 슬롯은 락을 걸지 않습니다. 디스크가 찬다는 조건도 없습니다."
+          }
+        }
+      },
+      {
+        "label": "줄어드는 공간",
+        "conditions": [
+          "남은 디스크가 하루에 20GB씩 줄어듭니다.",
+          "테이블, 인덱스, 임시 파일은 어제와 같습니다.",
+          "새로 만드는 WAL은 평소와 같은데 `pg_wal`만 커집니다."
+        ],
+        "judge": {
+          "plan": {
+            "fit": "poor",
+            "why": "계획이 나빠 임시 파일을 썼다면 임시 파일이 늘었을 것입니다."
+          },
+          "caller": {
+            "fit": "poor",
+            "why": "만드는 WAL이 평소와 같으니 쓰기가 늘어난 것이 아닙니다."
+          },
+          "wait": {
+            "fit": "poor",
+            "why": "기다리는 연결은 디스크의 어느 자리가 차는지 알려 주지 않습니다."
+          },
+          "slot": {
+            "fit": "best",
+            "why": "만드는 양은 같은데 쌓이면 치우지 못하는 것입니다. 붙잡은 슬롯이나 실패한 보관을 찾습니다."
+          }
+        }
+      }
+    ],
+    "rule": "한 번의 접근이 늘면 계획, 횟수가 늘면 부른 쪽, 둘 다 그대로면 기다림을 봅니다. 만드는 양은 같은데 WAL이 쌓이면 붙잡은 쪽을 찾습니다."
+  },
+  "explain": {
+    "prompt": "동료가 \"느린 쿼리 목록의 맨 위부터 고치면 되지 않나요?\"라고 묻습니다. 30초 안에 설명해 보세요.",
+    "answer": "그 목록은 쌓인 값이라 평소에도 맨 위였을 수 있습니다. 한 화면만 느리면 그 쿼리의 실행 계획부터 봅니다. 전체가 느리면 먼저 무엇을 기다리는지 봅니다. 기다림이 없으면 느려진 시간과 평소의 같은 시간을 빼서 견줍니다. 한 번의 접근이 늘었으면 계획을, 횟수가 늘었으면 부른 쪽을 찾습니다. 고친 뒤 숫자와 증상이 함께 돌아와야 원인입니다."
+  },
+  "sources": [
+    {
+      "title": "PostgreSQL: 쿼리마다의 누적 통계",
+      "url": "https://www.postgresql.org/docs/19/pgstatstatements.html",
+      "version": "19, 2026-12 확인"
+    },
+    {
+      "title": "PostgreSQL: 대기 이벤트와 누적 통계 뷰",
+      "url": "https://www.postgresql.org/docs/19/monitoring-stats.html",
+      "version": "19, 2026-12 확인"
+    },
+    {
+      "title": "PostgreSQL: EXPLAIN이 쿼리를 실행하는 때",
+      "url": "https://www.postgresql.org/docs/19/sql-explain.html",
+      "version": "19, 2026-12 확인"
+    },
+    {
+      "title": "PostgreSQL: 실행 계획 읽기",
+      "url": "https://www.postgresql.org/docs/19/using-explain.html",
+      "version": "19, 2026-12 확인"
+    },
+    {
+      "title": "PostgreSQL: 느린 쿼리의 계획을 로그에 남기기",
+      "url": "https://www.postgresql.org/docs/19/auto-explain.html",
+      "version": "19, 2026-12 확인"
+    },
+    {
+      "title": "PostgreSQL: 크기와 WAL, 임시 파일을 보는 함수",
+      "url": "https://www.postgresql.org/docs/19/functions-admin.html",
+      "version": "19, 2026-12 확인"
+    },
+    {
+      "title": "PostgreSQL: 통계를 보는 역할의 권한",
+      "url": "https://www.postgresql.org/docs/19/predefined-roles.html",
+      "version": "19, 2026-12 확인"
+    },
+    {
+      "title": "PostgreSQL: 복제 슬롯과 WAL의 상한",
+      "url": "https://www.postgresql.org/docs/19/runtime-config-replication.html",
+      "version": "19, 2026-12 확인"
+    },
+    {
+      "title": "PostgreSQL: 명령마다의 테이블 락",
+      "url": "https://www.postgresql.org/docs/19/explicit-locking.html",
+      "version": "19, 2026-12 확인"
+    },
+    {
+      "title": "PostgreSQL: 제한 시간 설정",
+      "url": "https://www.postgresql.org/docs/19/runtime-config-client.html",
+      "version": "19, 2026-12 확인"
+    },
+    {
+      "title": "PostgreSQL: JIT를 쓰는 때",
+      "url": "https://www.postgresql.org/docs/19/jit-decision.html",
+      "version": "19, 2026-12 확인"
+    },
+    {
+      "title": "PostgreSQL: 19의 변경 사항",
+      "url": "https://www.postgresql.org/docs/19/release-19.html",
+      "version": "19, 2026-12 확인"
+    },
+    {
+      "title": "PostgreSQL: 18의 변경 사항",
+      "url": "https://www.postgresql.org/docs/18/release-18.html",
+      "version": "18, 2026-12 확인"
+    },
+    {
+      "title": "Amazon RDS: CloudWatch 지표",
+      "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-metrics.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Amazon RDS: 저장 공간 늘리기",
+      "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_PIOPS.ModifyingExisting.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Amazon RDS: 복원할 때의 저장 공간",
+      "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_PIT.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "PostgreSQL: 락을 막는 연결을 찾는 함수",
+      "url": "https://www.postgresql.org/docs/19/functions-info.html",
+      "version": "19, 2026-12 확인"
+    },
+    {
+      "title": "PostgreSQL: VACUUM이 빈 페이지를 잘라낼 때의 락",
+      "url": "https://www.postgresql.org/docs/19/sql-vacuum.html",
+      "version": "19, 2026-12 확인"
+    },
+    {
+      "title": "PostgreSQL: 행을 잠그는 SELECT",
+      "url": "https://www.postgresql.org/docs/19/sql-select.html",
+      "version": "19, 2026-12 확인"
+    },
+    {
+      "title": "PostgreSQL: 되돌려지지 않는 시퀀스",
+      "url": "https://www.postgresql.org/docs/19/functions-sequence.html",
+      "version": "19, 2026-12 확인"
+    }
+  ]
+}

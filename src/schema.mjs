@@ -8,17 +8,17 @@ const LIMITS = { symptom: 90, conclusion: 90, note: 170, misconception: 160, tex
 
 export const FITS = ['best', 'ok', 'poor'];
 
-const text = (value, path, max = Infinity) => {
+export const text = (value, path, max = Infinity) => {
   if (typeof value !== 'string' || !value.trim()) return [`${path}: 비어 있음`];
   return value.length > max ? [`${path}: ${value.length}자, 상한 ${max}자`] : [];
 };
 
-const count = (list, path, min, max) => {
+export const count = (list, path, min, max) => {
   const size = Array.isArray(list) ? list.length : 0;
   return size < min || size > max ? [`${path}: ${size}개, ${min}~${max}개여야 함`] : [];
 };
 
-const each = (list, check) => (Array.isArray(list) ? list.flatMap(check) : []);
+export const each = (list, check) => (Array.isArray(list) ? list.flatMap(check) : []);
 
 const flowRefs = (diagram, path) => {
   const ids = new Set(diagram.nodes?.map((n) => n.id));
@@ -201,7 +201,7 @@ const checkAmounts = (chapter) => [
   ...count(blocksOf(chapter, 'experiment'), '실험', 1, 2),
   ...count(blocksOf(chapter, 'steps'), '진단 순서', 1, 1),
   ...count(blocksOf(chapter, 'myth'), '오해', 1, 3),
-  ...count(blocksOf(chapter, 'card'), '개념 카드', 4, 8),
+  ...count(blocksOf(chapter, 'card'), '개념 카드', 2, 8),
   ...count(blocksOf(chapter, 'animation'), '본문의 애니메이션', 0, 0),
 ];
 

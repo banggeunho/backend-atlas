@@ -1,0 +1,1542 @@
+{
+  "number": 5,
+  "title": "상품을 고치지도 않는데 왜 저장이 멈출까",
+  "symptom": "한정 상품에 구매 한도를 넣은 뒤, 그 코드와 상관없는 정기 배송 배치가 주문 항목을 저장하다 멈춥니다.",
+  "situation": {
+    "story": [
+      "한 쇼핑몰이 한정 상품을 회원마다 2개까지만 팔기로 했습니다. 주문 둘이 동시에 와도 한도를 지키려고 3장의 방법을 썼습니다. 주문은 먼저 상품 행을 잠근 다음 이 회원이 산 수를 셉니다. 같은 상품의 주문은 하나씩 지나갑니다.",
+      "한도는 잘 지켜졌습니다. 그런데 그날부터 정기 배송 배치가 자주 멈췄습니다. 배치는 정해진 날마다 회원의 주문을 대신 만드는 프로그램입니다. 한정 상품이 든 주문 항목을 저장하는 `INSERT`에서 움직이지 않았습니다.",
+      "배치의 코드에는 락을 거는 문장도, 상품을 고치는 문장도 없습니다. 정기 배송 주문은 구매 한도에서 빼기로 했으니 한도와도 상관이 없습니다.",
+      "이 장에서는 배치가 무엇을 기다렸는지 찾습니다. 그다음 한도는 그대로 지키면서 배치를 지나가게 하는 방법을 고릅니다."
+    ],
+    "facts": [
+      {
+        "label": "새로 넣은 코드",
+        "value": "상품 행을 잠그고 세기"
+      },
+      {
+        "label": "멈춘 문장",
+        "value": "order_item의 INSERT"
+      },
+      {
+        "label": "배치가 거는 락",
+        "value": "코드에는 없음"
+      },
+      {
+        "label": "두 테이블의 관계",
+        "value": "외래 키로 상품을 가리킴"
+      }
+    ]
+  },
+  "concepts": [
+    {
+      "term": "행 락(row lock)",
+      "is": "행 하나에 거는 락입니다. 보통 트랜잭션이 커밋이나 롤백으로 끝날 때 풀립니다.",
+      "here": "한정 상품의 주문이 상품 행에 겁니다."
+    },
+    {
+      "term": "FOR UPDATE",
+      "is": "`SELECT`로 읽은 행을 잠그는 구문입니다. PostgreSQL의 행 락 네 가지 가운데 가장 셉니다.",
+      "here": "주문이 구매 수를 세기 전에 씁니다."
+    },
+    {
+      "term": "외래 키(foreign key)",
+      "is": "다른 테이블에 실제로 있는 행만 가리키게 하는 DB의 규칙입니다.",
+      "here": "`order_item.product_id`가 `product.id`를 가리킵니다."
+    },
+    {
+      "term": "트랜잭션(transaction)",
+      "is": "여러 작업을 묶어 모두 확정(커밋)하거나 모두 취소(롤백)하게 하는 단위입니다.",
+      "here": "주문도 배치도 저마다 트랜잭션 안에서 저장합니다."
+    }
+  ],
+  "place": [
+    "트랜잭션",
+    "락",
+    "행·테이블"
+  ],
+  "animation": {
+    "type": "sequence",
+    "label": "한정 상품의 주문과 배송 배치가 같은 상품 7번 행에서 만나는 순서",
+    "actors": [
+      {
+        "id": "a",
+        "label": "한정 주문"
+      },
+      {
+        "id": "d",
+        "label": "DB"
+      },
+      {
+        "id": "b",
+        "label": "배송 배치"
+      }
+    ],
+    "states": [
+      {
+        "id": "update",
+        "label": "FOR UPDATE",
+        "captions": [
+          "한정 주문이 상품 7번을 `FOR UPDATE`로 잠급니다. 이제 이 행의 가장 센 락을 쥐고 있습니다.",
+          "배치가 상품 7번이 든 주문 항목을 저장합니다. DB는 상품이 있는지 확인하며 그 행을 약하게 잠그려 합니다.",
+          "두 락은 함께 쥘 수 없습니다. 배치의 `INSERT`는 한정 주문의 트랜잭션이 끝나기를 기다립니다.",
+          "한정 주문이 구매 수를 세고 주문을 저장한 뒤 커밋합니다. 이때 락이 풀립니다.",
+          "배치가 약한 락을 얻고 저장을 마칩니다."
+        ],
+        "events": [
+          {
+            "type": "message",
+            "from": "a",
+            "to": "d",
+            "at": 0.2,
+            "arrive": 0.6,
+            "label": "7번 잠그기",
+            "step": 1,
+            "tone": "normal"
+          },
+          {
+            "type": "mark",
+            "actor": "d",
+            "at": 1,
+            "label": "FOR UPDATE",
+            "step": 1,
+            "tone": "normal"
+          },
+          {
+            "type": "message",
+            "from": "b",
+            "to": "d",
+            "at": 2,
+            "arrive": 2.4,
+            "label": "항목 저장",
+            "step": 2,
+            "tone": "normal"
+          },
+          {
+            "type": "mark",
+            "actor": "d",
+            "at": 2.8,
+            "label": "7번 확인",
+            "step": 2,
+            "tone": "warn"
+          },
+          {
+            "type": "band",
+            "actor": "b",
+            "at": 3.6,
+            "until": 5.9,
+            "label": "한정 주문을 기다림",
+            "step": 3,
+            "tone": "warn"
+          },
+          {
+            "type": "message",
+            "from": "a",
+            "to": "d",
+            "at": 4.1,
+            "arrive": 4.5,
+            "label": "세고 저장",
+            "step": 4,
+            "tone": "normal"
+          },
+          {
+            "type": "message",
+            "from": "a",
+            "to": "d",
+            "at": 4.9,
+            "arrive": 5.3,
+            "label": "커밋",
+            "step": 4,
+            "tone": "normal"
+          },
+          {
+            "type": "message",
+            "from": "d",
+            "to": "b",
+            "at": 6,
+            "arrive": 6.4,
+            "label": "저장됨",
+            "step": 5,
+            "tone": "ok"
+          }
+        ]
+      },
+      {
+        "id": "nokey",
+        "label": "FOR NO KEY UPDATE",
+        "captions": [
+          "한정 주문이 상품 7번을 `FOR NO KEY UPDATE`로 잠급니다. 한 단계 약한 락입니다.",
+          "배치가 같은 상품이 든 주문 항목을 저장합니다. DB는 똑같이 상품 행을 약하게 잠그려 합니다.",
+          "이번에는 두 락을 함께 쥘 수 있습니다. 배치는 기다리지 않고 저장합니다.",
+          "한정 주문은 하던 대로 구매 수를 세고 커밋합니다."
+        ],
+        "events": [
+          {
+            "type": "message",
+            "from": "a",
+            "to": "d",
+            "at": 0.2,
+            "arrive": 0.6,
+            "label": "7번 잠그기",
+            "step": 1,
+            "tone": "normal"
+          },
+          {
+            "type": "mark",
+            "actor": "d",
+            "at": 1,
+            "label": "NO KEY UPDATE",
+            "step": 1,
+            "tone": "normal"
+          },
+          {
+            "type": "message",
+            "from": "b",
+            "to": "d",
+            "at": 2,
+            "arrive": 2.4,
+            "label": "항목 저장",
+            "step": 2,
+            "tone": "normal"
+          },
+          {
+            "type": "mark",
+            "actor": "d",
+            "at": 2.8,
+            "label": "7번 확인",
+            "step": 2,
+            "tone": "ok"
+          },
+          {
+            "type": "message",
+            "from": "d",
+            "to": "b",
+            "at": 3.6,
+            "arrive": 4,
+            "label": "저장됨",
+            "step": 3,
+            "tone": "ok"
+          },
+          {
+            "type": "message",
+            "from": "a",
+            "to": "d",
+            "at": 4.6,
+            "arrive": 5,
+            "label": "세고 저장",
+            "step": 4,
+            "tone": "normal"
+          },
+          {
+            "type": "message",
+            "from": "a",
+            "to": "d",
+            "at": 5.4,
+            "arrive": 5.8,
+            "label": "커밋",
+            "step": 4,
+            "tone": "normal"
+          }
+        ]
+      },
+      {
+        "id": "reverse",
+        "label": "배치가 먼저",
+        "captions": [
+          "이번에는 배치가 먼저 상품 7번이 든 항목을 저장합니다. 상품 행에 약한 락이 남습니다.",
+          "한정 주문이 같은 상품을 `FOR UPDATE`로 잠그려 합니다. 배치의 약한 락과 부딪힙니다.",
+          "한정 주문이 기다립니다. 배치는 다른 상품을 계속 저장하느라 아직 커밋하지 않았습니다.",
+          "배치가 커밋해야 한정 주문이 상품 행을 잠급니다."
+        ],
+        "events": [
+          {
+            "type": "message",
+            "from": "b",
+            "to": "d",
+            "at": 0.2,
+            "arrive": 0.6,
+            "label": "항목 저장",
+            "step": 1,
+            "tone": "normal"
+          },
+          {
+            "type": "mark",
+            "actor": "d",
+            "at": 1,
+            "label": "7번 약한 락",
+            "step": 1,
+            "tone": "normal"
+          },
+          {
+            "type": "message",
+            "from": "a",
+            "to": "d",
+            "at": 2,
+            "arrive": 2.4,
+            "label": "FOR UPDATE",
+            "step": 2,
+            "tone": "warn"
+          },
+          {
+            "type": "band",
+            "actor": "a",
+            "at": 2.8,
+            "until": 5.6,
+            "label": "배치를 기다림",
+            "step": 3,
+            "tone": "warn"
+          },
+          {
+            "type": "message",
+            "from": "b",
+            "to": "d",
+            "at": 3.6,
+            "arrive": 4,
+            "label": "다른 항목 저장",
+            "step": 3,
+            "tone": "normal"
+          },
+          {
+            "type": "message",
+            "from": "b",
+            "to": "d",
+            "at": 4.6,
+            "arrive": 5,
+            "label": "커밋",
+            "step": 4,
+            "tone": "normal"
+          },
+          {
+            "type": "message",
+            "from": "d",
+            "to": "a",
+            "at": 5.7,
+            "arrive": 6.1,
+            "label": "락 얻음",
+            "step": 4,
+            "tone": "ok"
+          }
+        ]
+      }
+    ]
+  },
+  "conclusion": "외래 키가 있는 저장은 가리키는 행을 약하게 잠급니다. 그 행의 키를 바꾸지 않는 코드라면 `FOR NO KEY UPDATE`로 잠급니다.",
+  "predict": {
+    "question": "한 트랜잭션이 상품 7번을 `FOR UPDATE`로 잠갔습니다. 커밋하기 전에 다른 연결이 이 상품으로 보낸 문장 가운데 기다리는 것은 무엇일까요?",
+    "options": [
+      {
+        "text": "상품의 가격을 읽는 보통의 `SELECT`",
+        "why": "보통의 조회는 행 락을 얻지 않습니다. 잠긴 행도 커밋된 값을 바로 읽습니다."
+      },
+      {
+        "text": "상품 7번을 담은 `order_item`의 `INSERT`",
+        "correct": true,
+        "why": "외래 키 때문에 DB가 상품 행을 약하게 잠급니다. `FOR UPDATE`는 이 약한 락과도 부딪힙니다."
+      },
+      {
+        "text": "이미 저장된 항목의 수량을 고치는 `UPDATE`",
+        "why": "가리키는 상품이 그대로면 DB는 상품 행을 다시 확인하지 않습니다."
+      }
+    ]
+  },
+  "sections": [
+    {
+      "title": "저장할 때 DB가 대신 잠급니다",
+      "blocks": [
+        {
+          "text": "한정 상품의 주문이 보내는 SQL입니다. 상품 행을 잠그는 까닭은 상품을 고치기 위해서가 아닙니다. 같은 상품의 주문을 **한 번에 하나씩** 지나가게 하려는 것입니다. 한도에서 뺀 정기 배송 주문은 `is_subscription`으로 가려, 셀 때도 뺍니다."
+        },
+        {
+          "code": {
+            "title": "한정 상품의 주문이 보내는 SQL",
+            "source": "BEGIN;\nSELECT id FROM product\nWHERE id = 7\nFOR UPDATE;\n-- 이 회원이 지금까지 산 수를 센다\nSELECT coalesce(sum(i.quantity), 0)\nFROM order_item i\nJOIN orders o ON o.id = i.order_id\nWHERE o.customer_id = 42\n  AND i.product_id = 7\n  AND o.status <> 'cancelled'\n  AND NOT o.is_subscription;\n-- 앱이 값을 보고 한도 안일 때만 저장한다\nCOMMIT;"
+          }
+        },
+        {
+          "text": "같은 때 배치가 보낸 문장은 하나입니다. 주문 항목 한 줄을 저장합니다. `product`는 어디에도 나오지 않습니다."
+        },
+        {
+          "code": {
+            "title": "배치가 멈춘 문장",
+            "source": "INSERT INTO order_item (id, order_id,\n  product_id, quantity, unit_price)\nVALUES (900101, 1, 7, 1, 12000);"
+          }
+        },
+        {
+          "text": "실마리는 두 테이블의 관계에 있습니다. `order_item.product_id`에는 `product`를 가리키는 외래 키가 걸려 있습니다. DB는 항목을 저장할 때마다 상품 7번이 정말 있는지 확인해야 합니다."
+        },
+        {
+          "text": "있는지 보기만 해서는 모자랍니다. 확인한 바로 뒤에 다른 트랜잭션이 상품을 지우면, 없는 상품을 가리키는 항목이 남습니다. 그래서 DB는 상품 행을 찾으면서 **지우지 못하게 잠급니다**. 배치가 보내지 않은 아래 문장을 DB가 대신 실행한 셈입니다."
+        },
+        {
+          "code": {
+            "title": "저장할 때 DB가 하는 확인",
+            "source": "SELECT 1 FROM product\nWHERE id = 7\nFOR KEY SHARE;"
+          }
+        },
+        {
+          "text": "이 락은 배치의 트랜잭션이 끝날 때까지 남습니다. 그런데 한정 주문이 먼저 같은 행을 `FOR UPDATE`로 잠갔습니다. “이 행을 지울 수도 있다”는 뜻의 락이라, 지우지 말라는 락과는 함께 쥘 수 없습니다. 그래서 배치가 멈췄습니다."
+        },
+        {
+          "text": "외래 키를 없앤 테이블에서 같은 순서로 보내 보니 배치는 기다리지 않았습니다. 다만 외래 키를 없애는 것은 해결책이 아닙니다. 없는 상품을 가리키는 항목을 막을 장치가 사라집니다."
+        },
+        {
+          "figure": {
+            "kind": "트래픽 흐름도",
+            "answers": "배치는 어디에서 한정 주문과 만날까?",
+            "note": "한정 주문은 상품 행으로 바로 가고, 배치는 외래 키를 거쳐 같은 행에 닿습니다.",
+            "diagram": {
+              "type": "flow",
+              "label": "한정 주문과 배송 배치의 문장이 상품 7번 행에 닿는 길",
+              "nodes": [
+                {
+                  "id": "o",
+                  "label": "한정 주문",
+                  "col": 0,
+                  "row": 0
+                },
+                {
+                  "id": "b",
+                  "label": "배송 배치",
+                  "col": 1,
+                  "row": 0
+                },
+                {
+                  "id": "i",
+                  "label": "order_item",
+                  "sub": "항목 저장",
+                  "col": 1,
+                  "row": 1
+                },
+                {
+                  "id": "p",
+                  "label": "product 7번",
+                  "col": 0.5,
+                  "row": 2
+                }
+              ],
+              "edges": [
+                {
+                  "id": "op",
+                  "from": "o",
+                  "to": "p"
+                },
+                {
+                  "id": "bi",
+                  "from": "b",
+                  "to": "i",
+                  "label": "INSERT"
+                },
+                {
+                  "id": "ip",
+                  "from": "i",
+                  "to": "p"
+                }
+              ],
+              "states": [
+                {
+                  "id": "strong",
+                  "label": "FOR UPDATE",
+                  "note": "외래 키의 확인이 상품 행에서 기다립니다. 배치의 저장도 끝나지 않습니다.",
+                  "nodes": {
+                    "p": {
+                      "tone": "warn",
+                      "sub": "FOR UPDATE"
+                    },
+                    "i": {
+                      "tone": "warn"
+                    },
+                    "b": {
+                      "tone": "warn",
+                      "sub": "멈춤"
+                    }
+                  },
+                  "edges": {
+                    "op": {
+                      "label": "잠근다"
+                    },
+                    "ip": {
+                      "label": "확인, 기다림",
+                      "tone": "warn",
+                      "dash": true
+                    }
+                  }
+                },
+                {
+                  "id": "weak",
+                  "label": "FOR NO KEY UPDATE",
+                  "note": "두 락을 함께 쥡니다. 배치의 저장이 바로 끝납니다.",
+                  "nodes": {
+                    "p": {
+                      "tone": "ok",
+                      "sub": "NO KEY UPDATE"
+                    },
+                    "i": {
+                      "tone": "ok"
+                    },
+                    "b": {
+                      "tone": "ok",
+                      "sub": "저장됨"
+                    }
+                  },
+                  "edges": {
+                    "op": {
+                      "label": "잠근다"
+                    },
+                    "ip": {
+                      "label": "확인됨",
+                      "tone": "ok"
+                    }
+                  }
+                },
+                {
+                  "id": "none",
+                  "label": "외래 키 없음",
+                  "note": "상품을 확인하지 않아 만나지 않습니다. 없는 상품도 저장됩니다.",
+                  "nodes": {
+                    "p": {
+                      "sub": "FOR UPDATE"
+                    },
+                    "i": {
+                      "tone": "bad",
+                      "sub": "확인 없이 저장"
+                    },
+                    "b": {
+                      "sub": "저장됨"
+                    }
+                  },
+                  "edges": {
+                    "op": {
+                      "label": "잠근다"
+                    },
+                    "ip": {
+                      "tone": "muted",
+                      "dash": true,
+                      "label": "확인 없음"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "card": {
+            "term": "외래 키가 상품을 확인하는 때",
+            "summary": "항목을 고치거나 지울 때도 상품 행을 잠글까",
+            "body": [
+              "새 항목을 저장하거나 `product_id`를 다른 값으로 바꿀 때만 상품 행을 확인합니다. 수량만 고치거나 항목을 지울 때는 상품 행을 잠그지 않습니다. 가리키는 상품이 새로 생기지 않기 때문입니다.",
+              "같은 방식으로 `order_id`의 외래 키는 주문 행을 잠급니다. 저장하는 행에 외래 키가 여럿이면 가리키는 행마다 약한 락이 하나씩 걸립니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "어떤 문장이 상품 행에서 기다릴까?",
+              "note": "다른 트랜잭션이 상품 7번을 `FOR UPDATE`로 잠근 동안 보냈습니다.",
+              "diagram": {
+                "type": "table",
+                "label": "order_item에 보낸 문장마다 상품 행을 확인하는지와 기다리는지",
+                "columns": [
+                  "상품 확인",
+                  "결과"
+                ],
+                "rows": [
+                  {
+                    "label": "7번 항목 INSERT",
+                    "cells": [
+                      "함",
+                      {
+                        "text": "기다림",
+                        "tone": "warn"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "상품을 7번으로 변경",
+                    "cells": [
+                      "함",
+                      {
+                        "text": "기다림",
+                        "tone": "warn"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "수량만 UPDATE",
+                    "cells": [
+                      "안 함",
+                      {
+                        "text": "지나감",
+                        "tone": "ok"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "항목 DELETE",
+                    "cells": [
+                      "안 함",
+                      {
+                        "text": "지나감",
+                        "tone": "ok"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "8번 항목 INSERT",
+                    "cells": [
+                      "8번만 확인",
+                      {
+                        "text": "지나감",
+                        "tone": "ok"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "행 락에는 세기가 넷 있습니다",
+      "blocks": [
+        {
+          "text": "PostgreSQL의 행 락은 네 가지입니다. 무엇을 하려는지가 세기를 정합니다. `FOR UPDATE`는 **지우거나 키를 바꿀 수 있다**, `FOR NO KEY UPDATE`는 **고치지만 키는 그대로 둔다**는 뜻입니다."
+        },
+        {
+          "text": "나머지 둘은 여럿이 함께 쥐는 락입니다. `FOR SHARE`는 내가 끝날 때까지 이 행을 **고치지 말라**, `FOR KEY SHARE`는 다른 값은 고쳐도 되니 **지우거나 키만 바꾸지 말라**는 뜻입니다. 외래 키의 확인에는 마지막 것이면 충분합니다."
+        },
+        {
+          "text": "어떤 락끼리 함께 쥘 수 있는지는 아래 충돌표가 정합니다. 배치의 저장은 `FOR KEY SHARE` 칸에 해당합니다. 그 칸을 막는 것은 `FOR UPDATE` 하나뿐입니다."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "누가 쥔 락이 누구를 막을까?",
+            "note": "왼쪽은 이미 쥔 락, 위는 다른 트랜잭션이 원하는 락입니다. `FOR UPDATE`를 원하는 쪽은 넷 모두와 부딪혀 열에서 뺐습니다.",
+            "diagram": {
+              "type": "table",
+              "label": "행 락 네 가지의 충돌표",
+              "columns": [
+                "FOR KEY SHARE 원함",
+                "FOR SHARE 원함",
+                "FOR NO KEY UPDATE 원함"
+              ],
+              "rows": [
+                {
+                  "label": "FOR UPDATE",
+                  "cells": [
+                    {
+                      "text": "기다림",
+                      "tone": "warn"
+                    },
+                    {
+                      "text": "기다림",
+                      "tone": "warn"
+                    },
+                    {
+                      "text": "기다림",
+                      "tone": "warn"
+                    }
+                  ]
+                },
+                {
+                  "label": "FOR NO KEY UPDATE",
+                  "cells": [
+                    {
+                      "text": "지나감",
+                      "tone": "ok"
+                    },
+                    {
+                      "text": "기다림",
+                      "tone": "warn"
+                    },
+                    {
+                      "text": "기다림",
+                      "tone": "warn"
+                    }
+                  ]
+                },
+                {
+                  "label": "FOR SHARE",
+                  "cells": [
+                    {
+                      "text": "지나감",
+                      "tone": "ok"
+                    },
+                    {
+                      "text": "지나감",
+                      "tone": "ok"
+                    },
+                    {
+                      "text": "기다림",
+                      "tone": "warn"
+                    }
+                  ]
+                },
+                {
+                  "label": "FOR KEY SHARE",
+                  "cells": [
+                    {
+                      "text": "지나감",
+                      "tone": "ok"
+                    },
+                    {
+                      "text": "지나감",
+                      "tone": "ok"
+                    },
+                    {
+                      "text": "지나감",
+                      "tone": "ok"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "락을 거는 구문이 없어도 `UPDATE`와 `DELETE`는 행 락을 얻습니다. 가격만 고치는 `UPDATE`는 `FOR NO KEY UPDATE`와 같은 세기입니다. 그래서 운영자가 가격을 바꾸는 동안에도 배치는 멈추지 않습니다. `DELETE`와 키를 바꾸는 `UPDATE`는 `FOR UPDATE`와 같은 세기입니다."
+        },
+        {
+          "text": "여기서 키는 기본 키만이 아닙니다. **외래 키가 가리킬 수 있는 유니크 인덱스의 컬럼**이 모두 키입니다. 상품 코드에 유니크 인덱스가 있다면, 상품 코드를 바꾸는 `UPDATE`도 배치를 멈추게 합니다."
+        },
+        {
+          "experiment": {
+            "setup": "한 연결이 상품 7번에 왼쪽 문장을 보내고 커밋하지 않았습니다. 그때 다른 연결이 같은 상품으로 보낸 세 문장이 기다리는지 봤습니다. 상품 코드는 유니크 인덱스가 걸린 컬럼입니다.",
+            "output": "먼저 보낸 문장\t항목 저장\t가격 UPDATE\t보통의 SELECT\nFOR UPDATE\t기다림\t기다림\t지나감\nFOR NO KEY UPDATE\t지나감\t기다림\t지나감\nFOR SHARE\t지나감\t기다림\t지나감\nFOR KEY SHARE\t지나감\t지나감\t지나감\n가격 UPDATE\t지나감\t기다림\t지나감\n상품 코드 UPDATE\t기다림\t기다림\t지나감",
+            "reading": "항목 저장을 막은 것은 `FOR UPDATE`와 상품 코드를 바꾼 `UPDATE`뿐입니다. 기다린 문장은 모두 먼저 보낸 쪽이 커밋하거나 롤백하자 이어졌습니다. 보통의 `SELECT`는 한 번도 기다리지 않았습니다."
+          }
+        },
+        {
+          "myth": {
+            "wrong": "`FOR UPDATE`로 잠그면 다른 요청은 그 행을 읽지도 못한다.",
+            "right": "보통의 `SELECT`는 행 락을 얻지 않아 잠긴 행도 바로 읽습니다. 기다리는 것은 고치거나, 지우거나, 부딪히는 세기로 잠그려는 문장입니다."
+          }
+        },
+        {
+          "myth": {
+            "wrong": "`UPDATE`는 언제나 `FOR UPDATE`와 같은 세기로 행을 잠근다.",
+            "right": "키가 아닌 값만 고치면 `FOR NO KEY UPDATE`와 같은 세기입니다. 먼저 `FOR UPDATE`로 잠그고 고치면, 고치기만 할 때보다 더 많은 문장을 막습니다."
+          }
+        },
+        {
+          "card": {
+            "term": "키로 치는 컬럼",
+            "summary": "유니크 인덱스가 걸리면 모두 키일까",
+            "body": [
+              "실제로 가리키는 외래 키가 있는지는 상관없습니다. 상품 코드를 가리키는 외래 키가 하나도 없어도, 가리킬 수 있는 유니크 인덱스가 있으면 키로 칩니다.",
+              "조건을 붙인 부분 인덱스와 식에 건 인덱스는 외래 키가 가리킬 수 없어 빠집니다. 또 DB는 저장된 값이 실제로 바뀌었는지 봅니다. 실험에서 `SET sku = sku`처럼 있던 값을 그대로 다시 쓰니 항목 저장이 기다리지 않았습니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "어떤 컬럼을 고치면 항목 저장이 멈출까?",
+              "note": "먼저 보낸 `UPDATE`를 커밋하지 않은 채 같은 상품의 항목을 저장했습니다.",
+              "diagram": {
+                "type": "table",
+                "label": "고친 컬럼에 걸린 인덱스와 항목 저장의 결과",
+                "columns": [
+                  "키로 치나",
+                  "항목 저장"
+                ],
+                "rows": [
+                  {
+                    "label": "유니크 인덱스",
+                    "cells": [
+                      "예",
+                      {
+                        "text": "기다림",
+                        "tone": "warn"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "위와 같고 값도 같음",
+                    "cells": [
+                      "안 바뀜",
+                      {
+                        "text": "지나감",
+                        "tone": "ok"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "부분 유니크 인덱스",
+                    "cells": [
+                      "아니요",
+                      {
+                        "text": "지나감",
+                        "tone": "ok"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "식에 건 유니크",
+                    "cells": [
+                      "아니요",
+                      {
+                        "text": "지나감",
+                        "tone": "ok"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "인덱스 없음",
+                    "cells": [
+                      "아니요",
+                      {
+                        "text": "지나감",
+                        "tone": "ok"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "락의 세기만 한 단계 낮춥니다",
+      "blocks": [
+        {
+          "text": "한정 주문은 상품을 지우지도, 번호를 바꾸지도 않습니다. 한 번에 하나씩 지나가기만 하면 됩니다. 충돌표를 보면 `FOR NO KEY UPDATE`끼리는 부딪히므로 주문끼리는 여전히 줄을 섭니다. 배치의 `FOR KEY SHARE`와는 부딪히지 않습니다. **필요한 것만 막는 세기**입니다."
+        },
+        {
+          "text": "배치를 지나가게 해도 되는 까닭은 정기 배송 주문이 한도에 들지 않기 때문입니다. 한도에 들어가는 주문을 만드는 코드라면 **모두** 같은 상품 행을 이 세기로 먼저 잠가야 합니다(3장). 배치의 주문도 한도에 넣기로 하면 배치도 그래야 합니다."
+        },
+        {
+          "text": "팀의 코드는 TypeORM으로 상품을 잠그고 있었습니다. PostgreSQL에서 `pessimistic_write`는 `FOR UPDATE`를 보냅니다. 이 모드만 바꿉니다. `countBought`는 앞의 SQL로 산 수를 세고, `saveOrder`는 주문과 항목을 저장합니다."
+        },
+        {
+          "code": {
+            "title": "잠그는 세기 바꾸기 (TypeORM)",
+            "source": "const buy = (db, order) =>\n  db.transaction(async (m) => {\n    await m.findOneOrFail(Product, {\n      where: { id: order.productId },\n      // 전에는 'pessimistic_write'였다\n      lock: { mode: 'for_no_key_update' },\n    });\n    const bought =\n      await countBought(m, order);\n    if (bought + order.quantity > 2)\n      throw new Error('구매 한도 초과');\n    await saveOrder(m, order);\n  });"
+          }
+        },
+        {
+          "text": "한도를 넘으면 오류를 던져 저장하는 문장까지 가지 않습니다. `transaction`은 오류를 받으면 롤백하고, 그때 상품 행의 락도 풀립니다."
+        },
+        {
+          "text": "막히던 방향은 하나가 아니었습니다. 배치가 먼저 항목을 저장하면 `FOR KEY SHARE`를 커밋할 때까지 쥡니다. 배치가 수천 건을 한 트랜잭션에 넣고 있다면, `FOR UPDATE`를 쓰는 한정 주문은 배치가 **전부 끝날 때까지** 기다립니다. 세기를 낮추면 이쪽도 함께 풀립니다."
+        },
+        {
+          "text": "더 낮추면 안 됩니다. `FOR SHARE`와 `FOR KEY SHARE`는 여럿이 함께 쥐는 락입니다. 주문 둘이 함께 잠그고 함께 세면 둘 다 0개를 봅니다. 배치는 지나가지만 **한도가 깨집니다**."
+        },
+        {
+          "figure": {
+            "kind": "타임라인",
+            "answers": "세기를 낮춰도 한도가 지켜질까?",
+            "note": "한 회원이 2개짜리 주문을 동시에 두 번 보냈습니다. 한도는 2개이고, 격리 수준은 기본값인 READ COMMITTED입니다.",
+            "diagram": {
+              "type": "sequence",
+              "label": "같은 회원의 주문 둘이 상품 행을 잠그고 구매 수를 세는 순서",
+              "actors": [
+                {
+                  "id": "a",
+                  "label": "주문 1"
+                },
+                {
+                  "id": "d",
+                  "label": "DB"
+                },
+                {
+                  "id": "b",
+                  "label": "주문 2"
+                }
+              ],
+              "events": [],
+              "states": [
+                {
+                  "id": "nokey",
+                  "label": "FOR NO KEY UPDATE",
+                  "note": "주문 2는 주문 1이 저장한 2개를 세고 거절합니다.",
+                  "events": [
+                    {
+                      "type": "message",
+                      "from": "a",
+                      "to": "d",
+                      "at": 0.2,
+                      "arrive": 0.6,
+                      "label": "7번 잠그기",
+                      "tone": "normal"
+                    },
+                    {
+                      "type": "message",
+                      "from": "b",
+                      "to": "d",
+                      "at": 1,
+                      "arrive": 1.4,
+                      "label": "7번 잠그기",
+                      "tone": "normal"
+                    },
+                    {
+                      "type": "band",
+                      "actor": "b",
+                      "at": 1.7,
+                      "until": 3.5,
+                      "label": "주문 1을 기다림",
+                      "tone": "warn"
+                    },
+                    {
+                      "type": "message",
+                      "from": "a",
+                      "to": "d",
+                      "at": 2,
+                      "arrive": 2.4,
+                      "label": "0개, 2개 저장",
+                      "tone": "normal"
+                    },
+                    {
+                      "type": "message",
+                      "from": "a",
+                      "to": "d",
+                      "at": 2.8,
+                      "arrive": 3.2,
+                      "label": "커밋",
+                      "tone": "ok"
+                    },
+                    {
+                      "type": "message",
+                      "from": "d",
+                      "to": "b",
+                      "at": 3.6,
+                      "arrive": 4,
+                      "label": "락 얻음",
+                      "tone": "normal"
+                    },
+                    {
+                      "type": "message",
+                      "from": "b",
+                      "to": "d",
+                      "at": 4.4,
+                      "arrive": 4.8,
+                      "label": "세기",
+                      "tone": "normal"
+                    },
+                    {
+                      "type": "message",
+                      "from": "d",
+                      "to": "b",
+                      "at": 5.2,
+                      "arrive": 5.6,
+                      "label": "2개, 거절",
+                      "tone": "ok"
+                    }
+                  ]
+                },
+                {
+                  "id": "share",
+                  "label": "FOR SHARE",
+                  "note": "둘이 함께 잠그고 함께 0개를 셉니다. 4개가 팔립니다.",
+                  "events": [
+                    {
+                      "type": "message",
+                      "from": "a",
+                      "to": "d",
+                      "at": 0.2,
+                      "arrive": 0.6,
+                      "label": "7번 잠그기",
+                      "tone": "normal"
+                    },
+                    {
+                      "type": "message",
+                      "from": "b",
+                      "to": "d",
+                      "at": 1,
+                      "arrive": 1.4,
+                      "label": "7번 잠그기",
+                      "tone": "normal"
+                    },
+                    {
+                      "type": "message",
+                      "from": "d",
+                      "to": "a",
+                      "at": 1.8,
+                      "arrive": 2.2,
+                      "label": "0개",
+                      "tone": "warn"
+                    },
+                    {
+                      "type": "message",
+                      "from": "d",
+                      "to": "b",
+                      "at": 2.6,
+                      "arrive": 3,
+                      "label": "0개",
+                      "tone": "warn"
+                    },
+                    {
+                      "type": "message",
+                      "from": "a",
+                      "to": "d",
+                      "at": 3.4,
+                      "arrive": 3.8,
+                      "label": "2개 저장, 커밋",
+                      "tone": "normal"
+                    },
+                    {
+                      "type": "message",
+                      "from": "b",
+                      "to": "d",
+                      "at": 4.2,
+                      "arrive": 4.6,
+                      "label": "2개 저장, 커밋",
+                      "tone": "bad"
+                    },
+                    {
+                      "type": "mark",
+                      "actor": "d",
+                      "at": 5.1,
+                      "label": "4개 팔림",
+                      "tone": "bad"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "잠근 뒤에 세는 방법은 READ COMMITTED에서 씁니다. 문장마다 그때까지 커밋된 행을 새로 보는 격리 수준입니다. REPEATABLE READ는 기다리기 전의 시점으로 세므로, 락을 얻고도 앞의 주문이 보이지 않습니다. 겹쳐 보내니 `FOR UPDATE`로 잠가도 **4개가 팔렸습니다**(3장)."
+        },
+        {
+          "text": "`FOR UPDATE`가 맞는 때도 있습니다. 잠근 뒤 그 행을 **지우거나 키를 바꿀** 때입니다. 상품을 지우기 전에 `FOR NO KEY UPDATE`로 잠그고 주문 항목이 없는지 확인하면, 그사이 새 항목이 저장될 수 있습니다. 그러면 삭제가 외래 키 오류 `23503`으로 실패합니다."
+        },
+        {
+          "card": {
+            "term": "FOR UPDATE OF",
+            "summary": "조인해서 읽으면 어느 테이블의 행이 잠길까",
+            "body": [
+              "조인한 `SELECT`에 `FOR UPDATE`를 붙이면 **조인한 모든 테이블**의 행을 잠급니다. 항목을 고치려고 상품 이름까지 함께 읽었다면 상품 행도 잠깁니다. `FOR UPDATE OF i`처럼 잠글 테이블의 별칭을 적습니다.",
+              "`LEFT JOIN`에서 짝이 없을 수 있는 쪽은 잠글 행이 없을 수도 있어 `0A000` 오류가 납니다. 이때도 `OF`로 왼쪽 테이블만 고르면 됩니다. ORM이 관계를 함께 읽게 하면 이 조인이 코드에 드러나지 않으니 보낸 SQL을 봅니다."
+            ],
+            "figure": {
+              "kind": "비교",
+              "answers": "조인에서 잠글 테이블을 고르면 무엇이 달라질까?",
+              "note": "`i`는 `order_item`, `p`는 `product`, `m`은 `promotion`의 별칭입니다.",
+              "diagram": {
+                "type": "table",
+                "label": "잠그는 구문마다 잠기는 행과 다른 항목 저장의 결과",
+                "columns": [
+                  "잠기는 행",
+                  "7번 항목 저장"
+                ],
+                "rows": [
+                  {
+                    "label": "JOIN, FOR UPDATE",
+                    "cells": [
+                      "항목과 상품",
+                      {
+                        "text": "기다림",
+                        "tone": "warn"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "JOIN, … OF i",
+                    "cells": [
+                      "항목만",
+                      {
+                        "text": "지나감",
+                        "tone": "ok"
+                      }
+                    ]
+                  },
+                  {
+                    "label": "LEFT JOIN m, 그대로",
+                    "cells": [
+                      {
+                        "text": "0A000",
+                        "tone": "bad"
+                      },
+                      "실행 안 됨"
+                    ]
+                  },
+                  {
+                    "label": "LEFT JOIN m, … OF p",
+                    "cells": [
+                      "상품만",
+                      {
+                        "text": "기다림",
+                        "tone": "warn"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "락은 트랜잭션이 끝나야 풀립니다",
+      "blocks": [
+        {
+          "text": "한정 주문은 상품 행을 잠근 때부터 **커밋할 때까지** 락을 쥡니다. 배치는 외래 키를 확인하다 막힌 때부터 그 락이 풀릴 때까지 기다립니다. 락을 쥔 채 느린 조회나 외부 호출을 하면 기다림도 길어집니다. 잠근 뒤에는 꼭 필요한 일만 하고 커밋합니다."
+        },
+        {
+          "text": "예외가 하나 있습니다. `SAVEPOINT`로 저장점을 둔 뒤 얻은 락은 그 저장점으로 되돌아가면 바로 풀립니다."
+        },
+        {
+          "text": "PostgreSQL은 행 락을 메모리의 목록이 아니라 **그 행에** 적습니다. 행의 머리 부분에 잠근 트랜잭션의 번호를 남깁니다. 그래서 행을 몇 개 잠그든 개수의 한도가 없습니다. 대신 행을 잠그는 `SELECT`도 행을 바꾸는 일이라 디스크에 쓸 것이 생기고, 읽기 전용 트랜잭션에서는 `25006`으로 실패합니다."
+        },
+        {
+          "text": "기다리는 쪽은 행에 적힌 번호를 보고 **그 트랜잭션이 끝나기를** 기다립니다. 그래서 연결마다 지금 하는 일을 보여 주는 `pg_stat_activity`에서, 무엇을 기다리는지 적힌 `wait_event`에는 행 대신 `transactionid`가 나옵니다."
+        },
+        {
+          "text": "막은 상대는 `pg_blocking_pids`로 찾습니다. 기다리는 연결의 번호를 넣으면 그 연결을 막은 연결의 번호를 돌려줍니다. `blocker`가 0이면 연결 없이 남은 **준비된 트랜잭션**이 막은 것이니 `pg_prepared_xacts`에서 찾습니다(16장)."
+        },
+        {
+          "code": {
+            "title": "기다리는 연결과 막은 상대 보기",
+            "source": "SELECT w.pid, w.wait_event, w.query,\n       u.pid AS blocker, b.state,\n       b.xact_start, b.query AS last_query\nFROM pg_stat_activity w\nCROSS JOIN LATERAL\n  unnest(pg_blocking_pids(w.pid)) u(pid)\nLEFT JOIN pg_stat_activity b\n  ON b.pid = u.pid\nWHERE w.wait_event_type = 'Lock';"
+          }
+        },
+        {
+          "text": "같은 행을 여럿이 원하면 줄이 보입니다. 락을 쥔 주문 1을 주문 2가 기다리고, 주문 3은 주문 1이 아니라 **주문 2**를 기다립니다. 기다리는 쪽이 이미 있으면 그 뒤에 줄을 서기 때문입니다. 이때 주문 3의 `wait_event`는 `tuple`입니다. 막은 상대도 기다리는 중이면 그 상대를 막은 쪽으로 한 번 더 따라갑니다."
+        },
+        {
+          "figure": {
+            "kind": "내부 구조도",
+            "answers": "막은 상대를 따라가면 누가 나올까?",
+            "note": "화살표는 `pg_blocking_pids`가 돌려준 상대를 가리킵니다. 모두 상품 7번을 원합니다.",
+            "diagram": {
+              "type": "flow",
+              "label": "한 행의 락을 기다리는 연결들이 서로를 가리키는 모습",
+              "nodes": [
+                {
+                  "id": "h",
+                  "label": "주문 1",
+                  "sub": "FOR UPDATE를 쥠",
+                  "col": 0.5,
+                  "row": 0
+                },
+                {
+                  "id": "x",
+                  "label": "둘째",
+                  "col": 0,
+                  "row": 1
+                },
+                {
+                  "id": "y",
+                  "label": "셋째",
+                  "col": 1,
+                  "row": 1
+                }
+              ],
+              "edges": [
+                {
+                  "id": "xh",
+                  "from": "x",
+                  "to": "h",
+                  "label": "기다림"
+                },
+                {
+                  "id": "yh",
+                  "from": "y",
+                  "to": "h",
+                  "label": "기다림"
+                },
+                {
+                  "id": "yx",
+                  "from": "y",
+                  "to": "x"
+                }
+              ],
+              "states": [
+                {
+                  "id": "orders",
+                  "label": "주문끼리",
+                  "note": "셋째는 줄에서 앞선 둘째를 기다립니다. 원인은 한 번 더 따라가야 나옵니다.",
+                  "nodes": {
+                    "h": {
+                      "tone": "warn"
+                    },
+                    "x": {
+                      "label": "주문 2",
+                      "sub": "transactionid"
+                    },
+                    "y": {
+                      "label": "주문 3",
+                      "sub": "tuple"
+                    }
+                  },
+                  "edges": {
+                    "yh": {
+                      "hidden": true
+                    }
+                  }
+                },
+                {
+                  "id": "items",
+                  "label": "항목 저장끼리",
+                  "note": "KEY SHARE끼리는 부딪히지 않아 모두 주문 1을 바로 가리킵니다.",
+                  "nodes": {
+                    "h": {
+                      "tone": "warn"
+                    },
+                    "x": {
+                      "label": "배치",
+                      "sub": "transactionid"
+                    },
+                    "y": {
+                      "label": "장바구니 주문",
+                      "sub": "transactionid"
+                    }
+                  },
+                  "edges": {
+                    "yx": {
+                      "hidden": true
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "락의 목록인 `pg_locks`에는 잠기기만 한 행이 나오지 않습니다. 하지만 그 행을 기다리는 연결이 생기면, 줄을 서는 데 쓰는 `tuple` 락이 행의 자리와 함께 보입니다. 9장에서는 이것으로 주문이 몰린 행을 찾습니다."
+        },
+        {
+          "text": "여기서 줄은 하나씩 지나간다는 뜻일 뿐, **온 순서를 지킨다는 뜻이 아닙니다**. 모두가 잠그기만 했을 때는 온 순서대로 지나갔습니다. 하지만 저마다 그 행을 고치고 커밋하게 하자 뒤에 온 쪽이 먼저 얻는 일이 있었습니다. 먼저 온 요청이 먼저 처리돼야 한다면 순서를 따로 저장합니다."
+        }
+      ]
+    },
+    {
+      "title": "기다릴 한도는 따로 정합니다",
+      "blocks": [
+        {
+          "text": "세기를 바꿔도 부딪히는 문장은 남습니다. 주문끼리는 여전히 기다립니다. PostgreSQL은 기본 설정에서 락을 **끝없이** 기다립니다. 한도를 두는 방법은 둘이고, 정하는 곳이 다릅니다."
+        },
+        {
+          "code": {
+            "title": "기다리는 한도를 두는 두 방법",
+            "source": "-- 잠그는 문장에: 부딪히면 바로 실패\nSELECT id FROM product\nWHERE id = 7\nFOR NO KEY UPDATE NOWAIT;\n\n-- 트랜잭션에: 락마다 최대 1초\nBEGIN;\nSET LOCAL lock_timeout = '1s';\n-- 이제 저장할 문장을 보낸다"
+          }
+        },
+        {
+          "text": "`NOWAIT`은 잠그는 `SELECT`에 붙입니다. 다른 트랜잭션이 쥔 행 락과 **부딪히면** 기다리지 않고 `55P03`으로 실패합니다. 함께 쥘 수 있는 락이면 그대로 지나갑니다. 화면에 “다른 사람이 편집 중입니다”라고 바로 알릴 때 알맞습니다. 하지만 배치의 `INSERT`에는 붙일 수 없습니다. 잠그는 일을 DB가 대신하기 때문입니다."
+        },
+        {
+          "text": "이런 **보이지 않는 락**까지 묶는 것이 `lock_timeout`입니다. 락 하나를 기다리는 시간의 한도이고, 넘기면 같은 `55P03`으로 실패합니다. 기본값 0은 한도가 없다는 뜻입니다. `SET LOCAL`은 `BEGIN`으로 연 트랜잭션에만 적용되고, 밖에서 보내면 효력이 없습니다. 한도를 둘 문장보다 먼저 보냅니다."
+        },
+        {
+          "text": "한도는 문장 전체가 아니라 **락을 얻으려 할 때마다** 새로 잽니다. 한 `INSERT`가 상품 둘을 차례로 기다리면 저마다 한도까지 기다릴 수 있어, 합치면 한도보다 길어집니다. 문장 전체의 시간을 묶는 다른 제한은 13장에서 견줍니다."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "한도를 어디에 두면 무엇이 끊길까?",
+            "note": "잠긴 행은 다른 트랜잭션이 `FOR UPDATE`로 잠근 행입니다. 막힌 테이블은 `ALTER TABLE`처럼 센 테이블 락이 걸린 테이블입니다. `lock_timeout`은 1초로 두었습니다.",
+            "diagram": {
+              "type": "table",
+              "label": "기본 설정, NOWAIT, lock_timeout이 행 락과 테이블 락을 만났을 때",
+              "columns": [
+                "잠긴 행",
+                "막힌 테이블"
+              ],
+              "rows": [
+                {
+                  "label": "기본 설정",
+                  "cells": [
+                    {
+                      "text": "끝없이 기다림",
+                      "tone": "bad"
+                    },
+                    {
+                      "text": "끝없이 기다림",
+                      "tone": "bad"
+                    }
+                  ]
+                },
+                {
+                  "label": "NOWAIT",
+                  "cells": [
+                    {
+                      "text": "바로 55P03",
+                      "tone": "ok"
+                    },
+                    {
+                      "text": "끝없이 기다림",
+                      "tone": "bad"
+                    }
+                  ]
+                },
+                {
+                  "label": "lock_timeout",
+                  "cells": [
+                    {
+                      "text": "1초 뒤 55P03",
+                      "tone": "ok"
+                    },
+                    {
+                      "text": "1초 뒤 55P03",
+                      "tone": "ok"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "표에서 보듯 `NOWAIT`은 **행 락만** 기다리지 않습니다. 테이블 모양을 바꾸는 작업이 테이블을 막고 있으면 `NOWAIT`을 붙인 문장도 기다립니다. 그래서 둘을 함께 쓰기도 합니다. 테이블 락의 줄은 10장에서 다룹니다."
+        },
+        {
+          "text": "`55P03`을 받은 트랜잭션은 더 쓸 수 없습니다. 이어서 보낸 문장은 `25P02`로 거절되므로 롤백합니다. 배치라면 주문 하나마다 커밋하게 나눠, 실패한 주문만 뒤로 미뤘다가 다시 처리합니다. 수천 건을 한 트랜잭션에 넣으면 락 하나를 못 얻어 전부 취소됩니다."
+        }
+      ]
+    },
+    {
+      "title": "막은 락의 세기까지 확인합니다",
+      "blocks": [
+        {
+          "text": "다시 저장이 멈추면 막은 상대만 찾고 끝내지 않습니다. 그 락이 **꼭 그 세기여야 하는지**까지 봅니다. 먼저 어떤 외래 키가 잠긴 테이블을 가리키는지 확인합니다."
+        },
+        {
+          "code": {
+            "title": "product를 가리키는 외래 키 찾기",
+            "source": "SELECT conrelid::regclass AS from_table,\n       conname,\n       pg_get_constraintdef(oid) AS def\nFROM pg_constraint\nWHERE contype = 'f'\n  AND confrelid = 'product'::regclass;"
+          }
+        },
+        {
+          "steps": [
+            {
+              "symptom": "1. 락을 기다리는지 봅니다",
+              "look": "앞의 ‘기다리는 연결과 막은 상대 보기’를 실행합니다. 다른 사용자의 연결까지 보려면 `pg_read_all_stats` 권한이 필요합니다.",
+              "judge": "멈춘 `INSERT`가 나오면 락을 기다리는 것입니다. 행이 없으면 권한이 있는 계정인지부터 확인합니다. 권한이 있는데도 비어 있으면 조회하는 동안 대기가 풀렸을 수 있습니다. 저장이 여전히 멈춰 있으면 다시 조회합니다."
+            },
+            {
+              "symptom": "2. 맨 앞의 연결까지 갑니다",
+              "look": "`blocker`가 다시 `pid`에도 나오는지 봅니다. 나오면 그 줄의 `blocker`로 넘어갑니다.",
+              "judge": "더는 기다리지 않는 연결이 락을 쥔 쪽입니다. `last_query`는 마지막 문장일 뿐 잠근 문장이 아닐 수 있습니다. `state`가 `idle in transaction`이면 트랜잭션을 열어 둔 채 쉬는 중입니다."
+            },
+            {
+              "symptom": "3. 외래 키를 따라갑니다",
+              "look": "위 조회의 `product` 자리에 막은 쪽이 잠근 테이블을 넣어 실행하고, 멈춘 문장이 저장하는 테이블이 결과에 있는지 봅니다.",
+              "judge": "목록에 있고 막은 쪽이 가리키는 행을 잠갔다면 이 장의 기다림입니다. 목록에 없으면 같은 행을 서로 고치는지, 같은 유니크 값을 저장하는지 봅니다."
+            },
+            {
+              "symptom": "4. 락이 필요한 것보다 센지 봅니다",
+              "look": "멈춘 동안 `SELECT id FROM product WHERE id = 7 FOR KEY SHARE NOWAIT;`를 실행합니다.",
+              "judge": "오류가 `could not obtain lock on row`면 이 행에 `FOR UPDATE`만큼 센 락이 있습니다. 지우거나 키를 바꾸지 않는 코드라면 세기를 낮춥니다. 기다리거나 `lock timeout`으로 끝나면 테이블 락을 확인합니다. 행이 나오면 지금은 막는 락이 없습니다."
+            }
+          ]
+        },
+        {
+          "text": "팀은 한정 주문의 락을 `FOR NO KEY UPDATE`로 바꿨습니다. 상품을 고치지 않고 줄만 세우는 코드였기 때문입니다. 같은 순서로 다시 겹쳐 보내니 배치는 기다리지 않고 저장했습니다. 한 회원의 주문 둘은 여전히 하나씩 지나갔고, 뒤의 주문은 앞의 2개를 세고 거절됐습니다."
+        },
+        {
+          "text": "배치에는 `lock_timeout`도 두었습니다. 누가 다시 센 락을 써도 끝없이 멈추지 않고 그 주문만 뒤로 미룹니다. 그런데 서로가 서로를 기다리면 어떻게 될까요? 앞이 끝나기를 기다려도 끝나지 않는 이 기다림을 6장에서 봅니다."
+        }
+      ]
+    }
+  ],
+  "practice": {
+    "question": "상품 행을 잠그는 네 가지 상황입니다. 조건을 읽고 가장 알맞은 구문을 골라 보세요.",
+    "options": [
+      {
+        "id": "fu",
+        "label": "FOR UPDATE"
+      },
+      {
+        "id": "nk",
+        "label": "FOR NO KEY UPDATE"
+      },
+      {
+        "id": "nw",
+        "label": "FOR NO KEY UPDATE NOWAIT"
+      },
+      {
+        "id": "sh",
+        "label": "FOR SHARE"
+      }
+    ],
+    "cases": [
+      {
+        "label": "선착순 사은품",
+        "conditions": [
+          "사은품을 준 수를 센 뒤 주문을 저장합니다. 상품은 고치지 않습니다.",
+          "같은 상품의 주문은 한 번에 하나씩 지나가야 합니다.",
+          "겹친 주문은 실패하지 않고 차례를 기다려야 합니다.",
+          "이 상품을 외래 키로 가리키는 장바구니 저장은 멈추면 안 됩니다."
+        ],
+        "judge": {
+          "fu": {
+            "fit": "poor",
+            "why": "주문은 하나씩 지나가지만, 외래 키로 이 상품을 가리키는 장바구니 저장까지 멈춥니다."
+          },
+          "nk": {
+            "fit": "best",
+            "why": "같은 락끼리는 기다리고 외래 키의 확인은 지나갑니다. 막아야 할 주문만 막습니다."
+          },
+          "nw": {
+            "fit": "poor",
+            "why": "겹친 주문이 기다리지 않고 바로 실패합니다. 차례를 기다려야 한다는 조건에 어긋납니다."
+          },
+          "sh": {
+            "fit": "poor",
+            "why": "여럿이 함께 쥐는 락이라 겹친 주문이 같은 수를 셉니다. 정한 수보다 많이 줄 수 있습니다."
+          }
+        }
+      },
+      {
+        "label": "상품 삭제",
+        "conditions": [
+          "상품을 가리키는 항목이 없는지 확인한 뒤 상품을 지웁니다.",
+          "확인한 뒤 지울 때까지 새 항목이 저장되면 안 됩니다.",
+          "저장이 잠깐 기다리는 것은 괜찮습니다."
+        ],
+        "judge": {
+          "fu": {
+            "fit": "best",
+            "why": "새 항목의 저장까지 막는 유일한 세기입니다. 확인한 결과가 지울 때까지 그대로입니다. 상품이 지워지면 기다리던 저장은 `23503`으로 끝납니다."
+          },
+          "nk": {
+            "fit": "poor",
+            "why": "외래 키의 확인과 부딪히지 않아, 항목이 없는 것을 본 뒤에도 새 항목이 저장됩니다."
+          },
+          "nw": {
+            "fit": "poor",
+            "why": "세기는 `FOR NO KEY UPDATE`와 같습니다. 새 항목이 그사이 저장됩니다."
+          },
+          "sh": {
+            "fit": "poor",
+            "why": "새 항목의 저장을 막지 못합니다."
+          }
+        }
+      },
+      {
+        "label": "상품 편집 화면",
+        "conditions": [
+          "운영자가 저장을 누르면 상품을 잠그고 검사한 뒤 이름과 가격을 고칩니다.",
+          "다른 저장이 진행 중이면 기다리지 않고 바로 알려야 합니다.",
+          "주문 항목의 저장은 멈추면 안 됩니다."
+        ],
+        "judge": {
+          "fu": {
+            "fit": "poor",
+            "why": "다른 저장을 기다립니다. 항목의 저장도 멈추게 합니다."
+          },
+          "nk": {
+            "fit": "poor",
+            "why": "세기는 맞지만 앞의 저장이 끝날 때까지 화면이 멈춥니다."
+          },
+          "nw": {
+            "fit": "best",
+            "why": "다른 저장이 잠그고 있으면 `55P03`을 바로 받아 진행 중이라고 알릴 수 있습니다. 항목의 저장도 막지 않습니다."
+          },
+          "sh": {
+            "fit": "poor",
+            "why": "두 저장이 함께 잠근 뒤 서로의 `UPDATE`를 막습니다. 바로 알리지도 못합니다."
+          }
+        }
+      },
+      {
+        "label": "가격 고정",
+        "conditions": [
+          "주문을 저장하는 동안 상품의 가격이 바뀌면 안 됩니다.",
+          "이 트랜잭션은 상품을 읽기만 합니다.",
+          "같은 상품의 주문끼리는 기다리지 않아야 합니다."
+        ],
+        "judge": {
+          "fu": {
+            "fit": "poor",
+            "why": "가격은 고정되지만 같은 상품의 주문이 하나씩 지나갑니다."
+          },
+          "nk": {
+            "fit": "poor",
+            "why": "같은 락끼리 부딪혀 주문이 서로를 기다립니다."
+          },
+          "nw": {
+            "fit": "poor",
+            "why": "같은 상품의 주문이 겹치면 하나가 바로 실패합니다."
+          },
+          "sh": {
+            "fit": "best",
+            "why": "주문끼리는 함께 쥐고, 가격을 고치는 `UPDATE`만 기다리게 합니다."
+          }
+        }
+      }
+    ],
+    "rule": "이 행을 지우거나 키를 바꾸나? 같은 일을 하는 요청끼리 하나씩 지나가야 하나, 함께 있어도 되나? 잠겨 있으면 기다리나, 바로 알리나?"
+  },
+  "explain": {
+    "prompt": "락을 거는 코드도 상품을 고치는 코드도 없는 배치가 왜 멈췄고, 한도를 지키면서 어떻게 풀었는지 동료에게 설명해 보세요.",
+    "answer": "`order_item`은 외래 키로 상품을 가리킵니다. 그래서 DB는 항목을 저장할 때 상품이 지워지지 않게 상품 행에 `FOR KEY SHARE`를 겁니다. 한정 주문이 건 `FOR UPDATE`는 가장 센 락이라 이 약한 락과도 부딪히고, 배치는 그 주문의 트랜잭션이 끝날 때까지 기다렸습니다. 한정 주문은 상품을 지우거나 키를 바꾸지 않으므로 `FOR NO KEY UPDATE`면 됩니다. 주문끼리는 여전히 하나씩 지나가고 배치의 저장은 막지 않습니다. 남은 기다림은 `NOWAIT`이나 `lock_timeout`으로 한도를 둡니다."
+  },
+  "sources": [
+    {
+      "title": "PostgreSQL: 행 락의 네 가지 세기와 충돌표",
+      "url": "https://www.postgresql.org/docs/19/explicit-locking.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: SELECT의 잠그는 구문(OF, NOWAIT)",
+      "url": "https://www.postgresql.org/docs/19/sql-select.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: 외래 키",
+      "url": "https://www.postgresql.org/docs/19/ddl-constraints.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: lock_timeout",
+      "url": "https://www.postgresql.org/docs/19/runtime-config-client.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: pg_locks와 행 락이 보이지 않는 까닭",
+      "url": "https://www.postgresql.org/docs/19/view-pg-locks.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: pg_blocking_pids(준비된 트랜잭션은 0)",
+      "url": "https://www.postgresql.org/docs/19/functions-info.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: SET LOCAL",
+      "url": "https://www.postgresql.org/docs/19/sql-set.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: pg_stat_activity와 필요한 권한",
+      "url": "https://www.postgresql.org/docs/19/monitoring-stats.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: pg_constraint",
+      "url": "https://www.postgresql.org/docs/19/catalog-pg-constraint.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL: 오류 코드",
+      "url": "https://www.postgresql.org/docs/19/errcodes-appendix.html",
+      "version": "19, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL 소스: 행 락을 행에 적고 기다리는 방법",
+      "url": "https://github.com/postgres/postgres/blob/REL_19_0/src/backend/access/heap/README.tuplock",
+      "version": "REL_19_0, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL 소스: 외래 키의 확인이 거는 락",
+      "url": "https://github.com/postgres/postgres/blob/REL_19_0/src/backend/utils/adt/ri_triggers.c",
+      "version": "REL_19_0, 2026-12-28 확인"
+    },
+    {
+      "title": "PostgreSQL 소스: 키로 치는 인덱스의 조건",
+      "url": "https://github.com/postgres/postgres/blob/REL_19_0/src/backend/utils/cache/relcache.c",
+      "version": "REL_19_0, 2026-12-28 확인"
+    },
+    {
+      "title": "TypeORM: 락 모드",
+      "url": "https://typeorm.io/docs/working-with-entity-manager/find-options/",
+      "version": "1.1.4, 2026-12-28 확인"
+    }
+  ]
+}

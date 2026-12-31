@@ -1,8 +1,10 @@
 import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fingerprint, stampAssets } from './assets.mjs';
-import { readBooks, readGlossary } from './content.mjs';
-import { drawPage, glossaryPage, indexPage } from './page.mjs';
+import { readBooks, readGlossary, readShelves, readTechniques } from './content.mjs';
+import { indexPage } from './index-page.mjs';
+import { drawPage, glossaryPage } from './page.mjs';
+import { techniquesPage } from './technique-page.mjs';
 
 const OUT = 'dist';
 const books = readBooks('content');
@@ -15,8 +17,9 @@ const writePage = (path, html) => writeFileSync(join(OUT, path), stampAssets(htm
 
 rmSync(OUT, { recursive: true, force: true });
 cpSync('src/client', join(OUT, 'assets'), { recursive: true });
-writePage('index.html', indexPage(books));
+writePage('index.html', indexPage(books, readShelves('content')));
 writePage('glossary.html', glossaryPage(glossary, books));
+writePage('techniques.html', techniquesPage(readTechniques('content'), { glossary, books }));
 for (const book of books) {
   mkdirSync(join(OUT, book.slug), { recursive: true });
   if (book.images.length) cpSync(join('content', book.slug, 'images'), join(OUT, book.slug, 'images'), { recursive: true });
