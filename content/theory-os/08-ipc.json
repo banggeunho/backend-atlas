@@ -1,0 +1,757 @@
+{
+  "number": 8,
+  "title": "메모리가 나뉜 프로세스는 어떻게 값을 주고받을까",
+  "recap": "1장에서 프로세스끼리는 메모리가 나뉘어 있어 서로의 값을 볼 수 없다고 했습니다. 이번에는 그 벽을 넘어 값을 주고받는 방법을 봅니다.",
+  "opening": [
+    "터미널에서 `ls | wc -l`을 입력하면 지금 폴더에 보이는 항목의 수가 나옵니다. 목록을 만든 프로세스와 줄을 센 프로세스는 서로 다릅니다. 메모리가 나뉘어 있는데 목록은 어떻게 건너갔을까요?",
+    "우리 서버도 데이터베이스와 Redis 같은 다른 프로세스와 늘 값을 주고받습니다. 그 길에는 무엇이 있고, 어떻게 고를까요?"
+  ],
+  "sections": [
+    {
+      "title": "함께 쓰거나, 전해 주거나",
+      "key": "프로세스가 값을 나누는 길은 둘입니다. 메모리 한 곳을 함께 쓰거나, 커널을 거쳐 메시지를 전합니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "칠판을 함께 보기, 편지로 전하기",
+            "image": "rooms.webp",
+            "alt": "왼쪽은 칠판 하나에 함께 쓰는 두 사람, 오른쪽은 집배원을 거쳐 편지를 전하는 두 사람",
+            "pairs": [
+              {
+                "seen": "칠판",
+                "means": "공유 메모리"
+              },
+              {
+                "seen": "편지",
+                "means": "메시지"
+              },
+              {
+                "seen": "집배원",
+                "means": "커널"
+              }
+            ],
+            "note": "칠판은 쓰자마자 보이지만 겹쳐 쓸 수 있습니다. 편지는 집배원을 거쳐 가지만, 같은 칠판을 겹쳐 쓸 일은 없습니다."
+          }
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "커널은 언제 끼어들까?",
+            "note": "공유 메모리는 준비할 때만 커널을 거칩니다. 메시지는 보낼 때마다 커널을 거칩니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "왼쪽은 두 프로세스가 공유 메모리를 함께 보고, 오른쪽은 커널을 거쳐 메시지를 전하는 모습",
+              "height": 218,
+              "art": "<text x=\"86\" y=\"18\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">공유 메모리</text><rect x=\"8\" y=\"30\" width=\"68\" height=\"40\" rx=\"6\" class=\"a-ok\"/><text x=\"42\" y=\"55\" font-size=\"13\" text-anchor=\"middle\" class=\"node-label\">A</text><rect x=\"96\" y=\"30\" width=\"68\" height=\"40\" rx=\"6\" class=\"a-normal\"/><text x=\"130\" y=\"55\" font-size=\"13\" text-anchor=\"middle\" class=\"node-label\">B</text><rect x=\"36\" y=\"104\" width=\"100\" height=\"44\" rx=\"6\" class=\"a-warn\"/><text x=\"86\" y=\"131\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">함께 쓰는 곳</text><path d=\"M42 70 L58.8 96.9\" class=\"edge s-normal\"/><path d=\"M62 102 L61.0 93.1 L54.4 97.2 z\" class=\"f-normal\"/><path d=\"M130 70 L113.2 96.9\" class=\"edge s-normal\"/><path d=\"M110 102 L117.6 97.2 L111.0 93.1 z\" class=\"f-normal\"/><rect x=\"8\" y=\"176\" width=\"156\" height=\"32\" rx=\"6\" class=\"a-muted\"/><text x=\"86\" y=\"197\" font-size=\"12\" text-anchor=\"middle\" class=\"node-sub\">커널: 준비만</text><path d=\"M180 10 v200\" class=\"a-line\"/><text x=\"274\" y=\"18\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">메시지 전달</text><rect x=\"196\" y=\"30\" width=\"68\" height=\"40\" rx=\"6\" class=\"a-ok\"/><text x=\"230\" y=\"55\" font-size=\"13\" text-anchor=\"middle\" class=\"node-label\">A</text><rect x=\"284\" y=\"30\" width=\"68\" height=\"40\" rx=\"6\" class=\"a-normal\"/><text x=\"318\" y=\"55\" font-size=\"13\" text-anchor=\"middle\" class=\"node-label\">B</text><rect x=\"196\" y=\"136\" width=\"156\" height=\"72\" rx=\"6\" class=\"a-warn\"/><text x=\"274\" y=\"196\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">커널</text><rect x=\"248\" y=\"146\" width=\"52\" height=\"28\" rx=\"4\" class=\"a-fill\"/><text x=\"274\" y=\"165\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">메시지</text><path d=\"M230 70 v90\" class=\"edge s-normal\"/><path d=\"M230 160 L240.0 160.0\" class=\"edge s-normal\"/><path d=\"M246 160 L237.9 156.1 L237.9 163.9 z\" class=\"f-normal\"/><path d=\"M302 160 h16\" class=\"edge s-ok\"/><path d=\"M318 160 L318.0 78.0\" class=\"edge s-ok\"/><path d=\"M318 72 L314.1 80.1 L321.9 80.1 z\" class=\"f-ok\"/>"
+            }
+          }
+        },
+        {
+          "heading": "두 길을 견주면"
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "무엇이 다를까?",
+            "note": "한 컴퓨터에서 큰 값을 자주 나누면 공유 메모리, 그 밖에는 메시지 전달이 다루기 쉽습니다.",
+            "diagram": {
+              "type": "table",
+              "label": "공유 메모리와 메시지 전달의 비교",
+              "columns": [
+                "공유 메모리",
+                "메시지 전달"
+              ],
+              "rows": [
+                {
+                  "label": "주고받을 때",
+                  "cells": [
+                    {
+                      "text": "커널을 거치지 않음",
+                      "tone": "ok"
+                    },
+                    "매번 커널을 거침"
+                  ]
+                },
+                {
+                  "label": "함께 고칠 때",
+                  "cells": [
+                    {
+                      "text": "락이 필요함",
+                      "tone": "warn"
+                    },
+                    {
+                      "text": "커널이 차례로 전함",
+                      "tone": "ok"
+                    }
+                  ]
+                },
+                {
+                  "label": "다른 컴퓨터와",
+                  "cells": [
+                    {
+                      "text": "어려움",
+                      "tone": "bad"
+                    },
+                    {
+                      "text": "네트워크로 가능",
+                      "tone": "ok"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "example": {
+            "title": "우리 서버와 데이터베이스",
+            "body": [
+              "서버와 데이터베이스는 서로 다른 프로세스입니다. 쿼리를 보내고 결과를 받는 일은 메시지 전달입니다. 그래서 둘을 다른 컴퓨터로 나누어도 같은 방법으로 통합니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "공유 메모리는 빠르지만 직접 지켜야 합니다.",
+        "메시지 전달은 느려도 다루기 쉽고 멀리까지 갑니다."
+      ],
+      "group": "두 가지 길"
+    },
+    {
+      "title": "공유 메모리",
+      "key": "공유 메모리는 커널에 부탁해 두 프로세스의 메모리 일부를 같은 곳으로 이은 것입니다.",
+      "blocks": [
+        {
+          "figure": {
+            "kind": "구성도",
+            "answers": "두 프로세스가 어떻게 같은 곳을 볼까?",
+            "note": "저마다의 메모리에서 한 칸씩을 실제 메모리의 같은 곳에 이어 줍니다. 나머지는 여전히 따로입니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "프로세스 A와 B의 메모리 칸 하나씩이 실제 메모리의 같은 칸으로 이어진 모습",
+              "height": 196,
+              "art": "<text x=\"48\" y=\"18\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">프로세스 A</text><rect x=\"4\" y=\"28\" width=\"88\" height=\"120\" rx=\"6\" class=\"a-fill\"/><rect x=\"12\" y=\"36\" width=\"72\" height=\"28\" rx=\"4\" class=\"a-muted\"/><text x=\"48\" y=\"54\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">코드</text><rect x=\"12\" y=\"70\" width=\"72\" height=\"28\" rx=\"4\" class=\"a-muted\"/><text x=\"48\" y=\"88\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">내 값</text><rect x=\"12\" y=\"104\" width=\"72\" height=\"34\" rx=\"4\" class=\"a-warn\"/><text x=\"48\" y=\"125\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">공유</text><text x=\"312\" y=\"18\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">프로세스 B</text><rect x=\"268\" y=\"28\" width=\"88\" height=\"120\" rx=\"6\" class=\"a-fill\"/><rect x=\"276\" y=\"36\" width=\"72\" height=\"28\" rx=\"4\" class=\"a-muted\"/><text x=\"312\" y=\"54\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">코드</text><rect x=\"276\" y=\"70\" width=\"72\" height=\"28\" rx=\"4\" class=\"a-muted\"/><text x=\"312\" y=\"88\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">내 값</text><rect x=\"276\" y=\"104\" width=\"72\" height=\"34\" rx=\"4\" class=\"a-warn\"/><text x=\"312\" y=\"125\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">공유</text><text x=\"180\" y=\"18\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">실제 메모리</text><rect x=\"140\" y=\"28\" width=\"80\" height=\"120\" rx=\"6\" class=\"a-fill\"/><rect x=\"148\" y=\"104\" width=\"64\" height=\"34\" rx=\"4\" class=\"a-warn\"/><text x=\"180\" y=\"125\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">한 곳</text><path d=\"M86 121 L140.0 121.0\" class=\"edge s-normal\"/><path d=\"M146 121 L137.9 117.1 L137.9 124.9 z\" class=\"f-normal\"/><path d=\"M274 121 L220.0 121.0\" class=\"edge s-normal\"/><path d=\"M214 121 L222.1 124.9 L222.1 117.1 z\" class=\"f-normal\"/><text x=\"180\" y=\"178\" font-size=\"12\" text-anchor=\"middle\" class=\"node-sub\">A가 적으면 B에도 바로 보입니다</text>"
+            }
+          }
+        },
+        {
+          "heading": "얻는 것과 치르는 값"
+        },
+        {
+          "points": [
+            {
+              "term": "빠릅니다",
+              "is": "한 번 이어 두면 보통 메모리처럼 읽고 씁니다. 복사하거나 커널을 부르지 않습니다."
+            },
+            {
+              "term": "틀릴 수 있습니다",
+              "is": "7장에서 본 경쟁 상태가 프로세스 사이에서도 생깁니다. 락이나 세마포어로 지켜야 합니다."
+            }
+          ]
+        },
+        {
+          "example": {
+            "title": "PostgreSQL의 공유 버퍼",
+            "body": [
+              "PostgreSQL은 접속마다 프로세스를 하나씩 둡니다. 이 프로세스들이 디스크에서 읽은 내용을 저마다 들고 있으면 낭비입니다. 그래서 공유 메모리에 한 번만 올려 두고 함께 봅니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "준비할 때만 커널을 거치므로 빠릅니다.",
+        "함께 고친다면 락으로 지켜야 합니다."
+      ]
+    },
+    {
+      "title": "파이프",
+      "key": "파이프는 한쪽에서 쓴 바이트를 다른 쪽에서 쓴 순서대로 읽는, 한 방향 통로입니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "벨트로 상자 보내기",
+            "image": "belt.webp",
+            "alt": "왼쪽 직원이 벨트에 상자를 올리고 오른쪽 직원이 받아 내리는 모습",
+            "pairs": [
+              {
+                "seen": "컨베이어 벨트",
+                "means": "파이프"
+              },
+              {
+                "seen": "왼쪽 직원",
+                "means": "쓰는 프로세스"
+              },
+              {
+                "seen": "오른쪽 직원",
+                "means": "읽는 프로세스"
+              }
+            ],
+            "note": "상자는 한 방향으로만, 올린 순서대로 갑니다."
+          }
+        },
+        {
+          "figure": {
+            "kind": "순서도",
+            "answers": "명령 두 개를 이으면?",
+            "note": "왼쪽의 출력이 화면으로 가지 않고 오른쪽의 입력이 됩니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "ls가 쓴 내용이 커널 안의 파이프를 지나 wc로 들어가는 모습",
+              "height": 118,
+              "art": "<rect x=\"6\" y=\"34\" width=\"76\" height=\"44\" rx=\"6\" class=\"a-ok\"/><text x=\"44\" y=\"55\" font-size=\"13\" text-anchor=\"middle\" class=\"node-label\">ls</text><text x=\"44\" y=\"71\" font-size=\"10.5\" text-anchor=\"middle\" class=\"node-sub\">목록 쓰기</text><path d=\"M82 56 L102.0 56.0\" class=\"edge s-normal\"/><path d=\"M108 56 L99.9 52.1 L99.9 59.9 z\" class=\"f-normal\"/><rect x=\"110\" y=\"30\" width=\"140\" height=\"52\" rx=\"26\" class=\"a-warn\"/><text x=\"180\" y=\"54\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">파이프</text><text x=\"180\" y=\"71\" font-size=\"10.5\" text-anchor=\"middle\" class=\"node-sub\">커널의 버퍼</text><path d=\"M250 56 L270.0 56.0\" class=\"edge s-normal\"/><path d=\"M276 56 L267.9 52.1 L267.9 59.9 z\" class=\"f-normal\"/><rect x=\"278\" y=\"34\" width=\"76\" height=\"44\" rx=\"6\" class=\"a-normal\"/><text x=\"316\" y=\"55\" font-size=\"13\" text-anchor=\"middle\" class=\"node-label\">wc -l</text><text x=\"316\" y=\"71\" font-size=\"10.5\" text-anchor=\"middle\" class=\"node-sub\">줄 세기</text><text x=\"180\" y=\"106\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">터미널에 ls | wc -l 을 입력한 모습</text>"
+            }
+          }
+        },
+        {
+          "heading": "파이프의 성질"
+        },
+        {
+          "points": [
+            {
+              "term": "한 방향",
+              "is": "쓰는 끝과 읽는 끝이 정해져 있습니다. 양쪽으로 말하려면 두 개를 만듭니다."
+            },
+            {
+              "term": "순서대로",
+              "is": "먼저 쓴 바이트가 먼저 나옵니다."
+            },
+            {
+              "term": "경계가 없음",
+              "is": "두 번에 나눠 써도 한 번에 읽힐 수 있습니다. 어디까지가 한 덩어리인지 서로 정해야 합니다."
+            },
+            {
+              "term": "끝을 앎",
+              "is": "쓰는 끝이 모두 닫히고 남은 내용이 없으면, 읽는 쪽이 끝났음을 압니다."
+            }
+          ]
+        },
+        {
+          "card": {
+            "term": "이름 있는 파이프",
+            "summary": "관계없는 프로세스끼리도 씁니다",
+            "body": [
+              "보통의 파이프는 부모가 만들어 자식에게 물려줍니다. 서로 모르는 프로세스가 쓰려면 파일처럼 이름을 붙인 파이프를 만듭니다. 이것을 FIFO라고도 합니다."
+            ]
+          }
+        },
+        {
+          "example": {
+            "title": "로그에서 원하는 줄만 세기",
+            "body": [
+              "`grep /orders access.log | wc -l`이라고 쓰면, 앞의 명령이 `/orders`가 들어간 줄을 찾고 뒤의 명령이 그 수를 셉니다. 중간 결과를 파일로 남기지 않아도 됩니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "파이프는 순서를 지키는 한 방향 통로입니다.",
+        "바이트만 흐르므로 덩어리의 경계는 직접 정합니다."
+      ],
+      "group": "커널이 전해 주는 길"
+    },
+    {
+      "title": "받는 쪽이 느리면",
+      "key": "파이프의 버퍼에는 한도가 있습니다. 가득 차면 쓰는 쪽이, 비면 읽는 쪽이 기다립니다.",
+      "blocks": [
+        {
+          "animation": {
+            "type": "sequence",
+            "label": "파이프가 가득 차서 쓰는 쪽이 기다리고, 읽는 쪽이 비우자 다시 쓰는 순서",
+            "actors": [
+              {
+                "id": "a",
+                "label": "쓰는 쪽"
+              },
+              {
+                "id": "m",
+                "label": "파이프"
+              },
+              {
+                "id": "b",
+                "label": "읽는 쪽"
+              }
+            ],
+            "states": [
+              {
+                "id": "s",
+                "label": "순서",
+                "captions": [
+                  "쓰는 쪽이 파이프에 계속 씁니다.",
+                  "읽는 쪽이 다른 일로 바빠 파이프가 가득 찼습니다.",
+                  "쓰는 쪽이 더 쓰려고 하면 커널이 **대기 상태**로 만듭니다.",
+                  "읽는 쪽이 읽어 자리가 생깁니다.",
+                  "커널이 쓰는 쪽을 깨웁니다. 멈췄던 쓰기를 이어 갑니다."
+                ],
+                "events": [
+                  {
+                    "type": "message",
+                    "from": "a",
+                    "to": "m",
+                    "at": 0.3,
+                    "arrive": 0.7,
+                    "label": "쓰기",
+                    "step": 1,
+                    "tone": "ok"
+                  },
+                  {
+                    "type": "mark",
+                    "actor": "m",
+                    "at": 1.3,
+                    "label": "가득 참",
+                    "step": 2,
+                    "tone": "warn"
+                  },
+                  {
+                    "type": "mark",
+                    "actor": "a",
+                    "at": 2.1,
+                    "label": "기다림",
+                    "step": 3,
+                    "tone": "warn"
+                  },
+                  {
+                    "type": "message",
+                    "from": "m",
+                    "to": "b",
+                    "at": 2.9,
+                    "arrive": 3.3,
+                    "label": "읽기",
+                    "step": 4,
+                    "tone": "normal"
+                  },
+                  {
+                    "type": "message",
+                    "from": "a",
+                    "to": "m",
+                    "at": 4.0,
+                    "arrive": 4.4,
+                    "label": "이어 쓰기",
+                    "step": 5,
+                    "tone": "ok"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "heading": "왜 끝없이 받아 두지 않을까"
+        },
+        {
+          "text": "받는 쪽이 계속 느리면 쌓이는 양도 계속 늘어 메모리가 모자라게 됩니다. 한도를 두면 빠른 쪽이 느린 쪽에 맞춰 멈춥니다. 리눅스에서는 보통 64KiB입니다."
+        },
+        {
+          "example": {
+            "title": "Node.js에서 자식 프로그램이 멈춘 것처럼 보일 때",
+            "body": [
+              "자식이 많은 글을 출력하는데 부모가 읽지 않으면 파이프가 가득 찹니다. 자식은 쓰다가 기다리고, 부모는 자식이 끝나기를 기다립니다. 출력을 읽거나, 쓰지 않을 출력이면 버리도록 정합니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "버퍼가 가득 차면 쓰는 쪽이 멈춥니다.",
+        "프로세스가 멈춰 보이면 출력을 누가 읽는지 살핍니다."
+      ]
+    },
+    {
+      "title": "소켓",
+      "key": "소켓은 두 프로세스를 잇는 통로의 양쪽 끝입니다. 양쪽으로 주고받고, 다른 컴퓨터의 프로세스와도 이을 수 있습니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "전화로 이야기하기",
+            "image": "phone.webp",
+            "alt": "떨어진 두 집의 사람들이 전화선으로 이어져 통화하는 모습",
+            "pairs": [
+              {
+                "seen": "전화기",
+                "means": "소켓"
+              },
+              {
+                "seen": "이어진 전화선",
+                "means": "연결"
+              }
+            ],
+            "note": "한쪽이 걸고 한쪽이 받으면, 둘 다 말하고 들을 수 있습니다."
+          }
+        },
+        {
+          "heading": "상대가 어디에 있느냐로 나뉩니다"
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "파이프와 소켓은 무엇이 다를까?",
+            "note": "파이프는 한 방향으로만, 두 소켓은 양쪽으로 갑니다.",
+            "diagram": {
+              "type": "table",
+              "label": "파이프, 유닉스 도메인 소켓, 네트워크 소켓의 비교",
+              "columns": [
+                "상대",
+                "찾는 법"
+              ],
+              "rows": [
+                {
+                  "label": "파이프",
+                  "cells": [
+                    "같은 컴퓨터",
+                    "부모에게 물려받기"
+                  ]
+                },
+                {
+                  "label": "유닉스 도메인 소켓",
+                  "cells": [
+                    "같은 컴퓨터",
+                    "파일 경로"
+                  ]
+                },
+                {
+                  "label": "네트워크 소켓",
+                  "cells": [
+                    {
+                      "text": "다른 컴퓨터도",
+                      "tone": "ok"
+                    },
+                    "주소와 포트"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "서버는 정한 주소에서 기다리고, 클라이언트가 그 주소로 연결합니다. 연결되면 커널이 양쪽에 버퍼를 두고 바이트를 전합니다. 여기서도 버퍼가 가득 차면 쓰는 쪽이 기다립니다."
+        },
+        {
+          "example": {
+            "title": "같은 서버에 있는 Nginx와 앱",
+            "body": [
+              "둘이 한 컴퓨터에 있으면 `localhost`의 포트로 이을 수도 있고, 유닉스 도메인 소켓 파일로 이을 수도 있습니다. 앱을 다른 컴퓨터로 옮길 때는 주소와 포트를 써야 합니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "소켓은 양쪽으로 주고받습니다.",
+        "네트워크 소켓이면 상대가 어디에 있어도 됩니다."
+      ]
+    },
+    {
+      "title": "신호",
+      "key": "신호는 프로세스에 보내는 짧은 알림입니다(signal). 무슨 일인지를 번호로 알리고, 내용은 거의 싣지 못합니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "호루라기로 알리기",
+            "image": "whistle.webp",
+            "alt": "호루라기를 부는 심판과 달리다가 돌아보는 두 선수",
+            "pairs": [
+              {
+                "seen": "호루라기",
+                "means": "신호"
+              },
+              {
+                "seen": "돌아보는 선수",
+                "means": "받은 프로세스"
+              }
+            ],
+            "note": "멈추라는 뜻은 바로 전해지지만, 긴 이야기는 할 수 없습니다."
+          }
+        },
+        {
+          "heading": "신호로 할 수 있는 일"
+        },
+        {
+          "points": [
+            {
+              "term": "끝내 달라고 하기",
+              "is": "2장에서 본 SIGTERM과 SIGKILL이 신호입니다."
+            },
+            {
+              "term": "키보드로 끝내기",
+              "is": "터미널에서 `Ctrl+C`를 누르면 SIGINT가 갑니다. 따로 처리하지 않으면 프로세스가 끝납니다."
+            },
+            {
+              "term": "일이 생겼다고 알리기",
+              "is": "자식이 끝나면 커널이 부모에게 SIGCHLD를 보냅니다."
+            }
+          ]
+        },
+        {
+          "heading": "값을 나르기에는 알맞지 않습니다"
+        },
+        {
+          "text": "보통의 신호는 쌓이지 않습니다. 처리하기 전에 같은 신호가 여러 번 와도 **한 번으로 합쳐질 수** 있습니다. 그래서 횟수를 세거나 값을 전하는 데 쓰지 않습니다."
+        },
+        {
+          "example": {
+            "title": "설정을 다시 읽게 하기",
+            "body": [
+              "Nginx의 관리 프로세스에 SIGHUP을 보내면 설정 파일을 다시 읽습니다. 신호는 다시 읽으라는 때만 알려 주고, 새 설정의 내용은 파일에 있습니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "신호는 일이 생겼다는 사실만 알립니다.",
+        "내용은 파이프나 소켓, 파일로 전합니다."
+      ]
+    },
+    {
+      "title": "무엇을 고를까",
+      "key": "상대가 어디에 있고 얼마나 많이 주고받는지부터 봅니다.",
+      "blocks": [
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "이럴 때는 무엇이 알맞을까?",
+            "note": "망설여지면 소켓부터 생각해 봅니다. 나중에 컴퓨터를 나누기 쉽습니다.",
+            "diagram": {
+              "type": "table",
+              "label": "상황에 따라 알맞은 통신 방법",
+              "columns": [
+                "알맞은 방법",
+                "까닭"
+              ],
+              "rows": [
+                {
+                  "label": "명령을 이어 쓰기",
+                  "cells": [
+                    "파이프",
+                    "한 방향이면 충분함"
+                  ]
+                },
+                {
+                  "label": "다른 컴퓨터와 통신",
+                  "cells": [
+                    "네트워크 소켓",
+                    "멀리 갈 수 있음"
+                  ]
+                },
+                {
+                  "label": "큰 값을 자주 나누기",
+                  "cells": [
+                    "공유 메모리",
+                    "복사가 없음"
+                  ]
+                },
+                {
+                  "label": "끝내라고 알리기",
+                  "cells": [
+                    "신호",
+                    "내용이 필요 없음"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "heading": "사이에 다른 프로그램을 두기도 합니다"
+        },
+        {
+          "text": "Redis나 Kafka 같은 프로그램에 값을 맡기면, 보내는 쪽과 받는 쪽이 함께 켜져 있지 않아도 됩니다. 이때도 그 프로그램과는 소켓으로 말합니다."
+        },
+        {
+          "example": {
+            "title": "썸네일을 따로 만들기",
+            "body": [
+              "서버는 사진을 받으면 할 일을 Redis에 적어 두고 바로 응답합니다. 다른 프로세스가 할 일을 꺼내 썸네일을 만듭니다. 만드는 쪽이 잠시 꺼져 있어도 할 일은 Redis에 남아 있습니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "가까이에서 크게 나누면 공유 메모리, 멀리 가려면 소켓입니다.",
+        "받는 쪽이 꺼져 있을 수 있으면 사이에 맡길 곳을 둡니다."
+      ],
+      "group": "서버에서는 어떻게 쓰나"
+    }
+  ],
+  "summary": [
+    "**두 가지 길**: 메모리 한 곳을 함께 쓰거나, 커널을 거쳐 메시지를 전합니다. 앞의 것은 빠르고, 뒤의 것은 다루기 쉽습니다.",
+    "**커널이 전해 주는 길**: 파이프는 한 방향, 소켓은 양쪽으로 바이트를 전합니다. 신호는 일이 생겼다는 사실만 알립니다.",
+    "**받는 쪽이 느리면**: 버퍼가 가득 차서 쓰는 쪽이 기다립니다. 이 덕분에 메모리가 끝없이 늘지 않습니다."
+  ],
+  "terms": [
+    {
+      "term": "프로세스 간 통신(IPC)",
+      "is": "메모리가 나뉜 프로세스끼리 값을 주고받는 일"
+    },
+    {
+      "term": "공유 메모리(shared memory)",
+      "is": "두 프로세스의 메모리 일부를 같은 곳으로 이은 것"
+    },
+    {
+      "term": "메시지 전달(message passing)",
+      "is": "커널을 거쳐 값을 보내고 받는 방법"
+    },
+    {
+      "term": "파이프(pipe)",
+      "is": "쓴 순서대로 읽는 한 방향 통로"
+    },
+    {
+      "term": "소켓(socket)",
+      "is": "양쪽으로 주고받는 통로의 끝. 다른 컴퓨터와도 이을 수 있음"
+    },
+    {
+      "term": "유닉스 도메인 소켓(Unix domain socket)",
+      "is": "같은 컴퓨터의 프로세스끼리 쓰는 소켓"
+    },
+    {
+      "term": "신호(signal)",
+      "is": "프로세스에 보내는 짧은 알림"
+    },
+    {
+      "term": "버퍼(buffer)",
+      "is": "받는 쪽이 가져갈 때까지 잠시 담아 두는 곳"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "파이프의 읽는 쪽이 오래 읽지 않으면 쓰는 쪽은 어떻게 될까요?",
+      "options": [
+        {
+          "text": "계속 쓴다",
+          "why": "버퍼의 한도까지만 쓸 수 있습니다."
+        },
+        {
+          "text": "가득 찬 뒤로는 기다린다",
+          "why": "읽는 쪽이 자리를 비우면 다시 씁니다.",
+          "correct": true
+        },
+        {
+          "text": "먼저 쓴 내용을 덮어쓴다",
+          "why": "파이프는 쓴 내용을 순서대로 지킵니다."
+        }
+      ]
+    },
+    {
+      "question": "공유 메모리를 쓸 때 꼭 함께 생각해야 하는 것은?",
+      "options": [
+        {
+          "text": "락 같은 보호 방법",
+          "why": "두 프로세스가 함께 고치면 경쟁 상태가 생깁니다.",
+          "correct": true
+        },
+        {
+          "text": "주소와 포트",
+          "why": "네트워크 소켓에 필요한 것입니다."
+        },
+        {
+          "text": "메시지의 순서",
+          "why": "메시지를 주고받는 방식이 아닙니다."
+        }
+      ]
+    },
+    {
+      "question": "처리한 주문의 수를 다른 프로세스에 신호로 하나씩 알리면?",
+      "options": [
+        {
+          "text": "정확히 셀 수 있다",
+          "why": "보통의 신호는 쌓이지 않습니다."
+        },
+        {
+          "text": "몇 번이 빠질 수 있다",
+          "why": "처리하기 전에 온 같은 신호는 하나로 합쳐질 수 있습니다.",
+          "correct": true
+        },
+        {
+          "text": "받는 프로세스가 늘 끝난다",
+          "why": "어떤 신호인지와 처리 방법에 따라 다릅니다."
+        }
+      ]
+    }
+  ],
+  "interview": [
+    {
+      "question": "프로세스 간 통신에는 어떤 방법이 있나요?",
+      "answer": [
+        "크게 공유 메모리와 메시지 전달로 나뉩니다. 메시지 전달에는 파이프와 소켓이 있고, 일이 생겼다는 사실만 알릴 때는 신호를 씁니다."
+      ]
+    },
+    {
+      "question": "공유 메모리와 메시지 전달의 장단점은 무엇인가요?",
+      "answer": [
+        "공유 메모리는 한 번 준비하면 커널을 거치지 않아 빠르지만, 함께 고칠 때 락 같은 동기화가 필요합니다. 메시지 전달은 매번 커널을 거쳐 더 느리지만, 다루기 쉽고 다른 컴퓨터와도 통신할 수 있습니다."
+      ]
+    },
+    {
+      "question": "파이프와 소켓은 무엇이 다른가요?",
+      "answer": [
+        "파이프는 한 방향이고 같은 컴퓨터 안에서 씁니다. 소켓은 양쪽으로 주고받으며, 네트워크 소켓이면 다른 컴퓨터의 프로세스와도 통신합니다."
+      ]
+    }
+  ],
+  "next": "프로세스, 스레드, 락, 소켓까지 모두 살펴보았습니다. 실제 서버들은 이 가운데 무엇을 골라 많은 요청을 처리할까요?",
+  "related": [
+    {
+      "chapter": "linux/10-signals",
+      "why": "배포할 때마다 요청이 끊기던 서버가 신호를 받아 처리하게 고칩니다."
+    },
+    {
+      "chapter": "node/06-streams",
+      "why": "받는 쪽이 느릴 때 보내는 쪽을 멈추어 메모리를 지킵니다."
+    }
+  ],
+  "readings": [
+    {
+      "title": "Linux: pipe(7)",
+      "url": "https://man7.org/linux/man-pages/man7/pipe.7.html",
+      "why": "파이프의 한도와, 가득 차거나 비었을 때의 동작을 정리한 공식 설명서입니다."
+    },
+    {
+      "title": "Beej's Guide to Interprocess Communication",
+      "url": "https://beej.us/guide/bgipc/",
+      "why": "파이프, 공유 메모리, 소켓을 작은 예제로 하나씩 설명하는 무료 안내서입니다."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Operating System Concepts 강의 노트 3장: Processes",
+      "url": "https://www.cs.uic.edu/~jbell/CourseNotes/OperatingSystems/3_Processes.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Linux: pipe(7)",
+      "url": "https://man7.org/linux/man-pages/man7/pipe.7.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Linux: shm_overview(7)",
+      "url": "https://man7.org/linux/man-pages/man7/shm_overview.7.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Linux: unix(7)",
+      "url": "https://man7.org/linux/man-pages/man7/unix.7.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Linux: signal(7)",
+      "url": "https://man7.org/linux/man-pages/man7/signal.7.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Node.js 문서: Child process",
+      "url": "https://nodejs.org/api/child_process.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "PostgreSQL 문서: How Connections Are Established",
+      "url": "https://www.postgresql.org/docs/current/connect-estab.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "PostgreSQL 문서: Resource Consumption",
+      "url": "https://www.postgresql.org/docs/current/runtime-config-resource.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Nginx 문서: Controlling nginx",
+      "url": "https://nginx.org/en/docs/control.html",
+      "version": "2026-12 확인"
+    }
+  ]
+}
