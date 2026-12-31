@@ -1,0 +1,685 @@
+{
+  "number": 4,
+  "title": "이름만 알고 어떻게 서버를 찾을까",
+  "recap": "3장에서 브라우저와 서버가 주고받는 말을 보았습니다. 그런데 말을 걸려면 서버가 어디 있는지부터 알아야 합니다.",
+  "opening": [
+    "우리는 `shop.example` 같은 이름을 입력합니다. 하지만 패킷에는 이름이 아니라 `192.0.2.10` 같은 IP 주소가 필요합니다.",
+    "전 세계에 이름이 셀 수 없이 많은데, 내 컴퓨터는 어떻게 금방 주소를 알아낼까요?"
+  ],
+  "sections": [
+    {
+      "title": "이름을 주소로 바꾸기",
+      "key": "DNS는 사람이 읽는 이름을 컴퓨터가 쓰는 IP 주소로 바꾸어 주는 시스템입니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "번호 대신 이름으로 전화하기",
+            "image": "contacts.webp",
+            "alt": "휴대폰 연락처에서 한 사람을 눌러 고르는 모습",
+            "pairs": [
+              {
+                "seen": "고른 사람",
+                "means": "도메인 이름"
+              },
+              {
+                "seen": "연락처",
+                "means": "DNS"
+              },
+              {
+                "seen": "저장된 번호",
+                "means": "IP 주소"
+              }
+            ],
+            "note": "번호가 바뀌어도 연락처만 고치면 같은 이름으로 전화합니다."
+          }
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "왜 이름과 주소를 나눌까?",
+            "note": "이름은 그대로 두고 주소만 바꿀 수 있습니다.",
+            "diagram": {
+              "type": "table",
+              "label": "도메인 이름과 IP 주소의 비교",
+              "columns": [
+                "이름",
+                "주소"
+              ],
+              "rows": [
+                {
+                  "label": "예",
+                  "cells": [
+                    "shop.example",
+                    "192.0.2.10"
+                  ]
+                },
+                {
+                  "label": "누가 쓰나",
+                  "cells": [
+                    "사람과 설정",
+                    "패킷과 라우터"
+                  ]
+                },
+                {
+                  "label": "서버를 옮기면",
+                  "cells": [
+                    {
+                      "text": "그대로",
+                      "tone": "ok"
+                    },
+                    {
+                      "text": "바뀜",
+                      "tone": "warn"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "example": {
+            "title": "서버를 새 컴퓨터로 옮길 때",
+            "body": [
+              "손님에게 새 주소를 알릴 필요가 없습니다. 이름이 새 IP 주소를 가리키게 바꾸면, 손님은 늘 쓰던 이름으로 새 서버에 접속합니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "사람은 이름을, 패킷은 IP 주소를 씁니다.",
+        "이름을 쓰면 서버를 옮기기 쉽습니다."
+      ],
+      "group": "왜 필요한가"
+    },
+    {
+      "title": "이름은 나무처럼 나뉩니다",
+      "key": "도메인 이름은 오른쪽에서 왼쪽으로 갈수록 좁아집니다. 갈래마다 맡은 곳이 따로 있습니다.",
+      "blocks": [
+        {
+          "figure": {
+            "kind": "구성도",
+            "answers": "이름은 어떤 차례로 나뉘어 있을까?",
+            "note": "오른쪽 끝이 가장 큰 갈래입니다. 위에서 아래로 맡은 곳이 나뉩니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "맨 위의 루트 아래에 com과 kr, 그 아래에 example.com과 다른 이름이 이어진 나무 모양",
+              "height": 226,
+              "art": "<rect x=\"132.0\" y=\"8\" width=\"96\" height=\"40\" rx=\"6\" class=\"a-warn\"/><text x=\"180\" y=\"26\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">루트</text><text x=\"180\" y=\"41\" font-size=\"10.5\" text-anchor=\"middle\" class=\"node-sub\">맨 위</text><path d=\"M160 48 L105.5 71.6\" class=\"edge s-normal\"/><path d=\"M100 74 L109.0 74.4 L105.9 67.2 z\" class=\"f-normal\"/><path d=\"M200 48 L254.5 71.6\" class=\"edge s-normal\"/><path d=\"M260 74 L254.1 67.2 L251.0 74.4 z\" class=\"f-normal\"/><rect x=\"46.0\" y=\"76\" width=\"96\" height=\"40\" rx=\"6\" class=\"a-normal\"/><text x=\"94\" y=\"94\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">.com</text><text x=\"94\" y=\"109\" font-size=\"10.5\" text-anchor=\"middle\" class=\"node-sub\">최상위 도메인</text><rect x=\"218.0\" y=\"76\" width=\"96\" height=\"40\" rx=\"6\" class=\"a-normal\"/><text x=\"266\" y=\"94\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">.kr</text><text x=\"266\" y=\"109\" font-size=\"10.5\" text-anchor=\"middle\" class=\"node-sub\">최상위 도메인</text><path d=\"M80 116 L60.1 137.6\" class=\"edge s-normal\"/><path d=\"M56 142 L64.4 138.7 L58.6 133.4 z\" class=\"f-normal\"/><path d=\"M108 116 L144.9 138.8\" class=\"edge s-normal\"/><path d=\"M150 142 L145.2 134.4 L141.0 141.1 z\" class=\"f-normal\"/><rect x=\"6.0\" y=\"144\" width=\"96\" height=\"40\" rx=\"6\" class=\"a-ok\"/><text x=\"54\" y=\"162\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">example.com</text><text x=\"54\" y=\"177\" font-size=\"10.5\" text-anchor=\"middle\" class=\"node-sub\">이름의 주인</text><rect x=\"112.0\" y=\"144\" width=\"96\" height=\"40\" rx=\"6\" class=\"a-muted\"/><text x=\"160\" y=\"162\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">다른이름.com</text><text x=\"160\" y=\"177\" font-size=\"10.5\" text-anchor=\"middle\" class=\"node-sub\">다른 주인</text><path d=\"M266 116 L266.0 136.0\" class=\"edge s-normal\"/><path d=\"M266 142 L269.9 133.9 L262.1 133.9 z\" class=\"f-normal\"/><rect x=\"218.0\" y=\"144\" width=\"96\" height=\"40\" rx=\"6\" class=\"a-muted\"/><text x=\"266\" y=\"162\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">다른이름.kr</text><text x=\"266\" y=\"177\" font-size=\"10.5\" text-anchor=\"middle\" class=\"node-sub\">다른 주인</text><text x=\"54\" y=\"212\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">www, api, shop …</text>"
+            }
+          }
+        },
+        {
+          "heading": "왜 한곳에 모으지 않을까"
+        },
+        {
+          "points": [
+            {
+              "term": "너무 많습니다",
+              "is": "전 세계의 이름을 한곳에서 답하면 견디지 못합니다."
+            },
+            {
+              "term": "자주 바뀝니다",
+              "is": "이름의 주인이 자기 것을 직접 고칠 수 있어야 합니다."
+            },
+            {
+              "term": "멈추면 안 됩니다",
+              "is": "나눠 맡고 여러 대로 답하면 하나가 멈춰도 버팁니다."
+            }
+          ]
+        },
+        {
+          "text": "위쪽은 답을 모두 알지 않습니다. 그 아래를 누가 맡고 있는지만 알려 줍니다. 이렇게 맡긴 것을 **위임**이라고 합니다. 이름의 진짜 답을 가진 서버는 **권한 있는 네임 서버**라고 합니다."
+        },
+        {
+          "example": {
+            "title": "도메인을 샀는데 접속이 안 될 때",
+            "body": [
+              "이름을 산 곳에 어느 네임 서버가 답하는지 적어야 위임이 됩니다. 이 설정이 빠지면, 네임 서버에 주소를 잘 적어 두어도 아무도 찾아오지 않습니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "이름은 루트, 최상위 도메인, 그 아래로 나뉩니다.",
+        "위에서는 누가 맡는지만 알려 줍니다."
+      ],
+      "group": "어떻게 찾나"
+    },
+    {
+      "title": "리졸버가 대신 물어봅니다",
+      "key": "리졸버는 우리 대신 여러 네임 서버에 차례로 물어 답을 찾아 주는 서버입니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "길을 물어 물어 찾아가기",
+            "image": "signpost.webp",
+            "alt": "배낭을 멘 여행자가 길에 늘어선 안내원들에게 차례로 묻고, 마지막 안내원이 집을 가리키는 모습",
+            "pairs": [
+              {
+                "seen": "여행자",
+                "means": "리졸버"
+              },
+              {
+                "seen": "앞의 안내원들",
+                "means": "루트와 .com의 네임 서버"
+              },
+              {
+                "seen": "마지막 안내원",
+                "means": "답을 가진 네임 서버"
+              },
+              {
+                "seen": "작은 집",
+                "means": "찾던 주소"
+              }
+            ],
+            "note": "앞의 안내원은 집을 모르지만, 누가 아는지는 압니다."
+          }
+        },
+        {
+          "animation": {
+            "type": "sequence",
+            "label": "리졸버가 루트, com, example.com의 네임 서버에 차례로 물어 주소를 찾는 순서",
+            "actors": [
+              {
+                "id": "a",
+                "label": "내 컴퓨터"
+              },
+              {
+                "id": "r",
+                "label": "리졸버"
+              },
+              {
+                "id": "n",
+                "label": "네임 서버들"
+              }
+            ],
+            "states": [
+              {
+                "id": "s",
+                "label": "순서",
+                "captions": [
+                  "내 컴퓨터가 리졸버에 www.example.com의 주소를 묻습니다. 여기서 기다립니다.",
+                  "리졸버가 루트에 묻습니다. 루트는 .com을 맡은 곳을 알려 줍니다.",
+                  ".com에 묻습니다. example.com을 맡은 곳을 알려 줍니다.",
+                  "example.com의 네임 서버에 물어 드디어 주소를 받습니다.",
+                  "리졸버가 주소를 내 컴퓨터에 알려 주고, 다음을 위해 저장합니다."
+                ],
+                "events": [
+                  {
+                    "type": "message",
+                    "from": "a",
+                    "to": "r",
+                    "at": 0.2,
+                    "arrive": 0.6,
+                    "label": "www의 주소는?",
+                    "step": 1,
+                    "tone": "normal"
+                  },
+                  {
+                    "type": "message",
+                    "from": "r",
+                    "to": "n",
+                    "at": 0.9,
+                    "arrive": 1.3,
+                    "label": "루트에 묻기",
+                    "step": 2,
+                    "tone": "normal"
+                  },
+                  {
+                    "type": "message",
+                    "from": "n",
+                    "to": "r",
+                    "at": 1.5,
+                    "arrive": 1.9,
+                    "label": ".com은 저기",
+                    "step": 2,
+                    "tone": "warn"
+                  },
+                  {
+                    "type": "message",
+                    "from": "r",
+                    "to": "n",
+                    "at": 2.2,
+                    "arrive": 2.6,
+                    "label": ".com에 묻기",
+                    "step": 3,
+                    "tone": "normal"
+                  },
+                  {
+                    "type": "message",
+                    "from": "n",
+                    "to": "r",
+                    "at": 2.8,
+                    "arrive": 3.2,
+                    "label": "example은 저기",
+                    "step": 3,
+                    "tone": "warn"
+                  },
+                  {
+                    "type": "message",
+                    "from": "r",
+                    "to": "n",
+                    "at": 3.5,
+                    "arrive": 3.9,
+                    "label": "example에 묻기",
+                    "step": 4,
+                    "tone": "normal"
+                  },
+                  {
+                    "type": "message",
+                    "from": "n",
+                    "to": "r",
+                    "at": 4.1,
+                    "arrive": 4.5,
+                    "label": "192.0.2.10",
+                    "step": 4,
+                    "tone": "ok"
+                  },
+                  {
+                    "type": "message",
+                    "from": "r",
+                    "to": "a",
+                    "at": 4.9,
+                    "arrive": 5.3,
+                    "label": "192.0.2.10",
+                    "step": 5,
+                    "tone": "ok"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "text": "아무것도 저장하지 않은 때의 순서입니다. .com을 맡은 곳을 이미 알면 루트에는 묻지 않습니다."
+        },
+        {
+          "text": "리졸버는 보통 통신사나 회사가 운영하고, 누구나 쓰게 열어 둔 것도 있습니다. 휴대폰이 와이파이에 접속하면 어느 리졸버를 쓸지 함께 받습니다."
+        },
+        {
+          "example": {
+            "title": "이름을 못 찾는다는 오류",
+            "body": [
+              "`getaddrinfo ENOTFOUND`는 이름의 주소를 찾지 못했다는 뜻입니다. 아직 서버에 접속해 보지도 않은 때이므로, 서버보다 이름의 철자와 DNS 설정을 먼저 살핍니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "내 컴퓨터는 리졸버에 한 번만 묻습니다.",
+        "리졸버가 위에서 아래로 차례로 찾아갑니다."
+      ]
+    },
+    {
+      "title": "무엇을 적어 두나: 레코드",
+      "key": "네임 서버에는 이름마다 레코드가 있습니다. 레코드의 종류에 따라 답이 다릅니다.",
+      "blocks": [
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "어떤 레코드를 쓸까?",
+            "note": "같은 이름에 A 레코드를 여러 개 두어 접속을 나누기도 합니다.",
+            "diagram": {
+              "type": "table",
+              "label": "자주 쓰는 DNS 레코드의 종류와 쓰임",
+              "columns": [
+                "알려 주는 것",
+                "쓰는 때"
+              ],
+              "rows": [
+                {
+                  "label": "A",
+                  "cells": [
+                    "IPv4 주소",
+                    "서버를 가리킬 때"
+                  ]
+                },
+                {
+                  "label": "AAAA",
+                  "cells": [
+                    "IPv6 주소",
+                    "IPv6로도 받을 때"
+                  ]
+                },
+                {
+                  "label": "CNAME",
+                  "cells": [
+                    "다른 이름",
+                    "남의 서비스를 가리킬 때"
+                  ]
+                },
+                {
+                  "label": "MX",
+                  "cells": [
+                    "메일을 받을 곳",
+                    "메일을 쓸 때"
+                  ]
+                },
+                {
+                  "label": "TXT",
+                  "cells": [
+                    "자유로운 글",
+                    "주인임을 증명할 때"
+                  ]
+                },
+                {
+                  "label": "NS",
+                  "cells": [
+                    "맡은 네임 서버",
+                    "위임할 때"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "heading": "CNAME은 별명입니다"
+        },
+        {
+          "text": "CNAME이 나오면 리졸버는 그 이름의 주소를 다시 찾습니다. 별명을 둔 이름에는 원칙적으로 다른 레코드를 함께 둘 수 없습니다. 그래서 `example.com`처럼 NS 레코드가 꼭 있어야 하는 이름에는 CNAME을 두지 못합니다."
+        },
+        {
+          "example": {
+            "title": "클라우드의 로드 밸런서에 이름 붙이기",
+            "body": [
+              "로드 밸런서의 IP 주소는 바뀔 수 있습니다. 그래서 주소 대신 클라우드가 준 이름을 CNAME으로 가리킵니다. 주소가 바뀌어도 우리가 고칠 것은 없습니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "A는 주소, CNAME은 별명입니다.",
+        "주소가 바뀔 수 있으면 이름을 가리킵니다."
+      ],
+      "group": "답은 어떻게 다루나"
+    },
+    {
+      "title": "TTL: 답을 얼마나 믿을까",
+      "key": "리졸버는 받은 답을 TTL로 정한 시간 동안 저장해 두고 다시 씁니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "모래시계 옆의 쪽지",
+            "image": "note.webp",
+            "alt": "모래시계가 흐르는 옆에 쪽지를 붙이는 사람과 바닥의 구겨진 옛 쪽지",
+            "pairs": [
+              {
+                "seen": "새로 붙인 쪽지",
+                "means": "저장한 답"
+              },
+              {
+                "seen": "모래시계",
+                "means": "TTL"
+              },
+              {
+                "seen": "구겨진 쪽지",
+                "means": "기간이 지난 답"
+              }
+            ],
+            "note": "모래가 다 떨어지면 쪽지를 버리고 다시 물어봅니다."
+          }
+        },
+        {
+          "figure": {
+            "kind": "타임라인",
+            "answers": "주소를 바꾸면 언제부터 새 주소로 갈까?",
+            "note": "TTL이 300초인 이름을, 리졸버가 저장한 지 100초 뒤에 바꾼 예입니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "0초에 저장한 옛 주소를 300초까지 쓰고 100초에 바꾼 새 주소는 300초부터 쓰는 시간표",
+              "height": 118,
+              "art": "<rect x=\"30.0\" y=\"30\" width=\"150\" height=\"34\" rx=\"3\" class=\"a-warn\"/><text x=\"131.5\" y=\"52\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">옛 주소</text><rect x=\"180.0\" y=\"30\" width=\"150\" height=\"34\" rx=\"3\" class=\"a-ok\"/><text x=\"255.0\" y=\"52\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">새 주소</text><path d=\"M80.0 20 V74\" class=\"edge s-bad\"/><text x=\"80.0\" y=\"14\" font-size=\"11\" text-anchor=\"middle\" class=\"t-bad\">주소를 바꿈</text><text x=\"30.0\" y=\"90\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">0초</text><text x=\"80.0\" y=\"90\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">100초</text><text x=\"180.0\" y=\"90\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">300초</text>"
+            }
+          }
+        },
+        {
+          "heading": "길게 할까, 짧게 할까"
+        },
+        {
+          "points": [
+            {
+              "term": "길면",
+              "is": "묻는 일이 줄지만, 바꾼 주소가 늦게 퍼집니다."
+            },
+            {
+              "term": "짧으면",
+              "is": "바꾼 주소가 빨리 퍼지지만, 자주 물어야 합니다."
+            }
+          ]
+        },
+        {
+          "example": {
+            "title": "서버를 옮기기 전날 할 일",
+            "body": [
+              "옮기기 전에 TTL을 미리 짧게 줄입니다. 옛 TTL만큼 기다린 뒤 주소를 바꾸면 새 주소가 빨리 퍼집니다. 다 옮기고 나면 다시 늘립니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "저장한 답은 TTL이 끝날 때까지 씁니다.",
+        "바꿀 일이 있으면 TTL부터 미리 줄입니다."
+      ]
+    },
+    {
+      "title": "DNS가 바뀌었는데 옛 서버로 갈 때",
+      "key": "답은 여러 곳에 저장됩니다. 네임 서버만 고쳤다고 모두가 바로 새 주소를 쓰지는 않습니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "이사했는데 편지는 옛집으로",
+            "image": "movehouse.webp",
+            "alt": "옛집에서 새집으로 짐을 옮기는 동안 우편 직원이 옛집 앞에서 편지를 들고 서 있는 모습",
+            "pairs": [
+              {
+                "seen": "새집",
+                "means": "새 서버"
+              },
+              {
+                "seen": "옛집",
+                "means": "옛 서버"
+              },
+              {
+                "seen": "편지를 든 직원",
+                "means": "옛 주소를 저장한 클라이언트"
+              }
+            ],
+            "note": "새 주소를 모르는 사람은 한동안 옛집으로 옵니다."
+          }
+        },
+        {
+          "heading": "답을 저장하는 곳"
+        },
+        {
+          "points": [
+            {
+              "term": "리졸버",
+              "is": "TTL 동안 여러 사람에게 같은 답을 줍니다."
+            },
+            {
+              "term": "운영체제와 브라우저",
+              "is": "한 컴퓨터 안에서도 잠시 저장합니다."
+            },
+            {
+              "term": "우리 프로그램",
+              "is": "한 번 찾은 주소나 이미 맺은 연결을 계속 쓰기도 합니다."
+            }
+          ]
+        },
+        {
+          "text": "**이미 맺은 연결**은 DNS를 다시 묻지 않습니다. 커넥션 풀의 연결은 끊고 새로 맺을 때 비로소 새 주소로 갑니다."
+        },
+        {
+          "example": {
+            "title": "데이터베이스를 바꾸었는데 옛것에 쓰고 있다면",
+            "body": [
+              "이름이 새 데이터베이스를 가리켜도, 서버가 옛 연결을 붙들고 있으면 계속 옛것에 씁니다. 옛 데이터베이스가 연결을 끊거나, 연결의 수명을 정해 두어야 합니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "옛 서버는 한동안 함께 켜 둡니다.",
+        "이미 맺은 연결은 저절로 옮겨 가지 않습니다."
+      ],
+      "group": "실제로 만나는 문제"
+    }
+  ],
+  "summary": [
+    "**왜 필요한가**: 사람은 이름을, 패킷은 IP 주소를 씁니다. 이름을 쓰면 서버를 옮겨도 이름은 그대로입니다.",
+    "**어떻게 찾나**: 이름은 나무처럼 나뉘어 있고, 리졸버가 위에서 아래로 물어 찾습니다.",
+    "**답은 어떻게 다루나**: 받은 답은 TTL 동안 저장합니다. 그래서 주소를 바꿔도 한동안 옛 서버로 오는 요청이 있습니다."
+  ],
+  "terms": [
+    {
+      "term": "DNS",
+      "is": "이름을 IP 주소로 바꾸어 주는 시스템"
+    },
+    {
+      "term": "도메인 이름(domain name)",
+      "is": "shop.example처럼 사람이 읽는 이름"
+    },
+    {
+      "term": "리졸버(resolver)",
+      "is": "여러 네임 서버에 대신 물어 답을 찾아 주는 서버"
+    },
+    {
+      "term": "네임 서버(name server)",
+      "is": "이름의 레코드를 가지고 답하는 서버"
+    },
+    {
+      "term": "위임(delegation)",
+      "is": "아래 이름을 다른 네임 서버에 맡기는 일"
+    },
+    {
+      "term": "레코드(record)",
+      "is": "이름에 대해 적어 둔 정보 하나"
+    },
+    {
+      "term": "CNAME",
+      "is": "다른 이름을 가리키는 별명 레코드"
+    },
+    {
+      "term": "TTL",
+      "is": "답을 저장해 두고 써도 되는 시간"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "TTL이 600초인 이름을 리졸버가 200초 전에 저장했습니다. 지금 주소를 바꾸면 이 리졸버는 언제 새 주소를 알게 될까요?",
+      "options": [
+        {
+          "text": "바로",
+          "why": "저장한 답이 남아 있어 다시 묻지 않습니다."
+        },
+        {
+          "text": "400초 뒤",
+          "why": "600초에서 이미 지난 200초를 뺍니다.",
+          "correct": true
+        },
+        {
+          "text": "600초 뒤",
+          "why": "저장한 때부터 세므로 200초가 이미 지났습니다."
+        }
+      ]
+    },
+    {
+      "question": ".com을 맡은 네임 서버에 www.example.com을 물으면?",
+      "options": [
+        {
+          "text": "IP 주소를 바로 알려 준다",
+          "why": "아래의 답까지 갖고 있지는 않습니다."
+        },
+        {
+          "text": "example.com을 맡은 곳을 알려 준다",
+          "why": "그다음은 그곳에 물어야 합니다.",
+          "correct": true
+        },
+        {
+          "text": "루트에 대신 물어 준다",
+          "why": "루트는 .com보다 위에 있습니다."
+        }
+      ]
+    },
+    {
+      "question": "DNS는 새 주소로 바뀌었는데 우리 서버만 옛 데이터베이스를 씁니다. 먼저 의심할 것은?",
+      "options": [
+        {
+          "text": "도메인의 철자",
+          "why": "철자가 틀렸으면 처음부터 접속하지 못합니다."
+        },
+        {
+          "text": "이미 맺어 둔 연결",
+          "why": "맺은 연결은 DNS를 다시 묻지 않습니다.",
+          "correct": true
+        },
+        {
+          "text": "루트 네임 서버",
+          "why": "다른 곳에서는 새 주소가 나오고 있습니다."
+        }
+      ]
+    }
+  ],
+  "interview": [
+    {
+      "question": "브라우저에 이름을 입력하면 IP 주소를 어떻게 찾나요?",
+      "answer": [
+        "먼저 브라우저와 운영체제에 저장된 답이 있는지 봅니다. 없으면 리졸버에 묻습니다. 리졸버도 저장해 둔 것이 전혀 없으면 루트, 최상위 도메인, 그 이름의 네임 서버에 차례로 물어 주소를 받아 옵니다."
+      ]
+    },
+    {
+      "question": "TTL을 짧게 하면 무엇이 좋고 나쁜가요?",
+      "answer": [
+        "주소를 바꾸었을 때 빨리 퍼집니다. 대신 저장한 답을 쓰는 시간이 짧아 네임 서버에 자주 묻게 되고, 네임 서버가 멈췄을 때 버티는 시간도 짧아집니다."
+      ]
+    },
+    {
+      "question": "A 레코드와 CNAME은 무엇이 다른가요?",
+      "answer": [
+        "A 레코드는 이름의 IPv4 주소를 바로 알려 주고, CNAME은 다른 이름을 가리킵니다. 가리키는 쪽의 주소가 바뀔 수 있으면 CNAME이 편합니다."
+      ]
+    }
+  ],
+  "next": "주소를 알면 그 컴퓨터까지는 갈 수 있습니다. 그런데 한 컴퓨터에서 돌아가는 여러 프로그램 가운데 어디에 전해야 할까요?",
+  "related": [
+    {
+      "chapter": "network/01-dns-and-failover",
+      "why": "데이터베이스를 바꾼 뒤에도 옛 주소로 가는 서버를 고칩니다."
+    },
+    {
+      "chapter": "network/02-connection-errors",
+      "why": "이름을 못 찾은 오류와 연결하지 못한 오류를 나눕니다."
+    }
+  ],
+  "readings": [
+    {
+      "title": "Computer Networks: A Systems Approach, 9.3 Infrastructure",
+      "url": "https://book.systemsapproach.org/applications/infrastructure.html",
+      "why": "DNS의 나무 구조와 찾는 순서를 그림으로 설명하는 무료 공개 교재입니다."
+    },
+    {
+      "title": "RFC 1034: Domain Names, Concepts and Facilities",
+      "url": "https://www.rfc-editor.org/rfc/rfc1034.html",
+      "why": "DNS를 처음 정한 문서입니다. 앞쪽의 개념 설명이 읽을 만합니다."
+    }
+  ],
+  "sources": [
+    {
+      "title": "RFC 1034: Domain Names, Concepts and Facilities",
+      "url": "https://www.rfc-editor.org/rfc/rfc1034.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "RFC 1035: Domain Names, Implementation and Specification",
+      "url": "https://www.rfc-editor.org/rfc/rfc1035.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Computer Networks: A Systems Approach, 9.3 Infrastructure",
+      "url": "https://book.systemsapproach.org/applications/infrastructure.html",
+      "version": "2026-12 확인"
+    }
+  ]
+}
