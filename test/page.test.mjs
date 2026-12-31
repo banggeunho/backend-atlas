@@ -145,6 +145,16 @@ test('한 줄 정의가 있는 절은 번호, 묶음 이름, 정리를 갖춘 �
   assert.match(html, /<section class="part framed" id="part-2"><h2><span class="no">2<\/span>[^<]*<\/h2><(?!p class="key")/);
 });
 
+test('핵심 항목은 이름이 길 때만 넓은 이름 칸을 쓴다', () => {
+  const draw = (term) => {
+    const shelf = structuredClone(books.find((b) => b.kind === 'theory'));
+    shelf.chapters[0].sections[0].blocks.push({ points: [{ term, is: '첫째' }, { term: '나', is: '둘째' }] });
+    return drawPage(shelf, shelf.chapters[0], { books });
+  };
+  assert.match(draw('READ COMMITTED'), /<dl class="points long"><div><dt>READ COMMITTED/);
+  assert.match(draw('격리 수준'), /<dl class="points"><div><dt>격리 수준/);
+});
+
 test('기존 책의 장도 목차와 번호가 있는 틀로 그리고 목차는 있는 자리를 가리킨다', () => {
   for (const book of readBooks('content').filter((b) => b.kind !== 'theory')) {
     const chapter = book.chapters.at(-1);

@@ -102,8 +102,10 @@ const card = ({ term, summary, body, figure: picture, animation }, id) =>
 
 const heading = (value) => `<h3 class="topic">${inline(value)}</h3>`;
 
+const emWidth = (t) => [...t.replace(/[`*]/g, '')].reduce((sum, c) => sum + (c > '\u00ff' ? 1 : 0.6), 0);
+const NARROW_TERM = 8;
 const points = (list) =>
-  `<dl class="points">${list.map((p) => `<div><dt>${inline(p.term)}</dt><dd>${inline(p.is)}</dd></div>`).join('')}</dl>`;
+  `<dl class="points${list.some((p) => emWidth(p.term) > NARROW_TERM) ? ' long' : ''}">${list.map((p) => `<div><dt>${inline(p.term)}</dt><dd>${inline(p.is)}</dd></div>`).join('')}</dl>`;
 
 const example = ({ title, body }) =>
   `<div class="example"><p class="name"><span>예시</span> ${inline(title)}</p>${body.map((p) => `<p>${inline(p)}</p>`).join('')}</div>`;
