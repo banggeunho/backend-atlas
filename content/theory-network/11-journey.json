@@ -1,0 +1,659 @@
+{
+  "number": 11,
+  "title": "주소를 입력하면 무슨 일이 일어날까",
+  "recap": "이름, 연결, 길, 암호를 한 조각씩 배웠습니다. 마지막 장에서는 이 조각들을 한 줄로 잇습니다.",
+  "opening": [
+    "지수가 `https://shop.example/products/7`을 누릅니다. 잠시 뒤 상품 화면이 나타납니다.",
+    "1초도 걸리지 않은 그 사이에 무슨 일이 있었는지, 이제 처음부터 끝까지 말할 수 있을까요?"
+  ],
+  "sections": [
+    {
+      "title": "한 장으로 보는 전체 길",
+      "key": "주소를 누르면 이름을 찾고, 연결하고, 열쇠를 맞추고, 요청하고, 받은 것으로 화면을 그립니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "이어달리기처럼 이어지는 일",
+            "image": "stages.webp",
+            "alt": "운동장에서 첫 주자가 둘째 주자에게 막대를 넘기고 나머지가 기다리는 모습",
+            "pairs": [
+              {
+                "seen": "주자 한 명",
+                "means": "한 단계를 맡은 프로토콜"
+              },
+              {
+                "seen": "넘겨주는 막대",
+                "means": "앞 단계의 결과"
+              }
+            ],
+            "note": "앞 사람이 늦으면 뒤는 출발하지 못합니다."
+          }
+        },
+        {
+          "figure": {
+            "kind": "순서도",
+            "answers": "주소를 누른 뒤 무슨 일이 차례로 일어날까?",
+            "note": "앞의 셋은 준비입니다. 우리가 원한 일은 네 번째부터 시작합니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "이름 찾기, 연결 맺기, 열쇠 맞추기, 요청과 응답, 화면 그리기로 이어지는 다섯 단계",
+              "height": 256,
+              "art": "<circle cx=\"28\" cy=\"28\" r=\"14\" class=\"a-ok\"/><text x=\"28\" y=\"32\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">1</text><rect x=\"54\" y=\"8\" width=\"190\" height=\"38\" rx=\"7\" class=\"a-ok\"/><text x=\"66\" y=\"32\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">이름 찾기</text><text x=\"234\" y=\"32\" font-size=\"11\" text-anchor=\"end\" class=\"node-sub\">DNS, 4장</text><circle cx=\"28\" cy=\"78\" r=\"14\" class=\"a-warn\"/><text x=\"28\" y=\"82\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">2</text><rect x=\"54\" y=\"58\" width=\"190\" height=\"38\" rx=\"7\" class=\"a-warn\"/><text x=\"66\" y=\"82\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">연결 맺기</text><text x=\"234\" y=\"82\" font-size=\"11\" text-anchor=\"end\" class=\"node-sub\">TCP, 6장</text><circle cx=\"28\" cy=\"128\" r=\"14\" class=\"a-warn\"/><text x=\"28\" y=\"132\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">3</text><rect x=\"54\" y=\"108\" width=\"190\" height=\"38\" rx=\"7\" class=\"a-warn\"/><text x=\"66\" y=\"132\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">열쇠 맞추기</text><text x=\"234\" y=\"132\" font-size=\"11\" text-anchor=\"end\" class=\"node-sub\">TLS, 10장</text><circle cx=\"28\" cy=\"178\" r=\"14\" class=\"a-normal\"/><text x=\"28\" y=\"182\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">4</text><rect x=\"54\" y=\"158\" width=\"190\" height=\"38\" rx=\"7\" class=\"a-normal\"/><text x=\"66\" y=\"182\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">요청하고 응답받기</text><text x=\"234\" y=\"182\" font-size=\"11\" text-anchor=\"end\" class=\"node-sub\">HTTP, 3장</text><circle cx=\"28\" cy=\"228\" r=\"14\" class=\"a-ok\"/><text x=\"28\" y=\"232\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">5</text><rect x=\"54\" y=\"208\" width=\"190\" height=\"38\" rx=\"7\" class=\"a-ok\"/><text x=\"66\" y=\"232\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">화면 그리기</text><text x=\"234\" y=\"232\" font-size=\"11\" text-anchor=\"end\" class=\"node-sub\">브라우저</text><path d=\"M28 42 V64\" class=\"a-line\"/><path d=\"M28 92 V114\" class=\"a-line\"/><path d=\"M28 142 V164\" class=\"a-line\"/><path d=\"M28 192 V214\" class=\"a-line\"/><path d=\"M254 12 H266 V142 H254\" class=\"a-line\"/><text x=\"276\" y=\"74\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">준비</text><text x=\"276\" y=\"92\" font-size=\"11\" text-anchor=\"start\" class=\"node-sub\">새 연결일 때</text><path d=\"M254 162 H266 V242 H254\" class=\"a-line\"/><text x=\"276\" y=\"206\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">본일</text>"
+            }
+          }
+        },
+        {
+          "heading": "먼저 주소를 읽습니다"
+        },
+        {
+          "points": [
+            {
+              "term": "https",
+              "is": "TLS를 쓰고, 포트는 443번이라는 뜻입니다."
+            },
+            {
+              "term": "이름",
+              "is": "`shop.example`은 찾아갈 서버의 이름입니다."
+            },
+            {
+              "term": "경로",
+              "is": "`/products/7`은 서버에 부탁할 것입니다."
+            }
+          ]
+        },
+        {
+          "example": {
+            "title": "두 번째 방문은 왜 빠를까",
+            "body": [
+              "이름의 답이 저장되어 있고, 연결이 살아 있고, 그림이 캐시에 있으면 여러 단계를 건너뜁니다. 그래서 속도를 잴 때는 처음 온 손님과 다시 온 손님을 나눠 봅니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "다섯 단계가 차례로 이어집니다.",
+        "저장해 둔 것이 있으면 단계를 건너뜁니다."
+      ],
+      "group": "전체 그림"
+    },
+    {
+      "title": "요청이 떠나기까지",
+      "key": "첫 요청 전에 이름을 찾고, TCP와 TLS로 저마다 한 번씩 왕복합니다.",
+      "blocks": [
+        {
+          "animation": {
+            "type": "sequence",
+            "label": "브라우저가 이름을 찾고 TCP와 TLS로 연결을 맺은 뒤 요청해서 응답을 받는 순서",
+            "actors": [
+              {
+                "id": "a",
+                "label": "브라우저"
+              },
+              {
+                "id": "d",
+                "label": "리졸버"
+              },
+              {
+                "id": "b",
+                "label": "서버"
+              }
+            ],
+            "states": [
+              {
+                "id": "s",
+                "label": "순서",
+                "captions": [
+                  "저장한 답이 없으면 리졸버에 이름을 물어 IP 주소를 받습니다.",
+                  "받은 주소의 443번 포트로 TCP 연결을 맺습니다.",
+                  "열쇠를 맞추고 인증서를 확인합니다.",
+                  "드디어 상품 화면을 요청합니다.",
+                  "HTML을 받습니다. 그 안에서 필요한 그림과 코드를 찾아 이어서 요청합니다."
+                ],
+                "events": [
+                  {
+                    "type": "message",
+                    "from": "a",
+                    "to": "d",
+                    "at": 0.1,
+                    "arrive": 0.5,
+                    "label": "이름",
+                    "step": 1,
+                    "tone": "normal"
+                  },
+                  {
+                    "type": "message",
+                    "from": "d",
+                    "to": "a",
+                    "at": 0.7,
+                    "arrive": 1.1,
+                    "label": "IP 주소",
+                    "step": 1,
+                    "tone": "ok"
+                  },
+                  {
+                    "type": "message",
+                    "from": "a",
+                    "to": "b",
+                    "at": 1.6,
+                    "arrive": 2.0,
+                    "label": "SYN",
+                    "step": 2,
+                    "tone": "normal"
+                  },
+                  {
+                    "type": "message",
+                    "from": "b",
+                    "to": "a",
+                    "at": 2.2,
+                    "arrive": 2.6,
+                    "label": "SYN, ACK",
+                    "step": 2,
+                    "tone": "normal"
+                  },
+                  {
+                    "type": "message",
+                    "from": "a",
+                    "to": "b",
+                    "at": 3.0,
+                    "arrive": 3.4,
+                    "label": "열쇠의 재료",
+                    "step": 3,
+                    "tone": "warn"
+                  },
+                  {
+                    "type": "message",
+                    "from": "b",
+                    "to": "a",
+                    "at": 3.6,
+                    "arrive": 4.0,
+                    "label": "인증서",
+                    "step": 3,
+                    "tone": "warn"
+                  },
+                  {
+                    "type": "message",
+                    "from": "a",
+                    "to": "b",
+                    "at": 4.5,
+                    "arrive": 4.9,
+                    "label": "GET /products/7",
+                    "step": 4,
+                    "tone": "normal"
+                  },
+                  {
+                    "type": "message",
+                    "from": "b",
+                    "to": "a",
+                    "at": 5.4,
+                    "arrive": 5.8,
+                    "label": "200, HTML",
+                    "step": 5,
+                    "tone": "ok"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "text": "그림에서 HTTP의 요청은 네 번째에야 나갑니다. 멀리 있는 손님에게는 이 준비가 서버의 처리보다 오래 걸릴 수 있습니다."
+        },
+        {
+          "heading": "준비를 줄이는 방법"
+        },
+        {
+          "points": [
+            {
+              "term": "연결을 다시 쓰기",
+              "is": "TCP와 TLS를 건너뜁니다. 효과가 가장 큽니다."
+            },
+            {
+              "term": "HTTP/3",
+              "is": "연결과 열쇠를 왕복 한 번에 함께 맺습니다."
+            },
+            {
+              "term": "이름의 수 줄이기",
+              "is": "그림과 코드를 여러 이름에 나누면 이름마다 새로 준비합니다."
+            }
+          ]
+        },
+        {
+          "example": {
+            "title": "외부 서비스를 부르는 우리 서버",
+            "body": [
+              "결제 회사에 요청할 때마다 새로 연결하면, 우리 서버도 같은 준비를 되풀이합니다. HTTP 클라이언트에서 연결을 다시 쓰도록 설정하면 요청마다 드는 시간이 줄어듭니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "새 연결은 요청 전에 여러 번 왕복합니다.",
+        "연결을 다시 쓰면 준비를 건너뜁니다."
+      ],
+      "group": "차례로 따라가기"
+    },
+    {
+      "title": "서버까지 가는 길",
+      "key": "요청은 여러 장비를 지납니다. 장비마다 보는 층이 다릅니다.",
+      "blocks": [
+        {
+          "figure": {
+            "kind": "구성도",
+            "answers": "패킷은 서버까지 무엇을 지날까?",
+            "note": "CDN에 저장된 것은 거기서 바로 답합니다. 나머지만 우리 서버까지 갑니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "브라우저에서 공유기, 라우터들, CDN, 로드 밸런서, 서버, 데이터베이스로 이어지는 길",
+              "height": 212,
+              "art": "<rect x=\"6\" y=\"10\" width=\"98\" height=\"44\" rx=\"7\" class=\"a-fill\"/><text x=\"55.0\" y=\"29\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">브라우저</text><text x=\"55.0\" y=\"46\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">요청을 만듦</text><path d=\"M104 32 L124.0 32.0\" class=\"edge s-normal\"/><path d=\"M130 32 L121.9 28.1 L121.9 35.9 z\" class=\"f-normal\"/><rect x=\"132\" y=\"10\" width=\"98\" height=\"44\" rx=\"7\" class=\"a-muted\"/><text x=\"181.0\" y=\"29\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">공유기</text><text x=\"181.0\" y=\"46\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">NAT, 8장</text><path d=\"M230 32 L250.0 32.0\" class=\"edge s-normal\"/><path d=\"M256 32 L247.9 28.1 L247.9 35.9 z\" class=\"f-normal\"/><rect x=\"256\" y=\"10\" width=\"98\" height=\"44\" rx=\"7\" class=\"a-muted\"/><text x=\"305.0\" y=\"29\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">라우터들</text><text x=\"305.0\" y=\"46\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">길 찾기, 8장</text><path d=\"M305 54 L305.0 76.0\" class=\"edge s-normal\"/><path d=\"M305 82 L308.9 73.9 L301.1 73.9 z\" class=\"f-normal\"/><rect x=\"256\" y=\"84\" width=\"98\" height=\"44\" rx=\"7\" class=\"a-ok\"/><text x=\"305.0\" y=\"103\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">CDN</text><text x=\"305.0\" y=\"120\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">가까운 캐시</text><path d=\"M256 106 L238.0 106.0\" class=\"edge s-normal\"/><path d=\"M232 106 L240.1 109.9 L240.1 102.1 z\" class=\"f-normal\"/><rect x=\"132\" y=\"84\" width=\"98\" height=\"44\" rx=\"7\" class=\"a-warn\"/><text x=\"181.0\" y=\"103\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">로드 밸런서</text><text x=\"181.0\" y=\"120\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">서버를 고름</text><path d=\"M132 106 L112.0 106.0\" class=\"edge s-normal\"/><path d=\"M106 106 L114.1 109.9 L114.1 102.1 z\" class=\"f-normal\"/><rect x=\"6\" y=\"84\" width=\"98\" height=\"44\" rx=\"7\" class=\"a-ok\"/><text x=\"55.0\" y=\"103\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">서버</text><text x=\"55.0\" y=\"120\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">일을 처리</text><path d=\"M55 128 L55.0 150.0\" class=\"edge s-normal\"/><path d=\"M55 156 L58.9 147.9 L51.1 147.9 z\" class=\"f-normal\"/><rect x=\"6\" y=\"158\" width=\"98\" height=\"44\" rx=\"7\" class=\"a-normal\"/><text x=\"55.0\" y=\"177\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">데이터베이스</text><text x=\"55.0\" y=\"194\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">상품을 찾음</text><text x=\"134\" y=\"184\" font-size=\"11\" text-anchor=\"start\" class=\"node-sub\">응답은 거꾸로 돌아갑니다</text>"
+            }
+          }
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "누가 어디까지 볼까?",
+            "note": "위층을 볼수록 할 수 있는 일이 많고, 할 일도 많습니다.",
+            "diagram": {
+              "type": "table",
+              "label": "요청이 지나는 장비가 보는 주소와 하는 일",
+              "columns": [
+                "보는 것",
+                "하는 일"
+              ],
+              "rows": [
+                {
+                  "label": "스위치",
+                  "cells": [
+                    "MAC 주소",
+                    "옆 기기로 전함"
+                  ]
+                },
+                {
+                  "label": "라우터",
+                  "cells": [
+                    "IP 주소",
+                    "다음 길을 고름"
+                  ]
+                },
+                {
+                  "label": "로드 밸런서",
+                  "cells": [
+                    "포트, HTTP",
+                    "서버를 고름"
+                  ]
+                },
+                {
+                  "label": "서버",
+                  "cells": [
+                    "HTTP의 내용",
+                    "응답을 만듦"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "example": {
+            "title": "서버 기록에 모두 같은 IP가 찍힙니다",
+            "body": [
+              "로드 밸런서가 요청을 받아 새 연결로 서버에 넘기면, 서버에는 로드 밸런서의 주소가 보입니다. 손님의 주소는 `X-Forwarded-For` 같은 헤더에 따로 적어 넘깁니다. 이 헤더는 손님도 꾸며 보낼 수 있으니 우리 장비가 적은 것만 믿습니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "장비마다 보는 층이 다릅니다.",
+        "중간에서 연결이 새로 맺어지기도 합니다."
+      ]
+    },
+    {
+      "title": "받은 것으로 화면 그리기",
+      "key": "응답이 왔다고 화면이 다 나온 것은 아닙니다. HTML을 읽으며 필요한 것을 더 받아 옵니다.",
+      "blocks": [
+        {
+          "figure": {
+            "kind": "순서도",
+            "answers": "HTML을 받은 뒤에는?",
+            "note": "필요한 파일이 늦으면 화면도 늦게 나옵니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "HTML을 읽고 스타일과 코드, 그림을 더 요청한 뒤 배치하고 그리는 순서",
+              "height": 170,
+              "art": "<rect x=\"6\" y=\"10\" width=\"104\" height=\"44\" rx=\"7\" class=\"a-ok\"/><text x=\"58.0\" y=\"29\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">HTML 읽기</text><text x=\"58.0\" y=\"46\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">위에서 아래로</text><path d=\"M110 32 L130.0 32.0\" class=\"edge s-normal\"/><path d=\"M136 32 L127.9 28.1 L127.9 35.9 z\" class=\"f-normal\"/><rect x=\"138\" y=\"10\" width=\"104\" height=\"44\" rx=\"7\" class=\"a-warn\"/><text x=\"190.0\" y=\"29\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">더 요청하기</text><text x=\"190.0\" y=\"46\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">스타일, 코드</text><path d=\"M242 32 L260.0 32.0\" class=\"edge s-normal\"/><path d=\"M266 32 L257.9 28.1 L257.9 35.9 z\" class=\"f-normal\"/><rect x=\"268\" y=\"10\" width=\"86\" height=\"44\" rx=\"7\" class=\"a-normal\"/><text x=\"311.0\" y=\"29\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">배치</text><text x=\"311.0\" y=\"46\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">자리 정하기</text><path d=\"M311 54 L311.0 86.0\" class=\"edge s-normal\"/><path d=\"M311 92 L314.9 83.9 L307.1 83.9 z\" class=\"f-normal\"/><rect x=\"268\" y=\"94\" width=\"86\" height=\"44\" rx=\"7\" class=\"a-ok\"/><text x=\"311.0\" y=\"113\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">그리기</text><text x=\"311.0\" y=\"130\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">화면에 나옴</text><path d=\"M190 54 L190.0 86.0\" class=\"edge s-normal\"/><path d=\"M190 92 L193.9 83.9 L186.1 83.9 z\" class=\"f-normal\"/><rect x=\"138\" y=\"94\" width=\"104\" height=\"44\" rx=\"7\" class=\"a-muted\"/><text x=\"190.0\" y=\"113\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">그림 받기</text><text x=\"190.0\" y=\"130\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">늦게 와도 됨</text><path d=\"M242 116 L260.0 116.0\" class=\"edge s-normal\"/><path d=\"M266 116 L257.9 112.1 L257.9 119.9 z\" class=\"f-normal\"/><text x=\"60\" y=\"112\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">스타일이 와야</text><text x=\"60\" y=\"128\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">그릴 수 있음</text>"
+            }
+          }
+        },
+        {
+          "text": "스타일 파일이 오기 전에는 보통 화면을 그리지 않습니다. 모양이 없는 화면이 잠깐 보였다가 바뀌는 것을 막기 위해서입니다. 그래서 첫 화면에 필요한 파일은 적고 작아야 합니다."
+        },
+        {
+          "example": {
+            "title": "서버는 빠른데 손님은 느리다고 합니다",
+            "body": [
+              "서버의 처리 시간이 50밀리초여도, 손님은 이름 찾기부터 그림까지 모두 기다립니다. 서버의 기록만 보면 이 차이가 보이지 않습니다. 브라우저에서 잰 시간도 함께 보아야 합니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "HTML을 받은 뒤에도 요청이 이어집니다.",
+        "서버의 시간과 손님의 시간은 다릅니다."
+      ]
+    },
+    {
+      "title": "어디에서 시간을 쓸까",
+      "key": "전체 시간을 단계로 나누면 무엇을 고칠지 보입니다.",
+      "blocks": [
+        {
+          "figure": {
+            "kind": "타임라인",
+            "answers": "270밀리초는 어디에 쓰였을까?",
+            "note": "연결을 다시 쓰면 준비 120밀리초가 사라집니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "새 연결은 DNS 20, TCP 50, TLS 50, 요청과 응답의 왕복 50, 서버 100밀리초로 270밀리초이고 다시 쓴 연결은 150밀리초인 막대",
+              "height": 128,
+              "art": "<text x=\"4\" y=\"29\" font-size=\"11.5\" text-anchor=\"start\" class=\"node-sub\">새 연결</text><rect x=\"80.0\" y=\"12\" width=\"16.1\" height=\"24\" rx=\"3\" class=\"a-muted\"/><rect x=\"97.6\" y=\"12\" width=\"42.5\" height=\"24\" rx=\"3\" class=\"a-warn\"/><text x=\"119.6\" y=\"28\" font-size=\"10\" text-anchor=\"middle\" class=\"node-label\">TCP</text><rect x=\"141.6\" y=\"12\" width=\"42.5\" height=\"24\" rx=\"3\" class=\"a-warn\"/><text x=\"163.6\" y=\"28\" font-size=\"10\" text-anchor=\"middle\" class=\"node-label\">TLS</text><rect x=\"185.6\" y=\"12\" width=\"42.5\" height=\"24\" rx=\"3\" class=\"a-normal\"/><text x=\"207.6\" y=\"28\" font-size=\"10\" text-anchor=\"middle\" class=\"node-label\">왕복</text><rect x=\"229.6\" y=\"12\" width=\"86.5\" height=\"24\" rx=\"3\" class=\"a-ok\"/><text x=\"273.6\" y=\"28\" font-size=\"10\" text-anchor=\"middle\" class=\"node-label\">서버</text><text x=\"321.6\" y=\"29\" font-size=\"11\" text-anchor=\"start\" class=\"node-label\">270ms</text><text x=\"4\" y=\"75\" font-size=\"11.5\" text-anchor=\"start\" class=\"node-sub\">다시 쓴 연결</text><rect x=\"80.0\" y=\"58\" width=\"42.5\" height=\"24\" rx=\"3\" class=\"a-normal\"/><text x=\"102.0\" y=\"74\" font-size=\"10\" text-anchor=\"middle\" class=\"node-label\">왕복</text><rect x=\"124.0\" y=\"58\" width=\"86.5\" height=\"24\" rx=\"3\" class=\"a-ok\"/><text x=\"168.0\" y=\"74\" font-size=\"10\" text-anchor=\"middle\" class=\"node-label\">서버</text><text x=\"216.0\" y=\"75\" font-size=\"11\" text-anchor=\"start\" class=\"node-label\">150ms</text><text x=\"180\" y=\"102\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">맨 앞의 회색은 이름 찾기 20ms입니다</text><text x=\"180\" y=\"120\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">왕복 50ms, 서버 처리 100ms로 정한 계산입니다</text>"
+            }
+          }
+        },
+        {
+          "text": "브라우저의 개발자 도구에서 네트워크 화면을 열면, 요청마다 이 단계를 막대로 보여 줍니다. 그 가운데 **TTFB**는 응답이 오기 시작할 때까지의 시간입니다."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "긴 막대마다 고칠 곳이 다릅니다",
+            "note": "가장 긴 막대부터 고칩니다.",
+            "diagram": {
+              "type": "table",
+              "label": "긴 단계에 따라 의심할 것과 먼저 해 볼 일",
+              "columns": [
+                "의심할 것",
+                "해 볼 일"
+              ],
+              "rows": [
+                {
+                  "label": "이름 찾기",
+                  "cells": [
+                    "리졸버가 멀거나 이름이 많음",
+                    "이름 줄이기"
+                  ]
+                },
+                {
+                  "label": "TCP, TLS",
+                  "cells": [
+                    "거리, 새 연결",
+                    "다시 쓰기, 가까이 두기"
+                  ]
+                },
+                {
+                  "label": "TTFB",
+                  "cells": [
+                    "서버의 처리",
+                    "쿼리와 외부 호출"
+                  ]
+                },
+                {
+                  "label": "내려받기",
+                  "cells": [
+                    "크기, 작은 창",
+                    "압축, 나눠 보내기"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "example": {
+            "title": "서버를 두 배 빠르게 했는데",
+            "body": [
+              "위의 예에서 서버의 100밀리초를 50밀리초로 줄이면 270이 220이 됩니다. 연결을 다시 쓰면 150이 됩니다. 어디가 긴지 보지 않고 고치면 애쓴 만큼 줄지 않습니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "전체 시간을 단계로 나누어 봅니다.",
+        "가장 긴 단계부터 고칩니다."
+      ],
+      "group": "문제를 만났을 때"
+    },
+    {
+      "title": "어디에서 막혔을까",
+      "key": "오류가 나온 단계를 알면, 그 앞까지는 되었다는 뜻입니다.",
+      "blocks": [
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "오류는 어느 층의 말일까?",
+            "note": "아래로 갈수록 더 멀리까지 간 것입니다.",
+            "diagram": {
+              "type": "table",
+              "label": "오류의 모습에 따라 막힌 단계와 먼저 볼 곳",
+              "columns": [
+                "막힌 단계",
+                "먼저 볼 곳"
+              ],
+              "rows": [
+                {
+                  "label": "이름을 못 찾음",
+                  "cells": [
+                    "DNS",
+                    "철자, 위임, 레코드"
+                  ]
+                },
+                {
+                  "label": "시간 초과",
+                  "cells": [
+                    "IP, TCP",
+                    "방화벽, 주소, 길"
+                  ]
+                },
+                {
+                  "label": "연결 거절",
+                  "cells": [
+                    "TCP",
+                    "프로그램, 포트"
+                  ]
+                },
+                {
+                  "label": "인증서 오류",
+                  "cells": [
+                    "TLS",
+                    "이름, 기간, 서명"
+                  ]
+                },
+                {
+                  "label": "4xx",
+                  "cells": [
+                    "HTTP",
+                    "요청의 내용, 권한"
+                  ]
+                },
+                {
+                  "label": "5xx",
+                  "cells": [
+                    "HTTP",
+                    "서버와 그 뒤"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "시간 초과는 연결을 맺은 뒤 응답을 기다리다가도 납니다. 어느 단계의 시간 초과인지 오류의 이름이나 기록에서 먼저 확인합니다."
+        },
+        {
+          "example": {
+            "title": "사이트가 안 열린다는 연락을 받았을 때",
+            "body": [
+              "한 사람만 그런지, 모두 그런지부터 묻습니다. 다음으로 이름을 찾는지, 연결되는지, 상태 코드가 오는지를 차례로 봅니다. 위에서 아래로 한 단계씩 지우면 살필 곳이 금방 줄어듭니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "오류의 종류가 막힌 단계를 알려 줍니다.",
+        "한 단계씩 확인하며 범위를 좁힙니다."
+      ]
+    }
+  ],
+  "summary": [
+    "**전체 그림**: 이름 찾기, 연결, 열쇠, 요청과 응답, 화면 그리기로 이어집니다. 저장해 둔 것이 있으면 건너뜁니다.",
+    "**차례로 따라가기**: 새 연결은 요청 전에 여러 번 왕복하고, 요청은 층마다 다른 장비를 지납니다. 화면은 응답 뒤에도 더 받아야 완성됩니다.",
+    "**문제를 만났을 때**: 느리면 시간을 단계로 나누고, 안 되면 오류의 종류로 막힌 단계를 찾습니다."
+  ],
+  "terms": [
+    {
+      "term": "URL",
+      "is": "프로토콜, 이름, 경로를 한 줄로 적은 주소"
+    },
+    {
+      "term": "CDN(Content Delivery Network)",
+      "is": "손님과 가까운 곳에서 저장한 응답을 주는 서버들"
+    },
+    {
+      "term": "로드 밸런서(load balancer)",
+      "is": "요청을 여러 서버에 나누어 주는 장치나 프로그램"
+    },
+    {
+      "term": "TTFB(Time To First Byte)",
+      "is": "요청을 보낸 뒤 응답이 오기 시작할 때까지의 시간. 도구에 따라 연결 시간까지 넣음"
+    },
+    {
+      "term": "렌더링(rendering)",
+      "is": "받은 문서를 화면으로 그리는 일"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "왕복이 50밀리초일 때, 새 연결에서 TCP와 TLS 1.3을 맺는 데 걸리는 시간은?",
+      "options": [
+        {
+          "text": "50ms",
+          "why": "TCP와 TLS가 저마다 한 번씩 왕복합니다."
+        },
+        {
+          "text": "100ms",
+          "why": "한 번씩 두 번 왕복합니다.",
+          "correct": true
+        },
+        {
+          "text": "0ms",
+          "why": "연결을 다시 쓸 때의 이야기입니다."
+        }
+      ]
+    },
+    {
+      "question": "인증서 오류가 나왔습니다. 확실히 된 것은?",
+      "options": [
+        {
+          "text": "이름을 찾고 TCP로 연결하는 일",
+          "why": "TLS는 그다음 단계입니다.",
+          "correct": true
+        },
+        {
+          "text": "HTTP 요청이 처리되는 일",
+          "why": "요청은 TLS를 맺은 뒤에 보냅니다."
+        },
+        {
+          "text": "화면을 그리는 일",
+          "why": "아직 응답을 받지 못했습니다."
+        }
+      ]
+    },
+    {
+      "question": "응답이 오기 시작할 때까지의 시간, TTFB만 유난히 깁니다. 먼저 볼 곳은?",
+      "options": [
+        {
+          "text": "그림의 크기",
+          "why": "내려받는 막대가 길 때 봅니다."
+        },
+        {
+          "text": "서버의 쿼리와 외부 호출",
+          "why": "요청을 받고 답을 만들기까지 오래 걸립니다.",
+          "correct": true
+        },
+        {
+          "text": "인증서의 기간",
+          "why": "기간이 지났다면 느린 것이 아니라 오류가 납니다."
+        }
+      ]
+    }
+  ],
+  "interview": [
+    {
+      "question": "브라우저에 주소를 입력하면 무슨 일이 일어나나요?",
+      "answer": [
+        "주소에서 프로토콜, 이름, 경로를 나눕니다. DNS로 IP 주소를 찾고, TCP 연결을 맺고, TLS로 열쇠를 맞추며 서버를 확인합니다. 그다음 HTTP 요청을 보내고 응답을 받습니다. 받은 HTML을 읽으며 스타일과 코드, 그림을 더 요청해 화면을 그립니다. 저장한 답이나 살아 있는 연결이 있으면 그 단계는 건너뜁니다."
+      ]
+    },
+    {
+      "question": "화면이 느리다는 신고를 받으면 어떻게 나눠 보나요?",
+      "answer": [
+        "브라우저에서 이름 찾기, 연결, TLS, TTFB, 내려받기의 시간을 봅니다. TTFB가 길면 서버와 쿼리를, 연결이 길면 거리와 연결 다시 쓰기를, 내려받기가 길면 응답의 크기를 봅니다."
+      ]
+    },
+    {
+      "question": "연결 시간 초과와 502는 막힌 곳이 어떻게 다른가요?",
+      "answer": [
+        "연결 시간 초과는 TCP를 맺지 못한 것이라 방화벽이나 주소, 길을 봅니다. 502는 앞의 서버까지는 닿았고, 그 서버가 뒤의 서버에서 올바른 답을 받지 못한 것입니다."
+      ]
+    }
+  ],
+  "next": "네트워크 책은 여기까지입니다. 요청이 도착한 서버는 데이터를 어디서 어떻게 찾아올까요? 데이터베이스 개념 책에서 이어집니다.",
+  "related": [
+    {
+      "chapter": "network/00-request-path",
+      "why": "상품 화면 요청이 실제 서비스에서 지나는 곳을 따라갑니다."
+    },
+    {
+      "chapter": "network/02-connection-errors",
+      "why": "연결 오류 네 가지로 막힌 곳을 나눕니다."
+    }
+  ],
+  "readings": [
+    {
+      "title": "MDN: How browsers work",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/Performance/Guides/How_browsers_work",
+      "why": "이름 찾기부터 화면을 그릴 때까지를 차례로 설명하는 안내입니다."
+    },
+    {
+      "title": "Computer Networks: A Systems Approach, 1.3 Architecture",
+      "url": "https://book.systemsapproach.org/foundation/architecture.html",
+      "why": "층을 나눈 까닭을 다시 정리하기 좋은 무료 공개 교재입니다."
+    }
+  ],
+  "sources": [
+    {
+      "title": "MDN: Populating the page, how browsers work",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/Performance/Guides/How_browsers_work",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "RFC 1034: Domain Names, Concepts and Facilities",
+      "url": "https://www.rfc-editor.org/rfc/rfc1034.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "RFC 9293: Transmission Control Protocol",
+      "url": "https://www.rfc-editor.org/rfc/rfc9293.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "RFC 8446: TLS 1.3",
+      "url": "https://www.rfc-editor.org/rfc/rfc8446.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "RFC 9110: HTTP Semantics",
+      "url": "https://www.rfc-editor.org/rfc/rfc9110.html",
+      "version": "2026-12 확인"
+    }
+  ]
+}
