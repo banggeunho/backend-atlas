@@ -74,3 +74,9 @@ test('층 구조에서 숨긴 상자는 그리지 않지만 자리는 남긴다'
   assert.doesNotMatch(hidden, /오른쪽|안쪽/);
   assert.equal(heightOf(hidden), heightOf(all));
 });
+
+test('표의 첫 칸에 있는 짧은 영어 낱말만 꺾이지 않게 한다', () => {
+  const row = (label) => renderState({ type: 'table', label: '비교', columns: ['뜻'], rows: [{ label, cells: ['값'] }] }, { id: 's' }, 'x');
+  for (const label of ['DELETE', '2xx', '`GET`']) assert.match(row(label), /<th scope="row" class="word">/);
+  for (const label of ['데이터베이스', 'max age 값', 'hotkeys-sampling-percentage']) assert.doesNotMatch(row(label), /class="word"/);
+});
