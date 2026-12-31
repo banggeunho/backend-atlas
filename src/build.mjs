@@ -1,5 +1,6 @@
-import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fingerprint, stampAssets } from './assets.mjs';
 import { readBooks, readGlossary } from './content.mjs';
 import { drawPage, glossaryPage, indexPage } from './page.mjs';
 
@@ -7,12 +8,16 @@ const OUT = 'dist';
 const books = readBooks('content');
 const glossary = readGlossary('content');
 
+const designFiles = readdirSync('src/client').filter((f) => /\.(css|mjs)$/.test(f)).sort().map((f) => join('src/client', f));
+const version = fingerprint(designFiles.map((f) => readFileSync(f)));
+const writePage = (path, html) => writeFileSync(join(OUT, path), stampAssets(html, version));
+
 rmSync(OUT, { recursive: true, force: true });
 cpSync('src/client', join(OUT, 'assets'), { recursive: true });
-writeFileSync(join(OUT, 'index.html'), indexPage(books));
-writeFileSync(join(OUT, 'glossary.html'), glossaryPage(glossary, books));
+writePage('index.html', indexPage(books));
+writePage('glossary.html', glossaryPage(glossary, books));
 for (const book of books) {
   mkdirSync(join(OUT, book.slug), { recursive: true });
-  book.chapters.forEach((c) => writeFileSync(join(OUT, book.slug, `${c.slug}.html`), drawPage(book, c, { glossary, books })));
+  book.chapters.forEach((c) => writePage(join(book.slug, `${c.slug}.html`), drawPage(book, c, { glossary, books })));
 }
 console.log(`${books.flatMap((b) => b.chapters).length}장 생성`);
