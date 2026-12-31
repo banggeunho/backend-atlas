@@ -93,7 +93,7 @@ test('개념 정리와 장은 서로를 가리킨다', () => {
 test('개념 정리는 질문으로 시작하고 정리로 끝난다', () => {
   const shelf = theoryBook('linux/01-process-thread');
   const html = drawPage(shelf, shelf.chapters[0], { books: [books.find((b) => b.slug === 'linux'), shelf] });
-  const order = ['왜 그럴까요?', '<h2>하나</h2>', 'data-player', '처음 질문의 답입니다.', '이해했는지 확인하기', '면접에서 묻는다면', '남은 질문은 무엇일까요?', '더 읽을거리'].map((t) => html.indexOf(t));
+  const order = ['왜 그럴까요?', '<span class="no">1</span>하나</h2>', 'data-player', '처음 질문의 답입니다.', '이해했는지 확인하기', '면접에서 묻는다면', '남은 질문은 무엇일까요?', '더 읽을거리'].map((t) => html.indexOf(t));
   assert.ok(!order.includes(-1));
   assert.deepEqual(order, [...order].sort((a, b) => a - b));
 });
@@ -142,5 +142,16 @@ test('한 줄 정의가 있는 절은 번호, 묶음 이름, 정리를 갖춘 �
   assert.match(html, /<span>예시<\/span> 장면/);
   assert.match(html, /<img src="images\/kitchen.webp" alt="요리사 셋"[^>]*><dl class="pairs"><div><dt>요리사<\/dt><dd>스레드<\/dd>/);
   assert.match(html, /<div class="wrap"><strong>정리<\/strong><ul><li>기억할 것/);
-  assert.match(html, /<section class="part" id="part-2">/);
+  assert.match(html, /<section class="part framed" id="part-2"><h2><span class="no">2<\/span>[^<]*<\/h2><(?!p class="key")/);
+});
+
+test('기존 책의 장도 목차와 번호가 있는 틀로 그리고 목차는 있는 자리를 가리킨다', () => {
+  for (const book of readBooks('content').filter((b) => b.kind !== 'theory')) {
+    const chapter = book.chapters.at(-1);
+    const html = drawPage(book, chapter, { books: [book] });
+    const targets = [...html.match(/<nav class="toc".*?<\/nav>/s)[0].matchAll(/href="#([^"]+)"/g)].map((m) => m[1]);
+    assert.equal(targets.length, chapter.sections.length + 2, book.slug);
+    assert.ok(targets.every((id) => html.includes(`id="${id}"`)), book.slug);
+    assert.equal(html.match(/<span class="no">/g).length, chapter.sections.length, book.slug);
+  }
 });

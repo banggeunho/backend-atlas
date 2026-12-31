@@ -120,24 +120,15 @@ const drawBlock = (block, id) => {
   return BLOCKS[type](block[type], id);
 };
 
-const sectionWith = (anchor) => ({ title, blocks }, index) =>
-  `<section class="part"${anchor(index)}><h2>${inline(title)}</h2>${blocks.map((b, i) => drawBlock(b, `${index}-${i}`)).join('')}</section>`;
-
-const section = sectionWith(() => '');
-
 const partId = (index) => `part-${index + 1}`;
 
 const wrapUp = (list) => `<div class="wrap"><strong>정리</strong><ul>${list.map((w) => `<li>${inline(w)}</li>`).join('')}</ul></div>`;
 
 // 절마다 번호, 한 줄 정의, 본문, 정리를 같은 자리에 두어 어디까지가 한 주제인지 보이게 한다.
 const framedSection = ({ title, group, key, blocks, wrap }, index) =>
-  `${group ? `<p class="group-name">${inline(group)}</p>` : ''}<section class="part framed" id="${partId(index)}"><h2><span class="no">${index + 1}</span>${inline(title)}</h2><p class="key">${inline(key)}</p>${blocks
+  `${group ? `<p class="group-name">${inline(group)}</p>` : ''}<section class="part framed" id="${partId(index)}"><h2><span class="no">${index + 1}</span>${inline(title)}</h2>${key ? `<p class="key">${inline(key)}</p>` : ''}${blocks
     .map((b, i) => drawBlock(b, `${index}-${i}`))
     .join('')}${wrap ? wrapUp(wrap) : ''}</section>`;
-
-const plainSection = sectionWith((index) => ` id="${partId(index)}"`);
-
-const theorySection = (part, index) => (part.key ? framedSection : plainSection)(part, index);
 
 export const findChapter = (books, path) => {
   const book = books.find((b) => path.startsWith(`${b.slug}/`));
@@ -174,15 +165,15 @@ export const chapterPage = (book, chapter, { glossary = [], books = [book] } = {
     script: true,
     nav: `<a href="../index.html#${book.slug}">책 목록</a><span>${escapeHtml(book.title)} ${chapter.number}장</span>`,
     body: placeMap(book.path, chapter.place) + withTerms([
-      `<h1>${inline(chapter.title)}</h1><p class="lead">${inline(chapter.symptom)}</p>`,
+      `<h1>${inline(chapter.title)}</h1><p class="lead">${inline(chapter.symptom)}</p>${toc(chapter.sections, CHAPTER_PARTS)}`,
       situation(chapter.situation),
       concepts(chapter.concepts),
       theoryLinks(books, `${book.slug}/${chapter.slug}`),
-      `<h2>무슨 일이 일어나는지 보기</h2>${player(chapter.animation)}`,
+      `<h2 id="watch">무슨 일이 일어나는지 보기</h2>${player(chapter.animation)}`,
       `<p class="conclusion">${inline(chapter.conclusion)}</p>`,
-      chapter.sections.map(section).join(''),
+      chapter.sections.map(framedSection).join(''),
       predict(chapter.predict),
-      `<h2>상황에 맞게 고르기</h2>${practice(chapter.practice)}`,
+      `<h2 id="practice">상황에 맞게 고르기</h2>${practice(chapter.practice)}`,
       `<h2>말로 설명하기</h2><p>${inline(chapter.explain.prompt)}</p>${fold('모범 답 보기', `<p>${inline(chapter.explain.answer)}</p>`)}`,
       sources(chapter.sources),
     ].join(''), { glossary, books, here: `${book.slug}/${chapter.slug}` }),
@@ -201,10 +192,16 @@ const prose = (paragraphs) => `<div class="prose">${paragraphs.map((p) => `<p>${
 
 const link = (href, title) => `<a href="${href}">${inline(title)}</a>`;
 
-const toc = (sections) =>
-  `<nav class="toc" aria-label="이 장의 목차"><strong>이 장의 목차</strong><ol>${sections
+const THEORY_PARTS = { after: [['summary', '한눈에 정리']] };
+
+const CHAPTER_PARTS = { before: [['watch', '무슨 일이 일어나는지 보기']], after: [['practice', '상황에 맞게 고르기']] };
+
+const tocParts = (parts = []) => parts.map(([id, title]) => `<li class="toc-part">${link(`#${id}`, title)}</li>`).join('');
+
+const toc = (sections, { before, after }) =>
+  `<nav class="toc" aria-label="이 장의 목차"><strong>이 장의 목차</strong><ol>${tocParts(before)}${sections
     .map((s, i) => `${s.group ? `<li class="toc-group">${inline(s.group)}</li>` : ''}<li value="${i + 1}">${link(`#${partId(i)}`, s.title)}</li>`)
-    .join('')}<li>${link('#summary', '한눈에 정리')}</li></ol></nav>`;
+    .join('')}${tocParts(after)}</ol></nav>`;
 
 // 아직 쓰지 않은 장은 순서만 보이고 링크를 걸지 않는다.
 const outlineItem = (book, { slug, topic, title }, { root, here }) => {
@@ -244,8 +241,8 @@ export const theoryPage = (book, page, { glossary = [], books = [book] } = {}) =
     script: true,
     nav: `<a href="../index.html">책 목록</a><span>${escapeHtml(book.title)} ${page.number}장</span>`,
     body: withTerms([
-      `<h1>${inline(page.title)}</h1>${toc(page.sections)}${recap(page.recap)}${prose(page.opening)}`,
-      page.sections.map(theorySection).join(''),
+      `<h1>${inline(page.title)}</h1>${toc(page.sections, THEORY_PARTS)}${recap(page.recap)}${prose(page.opening)}`,
+      page.sections.map(framedSection).join(''),
       `<h2 id="summary">한눈에 정리</h2>${prose(page.summary)}`,
       termList(page.terms),
       `<h2>이해했는지 확인하기</h2>${page.quiz.map((q) => question(q)).join('')}`,

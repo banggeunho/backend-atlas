@@ -178,11 +178,11 @@ const checkBlock = (block, path) => {
   return BLOCKS[type](block[type], `${path}.${type}`);
 };
 
-const checkSections = (sections, min = 4, max = 8) => [
+const checkSections = (sections, min = 4, max = 8, blocks = 14) => [
   ...count(sections, 'sections', min, max),
   ...each(sections, (s, i) => [
     ...text(s.title, `sections[${i}].title`, 30),
-    ...count(s.blocks, `sections[${i}].blocks`, 2, 14),
+    ...count(s.blocks, `sections[${i}].blocks`, 2, blocks),
     ...each(s.blocks, (b, j) => checkBlock(b, `sections[${i}].blocks[${j}]`)),
   ]),
 ];
@@ -197,12 +197,13 @@ const checkCardPictures = (chapter) =>
 
 const checkAmounts = (chapter) => [
   ...checkCardPictures(chapter),
-  ...count(blocksOf(chapter, 'figure'), '그림', 4, 8),
+  ...count(blocksOf(chapter, 'figure'), '그림', 4, 12),
   ...count(blocksOf(chapter, 'experiment'), '실험', 1, 2),
   ...count(blocksOf(chapter, 'steps'), '진단 순서', 1, 1),
   ...count(blocksOf(chapter, 'myth'), '오해', 1, 3),
   ...count(blocksOf(chapter, 'card'), '개념 카드', 2, 8),
-  ...count(blocksOf(chapter, 'animation'), '본문의 애니메이션', 0, 0),
+  ...count(blocksOf(chapter, 'animation'), '본문의 애니메이션', 0, 4),
+  ...count(blocksOf(chapter, 'scene'), '장면 삽화', 0, 0),
 ];
 
 const checkCase = (item, path, ids) => {
@@ -275,7 +276,8 @@ export const checkChapter = (chapter, book = {}) => {
     ...checkPredict(chapter.predict),
     ...checkAnimation(chapter.animation),
     ...text(chapter.conclusion, 'conclusion', LIMITS.conclusion),
-    ...checkSections(chapter.sections),
+    ...checkSections(chapter.sections, 4, 8, 24),
+    ...each(chapter.sections, checkFrame),
     ...checkAmounts(chapter),
     ...checkQuestions(chapter),
     ...checkPractice(chapter.practice),

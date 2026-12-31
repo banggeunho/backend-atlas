@@ -135,3 +135,13 @@ test('삽화에는 실제 파일과 짝지은 설명이 있어야 한다', () =>
   scene.pairs.pop();
   assert.match(checkTheory(page, { outline, images: ['kitchen.webp'] }).join('\n'), /pairs: 1개, 2~4개/);
 });
+
+test('기존 책의 장도 한 줄 정의와 정리의 길이를 확인하고 장면 삽화는 받지 않는다', () => {
+  const page = chapter();
+  Object.assign(page.sections[0], { key: '가'.repeat(91), wrap: [] });
+  page.sections[1].blocks.push({ scene: { title: '주방', image: 'kitchen.webp', alt: '요리사', pairs: [{ seen: '가', means: '나' }, { seen: '다', means: '라' }], note: '함께 씁니다.' } });
+  const problems = checkChapter(page).join('\n');
+  assert.match(problems, /sections\[0\]\.key: 91자/);
+  assert.match(problems, /sections\[0\]\.wrap: 0개/);
+  assert.match(problems, /장면 삽화: 1개/);
+});
