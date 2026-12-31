@@ -1,0 +1,1411 @@
+{
+  "number": 11,
+  "title": "한 대로 모자라면 어떻게 나눌까",
+  "recap": "10장에서는 서버가 꺼져도 데이터가 남는 까닭을 보았습니다. 하지만 되살아나는 동안에는 아무도 주문하지 못합니다. 이번에는 서버를 여러 대로 늘립니다.",
+  "opening": [
+    "쇼핑몰이 커졌습니다. 조회가 몰려 주문까지 느려지고, 서버 한 대가 꺼지면 가게 문을 닫아야 합니다.",
+    "서버를 한 대 더 샀습니다. 같은 데이터를 한 벌 더 둘까요, 아니면 반씩 나누어 담을까요? 두 대의 말이 다르면 누구를 믿을까요?"
+  ],
+  "sections": [
+    {
+      "title": "무엇이 모자란지부터 봅니다",
+      "key": "한 대로 모자란다는 말에는 여러 뜻이 있습니다. 모자란 것에 따라 방법이 다릅니다.",
+      "blocks": [
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "복제와 나누기는 무엇이 다를까?",
+            "note": "복제는 같은 것을 여러 벌 두고, 나누기는 서로 다른 조각을 둡니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "복제는 서버 셋이 모두 가부터 라까지의 데이터를 갖고, 나누기는 서버 둘이 가와 나, 다와 라를 나누어 갖는 모습",
+              "height": 178,
+              "art": "<text x=\"88\" y=\"18\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">복제</text><text x=\"272\" y=\"18\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">나누기</text><path d=\"M180 8 v162\" class=\"a-line\"/><rect x=\"30\" y=\"30\" width=\"116\" height=\"36\" rx=\"5\" class=\"a-ok\"/><text x=\"88\" y=\"53\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">가 나 다 라</text><rect x=\"30\" y=\"76\" width=\"116\" height=\"36\" rx=\"5\" class=\"a-normal\"/><text x=\"88\" y=\"99\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">가 나 다 라</text><rect x=\"30\" y=\"122\" width=\"116\" height=\"36\" rx=\"5\" class=\"a-normal\"/><text x=\"88\" y=\"145\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">가 나 다 라</text><rect x=\"214\" y=\"48\" width=\"116\" height=\"42\" rx=\"5\" class=\"a-ok\"/><text x=\"272\" y=\"74\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">가 나</text><rect x=\"214\" y=\"108\" width=\"116\" height=\"42\" rx=\"5\" class=\"a-ok\"/><text x=\"272\" y=\"134\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">다 라</text>"
+            }
+          }
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "무엇이 모자랄 때 무엇을 할까?",
+            "note": "위의 두 가지는 서버를 늘리지 않고 할 수 있습니다.",
+            "diagram": {
+              "type": "table",
+              "label": "모자란 것마다 먼저 해 볼 방법",
+              "columns": [
+                "방법",
+                "장"
+              ],
+              "rows": [
+                {
+                  "label": "느린 쿼리",
+                  "cells": [
+                    "인덱스와 실행 계획 고치기",
+                    "6, 7"
+                  ]
+                },
+                {
+                  "label": "CPU, 메모리",
+                  "cells": [
+                    "더 큰 서버 한 대로",
+                    "5"
+                  ]
+                },
+                {
+                  "label": "읽기",
+                  "cells": [
+                    "복제본에서 읽기",
+                    "11"
+                  ]
+                },
+                {
+                  "label": "고장 대비",
+                  "cells": [
+                    "복제본으로 바꾸기",
+                    "11"
+                  ]
+                },
+                {
+                  "label": "쓰기와 용량",
+                  "cells": [
+                    "여러 대로 나누기",
+                    "11"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "복제본을 늘려도 **쓰기는 줄지 않습니다**. 모든 복제본이 같은 변경을 따라 해야 하기 때문입니다. 쓰기까지 나누려면 데이터를 조각내야 하고, 그때부터 지금까지 데이터베이스가 해 주던 일을 우리가 떠맡습니다."
+        },
+        {
+          "example": {
+            "title": "주문이 백만 줄이면 나누어야 할까",
+            "body": [
+              "6장의 주문 표는 백만 줄에 약 100MB였습니다. 인덱스가 있으면 한 건을 찾는 데 몇 페이지만 읽습니다. 줄 수가 많다는 것만으로는 나눌 까닭이 되지 않습니다. 무엇이 느려졌고 무엇이 찼는지를 먼저 잽니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "복제는 읽기와 고장에, 나누기는 쓰기와 용량에 씁니다.",
+        "한 대에서 할 수 있는 일을 먼저 합니다."
+      ],
+      "group": "여러 벌 두기"
+    },
+    {
+      "title": "복제: 로그를 받아 따라 하기",
+      "key": "주 서버가 쓰기를 받고, 복제본은 주 서버의 로그를 받아 같은 변경을 따라 합니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "불러 주는 글을 받아 적는 두 사람",
+            "image": "dictation.webp",
+            "alt": "한 사람이 책을 소리 내어 읽고 두 사람이 공책에 받아 적는데, 한 사람의 공책은 몇 줄 뒤처져 있는 모습",
+            "pairs": [
+              {
+                "seen": "읽는 사람",
+                "means": "주 서버"
+              },
+              {
+                "seen": "받아 적는 공책",
+                "means": "복제본"
+              },
+              {
+                "seen": "뒤처진 줄",
+                "means": "복제 지연"
+              }
+            ],
+            "note": "같은 글을 같은 차례로 적으므로 결국 같아집니다. 다만 늘 조금 늦습니다."
+          }
+        },
+        {
+          "text": "쓰기를 받는 쪽을 **주 서버**(프라이머리), 따라 하는 쪽을 **복제본**(레플리카)이라고 합니다. PostgreSQL은 10장에서 본 WAL을 복제본에 보냅니다. 꺼진 뒤 로그를 다시 하던 일을 **다른 서버에서 끊임없이** 하는 셈입니다. MySQL은 바이너리 로그를 보냅니다."
+        },
+        {
+          "animation": {
+            "type": "sequence",
+            "label": "주 서버가 확정한 로그를 복제본에 보내고, 비동기일 때와 동기일 때 답하는 때가 다른 순서",
+            "actors": [
+              {
+                "id": "s",
+                "label": "서버"
+              },
+              {
+                "id": "p",
+                "label": "주 서버"
+              },
+              {
+                "id": "r",
+                "label": "복제본"
+              }
+            ],
+            "states": [
+              {
+                "id": "s",
+                "label": "순서",
+                "captions": [
+                  "비동기 복제입니다. 서버가 주문을 확정해 달라고 합니다.",
+                  "주 서버는 자기 디스크에 로그를 저장하고 바로 성공이라고 답합니다.",
+                  "로그는 뒤이어 복제본으로 갑니다. 이 사이에 주 서버를 잃으면 이 주문도 잃습니다.",
+                  "이번에는 동기 복제입니다. 다음 주문을 확정해 달라고 합니다.",
+                  "로그를 복제본에 보내고, 저장했다는 답을 기다립니다.",
+                  "두 곳에 저장된 뒤에야 성공이라고 답합니다."
+                ],
+                "events": [
+                  {
+                    "type": "message",
+                    "from": "s",
+                    "to": "p",
+                    "at": 0.2,
+                    "arrive": 0.6,
+                    "label": "COMMIT",
+                    "step": 1,
+                    "tone": "normal"
+                  },
+                  {
+                    "type": "message",
+                    "from": "p",
+                    "to": "s",
+                    "at": 1.1,
+                    "arrive": 1.5,
+                    "label": "성공",
+                    "step": 2,
+                    "tone": "ok"
+                  },
+                  {
+                    "type": "message",
+                    "from": "p",
+                    "to": "r",
+                    "at": 2.0,
+                    "arrive": 2.4,
+                    "label": "로그",
+                    "step": 3,
+                    "tone": "warn"
+                  },
+                  {
+                    "type": "message",
+                    "from": "s",
+                    "to": "p",
+                    "at": 3.4,
+                    "arrive": 3.8,
+                    "label": "COMMIT",
+                    "step": 4,
+                    "tone": "normal"
+                  },
+                  {
+                    "type": "message",
+                    "from": "p",
+                    "to": "r",
+                    "at": 4.2,
+                    "arrive": 4.6,
+                    "label": "로그",
+                    "step": 5,
+                    "tone": "normal"
+                  },
+                  {
+                    "type": "message",
+                    "from": "r",
+                    "to": "p",
+                    "at": 5.0,
+                    "arrive": 5.4,
+                    "label": "저장함",
+                    "step": 5,
+                    "tone": "ok"
+                  },
+                  {
+                    "type": "message",
+                    "from": "p",
+                    "to": "s",
+                    "at": 5.8,
+                    "arrive": 6.2,
+                    "label": "성공",
+                    "step": 6,
+                    "tone": "ok"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "복제본을 기다릴까?",
+            "note": "PostgreSQL과 MySQL의 기본은 기다리지 않는 쪽입니다.",
+            "diagram": {
+              "type": "table",
+              "label": "비동기 복제와 동기 복제의 답하는 때와 잃을 수 있는 것",
+              "columns": [
+                "비동기",
+                "동기"
+              ],
+              "rows": [
+                {
+                  "label": "답하는 때",
+                  "cells": [
+                    "주 서버에 저장한 뒤",
+                    "복제본에도 저장한 뒤"
+                  ]
+                },
+                {
+                  "label": "주 서버를 잃으면",
+                  "cells": [
+                    "마지막 몇 건을 잃음",
+                    "답한 주문은 남음"
+                  ]
+                },
+                {
+                  "label": "치르는 값",
+                  "cells": [
+                    "적음",
+                    "확정이 느려짐"
+                  ]
+                },
+                {
+                  "label": "복제본이 멈추면",
+                  "cells": [
+                    "그대로 확정함",
+                    "확정하지 못하고 기다림"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "동기 복제도 저장까지만 기다리는 것이 보통입니다. 복제본의 표에 **적용**되기 전이면 조회에는 아직 보이지 않습니다. MySQL의 반동기 복제도 복제본 하나 이상이 받아 적었다는 답까지만 기다립니다. 잃지 않는 것과 바로 보이는 것은 다른 약속입니다."
+        },
+        {
+          "heading": "백업과 서로 대신하지 못합니다"
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "어떤 사고를 무엇이 막을까?",
+            "note": "10장에서 미룬 물음의 답입니다.",
+            "diagram": {
+              "type": "table",
+              "label": "서버 고장과 잘못 지운 일에 복제와 백업이 하는 일",
+              "columns": [
+                "복제",
+                "백업과 로그"
+              ],
+              "rows": [
+                {
+                  "label": "서버 고장",
+                  "cells": [
+                    {
+                      "text": "금방 이어받음",
+                      "tone": "ok"
+                    },
+                    {
+                      "text": "되살리는 데 오래 걸림",
+                      "tone": "warn"
+                    }
+                  ]
+                },
+                {
+                  "label": "잘못 지움",
+                  "cells": [
+                    {
+                      "text": "함께 지움",
+                      "tone": "bad"
+                    },
+                    {
+                      "text": "지우기 전으로 감",
+                      "tone": "ok"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "example": {
+            "title": "동기 복제본이 하나뿐이면",
+            "body": [
+              "복제본 하나를 기다리게 했는데 그 복제본이 꺼지면, 주 서버가 멀쩡해도 주문을 확정하지 못합니다. 그래서 복제본을 둘 이상 두고 그 가운데 하나만 저장하면 되도록 정하기도 합니다.",
+              "MySQL의 반동기 복제는 정한 시간이 지나면 비동기로 바꾸어 확정합니다. 멈추지 않는 대신 그동안은 잃을 수 있습니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "비동기는 빠르지만 마지막 몇 건을 잃을 수 있습니다.",
+        "복제는 고장에, 백업은 실수에 대비합니다."
+      ]
+    },
+    {
+      "title": "복제 지연: 방금 한 주문이 안 보입니다",
+      "key": "복제본은 주 서버보다 조금 늦습니다. 쓰고 나서 바로 복제본에서 읽으면 옛 모습이 보입니다.",
+      "blocks": [
+        {
+          "animation": {
+            "type": "sequence",
+            "label": "서연이 주문한 직후 복제본에서 목록을 읽어 주문이 보이지 않다가, 조금 뒤에 보이는 순서",
+            "actors": [
+              {
+                "id": "s",
+                "label": "서버"
+              },
+              {
+                "id": "p",
+                "label": "주 서버"
+              },
+              {
+                "id": "r",
+                "label": "복제본"
+              }
+            ],
+            "states": [
+              {
+                "id": "s",
+                "label": "순서",
+                "captions": [
+                  "서연의 주문을 주 서버에 확정합니다.",
+                  "로그가 복제본으로 가고 있습니다.",
+                  "그 사이에 목록을 복제본에서 읽습니다. 방금 한 주문이 없습니다.",
+                  "복제본이 로그를 적용합니다.",
+                  "다시 열면 보입니다. 주문이 사라졌던 것이 아닙니다."
+                ],
+                "events": [
+                  {
+                    "type": "message",
+                    "from": "s",
+                    "to": "p",
+                    "at": 0.2,
+                    "arrive": 0.6,
+                    "label": "주문",
+                    "step": 1,
+                    "tone": "ok"
+                  },
+                  {
+                    "type": "message",
+                    "from": "p",
+                    "to": "r",
+                    "at": 1.0,
+                    "arrive": 1.4,
+                    "label": "로그",
+                    "step": 2,
+                    "tone": "normal"
+                  },
+                  {
+                    "type": "message",
+                    "from": "r",
+                    "to": "s",
+                    "at": 2.0,
+                    "arrive": 2.4,
+                    "label": "주문 없음",
+                    "step": 3,
+                    "tone": "bad"
+                  },
+                  {
+                    "type": "mark",
+                    "actor": "r",
+                    "at": 3.1,
+                    "label": "적용",
+                    "step": 4,
+                    "tone": "ok"
+                  },
+                  {
+                    "type": "message",
+                    "from": "r",
+                    "to": "s",
+                    "at": 3.9,
+                    "arrive": 4.3,
+                    "label": "주문 있음",
+                    "step": 5,
+                    "tone": "ok"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "text": "평소에는 짧아서 잘 모릅니다. 많은 행을 한 번에 고치거나 복제본이 바쁘면 길어집니다. 손님은 주문이 안 된 줄 알고 **한 번 더 주문**할 수 있습니다."
+        },
+        {
+          "heading": "줄이는 방법"
+        },
+        {
+          "points": [
+            {
+              "term": "주 서버에서",
+              "is": "방금 쓴 사람의 조회만 잠시 주 서버로 보냅니다. 다른 사람은 복제본에서 읽습니다."
+            },
+            {
+              "term": "따라왔는지 확인",
+              "is": "주문한 때의 로그 위치를 기억했다가, 복제본이 거기까지 왔는지 보고 읽습니다."
+            },
+            {
+              "term": "답을 그대로",
+              "is": "주문을 저장하고 받은 내용을 화면에 바로 씁니다. 다시 읽지 않습니다."
+            }
+          ]
+        },
+        {
+          "text": "재고를 확인하고 줄이는 일처럼 **읽은 값으로 판단해서 고치는 일**은 복제본에서 읽지 않습니다. 주 서버에서 9장의 방법으로 확인하고 고칩니다."
+        },
+        {
+          "example": {
+            "title": "통계는 늦어도 됩니다",
+            "body": [
+              "어제의 매출을 뽑는 보고서는 몇 초 늦어도 됩니다. 오래 걸리는 조회를 복제본으로 보내면 주 서버의 부담이 줄어듭니다. 읽기마다 얼마나 늦어도 되는지를 정하는 일이 먼저입니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "복제본의 값은 틀린 값이 아니라 조금 전의 값입니다.",
+        "쓴 사람에게는 자기가 쓴 것이 보여야 합니다."
+      ]
+    },
+    {
+      "title": "주 서버가 꺼지면",
+      "key": "복제본 하나를 새 주 서버로 올립니다. 이때 쓰기를 받는 서버가 둘이 되지 않게 해야 합니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "지휘자가 둘인 무대",
+            "image": "twoconductors.webp",
+            "alt": "한 무대에 지휘자 두 명이 서로 다른 박자로 지휘하고, 연주자들이 어느 쪽을 볼지 몰라 당황하는 모습",
+            "pairs": [
+              {
+                "seen": "지휘자 둘",
+                "means": "쓰기를 받는 서버 둘"
+              },
+              {
+                "seen": "연주자",
+                "means": "주문을 보내는 서버"
+              },
+              {
+                "seen": "서로 다른 박자",
+                "means": "갈라진 데이터"
+              }
+            ],
+            "note": "지휘자가 하나 늘었다고 연주가 나아지지 않습니다. 누가 지휘하는지 하나로 정해져 있어야 합니다."
+          }
+        },
+        {
+          "text": "복제본을 주 서버로 올리는 일을 **승격**, 이렇게 넘겨받는 일을 **장애 조치**라고 합니다."
+        },
+        {
+          "animation": {
+            "type": "sequence",
+            "label": "주 서버의 답이 없자 과반이 바꾸기로 정하고 옛 주 서버를 막은 뒤 복제본을 승격하는 순서",
+            "actors": [
+              {
+                "id": "m",
+                "label": "살피는 쪽"
+              },
+              {
+                "id": "p",
+                "label": "옛 주 서버"
+              },
+              {
+                "id": "r",
+                "label": "복제본"
+              }
+            ],
+            "states": [
+              {
+                "id": "s",
+                "label": "순서",
+                "captions": [
+                  "살피는 쪽이 주 서버에 살아 있는지 묻습니다. 답이 없습니다.",
+                  "꺼진 것인지, 사이의 연결만 끊긴 것인지는 알 수 없습니다. 살피는 서버 여럿의 과반이 바꾸기로 정합니다.",
+                  "옛 주 서버가 더는 쓰기를 받지 못하게 막습니다.",
+                  "복제본을 새 주 서버로 올립니다. 이제 쓰기를 받습니다.",
+                  "옛 서버가 돌아오면 주 서버가 아니라 새 복제본으로 붙입니다."
+                ],
+                "events": [
+                  {
+                    "type": "message",
+                    "from": "m",
+                    "to": "p",
+                    "at": 0.2,
+                    "arrive": 0.6,
+                    "label": "살아 있나?",
+                    "step": 1,
+                    "tone": "warn"
+                  },
+                  {
+                    "type": "mark",
+                    "actor": "m",
+                    "at": 1.3,
+                    "label": "과반이 결정",
+                    "step": 2,
+                    "tone": "normal"
+                  },
+                  {
+                    "type": "message",
+                    "from": "m",
+                    "to": "p",
+                    "at": 2.2,
+                    "arrive": 2.6,
+                    "label": "막기",
+                    "step": 3,
+                    "tone": "bad"
+                  },
+                  {
+                    "type": "message",
+                    "from": "m",
+                    "to": "r",
+                    "at": 3.2,
+                    "arrive": 3.6,
+                    "label": "승격",
+                    "step": 4,
+                    "tone": "ok"
+                  },
+                  {
+                    "type": "mark",
+                    "actor": "p",
+                    "at": 4.5,
+                    "label": "복제본으로",
+                    "step": 5,
+                    "tone": "normal"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "points": [
+            {
+              "term": "잃는 것",
+              "is": "비동기 복제였다면, 아직 보내지 못한 마지막 몇 건이 새 주 서버에 없습니다."
+            },
+            {
+              "term": "둘이 되는 것",
+              "is": "옛 주 서버가 살아서 주문을 계속 받으면 데이터가 두 갈래로 갈라집니다. 나중에 합치기가 매우 어렵습니다."
+            },
+            {
+              "term": "멈추는 것",
+              "is": "알아채고, 정하고, 옮기는 동안 쓰기를 받지 못합니다. 서버들이 새 주소로 다시 연결해야 합니다."
+            }
+          ]
+        },
+        {
+          "text": "PostgreSQL은 승격하는 명령은 주지만, 주 서버의 고장을 알아채고 바꾸는 일까지 하지는 않습니다. 따로 도구를 쓰거나 클라우드의 관리형 데이터베이스에 맡깁니다."
+        },
+        {
+          "example": {
+            "title": "답이 없다고 곧바로 바꾸면",
+            "body": [
+              "살피는 서버와 주 서버 사이의 선만 끊겼을 수 있습니다. 주 서버는 멀쩡히 주문을 받고 있는데 복제본을 올리면 주 서버가 둘이 됩니다. 그래서 하나가 혼자 정하지 않고, 옛 서버를 막은 뒤에 올립니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "주 서버는 언제나 하나여야 합니다.",
+        "옛 주 서버를 막은 뒤에 복제본을 올립니다."
+      ]
+    },
+    {
+      "title": "파티션과 샤딩",
+      "key": "표를 한 서버 안에서 나누면 파티션, 여러 서버에 나누면 샤딩입니다. 푸는 문제가 다릅니다.",
+      "blocks": [
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "조각은 어디에 있을까?",
+            "note": "파티션은 한 데이터베이스 안의 조각이고, 샤드는 서로 다른 데이터베이스입니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "왼쪽은 한 서버 안에서 주문 표를 10월, 11월, 12월로 나누고, 오른쪽은 서버 셋에 손님을 나누어 담은 모습",
+              "height": 198,
+              "art": "<text x=\"88\" y=\"16\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">파티션</text><text x=\"272\" y=\"16\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">샤딩</text><path d=\"M180 6 v184\" class=\"a-line\"/><rect x=\"20\" y=\"26\" width=\"136\" height=\"164\" rx=\"8\" class=\"a-fill\"/><text x=\"88\" y=\"44\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">서버 하나</text><rect x=\"34\" y=\"54\" width=\"108\" height=\"30\" rx=\"5\" class=\"a-muted\"/><text x=\"88.0\" y=\"74\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">10월 주문</text><rect x=\"34\" y=\"98\" width=\"108\" height=\"30\" rx=\"5\" class=\"a-muted\"/><text x=\"88.0\" y=\"118\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">11월 주문</text><rect x=\"34\" y=\"142\" width=\"108\" height=\"30\" rx=\"5\" class=\"a-ok\"/><text x=\"88.0\" y=\"162\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">12월 주문</text><rect x=\"204\" y=\"26\" width=\"136\" height=\"50\" rx=\"8\" class=\"a-fill\"/><text x=\"272\" y=\"42\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">서버 1</text><rect x=\"214\" y=\"48\" width=\"116\" height=\"22\" rx=\"4\" class=\"a-normal\"/><text x=\"272\" y=\"64\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">손님 묶음 가</text><rect x=\"204\" y=\"82\" width=\"136\" height=\"50\" rx=\"8\" class=\"a-fill\"/><text x=\"272\" y=\"98\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">서버 2</text><rect x=\"214\" y=\"104\" width=\"116\" height=\"22\" rx=\"4\" class=\"a-normal\"/><text x=\"272\" y=\"120\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">손님 묶음 나</text><rect x=\"204\" y=\"138\" width=\"136\" height=\"50\" rx=\"8\" class=\"a-fill\"/><text x=\"272\" y=\"154\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">서버 3</text><rect x=\"214\" y=\"160\" width=\"116\" height=\"22\" rx=\"4\" class=\"a-normal\"/><text x=\"272\" y=\"176\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">손님 묶음 다</text>"
+            }
+          }
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "나누면 무엇이 좋아질까?",
+            "note": "파티션은 쓰기를 여러 서버로 나누어 주지 않습니다.",
+            "diagram": {
+              "type": "table",
+              "label": "파티션과 샤딩으로 얻는 것과 잃는 것",
+              "columns": [
+                "파티션",
+                "샤딩"
+              ],
+              "rows": [
+                {
+                  "label": "얻는 것",
+                  "cells": [
+                    "읽을 범위가 줄어듦",
+                    "쓰기와 용량을 나눔"
+                  ]
+                },
+                {
+                  "label": "조인",
+                  "cells": [
+                    "그대로 됨",
+                    "서버를 넘기 어려움"
+                  ]
+                },
+                {
+                  "label": "트랜잭션 하나로 묶기",
+                  "cells": [
+                    "그대로 됨",
+                    "서버를 넘기 어려움"
+                  ]
+                },
+                {
+                  "label": "유일한 값",
+                  "cells": [
+                    "나누는 열을 포함해야 함",
+                    "샤드 안에서만 지켜짐"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "주문을 달마다 파티션으로 나누면, 12월의 매출은 12월 조각만 읽으면 됩니다. 오래된 달은 한 줄씩 지우지 않고 조각을 통째로 떼어 냅니다. 9장에서 본 죽은 행도 쌓이지 않습니다."
+        },
+        {
+          "text": "대신 날짜를 알려 주지 않는 조회는 **모든 조각을 봅니다**. 지수의 주문을 찾는데 날짜 조건이 없으면 달의 수만큼 인덱스를 찾습니다. 파티션을 나눈다고 모든 조회가 빨라지지는 않습니다."
+        },
+        {
+          "example": {
+            "title": "CAP의 P와 다른 말입니다",
+            "body": [
+              "뒤에서 볼 CAP의 P도 파티션(partition)이라고 합니다. 그쪽은 서버 사이의 연결이 끊겨 무리가 갈라진 것을 뜻합니다. 표를 나누는 일과는 관계가 없습니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "파티션은 읽을 범위를 줄이고 옛 데이터를 버리기 쉽게 합니다.",
+        "쓰기를 나누려면 샤딩을 합니다."
+      ],
+      "group": "조각으로 나누기"
+    },
+    {
+      "title": "무엇을 기준으로 나눌까",
+      "key": "나누는 기준이 되는 값을 샤드 키라고 합니다. 쓰기가 고르게 가고, 요청이 한 서버에서 끝나는 값을 고릅니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "성씨로 나눈 접수대",
+            "image": "surnamelines.webp",
+            "alt": "행사장의 접수대 세 곳 가운데 한 곳에만 긴 줄이 서 있고 나머지 두 곳은 비어 있는 모습",
+            "pairs": [
+              {
+                "seen": "접수대",
+                "means": "샤드"
+              },
+              {
+                "seen": "줄을 나눈 기준",
+                "means": "샤드 키"
+              },
+              {
+                "seen": "긴 줄",
+                "means": "쏠림"
+              }
+            ],
+            "note": "접수대를 늘려도 같은 기준이면 긴 줄은 그대로입니다. 기준을 바꾸어야 합니다."
+          }
+        },
+        {
+          "text": "주문을 주문한 날로 나누면 오늘의 쓰기가 모두 한 대로 갑니다. 손님 번호로 나누면 고르게 가고, 손님의 주문 목록도 한 대에서 나옵니다."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "오늘 들어온 주문은 어느 서버로 갈까?",
+            "note": "서버 네 대로 나누었다고 정하고, 하루의 쓰기가 가는 곳을 그렸습니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "손님 번호로 나누면 네 서버에 고르게 가고, 주문한 날로 나누면 오늘을 맡은 서버 하나에 모두 몰리는 모습",
+              "height": 226,
+              "art": "<text x=\"8\" y=\"16\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">손님 번호로 나눔</text><rect x=\"14\" y=\"66\" width=\"70\" height=\"18\" rx=\"3\" class=\"a-ok\"/><text x=\"49\" y=\"98\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">서버 1</text><rect x=\"100\" y=\"66\" width=\"70\" height=\"18\" rx=\"3\" class=\"a-ok\"/><text x=\"135\" y=\"98\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">서버 2</text><rect x=\"186\" y=\"66\" width=\"70\" height=\"18\" rx=\"3\" class=\"a-ok\"/><text x=\"221\" y=\"98\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">서버 3</text><rect x=\"272\" y=\"66\" width=\"70\" height=\"18\" rx=\"3\" class=\"a-ok\"/><text x=\"307\" y=\"98\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">서버 4</text><path d=\"M8 112 h344\" class=\"a-line\"/><text x=\"8\" y=\"134\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">주문한 날로 나눔</text><rect x=\"14\" y=\"198\" width=\"70\" height=\"4\" rx=\"3\" class=\"a-muted\"/><text x=\"49\" y=\"216\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">서버 1</text><rect x=\"100\" y=\"198\" width=\"70\" height=\"4\" rx=\"3\" class=\"a-muted\"/><text x=\"135\" y=\"216\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">서버 2</text><rect x=\"186\" y=\"198\" width=\"70\" height=\"4\" rx=\"3\" class=\"a-muted\"/><text x=\"221\" y=\"216\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">서버 3</text><rect x=\"272\" y=\"142\" width=\"70\" height=\"60\" rx=\"3\" class=\"a-bad\"/><text x=\"307\" y=\"216\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">서버 4</text>"
+            }
+          }
+        },
+        {
+          "text": "백만 건을 손님 5만 명이 20건씩 했다고 보고, 손님 번호를 해시로 섞어 네 대에 나누는 셈을 해 보았습니다. 한 대에 25만 건쯤으로 거의 같았습니다. 그런데 **한 손님이 20만 건**을 더 주문했다고 정하면, 그 손님을 맡은 서버가 전체의 38%를 떠안습니다."
+        },
+        {
+          "heading": "쏠림의 두 가지"
+        },
+        {
+          "points": [
+            {
+              "term": "데이터가 몰림",
+              "is": "큰 거래처 하나의 주문이 한 서버에 쌓입니다. 같은 값은 해시로 섞어도 같은 곳으로 갑니다."
+            },
+            {
+              "term": "일이 몰림",
+              "is": "행 수는 고른데 요청이 한곳으로 갑니다. 인기 상품 하나, 오늘 날짜 하나가 그렇습니다."
+            }
+          ]
+        },
+        {
+          "heading": "나중에 늘릴 것을 생각합니다"
+        },
+        {
+          "text": "해시를 서버의 수로 나눈 나머지로 바로 자리를 정하면, 서버를 늘릴 때 거의 모두 자리를 옮깁니다. 그래서 **서버보다 훨씬 많은 칸**으로 먼저 나누고, 어느 칸이 어느 서버에 있는지를 표로 적어 둡니다. 늘릴 때는 칸 몇 개만 옮깁니다."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "서버를 네 대에서 다섯 대로 늘리면?",
+            "note": "손님 5만 명이 자리를 옮기는 비율을 셈했습니다. 칸은 1,000개로 정했습니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "나머지로 바로 나누면 손님의 약 80퍼센트가, 칸을 사이에 두면 약 20퍼센트가 다른 서버로 옮겨 가는 막대",
+              "height": 108,
+              "art": "<text x=\"8\" y=\"18\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">서버 수로 나눈 나머지</text><rect x=\"8\" y=\"26\" width=\"240\" height=\"18\" rx=\"3\" class=\"a-bad\"/><text x=\"258\" y=\"40\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">약 80%</text><text x=\"8\" y=\"68\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">칸을 사이에 둠</text><rect x=\"8\" y=\"76\" width=\"60\" height=\"18\" rx=\"3\" class=\"a-ok\"/><text x=\"78\" y=\"90\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">약 20%</text>"
+            }
+          }
+        },
+        {
+          "example": {
+            "title": "요청을 먼저 늘어놓습니다",
+            "body": [
+              "표를 들여다보아서는 기준이 보이지 않습니다. 가장 자주 오는 요청이 무엇을 알고 오는지를 적습니다. 내 주문 목록은 손님을, 판매자의 화면은 판매자를 알고 옵니다. 하나의 기준으로 둘 다 만족할 수는 없습니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "고르게 퍼지는지와 요청이 한 대에서 끝나는지를 함께 봅니다.",
+        "나머지로 바로 나누지 말고 칸을 사이에 둡니다."
+      ]
+    },
+    {
+      "title": "나눈 뒤에 어려워지는 것",
+      "key": "한 데이터베이스가 해 주던 조인, 트랜잭션, 하나뿐인 값 지키기가 서버 사이에서는 저절로 되지 않습니다.",
+      "blocks": [
+        {
+          "figure": {
+            "kind": "구성도",
+            "answers": "한 주문이 두 서버에 걸치면?",
+            "note": "주문은 손님의 서버에, 재고는 상품의 서버에 있습니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "주문을 적는 서버 1은 확정되고 재고를 줄이는 서버 2는 실패해 주문만 남은 모습",
+              "height": 146,
+              "art": "<rect x=\"118\" y=\"8\" width=\"124\" height=\"30\" rx=\"5\" class=\"a-normal\"/><text x=\"180.0\" y=\"28\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">주문 하나</text><path d=\"M150 40 L97.5 61.7\" class=\"edge s-ok\"/><path d=\"M92 64 L101.0 64.5 L98.0 57.3 z\" class=\"f-ok\"/><path d=\"M210 40 L262.5 61.7\" class=\"edge s-bad\"/><path d=\"M268 64 L262.0 57.3 L259.0 64.5 z\" class=\"f-bad\"/><rect x=\"12\" y=\"68\" width=\"158\" height=\"70\" rx=\"8\" class=\"a-fill\"/><text x=\"91\" y=\"84\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">서버 1</text><rect x=\"26\" y=\"92\" width=\"130\" height=\"42\" rx=\"5\" class=\"a-ok\"/><text x=\"91.0\" y=\"110\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">주문 적기</text><text x=\"91.0\" y=\"126\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">확정됨</text><rect x=\"190\" y=\"68\" width=\"158\" height=\"70\" rx=\"8\" class=\"a-fill\"/><text x=\"269\" y=\"84\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">서버 2</text><rect x=\"204\" y=\"92\" width=\"130\" height=\"42\" rx=\"5\" class=\"a-bad\"/><text x=\"269.0\" y=\"110\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">재고 줄이기</text><text x=\"269.0\" y=\"126\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">실패함</text>"
+            }
+          }
+        },
+        {
+          "heading": "트랜잭션"
+        },
+        {
+          "text": "두 서버의 확정을 묶는 방법으로 **2단계 커밋**이 있습니다. 먼저 모두에게 확정할 수 있는지 묻고, 모두 된다고 하면 확정하라고 알립니다. 그런데 물은 뒤에 진행하는 쪽이 멈추면, 다른 서버들은 락을 쥔 채 결정을 기다립니다."
+        },
+        {
+          "text": "그래서 단계마다 따로 확정하고, 도중에 실패하면 앞에서 한 일의 **반대되는 일**을 해서 맞추기도 합니다. 이것을 사가라고 합니다. 잠시 어긋난 모습이 보일 수 있고, 되돌리는 일도 직접 만들어야 합니다."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "데이터베이스가 해 주던 일을 어떻게 할까?",
+            "note": "가장 좋은 답은 함께 고치는 것을 같은 서버에 두는 것입니다.",
+            "diagram": {
+              "type": "table",
+              "label": "여러 서버로 나눈 뒤 조인, 트랜잭션, 하나뿐인 값, 합계를 처리하는 방법",
+              "columns": [
+                "까닭",
+                "흔한 방법"
+              ],
+              "rows": [
+                {
+                  "label": "조인",
+                  "cells": [
+                    "짝이 다른 서버에 있음",
+                    "함께 두거나 복사"
+                  ]
+                },
+                {
+                  "label": "트랜잭션 하나로 묶기",
+                  "cells": [
+                    "확정을 따로 함",
+                    "함께 두거나 사가"
+                  ]
+                },
+                {
+                  "label": "유일한 값",
+                  "cells": [
+                    "서로의 값을 모름",
+                    "한곳에서 번호를 정함"
+                  ]
+                },
+                {
+                  "label": "합계",
+                  "cells": [
+                    "모두에게 물어야 함",
+                    "미리 모아 둔 표"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "주문과 주문 상품은 둘 다 손님 번호로 나누면 늘 같은 서버에 있습니다. 이 둘의 조인과 트랜잭션은 전과 같습니다. 상품 정보처럼 작고 드물게 바뀌는 표는 **모든 서버에 복사**해 두기도 합니다."
+        },
+        {
+          "example": {
+            "title": "모든 서버에 묻는 조회",
+            "body": [
+              "판매자의 오늘 주문을 찾으려면 네 서버에 모두 묻고 모아야 합니다. 가장 느린 서버가 답할 때까지 기다립니다. 자주 보는 화면이라면 판매자별로 모아 둔 표를 따로 만듭니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "함께 고치고 함께 읽는 것은 같은 서버에 둡니다.",
+        "서버를 넘는 일은 잠시 어긋날 수 있다고 보고 만듭니다."
+      ]
+    },
+    {
+      "title": "CAP: 끊겼을 때 무엇을 포기할까",
+      "key": "서버 사이의 연결이 끊긴 동안에는, 최신 값을 보장하는 일과 모든 서버가 답하는 일을 함께 할 수 없습니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "전화가 끊긴 두 매표소",
+            "image": "ticketbooths.webp",
+            "alt": "마지막 표 한 장을 함께 파는 두 매표소 사이의 전화선이 끊겨, 한 곳은 창을 닫고 다른 한 곳만 손님을 받는 모습",
+            "pairs": [
+              {
+                "seen": "전화선",
+                "means": "서버 사이의 연결"
+              },
+              {
+                "seen": "마지막 표",
+                "means": "가방 하나"
+              },
+              {
+                "seen": "닫은 창",
+                "means": "답하지 않는 서버"
+              }
+            ],
+            "note": "둘 다 열면 표를 두 번 팔 수 있고, 하나를 닫으면 그곳의 손님은 사지 못합니다."
+          }
+        },
+        {
+          "points": [
+            {
+              "term": "일관성(C)",
+              "is": "여러 벌이 있어도 한 벌처럼 보입니다. 누가 쓰기를 마치면 그 뒤의 읽기는 어디서나 그 값을 봅니다."
+            },
+            {
+              "term": "가용성(A)",
+              "is": "고장 나지 않은 서버라면 어느 것이든 요청에 답합니다. 오류라고 하는 것은 답으로 치지 않습니다."
+            },
+            {
+              "term": "끊김을 견딤(P)",
+              "is": "서버 사이의 연결이 끊겨도 정한 약속을 지키며 움직입니다."
+            }
+          ]
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "연결이 끊긴 동안 마지막 가방을 주문하면?",
+            "note": "두 서버가 같은 재고 1을 들고 있는데 서로 연락이 되지 않습니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "연결이 끊겼을 때 일관성을 고르면 부산이 주문을 거절하고, 가용성을 고르면 서울과 부산이 모두 주문을 받아 가방 하나가 두 번 팔리는 모습",
+              "height": 236,
+              "art": "<text x=\"180\" y=\"16\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">일관성을 지키면</text><rect x=\"12\" y=\"28\" width=\"120\" height=\"42\" rx=\"5\" class=\"a-ok\"/><text x=\"72.0\" y=\"46\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">서울 서버</text><text x=\"72.0\" y=\"62\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">주문 받음</text><rect x=\"228\" y=\"28\" width=\"120\" height=\"42\" rx=\"5\" class=\"a-warn\"/><text x=\"288.0\" y=\"46\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">부산 서버</text><text x=\"288.0\" y=\"62\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">거절함</text><path d=\"M134 49 h34 M192 49 h34\" class=\"a-line\"/><text x=\"180\" y=\"54\" font-size=\"14\" text-anchor=\"middle\" class=\"t-bad\">✕</text><text x=\"180\" y=\"90\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">맞는 재고만 보입니다. 부산은 못 삽니다.</text><text x=\"180\" y=\"136\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">가용성을 지키면</text><rect x=\"12\" y=\"148\" width=\"120\" height=\"42\" rx=\"5\" class=\"a-bad\"/><text x=\"72.0\" y=\"166\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">서울 서버</text><text x=\"72.0\" y=\"182\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">주문 받음</text><rect x=\"228\" y=\"148\" width=\"120\" height=\"42\" rx=\"5\" class=\"a-bad\"/><text x=\"288.0\" y=\"166\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">부산 서버</text><text x=\"288.0\" y=\"182\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">주문 받음</text><path d=\"M134 169 h34 M192 169 h34\" class=\"a-line\"/><text x=\"180\" y=\"174\" font-size=\"14\" text-anchor=\"middle\" class=\"t-bad\">✕</text><text x=\"180\" y=\"210\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">둘 다 삽니다. 가방은 하나입니다.</text><path d=\"M12 108 h336\" class=\"a-line\"/>"
+            }
+          }
+        },
+        {
+          "heading": "‘셋 가운데 둘’이 아닙니다"
+        },
+        {
+          "text": "흔히 셋 가운데 둘을 고른다고 말합니다. 그러면 끊김을 견디는 일도 빼도 되는 것처럼 들립니다. 하지만 연결은 우리가 고르지 않아도 끊깁니다. 고를 수 있는 것은 **끊긴 동안 일관성과 가용성 가운데 무엇을 포기할지**입니다."
+        },
+        {
+          "text": "이어져 있을 때는 둘 다 지킬 수 있습니다. 다만 그때도 고를 것이 있습니다. 모든 곳이 최신 값을 보게 하려면 서로 확인해야 하므로 **느려집니다**. 앞에서 본 동기와 비동기의 선택이 그것입니다."
+        },
+        {
+          "text": "CAP의 일관성은 8장에서 본 ACID의 일관성과 다른 말입니다. ACID의 일관성은 정한 규칙을 지키는 것이고, CAP의 일관성은 여러 벌이 한 벌처럼 보이는 것입니다."
+        },
+        {
+          "example": {
+            "title": "하나의 이름으로 부르기 어렵습니다",
+            "body": [
+              "한 서비스에서도 일마다 고르는 것이 다릅니다. 결제와 재고는 거절하더라도 틀리지 않게 하고, 상품 설명은 조금 옛것이라도 보여 줍니다. 그래서 데이터베이스마다 CP나 AP라고 이름표를 붙이는 것보다, 끊겼을 때 어떤 요청이 어떻게 되는지를 묻는 편이 낫습니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "끊김은 고르는 것이 아니라 생기는 일입니다.",
+        "끊긴 동안 틀린 답과 거절 가운데 무엇이 나은지 일마다 정합니다."
+      ],
+      "group": "무엇을 지키고 고를까"
+    },
+    {
+      "title": "일관성의 정도",
+      "key": "최신이거나 아니거나 둘 중 하나가 아닙니다. 누구에게 무엇이 보여야 하는지에 따라 여러 단계가 있습니다.",
+      "blocks": [
+        {
+          "figure": {
+            "kind": "구성도",
+            "answers": "지키는 약속이 셀수록 무엇이 늘까?",
+            "note": "위의 셋이 자주 쓰는 약속의 전부는 아닙니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "결국 같아진다, 내가 쓴 것은 보인다, 한 벌처럼 보인다의 세 단계로 갈수록 확인하고 기다리는 일이 늘어나는 계단",
+              "height": 170,
+              "art": "<rect x=\"10\" y=\"112\" width=\"106\" height=\"30\" rx=\"5\" class=\"a-ok\"/><text x=\"63.0\" y=\"132\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">결국 같아짐</text><rect x=\"127\" y=\"70\" width=\"106\" height=\"30\" rx=\"5\" class=\"a-normal\"/><text x=\"180.0\" y=\"90\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">내 것은 보임</text><rect x=\"244\" y=\"28\" width=\"106\" height=\"30\" rx=\"5\" class=\"a-warn\"/><text x=\"297.0\" y=\"48\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">한 벌처럼 보임</text><text x=\"63\" y=\"158\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">본 횟수, 통계</text><text x=\"180\" y=\"116\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">내 주문 목록</text><text x=\"297\" y=\"74\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">결제, 재고</text><path d=\"M24 96 L190.4 32.1\" class=\"edge s-warn\"/><path d=\"M196 30 L187.0 29.2 L189.8 36.6 z\" class=\"f-warn\"/><text x=\"66\" y=\"44\" font-size=\"12\" text-anchor=\"middle\" class=\"t-warn\">더 많이 기다림</text>"
+            }
+          }
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "약속이 깨지면 무엇이 보일까?",
+            "note": "쓰는 화면을 떠올리면 어느 약속이 필요한지 알 수 있습니다.",
+            "diagram": {
+              "type": "table",
+              "label": "네 가지 일관성 약속의 뜻과 깨졌을 때 보이는 모습",
+              "columns": [
+                "깨지면",
+                "필요한 곳"
+              ],
+              "rows": [
+                {
+                  "label": "결국 같아진다",
+                  "cells": [
+                    "영영 다른 값이 남음",
+                    "모든 복제본"
+                  ]
+                },
+                {
+                  "label": "내가 쓴 것은 보인다",
+                  "cells": [
+                    "방금 한 주문이 없음",
+                    "내 주문 목록"
+                  ]
+                },
+                {
+                  "label": "뒤로 가지 않는다",
+                  "cells": [
+                    "결제 완료가 대기로 돌아감",
+                    "새로 고치는 화면"
+                  ]
+                },
+                {
+                  "label": "한 벌처럼 보인다",
+                  "cells": [
+                    "남이 산 가방이 아직 있음",
+                    "재고, 결제"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "가장 느슨한 약속은 **쓰기가 멈추면 결국 모두 같아진다**는 것입니다. 최종 일관성이라고 합니다. 언제 같아지는지는 말하지 않습니다."
+        },
+        {
+          "text": "한 벌처럼 보이는 값을 읽어도, 읽고 나서 고치는 사이에 바뀔 수 있습니다. 그래서 재고는 9장처럼 **고치는 순간에 조건을 다시** 확인합니다."
+        },
+        {
+          "example": {
+            "title": "DynamoDB는 읽을 때 고릅니다",
+            "body": [
+              "AWS의 DynamoDB는 표를 읽을 때 조금 옛 값일 수 있는 읽기와 최신 값을 보장하는 읽기 가운데 고르게 합니다. 기본은 앞의 것이고, 읽기 요금도 절반입니다. 화면마다 필요한 만큼만 고르면 됩니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "최신인지보다 누구에게 무엇이 보여야 하는지를 정합니다.",
+        "셀수록 더 기다리고 더 자주 거절합니다."
+      ]
+    },
+    {
+      "title": "다른 종류의 데이터베이스",
+      "key": "관계형으로 시작하고, 잘 맞지 않는 일이 분명할 때 그 일만 다른 데이터베이스에 맡깁니다.",
+      "blocks": [
+        {
+          "text": "1장에서 데이터베이스의 종류를 공구함에 견주었습니다. 이제 무엇을 얻고 무엇을 내놓는지 볼 수 있습니다."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "한 번에 읽는 모양이 어떻게 다를까?",
+            "note": "서연의 장바구니를 세 가지 모양으로 담았습니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "관계형은 표 셋을 이어 읽고, 문서형은 한 덩어리를 읽고, 키-값은 키로 값을 통째로 꺼내는 모습",
+              "height": 182,
+              "art": "<text x=\"60\" y=\"18\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">관계형</text><text x=\"180\" y=\"18\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">문서</text><text x=\"300\" y=\"18\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">키-값</text><path d=\"M120 8 v166 M240 8 v166\" class=\"a-line\"/><rect x=\"14\" y=\"30\" width=\"92\" height=\"30\" rx=\"5\" class=\"a-normal\"/><text x=\"60.0\" y=\"50\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">손님</text><rect x=\"14\" y=\"76\" width=\"92\" height=\"30\" rx=\"5\" class=\"a-normal\"/><text x=\"60.0\" y=\"96\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">장바구니</text><rect x=\"14\" y=\"122\" width=\"92\" height=\"30\" rx=\"5\" class=\"a-normal\"/><text x=\"60.0\" y=\"142\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">상품</text><path d=\"M60 60 v16 M60 106 v16\" class=\"a-line\"/><rect x=\"132\" y=\"30\" width=\"96\" height=\"122\" rx=\"6\" class=\"a-ok\"/><text x=\"180\" y=\"50\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">장바구니</text><rect x=\"142\" y=\"60\" width=\"76\" height=\"30\" rx=\"5\" class=\"a-fill\"/><text x=\"180.0\" y=\"80\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">손님</text><rect x=\"142\" y=\"96\" width=\"76\" height=\"30\" rx=\"5\" class=\"a-fill\"/><text x=\"180.0\" y=\"116\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">상품들</text><rect x=\"256\" y=\"30\" width=\"88\" height=\"30\" rx=\"5\" class=\"a-warn\"/><text x=\"300.0\" y=\"50\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">cart:3</text><path d=\"M300 62 L300.0 82.0\" class=\"edge s-normal\"/><path d=\"M300 88 L303.9 79.9 L296.1 79.9 z\" class=\"f-normal\"/><rect x=\"256\" y=\"92\" width=\"88\" height=\"60\" rx=\"6\" class=\"a-ok\"/><text x=\"300\" y=\"126\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">값 한 덩이</text><text x=\"60\" y=\"172\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">이어서 읽음</text><text x=\"180\" y=\"172\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">통째로 읽음</text><text x=\"300\" y=\"172\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">키로 꺼냄</text>"
+            }
+          }
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "언제 고를까?",
+            "note": "‘내놓는 것’은 흔한 경우입니다. 제품마다 다릅니다.",
+            "diagram": {
+              "type": "table",
+              "label": "키-값, 문서, 검색, 분석용 데이터베이스가 맞는 때와 내놓는 것",
+              "columns": [
+                "맞는 때",
+                "내놓는 것"
+              ],
+              "rows": [
+                {
+                  "label": "키-값 저장소",
+                  "cells": [
+                    "키를 알고 하나씩 꺼냄",
+                    "다른 조건으로 찾기"
+                  ]
+                },
+                {
+                  "label": "문서",
+                  "cells": [
+                    "늘 한 덩어리로 읽고 씀",
+                    "덩어리끼리 잇기"
+                  ]
+                },
+                {
+                  "label": "검색",
+                  "cells": [
+                    "낱말로 찾고 순서를 매김",
+                    "바로 보이는 최신 값"
+                  ]
+                },
+                {
+                  "label": "분석",
+                  "cells": [
+                    "많은 줄의 몇 열을 더함",
+                    "한 줄씩 자주 고치기"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "관계형이 아니면 트랜잭션이 없다는 말은 이제 맞지 않습니다. MongoDB는 문서 하나를 고치는 일이 원자적이고, 여러 문서를 묶는 트랜잭션도 있습니다. 다만 여러 서버에 걸치면 비용이 크므로, 함께 고치는 것을 **한 문서에 담으라고** 권합니다. 샤드 키를 고를 때와 같은 생각입니다."
+        },
+        {
+          "heading": "원본은 한곳에"
+        },
+        {
+          "text": "검색이나 캐시를 더하면 같은 상품이 여러 곳에 있게 됩니다. 어느 것이 **원본**인지 정하고, 나머지는 원본에서 다시 만들 수 있게 합니다. 나머지는 원본보다 조금 늦습니다. 복제 지연과 같은 문제입니다."
+        },
+        {
+          "example": {
+            "title": "장바구니를 키-값에 두면",
+            "body": [
+              "손님 번호로 꺼내고 통째로 고치므로 잘 맞습니다. 그런데 이 가방을 장바구니에 담은 손님을 찾아 달라고 하면 모든 장바구니를 뒤져야 합니다. 앞으로 어떤 물음이 올지 모를 때는 관계형이 무난합니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "읽고 쓰는 모양이 분명할 때 그에 맞는 것을 고릅니다.",
+        "원본을 하나로 정하고 나머지는 다시 만들 수 있게 합니다."
+      ]
+    },
+    {
+      "title": "주문 하나가 지나온 길",
+      "key": "이 책의 열한 장은 주문 하나가 지나가는 길의 어느 한 곳을 다루었습니다.",
+      "blocks": [
+        {
+          "text": "서연이 공책 2권을 주문합니다. 버튼을 누른 뒤 주문 완료 화면이 나올 때까지 데이터베이스에서 일어나는 일입니다."
+        },
+        {
+          "figure": {
+            "kind": "순서도",
+            "answers": "주문 하나는 어떤 길을 지날까?",
+            "note": "서연이 공책 2권을 주문했을 때입니다. 비동기 복제라고 정했습니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "서연의 주문이 표와 키, SQL, 트랜잭션, 실행 계획, 인덱스, 페이지, 락, 로그를 거쳐 확정되고 성공이라고 답한 뒤 복제본으로 가는 길",
+              "height": 482,
+              "art": "<rect x=\"8\" y=\"4\" width=\"104\" height=\"30\" rx=\"5\" class=\"a-warn\"/><text x=\"60.0\" y=\"24\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">서연의 주문</text><path d=\"M60 34 v10\" class=\"a-line\"/><rect x=\"8\" y=\"44\" width=\"104\" height=\"34\" rx=\"5\" class=\"a-fill\"/><text x=\"60\" y=\"66\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">표와 키</text><text x=\"122\" y=\"66\" font-size=\"11\" text-anchor=\"start\" class=\"node-sub\">주문, 주문 상품, 재고로 나누어 둠</text><text x=\"352\" y=\"66\" font-size=\"12\" text-anchor=\"end\" class=\"node-label\">1·2·4장</text><path d=\"M60 78 v10\" class=\"a-line\"/><rect x=\"8\" y=\"88\" width=\"104\" height=\"34\" rx=\"5\" class=\"a-fill\"/><text x=\"60\" y=\"110\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">SQL</text><text x=\"122\" y=\"110\" font-size=\"11\" text-anchor=\"start\" class=\"node-sub\">INSERT와 UPDATE로 부탁함</text><text x=\"352\" y=\"110\" font-size=\"12\" text-anchor=\"end\" class=\"node-label\">3장</text><path d=\"M60 122 v10\" class=\"a-line\"/><rect x=\"8\" y=\"132\" width=\"104\" height=\"34\" rx=\"5\" class=\"a-normal\"/><text x=\"60\" y=\"154\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">트랜잭션</text><text x=\"122\" y=\"154\" font-size=\"11\" text-anchor=\"start\" class=\"node-sub\">함께 되거나 함께 안 되게 묶음</text><text x=\"352\" y=\"154\" font-size=\"12\" text-anchor=\"end\" class=\"node-label\">8장</text><path d=\"M60 166 v10\" class=\"a-line\"/><rect x=\"8\" y=\"176\" width=\"104\" height=\"34\" rx=\"5\" class=\"a-normal\"/><text x=\"60\" y=\"198\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">실행 계획</text><text x=\"122\" y=\"198\" font-size=\"11\" text-anchor=\"start\" class=\"node-sub\">공책 행을 찾을 길을 고름</text><text x=\"352\" y=\"198\" font-size=\"12\" text-anchor=\"end\" class=\"node-label\">7장</text><path d=\"M60 210 v10\" class=\"a-line\"/><rect x=\"8\" y=\"220\" width=\"104\" height=\"34\" rx=\"5\" class=\"a-normal\"/><text x=\"60\" y=\"242\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">인덱스</text><text x=\"122\" y=\"242\" font-size=\"11\" text-anchor=\"start\" class=\"node-sub\">몇 페이지 만에 자리를 찾음</text><text x=\"352\" y=\"242\" font-size=\"12\" text-anchor=\"end\" class=\"node-label\">6장</text><path d=\"M60 254 v10\" class=\"a-line\"/><rect x=\"8\" y=\"264\" width=\"104\" height=\"34\" rx=\"5\" class=\"a-normal\"/><text x=\"60\" y=\"286\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">페이지</text><text x=\"122\" y=\"286\" font-size=\"11\" text-anchor=\"start\" class=\"node-sub\">디스크에서 메모리로 올림</text><text x=\"352\" y=\"286\" font-size=\"12\" text-anchor=\"end\" class=\"node-label\">5장</text><path d=\"M60 298 v10\" class=\"a-line\"/><rect x=\"8\" y=\"308\" width=\"104\" height=\"34\" rx=\"5\" class=\"a-warn\"/><text x=\"60\" y=\"330\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">락</text><text x=\"122\" y=\"330\" font-size=\"11\" text-anchor=\"start\" class=\"node-sub\">공책 행을 잠그고 재고를 줄임</text><text x=\"352\" y=\"330\" font-size=\"12\" text-anchor=\"end\" class=\"node-label\">9장</text><path d=\"M60 342 v10\" class=\"a-line\"/><rect x=\"8\" y=\"352\" width=\"104\" height=\"34\" rx=\"5\" class=\"a-ok\"/><text x=\"60\" y=\"374\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">로그</text><text x=\"122\" y=\"374\" font-size=\"11\" text-anchor=\"start\" class=\"node-sub\">디스크에 저장하고 확정함</text><text x=\"352\" y=\"374\" font-size=\"12\" text-anchor=\"end\" class=\"node-label\">10장</text><rect x=\"8\" y=\"434\" width=\"104\" height=\"34\" rx=\"5\" class=\"a-ok\"/><text x=\"60\" y=\"456\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">복제본</text><text x=\"122\" y=\"456\" font-size=\"11\" text-anchor=\"start\" class=\"node-sub\">로그를 받아 똑같이 따라 함</text><text x=\"352\" y=\"456\" font-size=\"12\" text-anchor=\"end\" class=\"node-label\">11장</text><path d=\"M60 386 V434\" class=\"a-line\"/><path d=\"M60 406 L112.0 406.0\" class=\"edge s-ok\"/><path d=\"M118 406 L109.9 402.1 L109.9 409.9 z\" class=\"f-ok\"/><text x=\"126\" y=\"410\" font-size=\"12\" text-anchor=\"start\" class=\"t-ok\">성공이라고 답함</text>"
+            }
+          }
+        },
+        {
+          "heading": "느리거나 틀릴 때 어디를 볼까"
+        },
+        {
+          "points": [
+            {
+              "term": "느립니다",
+              "is": "실행 계획과 인덱스, 읽은 페이지의 수, 락을 기다린 시간, 로그를 저장한 시간을 차례로 봅니다."
+            },
+            {
+              "term": "값이 틀립니다",
+              "is": "묶어야 할 것을 묶었는지, 겹친 주문이 서로 덮었는지, 복제본의 옛 값을 읽었는지 봅니다."
+            },
+            {
+              "term": "사라졌습니다",
+              "is": "확정됐다는 답을 받았는지, 복제본으로 바꾸다가 잃었는지, 누가 지웠는지 봅니다."
+            }
+          ]
+        },
+        {
+          "text": "길을 알면 증상에서 **살펴볼 곳**이 정해집니다. 새 데이터베이스를 만나도 같은 물음을 던질 수 있습니다. 어디에 담고, 어떻게 찾고, 겹치면 어떻게 되고, 꺼지면 무엇이 남을까요?"
+        },
+        {
+          "example": {
+            "title": "주문 완료가 느려졌습니다",
+            "body": [
+              "공책이 특가로 팔리는 날입니다. 실행 계획은 그대로이고 읽은 페이지도 적습니다. 많은 주문이 같은 공책 행의 락을 기다리고 있었습니다. 서버를 더 나누어도 공책 행은 하나라서 나아지지 않습니다. 트랜잭션을 짧게 하는 일부터 합니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "한 장 한 장은 주문이 지나는 길의 한 곳입니다.",
+        "증상을 보면 길의 어디를 살필지 정할 수 있습니다."
+      ]
+    }
+  ],
+  "summary": [
+    "**여러 벌 두기**: 복제본은 주 서버의 로그를 따라 합니다. 읽기를 나누고 고장에 대비하지만 조금 늦고, 백업을 대신하지는 못합니다.",
+    "**조각으로 나누기**: 쓰기와 용량이 모자라면 샤딩을 합니다. 샤드 키로 쏠림을 피하고, 함께 고치는 것은 같은 서버에 둡니다.",
+    "**무엇을 지키고 고를까**: 연결이 끊긴 동안에는 일관성과 가용성을 함께 지킬 수 없습니다. 일마다 필요한 약속과 데이터베이스를 고릅니다."
+  ],
+  "terms": [
+    {
+      "term": "복제(replication)",
+      "is": "같은 데이터를 다른 서버에도 두는 일"
+    },
+    {
+      "term": "주 서버(primary)",
+      "is": "쓰기를 받는 서버. 프라이머리라고도 함"
+    },
+    {
+      "term": "복제본(replica)",
+      "is": "주 서버의 변경을 따라 하는 서버. 레플리카라고도 함"
+    },
+    {
+      "term": "복제 지연(replication lag)",
+      "is": "주 서버의 변경이 복제본에 보이기까지 걸리는 시간"
+    },
+    {
+      "term": "승격(promotion)",
+      "is": "복제본을 쓰기를 받는 주 서버로 올리는 일"
+    },
+    {
+      "term": "파티션(partition)",
+      "is": "한 데이터베이스 안에서 표를 나눈 조각"
+    },
+    {
+      "term": "샤딩(sharding)",
+      "is": "행을 여러 데이터베이스에 나누어 담는 일"
+    },
+    {
+      "term": "샤드 키(shard key)",
+      "is": "행을 어느 샤드에 담을지 정하는 값"
+    },
+    {
+      "term": "2단계 커밋(two-phase commit)",
+      "is": "모두 확정할 수 있는지 먼저 묻고 함께 확정하는 방법"
+    },
+    {
+      "term": "CAP",
+      "is": "연결이 끊긴 동안 일관성과 가용성을 함께 지킬 수 없다는 정리"
+    },
+    {
+      "term": "최종 일관성(eventual consistency)",
+      "is": "쓰기가 멈추면 결국 모든 복제본이 같아진다는 약속"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "쓰기가 너무 많아 주 서버가 버티지 못합니다. 복제본을 두 대 더 늘리면?",
+      "options": [
+        {
+          "text": "쓰기가 셋으로 나뉜다",
+          "why": "쓰기는 여전히 주 서버가 모두 받습니다."
+        },
+        {
+          "text": "쓰기 부담은 줄지 않는다",
+          "why": "복제본도 같은 변경을 모두 따라 합니다. 쓰기를 나누려면 샤딩을 합니다.",
+          "correct": true
+        },
+        {
+          "text": "쓰기가 빨라진다",
+          "why": "동기 복제라면 기다릴 곳이 늘어 오히려 느려질 수 있습니다."
+        }
+      ]
+    },
+    {
+      "question": "두 서버의 연결이 끊겼습니다. 재고가 절대로 틀리면 안 된다면?",
+      "options": [
+        {
+          "text": "두 서버 모두 주문을 받는다",
+          "why": "같은 가방을 두 번 팔 수 있습니다."
+        },
+        {
+          "text": "한쪽은 주문을 거절한다",
+          "why": "일관성을 지키려고 그동안 가용성을 포기합니다.",
+          "correct": true
+        },
+        {
+          "text": "끊김을 견디는 일을 포기한다",
+          "why": "끊김은 이미 일어났습니다. 고를 수 있는 것이 아닙니다."
+        }
+      ]
+    },
+    {
+      "question": "주문을 네 대에 나눕니다. 가장 흔한 요청은 내 주문 목록입니다. 샤드 키로 알맞은 것은?",
+      "options": [
+        {
+          "text": "주문한 날",
+          "why": "오늘의 쓰기가 모두 한 대로 갑니다."
+        },
+        {
+          "text": "손님 번호",
+          "why": "쓰기가 고르게 가고 목록도 한 대에서 끝납니다.",
+          "correct": true
+        },
+        {
+          "text": "주문 번호",
+          "why": "고르게 퍼지지만 목록을 볼 때마다 네 대에 물어야 합니다."
+        }
+      ]
+    }
+  ],
+  "interview": [
+    {
+      "question": "복제와 샤딩은 무엇이 다른가요?",
+      "answer": [
+        "복제는 같은 데이터를 여러 서버에 두어 읽기를 나누고 고장에 대비합니다. 샤딩은 서로 다른 행을 여러 서버에 나누어 쓰기와 용량을 늘립니다. 샤딩을 하면 서버를 넘는 조인과 트랜잭션이 어려워집니다.",
+        "둘을 함께 써서 샤드마다 복제본을 두기도 합니다."
+      ]
+    },
+    {
+      "question": "CAP 정리를 설명해 보세요.",
+      "answer": [
+        "서버 사이의 연결이 끊긴 동안에는 모든 읽기가 최신 값을 보는 일관성과, 고장 나지 않은 모든 서버가 답하는 가용성을 함께 지킬 수 없다는 뜻입니다.",
+        "셋 가운데 둘을 고르는 것이 아닙니다. 끊김은 피할 수 없으므로 끊겼을 때 무엇을 포기할지를 고릅니다. 이어져 있을 때는 둘 다 지킬 수 있지만 더 기다려야 합니다."
+      ]
+    },
+    {
+      "question": "복제 지연으로 방금 쓴 글이 안 보이면 어떻게 하나요?",
+      "answer": [
+        "쓴 사람의 조회를 잠시 주 서버로 보내거나, 쓴 때의 로그 위치까지 복제본이 따라왔는지 확인하고 읽습니다. 저장하고 받은 내용을 화면에 바로 보여 주는 방법도 있습니다."
+      ]
+    }
+  ],
+  "next": "데이터베이스 개념은 여기까지입니다. 장부에 주문을 적던 데서 시작해, 여러 서버가 같은 주문을 기억하는 데까지 왔습니다. 이제 주문 완료 화면을 볼 때, 그 뒤에서 무슨 일이 있었는지 그려 볼 수 있을까요?",
+  "related": [
+    {
+      "chapter": "postgresql/10-replication",
+      "why": "방금 낸 주문이 목록에 없는 까닭과 승격할 때 잃는 주문을 다룹니다."
+    },
+    {
+      "chapter": "data-split/04-shard-key",
+      "why": "요청을 늘어놓고 샤드 키를 고르는 과정을 숫자로 견줍니다."
+    },
+    {
+      "chapter": "distributed-transactions/12-consistency",
+      "why": "새로 고칠 때마다 결제 상태가 오락가락하는 화면을 일관성의 약속으로 고칩니다."
+    }
+  ],
+  "readings": [
+    {
+      "title": "PostgreSQL 문서: Comparison of Different Solutions",
+      "url": "https://www.postgresql.org/docs/current/different-replication-solutions.html",
+      "why": "여러 대로 늘리는 방법들이 무엇을 얻고 잃는지 한 표로 견줍니다."
+    },
+    {
+      "title": "CAP Twelve Years Later",
+      "url": "https://www.infoq.com/articles/cap-twelve-years-later-how-the-rules-have-changed/",
+      "why": "CAP를 처음 말한 사람이 ‘셋 가운데 둘’이 왜 오해를 낳는지 직접 설명합니다."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Database System Concepts 7판 슬라이드 10장: Big Data",
+      "url": "https://www.db-book.com/slides-dir/PDF-dir/ch10.pdf",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Database System Concepts 7판 슬라이드 21장: Parallel Storage",
+      "url": "https://www.db-book.com/slides-dir/PDF-dir/ch21.pdf",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Database System Concepts 7판 슬라이드 23장: Distributed Transaction Processing",
+      "url": "https://www.db-book.com/slides-dir/PDF-dir/ch23.pdf",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "PostgreSQL 문서: Log-Shipping Standby Servers",
+      "url": "https://www.postgresql.org/docs/current/warm-standby.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "PostgreSQL 문서: Failover",
+      "url": "https://www.postgresql.org/docs/current/warm-standby-failover.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "PostgreSQL 문서: Hot Standby",
+      "url": "https://www.postgresql.org/docs/current/hot-standby.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "PostgreSQL 문서: Table Partitioning",
+      "url": "https://www.postgresql.org/docs/current/ddl-partitioning.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "MySQL 8.4 문서: Replication",
+      "url": "https://dev.mysql.com/doc/refman/8.4/en/replication.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "MySQL 8.4 문서: Semisynchronous Replication",
+      "url": "https://dev.mysql.com/doc/refman/8.4/en/replication-semisync.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Gilbert, Lynch: Perspectives on the CAP Theorem",
+      "url": "https://groups.csail.mit.edu/tds/papers/Gilbert/Brewer2.pdf",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Brewer: CAP Twelve Years Later",
+      "url": "https://www.infoq.com/articles/cap-twelve-years-later-how-the-rules-have-changed/",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Kleppmann: Please stop calling databases CP or AP",
+      "url": "https://martin.kleppmann.com/2015/05/11/please-stop-calling-databases-cp-or-ap.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Amazon DynamoDB 문서: Read Consistency",
+      "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.ReadConsistency.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "MongoDB 문서: Transactions",
+      "url": "https://www.mongodb.com/docs/manual/core/transactions/",
+      "version": "2026-12 확인"
+    }
+  ]
+}
