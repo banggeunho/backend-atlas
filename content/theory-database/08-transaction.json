@@ -1,0 +1,867 @@
+{
+  "number": 8,
+  "title": "중간에 멈추면 어디까지 남을까",
+  "recap": "7장까지는 데이터를 찾아 읽는 방법을 보았습니다. 이번에는 여러 표를 함께 고치다가 멈췄을 때를 생각합니다.",
+  "opening": [
+    "서연이 주문 버튼을 눌렀습니다. 서버는 주문을 적고, 산 상품을 적고, 재고를 줄여야 합니다.",
+    "주문을 적은 바로 다음에 서버가 꺼졌습니다. 다시 켜면 주문은 있을까요, 없을까요? 재고는 줄어 있을까요?"
+  ],
+  "sections": [
+    {
+      "title": "주문 하나에 든 여러 쓰기",
+      "key": "주문 하나를 저장하려면 여러 표를 고쳐야 합니다. 일부만 되면 표끼리 말이 맞지 않습니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "하나라도 빠지면 보내지 않는 선물 세트",
+            "image": "giftset.webp",
+            "alt": "칸이 네 개인 선물 상자의 한 칸이 비어 있어, 직원이 뚜껑을 닫지 않고 들고 있는 모습",
+            "pairs": [
+              {
+                "seen": "선물 세트 상자",
+                "means": "트랜잭션"
+              },
+              {
+                "seen": "칸마다 넣는 물건",
+                "means": "쓰기 하나하나"
+              },
+              {
+                "seen": "뚜껑을 닫는 일",
+                "means": "확정"
+              }
+            ],
+            "note": "다 채우면 뚜껑을 닫아 보내고, 채우지 못하면 넣은 것도 도로 꺼냅니다."
+          }
+        },
+        {
+          "text": "서연이 공책 2권과 연필 3자루를 주문합니다. 재고는 공책 5, 연필 20입니다."
+        },
+        {
+          "figure": {
+            "kind": "구성도",
+            "answers": "세 번째까지 하고 멈추면?",
+            "note": "주문은 있는데 재고는 그대로입니다. 그대로 두면 가진 것보다 많이 팔 수 있습니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "주문을 저장하는 다섯 가지 쓰기 가운데 셋을 마치고 멈춰 재고를 줄이는 둘이 남은 모습",
+              "height": 196,
+              "art": "<rect x=\"20\" y=\"6\" width=\"220\" height=\"26\" rx=\"4\" class=\"a-ok\"/><text x=\"32\" y=\"24\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">1. 주문 104 적기</text><text x=\"254\" y=\"24\" font-size=\"11\" text-anchor=\"start\" class=\"node-sub\">적음</text><rect x=\"20\" y=\"38\" width=\"220\" height=\"26\" rx=\"4\" class=\"a-ok\"/><text x=\"32\" y=\"56\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">2. 공책 2권 적기</text><text x=\"254\" y=\"56\" font-size=\"11\" text-anchor=\"start\" class=\"node-sub\">적음</text><rect x=\"20\" y=\"70\" width=\"220\" height=\"26\" rx=\"4\" class=\"a-ok\"/><text x=\"32\" y=\"88\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">3. 연필 3자루 적기</text><text x=\"254\" y=\"88\" font-size=\"11\" text-anchor=\"start\" class=\"node-sub\">적음</text><rect x=\"20\" y=\"120\" width=\"220\" height=\"26\" rx=\"4\" class=\"a-muted\"/><text x=\"32\" y=\"138\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">4. 공책 재고 5 → 3</text><text x=\"254\" y=\"138\" font-size=\"11\" text-anchor=\"start\" class=\"node-sub\">하지 못함</text><rect x=\"20\" y=\"152\" width=\"220\" height=\"26\" rx=\"4\" class=\"a-muted\"/><text x=\"32\" y=\"170\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">5. 연필 재고 20 → 17</text><text x=\"254\" y=\"170\" font-size=\"11\" text-anchor=\"start\" class=\"node-sub\">하지 못함</text><path d=\"M20 111 h220\" class=\"a-line\"/><text x=\"254\" y=\"115\" font-size=\"12\" text-anchor=\"start\" class=\"t-bad\">여기서 꺼짐</text>"
+            }
+          }
+        },
+        {
+          "text": "이 다섯 가지를 한 묶음으로 만든 것이 **트랜잭션**입니다. 모두 되거나, 하나도 하지 않은 것처럼 됩니다. 1장에서 이름만 보았던 그 묶음입니다."
+        },
+        {
+          "example": {
+            "title": "오류는 없는데 재고가 맞지 않습니다",
+            "body": [
+              "쓰기마다 따로 저장하는 코드는 대개 잘 돌아갑니다. 서버가 배포로 꺼지거나 연결이 끊기는 드문 순간에만 일부가 남습니다. 나중에 재고를 세어 보고서야 알게 됩니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "함께 맞아야 하는 쓰기는 한 묶음으로 만듭니다.",
+        "묶음의 일부만 남는 일은 없습니다."
+      ],
+      "group": "한 묶음으로 만들기"
+    },
+    {
+      "title": "확정과 되돌리기",
+      "key": "모두 마치면 COMMIT으로 확정하고, 그만두려면 ROLLBACK으로 되돌립니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "연필로 쓰고 펜으로 굳히기",
+            "image": "pencilink.webp",
+            "alt": "편지를 연필로 적은 사람이 옆에 지우개를 두고, 다 쓴 뒤 펜을 집어 드는 모습",
+            "pairs": [
+              {
+                "seen": "연필로 쓴 글",
+                "means": "확정하기 전의 내용"
+              },
+              {
+                "seen": "지우개",
+                "means": "되돌리기"
+              },
+              {
+                "seen": "펜으로 덧쓰기",
+                "means": "확정"
+              }
+            ],
+            "note": "연필일 때는 모두 지울 수 있습니다. 펜으로 쓴 뒤에는 새로 고쳐 써야 합니다."
+          }
+        },
+        {
+          "figure": {
+            "kind": "상태도",
+            "answers": "트랜잭션은 어떻게 끝날까?",
+            "note": "끝은 확정이나 되돌리기, 둘 가운데 하나입니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "시작한 트랜잭션이 진행 중을 거쳐 확정되거나, 오류나 취소로 되돌려지는 흐름",
+              "height": 150,
+              "art": "<rect x=\"8\" y=\"54\" width=\"70\" height=\"42\" rx=\"5\" class=\"a-fill\"/><text x=\"43.0\" y=\"72\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">시작</text><text x=\"43.0\" y=\"88\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">BEGIN</text><path d=\"M78 75 L100.0 75.0\" class=\"edge s-normal\"/><path d=\"M106 75 L97.9 71.1 L97.9 78.9 z\" class=\"f-normal\"/><rect x=\"108\" y=\"54\" width=\"90\" height=\"42\" rx=\"5\" class=\"a-normal\"/><text x=\"153.0\" y=\"72\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">진행 중</text><text x=\"153.0\" y=\"88\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">읽고 쓰기</text><path d=\"M198 66 L233.5 34.0\" class=\"edge s-ok\"/><path d=\"M238 30 L229.4 32.5 L234.6 38.3 z\" class=\"f-ok\"/><path d=\"M198 84 L233.5 116.0\" class=\"edge s-bad\"/><path d=\"M238 120 L234.6 111.7 L229.4 117.5 z\" class=\"f-bad\"/><rect x=\"240\" y=\"8\" width=\"112\" height=\"42\" rx=\"5\" class=\"a-ok\"/><text x=\"296.0\" y=\"26\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">확정</text><text x=\"296.0\" y=\"42\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">COMMIT</text><rect x=\"240\" y=\"100\" width=\"112\" height=\"42\" rx=\"5\" class=\"a-bad\"/><text x=\"296.0\" y=\"118\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">되돌리기</text><text x=\"296.0\" y=\"134\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">ROLLBACK</text><text x=\"206\" y=\"34\" font-size=\"11\" text-anchor=\"end\" class=\"node-sub\">끝까지 됨</text><text x=\"206\" y=\"122\" font-size=\"11\" text-anchor=\"end\" class=\"node-sub\">오류, 취소</text>"
+            }
+          }
+        },
+        {
+          "animation": {
+            "type": "sequence",
+            "label": "재고보다 많은 가방을 주문해 재고 쓰기가 거절되고 주문까지 되돌리는 순서",
+            "actors": [
+              {
+                "id": "s",
+                "label": "서버"
+              },
+              {
+                "id": "d",
+                "label": "데이터베이스"
+              }
+            ],
+            "states": [
+              {
+                "id": "s",
+                "label": "순서",
+                "captions": [
+                  "트랜잭션을 시작합니다.",
+                  "민호의 주문 104와 가방 2개를 적습니다. 아직 확정하지 않았습니다.",
+                  "가방 재고 1에서 2를 빼려고 합니다. 재고는 0 이상이어야 한다는 규칙에 걸려 거절됩니다.",
+                  "서버가 되돌리라고 합니다. 적어 둔 주문도 사라집니다."
+                ],
+                "events": [
+                  {
+                    "type": "message",
+                    "from": "s",
+                    "to": "d",
+                    "at": 0.2,
+                    "arrive": 0.6,
+                    "label": "BEGIN",
+                    "step": 1,
+                    "tone": "normal"
+                  },
+                  {
+                    "type": "message",
+                    "from": "s",
+                    "to": "d",
+                    "at": 1.0,
+                    "arrive": 1.4,
+                    "label": "주문 104",
+                    "step": 2,
+                    "tone": "normal"
+                  },
+                  {
+                    "type": "message",
+                    "from": "s",
+                    "to": "d",
+                    "at": 1.7,
+                    "arrive": 2.1,
+                    "label": "가방 2개",
+                    "step": 2,
+                    "tone": "normal"
+                  },
+                  {
+                    "type": "message",
+                    "from": "s",
+                    "to": "d",
+                    "at": 2.7,
+                    "arrive": 3.1,
+                    "label": "재고 − 2",
+                    "step": 3,
+                    "tone": "warn"
+                  },
+                  {
+                    "type": "message",
+                    "from": "d",
+                    "to": "s",
+                    "at": 3.4,
+                    "arrive": 3.8,
+                    "label": "거절",
+                    "step": 3,
+                    "tone": "bad"
+                  },
+                  {
+                    "type": "message",
+                    "from": "s",
+                    "to": "d",
+                    "at": 4.4,
+                    "arrive": 4.8,
+                    "label": "ROLLBACK",
+                    "step": 4,
+                    "tone": "warn"
+                  },
+                  {
+                    "type": "mark",
+                    "actor": "d",
+                    "at": 5.1,
+                    "label": "주문 없음",
+                    "step": 4,
+                    "tone": "ok"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "heading": "아무 말도 하지 않으면"
+        },
+        {
+          "text": "BEGIN 없이 SQL을 보내면, PostgreSQL과 MySQL은 기본으로 **문장 하나를 트랜잭션 하나**로 봅니다. 문장이 끝나면 바로 확정됩니다. 이미 확정한 것은 ROLLBACK으로 되돌릴 수 없습니다."
+        },
+        {
+          "text": "도중에 오류가 났을 때의 상태는 DBMS마다 다릅니다. PostgreSQL은 되돌리기 전까지 그 트랜잭션의 다음 쿼리를 받지 않습니다. 오류가 나면 되돌리고 처음부터 다시 하는 것이 기본입니다."
+        },
+        {
+          "example": {
+            "title": "COMMIT의 답을 받지 못했습니다",
+            "body": [
+              "COMMIT을 보낸 직후에 연결이 끊기면, 확정됐는지 아닌지 서버는 알 수 없습니다. 무작정 다시 주문하면 두 건이 될 수 있습니다. 주문 번호처럼 요청을 가려낼 값을 미리 정해 두고, 이미 있는지 확인합니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "확정하기 전에는 모두 되돌릴 수 있습니다.",
+        "확정한 뒤에는 고치는 일도 새 트랜잭션입니다."
+      ]
+    },
+    {
+      "title": "ACID: 네 가지 약속",
+      "key": "트랜잭션이 지키는 네 가지 성질을 영어 이름의 첫 글자로 모아 ACID라고 합니다.",
+      "blocks": [
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "서연의 주문에서는 무슨 뜻일까?",
+            "note": "격리성은 9장, 지속성은 10장에서 더 봅니다.",
+            "diagram": {
+              "type": "table",
+              "label": "ACID 네 가지 성질의 뜻과 주문에서의 예",
+              "columns": [
+                "뜻",
+                "주문의 예"
+              ],
+              "rows": [
+                {
+                  "label": "원자성 (A)",
+                  "cells": [
+                    "모두 되거나 하나도 안 됨",
+                    "주문만 남지 않음"
+                  ]
+                },
+                {
+                  "label": "일관성 (C)",
+                  "cells": [
+                    "정한 규칙을 지킴",
+                    "재고가 음수가 되지 않음"
+                  ]
+                },
+                {
+                  "label": "격리성 (I)",
+                  "cells": [
+                    "중간 모습에 휘둘리지 않음",
+                    "쓰다 만 주문이 안 보임"
+                  ]
+                },
+                {
+                  "label": "지속성 (D)",
+                  "cells": [
+                    "확정한 것은 남음",
+                    "꺼져도 주문이 있음"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "heading": "약속에도 정도가 있습니다"
+        },
+        {
+          "points": [
+            {
+              "term": "격리성",
+              "is": "여러 단계 가운데 고릅니다. 기본 단계가 모든 문제를 막아 주지는 않습니다."
+            },
+            {
+              "term": "지속성",
+              "is": "전원이 꺼져도 남는다는 뜻입니다. 디스크가 통째로 고장 나는 일은 복제와 백업으로 대비합니다. 속도를 위해 이 약속을 늦추는 설정도 있습니다."
+            }
+          ]
+        },
+        {
+          "example": {
+            "title": "주문 완료 화면은 언제 보여 줄까",
+            "body": [
+              "COMMIT이 성공했다는 답을 받은 뒤에 보여 줍니다. 그 전에 보여 주면, 되돌려진 주문을 손님은 된 것으로 알게 됩니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "원자성, 일관성, 격리성, 지속성의 네 가지입니다.",
+        "성공했다는 답을 받은 뒤에야 믿을 수 있습니다."
+      ],
+      "group": "무엇을 지켜 주나"
+    },
+    {
+      "title": "일관성은 함께 지킵니다",
+      "key": "무엇이 옳은 상태인지는 사람이 정합니다. DBMS는 적어 둔 규칙만 확인합니다.",
+      "blocks": [
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "이 잘못을 누가 막을 수 있을까?",
+            "note": "DBMS는 알려 준 규칙만 지킵니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "재고가 음수인 것과 없는 상품을 가리키는 것은 DBMS가 막고, 주문을 적고 재고를 줄이지 않은 것은 코드가 챙겨야 함을 나눈 모습",
+              "height": 170,
+              "art": "<text x=\"88\" y=\"18\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">규칙을 적어 둠</text><text x=\"272\" y=\"18\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">규칙을 적지 않음</text><path d=\"M180 8 v154\" class=\"a-line\"/><rect x=\"14\" y=\"28\" width=\"148\" height=\"42\" rx=\"5\" class=\"a-ok\"/><text x=\"88.0\" y=\"46\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">재고가 −1</text><text x=\"88.0\" y=\"62\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">CHECK가 거절</text><rect x=\"14\" y=\"78\" width=\"148\" height=\"42\" rx=\"5\" class=\"a-ok\"/><text x=\"88.0\" y=\"96\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">없는 상품 13번</text><text x=\"88.0\" y=\"112\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">외래 키가 거절</text><rect x=\"198\" y=\"28\" width=\"148\" height=\"42\" rx=\"5\" class=\"a-bad\"/><text x=\"272.0\" y=\"46\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">재고 줄이기를 빠뜨림</text><text x=\"272.0\" y=\"62\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">그대로 확정됨</text><rect x=\"198\" y=\"78\" width=\"148\" height=\"42\" rx=\"5\" class=\"a-bad\"/><text x=\"272.0\" y=\"96\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">3권 대신 2권을 뺌</text><text x=\"272.0\" y=\"112\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">그대로 확정됨</text><text x=\"88\" y=\"146\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">DBMS가 막음</text><text x=\"272\" y=\"146\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">코드와 시험으로 챙김</text>"
+            }
+          }
+        },
+        {
+          "text": "네 가지 가운데 일관성은 성격이 다릅니다. 트랜잭션으로 묶었다고 코드의 잘못까지 고쳐 주지는 않습니다. 틀린 계산을 묶으면 **틀린 계산이 통째로** 확정됩니다."
+        },
+        {
+          "text": "트랜잭션 도중에는 잠시 규칙에 어긋나 보일 수 있습니다. 주문은 적고 재고는 아직 줄이지 않은 순간이 그렇습니다. 확정할 때 맞으면 됩니다. 다만 재고가 0 이상이어야 한다는 CHECK 같은 규칙은 쓸 때마다 바로 확인합니다."
+        },
+        {
+          "example": {
+            "title": "규칙을 어디에 둘까",
+            "body": [
+              "코드에서만 확인하면, 관리 화면이나 직접 실행한 SQL이 규칙을 비켜 갈 수 있습니다. 한 행이나 키로 나타낼 수 있는 규칙은 표에 적어 두면 어느 길로 와도 지켜집니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "DBMS는 적어 둔 규칙만 지켜 줍니다.",
+        "묶는 일과 옳게 계산하는 일은 다릅니다."
+      ]
+    },
+    {
+      "title": "어디까지 묶을까",
+      "key": "함께 맞아야 하는 쓰기는 모두 넣고, 나머지는 뺍니다. 너무 좁아도, 너무 넓어도 문제가 됩니다.",
+      "blocks": [
+        {
+          "figure": {
+            "kind": "구성도",
+            "answers": "무엇을 한 묶음에 넣을까?",
+            "note": "어긋나면 안 되는 것만 안에 둡니다. 조금 늦어도 되는 일은 밖에 둡니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "주문, 주문 상품, 재고는 트랜잭션 안에, 확인 메일과 추천 통계는 밖에 있고 보낼 일만 안에 적어 두는 모습",
+              "height": 178,
+              "art": "<rect x=\"10\" y=\"26\" width=\"204\" height=\"144\" rx=\"8\" class=\"a-normal\"/><text x=\"112\" y=\"18\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">한 트랜잭션</text><rect x=\"24\" y=\"38\" width=\"176\" height=\"30\" rx=\"5\" class=\"a-ok\"/><text x=\"112.0\" y=\"58\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">주문</text><rect x=\"24\" y=\"70\" width=\"176\" height=\"30\" rx=\"5\" class=\"a-ok\"/><text x=\"112.0\" y=\"90\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">주문 상품</text><rect x=\"24\" y=\"102\" width=\"176\" height=\"30\" rx=\"5\" class=\"a-ok\"/><text x=\"112.0\" y=\"122\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">재고</text><rect x=\"24\" y=\"134\" width=\"176\" height=\"30\" rx=\"5\" class=\"a-warn\"/><text x=\"112.0\" y=\"154\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">보낼 일: 확인 메일</text><text x=\"290\" y=\"18\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">확정한 뒤</text><rect x=\"236\" y=\"38\" width=\"112\" height=\"30\" rx=\"5\" class=\"a-muted\"/><text x=\"292.0\" y=\"58\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">추천 통계</text><rect x=\"236\" y=\"134\" width=\"112\" height=\"30\" rx=\"5\" class=\"a-muted\"/><text x=\"292.0\" y=\"154\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">메일 보내기</text><path d=\"M202 149 L228.0 149.0\" class=\"edge s-warn\"/><path d=\"M234 149 L225.9 145.1 L225.9 152.9 z\" class=\"f-warn\"/>"
+            }
+          }
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "묶음이 맞지 않으면?",
+            "note": "물음은 하나입니다. 이것만 되고 저것이 안 되면 틀린 상태일까요?",
+            "diagram": {
+              "type": "table",
+              "label": "트랜잭션을 좁게 묶었을 때와 넓게 묶었을 때의 문제",
+              "columns": [
+                "생기는 일",
+                "고치는 길"
+              ],
+              "rows": [
+                {
+                  "label": "너무 좁음",
+                  "cells": [
+                    "주문만 남고 재고는 그대로",
+                    "같이 맞아야 할 쓰기를 한 묶음으로"
+                  ]
+                },
+                {
+                  "label": "너무 넓음",
+                  "cells": [
+                    "사소한 실패에 주문까지 되돌림",
+                    "늦어도 되는 일을 밖으로"
+                  ]
+                },
+                {
+                  "label": "너무 많음",
+                  "cells": [
+                    "오래 걸리고 되돌리기도 큼",
+                    "몇천 줄씩 나누어 확정"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "heading": "밖으로 뺀 일을 잊지 않으려면"
+        },
+        {
+          "text": "확정한 뒤 메일을 보내기 전에 꺼지면 메일은 영영 가지 않습니다. 그래서 **보낼 일을 같은 트랜잭션에 한 줄로 적어** 두고, 다른 프로그램이 그 줄을 보고 보냅니다. 이런 방식을 아웃박스라고 합니다."
+        },
+        {
+          "example": {
+            "title": "많은 상품의 가격을 한 번에 고칠 때",
+            "body": [
+              "한 묶음으로 고치면 끝날 때까지 고친 행을 모두 붙잡고 있습니다. 나누어 확정하면 부담은 줄지만, 중간에 멈추면 일부만 고쳐집니다. 어디까지 했는지 적어 두어 이어서 할 수 있게 합니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "하나만 되면 틀린 상태가 되는 것끼리 묶습니다.",
+        "늦어도 되는 일은 적어 두고 밖에서 합니다."
+      ],
+      "group": "어떻게 쓸까"
+    },
+    {
+      "title": "트랜잭션 안에서 밖을 부르면",
+      "key": "결제사나 메일 서버를 부르는 일은 트랜잭션과 함께 되돌릴 수 없고, 기다리는 동안 연결을 붙잡습니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "엘리베이터를 잡아 두고 하는 통화",
+            "image": "elevator.webp",
+            "alt": "한 사람이 엘리베이터 문을 손으로 막은 채 통화하고, 다른 사람들이 밖에서 기다리는 모습",
+            "pairs": [
+              {
+                "seen": "엘리베이터",
+                "means": "데이터베이스 연결"
+              },
+              {
+                "seen": "통화하는 사람",
+                "means": "외부 호출을 기다리는 요청"
+              },
+              {
+                "seen": "밖에서 기다리는 사람들",
+                "means": "다른 요청"
+              }
+            ],
+            "note": "통화가 언제 끝날지는 문을 잡은 사람도 모릅니다."
+          }
+        },
+        {
+          "animation": {
+            "type": "sequence",
+            "label": "트랜잭션 안에서 결제사를 부르는 동안 연결을 쥐고 있다가, 결제가 된 뒤 데이터베이스만 되돌려지는 순서",
+            "actors": [
+              {
+                "id": "s",
+                "label": "서버"
+              },
+              {
+                "id": "d",
+                "label": "데이터베이스"
+              },
+              {
+                "id": "p",
+                "label": "결제사"
+              }
+            ],
+            "states": [
+              {
+                "id": "s",
+                "label": "순서",
+                "captions": [
+                  "트랜잭션을 열고 재고를 줄입니다.",
+                  "트랜잭션을 연 채로 결제사에 결제를 부탁합니다.",
+                  "답을 기다리는 동안에도 연결과 고친 행을 붙잡고 있습니다.",
+                  "결제가 됐다는 답이 옵니다. 돈은 이미 빠져나갔습니다.",
+                  "주문을 적다가 오류가 나 되돌립니다. 재고는 돌아오지만 결제는 취소되지 않습니다."
+                ],
+                "events": [
+                  {
+                    "type": "message",
+                    "from": "s",
+                    "to": "d",
+                    "at": 0.2,
+                    "arrive": 0.6,
+                    "label": "재고 줄이기",
+                    "step": 1,
+                    "tone": "normal"
+                  },
+                  {
+                    "type": "message",
+                    "from": "s",
+                    "to": "p",
+                    "at": 1.0,
+                    "arrive": 1.4,
+                    "label": "결제",
+                    "step": 2,
+                    "tone": "normal"
+                  },
+                  {
+                    "type": "band",
+                    "actor": "d",
+                    "at": 1.6,
+                    "until": 2.9,
+                    "label": "붙잡음",
+                    "step": 3,
+                    "tone": "warn"
+                  },
+                  {
+                    "type": "message",
+                    "from": "p",
+                    "to": "s",
+                    "at": 3.0,
+                    "arrive": 3.4,
+                    "label": "결제됨",
+                    "step": 4,
+                    "tone": "ok"
+                  },
+                  {
+                    "type": "message",
+                    "from": "s",
+                    "to": "d",
+                    "at": 4.0,
+                    "arrive": 4.4,
+                    "label": "주문 적기",
+                    "step": 5,
+                    "tone": "normal"
+                  },
+                  {
+                    "type": "message",
+                    "from": "d",
+                    "to": "s",
+                    "at": 4.6,
+                    "arrive": 5.0,
+                    "label": "오류",
+                    "step": 5,
+                    "tone": "bad"
+                  },
+                  {
+                    "type": "message",
+                    "from": "s",
+                    "to": "d",
+                    "at": 5.3,
+                    "arrive": 5.7,
+                    "label": "ROLLBACK",
+                    "step": 5,
+                    "tone": "warn"
+                  },
+                  {
+                    "type": "mark",
+                    "actor": "p",
+                    "at": 5.9,
+                    "label": "결제 그대로",
+                    "step": 5,
+                    "tone": "bad"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "heading": "기다리는 값"
+        },
+        {
+          "text": "연결이 열 개이고, 요청 하나가 결제를 기다리느라 연결을 2초 쥔다고 정하겠습니다. 1초에 5건밖에 하지 못합니다. 데이터베이스 일만 하느라 0.02초 쥔다면 500건입니다."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "같은 연결 열 개로 1초에 몇 건을 할까?",
+            "note": "연결을 쥐고 있는 시간만 바꾸어 셈했습니다. 두 시간은 정한 값입니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "연결을 2초씩 쥐면 1초에 5건, 0.02초씩 쥐면 1초에 500건임을 견준 막대",
+              "height": 108,
+              "art": "<text x=\"8\" y=\"18\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">안에서 결제를 기다림(2초)</text><rect x=\"8\" y=\"26\" width=\"3\" height=\"18\" rx=\"3\" class=\"a-bad\"/><text x=\"21\" y=\"40\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">5건</text><text x=\"8\" y=\"68\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">데이터베이스 일만 함(0.02초)</text><rect x=\"8\" y=\"76\" width=\"240\" height=\"18\" rx=\"3\" class=\"a-ok\"/><text x=\"258\" y=\"90\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">500건</text>"
+            }
+          }
+        },
+        {
+          "heading": "나누어 하는 차례"
+        },
+        {
+          "points": [
+            {
+              "term": "1. 먼저 적기",
+              "is": "주문을 결제 대기로 적고 재고를 잡아 둔 뒤 확정합니다."
+            },
+            {
+              "term": "2. 밖에서 부르기",
+              "is": "트랜잭션 없이 결제사를 부릅니다. 같은 결제가 두 번 되지 않게 요청마다 번호를 붙입니다."
+            },
+            {
+              "term": "3. 결과 적기",
+              "is": "새 트랜잭션에서 결제됨으로 바꿉니다. 실패했다면 재고를 돌려놓습니다."
+            }
+          ]
+        },
+        {
+          "example": {
+            "title": "결제 대기로 남은 주문",
+            "body": [
+              "2번과 3번 사이에 서버가 꺼지면 주문이 결제 대기로 남습니다. 그래서 오래된 결제 대기를 찾아 결제사에 결과를 물어보고 맞추는 일을 따로 돌립니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "외부에서 한 일은 ROLLBACK으로 취소되지 않습니다.",
+        "먼저 적고, 밖에서 부르고, 결과를 새로 적습니다."
+      ]
+    },
+    {
+      "title": "길게 열어 둔 트랜잭션",
+      "key": "열어 둔 트랜잭션은 아무 일도 하지 않아도 자원을 붙잡습니다. 짧게 열고 빨리 끝냅니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "사용 중으로 해 두고 비운 회의실",
+            "image": "meetingroom.webp",
+            "alt": "문 위의 불이 켜진 회의실 안은 비어 있고, 문 앞에서 여러 사람이 기다리는 모습",
+            "pairs": [
+              {
+                "seen": "켜진 불",
+                "means": "열린 트랜잭션"
+              },
+              {
+                "seen": "빈 회의실",
+                "means": "쉬고 있는 연결"
+              },
+              {
+                "seen": "기다리는 사람들",
+                "means": "다른 작업"
+              }
+            ],
+            "note": "안에 아무도 없어도 불이 켜져 있으면 들어갈 수 없습니다."
+          }
+        },
+        {
+          "figure": {
+            "kind": "타임라인",
+            "answers": "일한 시간보다 쉰 시간이 길다면?",
+            "note": "띠 전체가 트랜잭션이 열려 있는 시간입니다. 가운데에는 아무 쿼리도 실행하지 않습니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "BEGIN 뒤에 짧은 쿼리를 하고 오랫동안 쉬다가 다시 짧은 쿼리를 하고 COMMIT하는 시간 띠",
+              "height": 112,
+              "art": "<rect x=\"20\" y=\"38\" width=\"320\" height=\"34\" rx=\"4\" class=\"a-muted\"/><rect x=\"20\" y=\"38\" width=\"44\" height=\"34\" rx=\"4\" class=\"a-ok\"/><rect x=\"296\" y=\"38\" width=\"44\" height=\"34\" rx=\"4\" class=\"a-ok\"/><text x=\"42\" y=\"60\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">쿼리</text><text x=\"318\" y=\"60\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">쿼리</text><text x=\"180\" y=\"60\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">열어 둔 채 쉼</text><text x=\"20\" y=\"26\" font-size=\"11\" text-anchor=\"start\" class=\"node-label\">BEGIN</text><text x=\"340\" y=\"26\" font-size=\"11\" text-anchor=\"end\" class=\"node-label\">COMMIT</text><path d=\"M20 84 v8 H340 v-8\" class=\"a-line\"/><text x=\"180\" y=\"107\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">이 동안 내내 붙잡고 있음</text>"
+            }
+          }
+        },
+        {
+          "heading": "무엇을 붙잡고 있을까"
+        },
+        {
+          "points": [
+            {
+              "term": "연결",
+              "is": "다른 요청이 쓸 수 있는 연결이 하나 줄어듭니다."
+            },
+            {
+              "term": "고친 행",
+              "is": "같은 행을 고치려는 다른 트랜잭션이 기다릴 수 있습니다. 9장에서 봅니다."
+            },
+            {
+              "term": "옛 행",
+              "is": "PostgreSQL은 이 트랜잭션이 볼지도 모르는 옛 행을 치우지 못합니다. 표가 필요보다 커집니다."
+            }
+          ]
+        },
+        {
+          "text": "PostgreSQL에서는 이런 연결이 `idle in transaction`으로 보입니다. `idle_in_transaction_session_timeout`을 정해 두면 너무 오래 쉬는 연결을 끊습니다. 기본값은 끊지 않는 것입니다."
+        },
+        {
+          "example": {
+            "title": "점심 전에 연 창 하나",
+            "body": [
+              "운영 데이터를 고치려고 BEGIN을 하고 UPDATE를 실행한 다음, 확정하지 않고 자리를 비웠습니다. 그동안 같은 상품을 고치려는 주문이 모두 기다립니다. 손으로 고칠 때는 할 일을 미리 적어 두고 한 번에 끝냅니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "쉬고 있는 트랜잭션도 연결과 행을 붙잡습니다.",
+        "필요한 계산과 외부 호출은 열기 전이나 닫은 뒤에 합니다."
+      ]
+    }
+  ],
+  "summary": [
+    "**한 묶음으로 만들기**: 함께 맞아야 하는 쓰기를 트랜잭션으로 묶습니다. COMMIT으로 확정하고 ROLLBACK으로 되돌립니다.",
+    "**무엇을 지켜 주나**: 원자성, 일관성, 격리성, 지속성입니다. DBMS는 적어 둔 규칙만 확인하므로 일관성은 코드와 함께 지킵니다.",
+    "**어떻게 쓸까**: 필요한 쓰기만 넣고 짧게 끝냅니다. 외부 호출은 밖에서 하고, 결과는 새 트랜잭션으로 적습니다."
+  ],
+  "terms": [
+    {
+      "term": "트랜잭션(transaction)",
+      "is": "모두 되거나 하나도 되지 않게 묶은 작업"
+    },
+    {
+      "term": "커밋(commit)",
+      "is": "트랜잭션에서 한 일을 확정하는 것"
+    },
+    {
+      "term": "롤백(rollback)",
+      "is": "트랜잭션에서 한 일을 모두 되돌리는 것"
+    },
+    {
+      "term": "원자성(atomicity)",
+      "is": "묶음의 일부만 남지 않는 성질"
+    },
+    {
+      "term": "일관성(consistency)",
+      "is": "정한 규칙에 맞는 상태를 지키는 성질"
+    },
+    {
+      "term": "격리성(isolation)",
+      "is": "동시에 실행하는 다른 트랜잭션의 중간 모습에 휘둘리지 않는 성질"
+    },
+    {
+      "term": "지속성(durability)",
+      "is": "확정한 내용이 고장 뒤에도 남는 성질"
+    },
+    {
+      "term": "자동 커밋(autocommit)",
+      "is": "문장마다 저절로 확정하는 방식"
+    },
+    {
+      "term": "아웃박스(outbox)",
+      "is": "보낼 일을 데이터와 같은 트랜잭션에 적어 두는 방식"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "주문을 적고 재고를 줄이기 전에 서버가 꺼졌습니다. 둘을 한 트랜잭션으로 묶었고 확정하기 전이었습니다. 다시 켜면?",
+      "options": [
+        {
+          "text": "주문만 있다",
+          "why": "묶음의 일부만 남지 않습니다."
+        },
+        {
+          "text": "둘 다 하지 않은 상태다",
+          "why": "확정하지 않은 일은 되돌려집니다.",
+          "correct": true
+        },
+        {
+          "text": "재고까지 줄어 있다",
+          "why": "DBMS가 남은 일을 대신 해 주지는 않습니다."
+        }
+      ]
+    },
+    {
+      "question": "트랜잭션 안에서 결제사를 불러 결제가 됐습니다. 그 뒤 ROLLBACK을 했습니다. 결제는 어떻게 될까요?",
+      "options": [
+        {
+          "text": "함께 취소된다",
+          "why": "DBMS는 결제사에서 한 일을 되돌리지 못합니다."
+        },
+        {
+          "text": "그대로 남는다",
+          "why": "따로 결제를 취소해 달라고 해야 합니다.",
+          "correct": true
+        },
+        {
+          "text": "다음 COMMIT 때 취소된다",
+          "why": "COMMIT도 외부의 일과 관계가 없습니다."
+        }
+      ]
+    },
+    {
+      "question": "주문 저장과 같은 트랜잭션에 꼭 넣어야 하는 것은?",
+      "options": [
+        {
+          "text": "추천 통계 고치기",
+          "why": "조금 늦어도 주문은 틀리지 않습니다."
+        },
+        {
+          "text": "재고 줄이기",
+          "why": "주문만 되고 재고가 그대로면 틀린 상태입니다.",
+          "correct": true
+        },
+        {
+          "text": "메일 서버 부르기",
+          "why": "보낼 일만 적고, 보내는 것은 밖에서 합니다."
+        }
+      ]
+    }
+  ],
+  "interview": [
+    {
+      "question": "ACID를 설명해 보세요.",
+      "answer": [
+        "원자성은 모두 되거나 하나도 되지 않는 것, 일관성은 정한 규칙을 지키는 것, 격리성은 동시에 실행해도 남의 중간 모습에 휘둘리지 않는 것, 지속성은 확정한 내용이 고장 뒤에도 남는 것입니다.",
+        "격리성은 단계를 고를 수 있고, 일관성은 코드도 함께 지켜야 합니다."
+      ]
+    },
+    {
+      "question": "트랜잭션 안에서 외부 API를 부르면 왜 안 좋은가요?",
+      "answer": [
+        "답을 기다리는 동안 연결과 고친 행을 붙잡아 다른 요청까지 느려집니다. 또 외부에서 한 일은 롤백으로 취소되지 않습니다. 먼저 상태를 적어 확정하고, 밖에서 부른 뒤, 결과를 새 트랜잭션으로 적습니다."
+      ]
+    },
+    {
+      "question": "트랜잭션의 범위는 어떻게 정하나요?",
+      "answer": [
+        "하나만 되면 틀린 상태가 되는 쓰기끼리 묶습니다. 조금 늦어도 되는 일은 뺍니다. 빼더라도 잊지 않도록 할 일을 같은 트랜잭션에 적어 둡니다."
+      ]
+    }
+  ],
+  "next": "혼자 쓸 때는 묶기만 하면 됩니다. 그런데 하나 남은 가방을 두 사람이 동시에 주문하면 어떻게 될까요?",
+  "related": [
+    {
+      "chapter": "transactions/13-external-call",
+      "why": "결제사가 느린데 상품 조회까지 멈춘 까닭을 연결에서 찾습니다."
+    },
+    {
+      "chapter": "transactions/11-orm-transaction",
+      "why": "주문은 취소됐는데 재고는 줄어 있는 코드를 고칩니다."
+    },
+    {
+      "chapter": "transactions/08-job-queue",
+      "why": "주문과 메일 보낼 일을 한 트랜잭션에 적는 방법을 다룹니다."
+    }
+  ],
+  "readings": [
+    {
+      "title": "PostgreSQL 문서: Transactions",
+      "url": "https://www.postgresql.org/docs/current/tutorial-transactions.html",
+      "why": "묶고, 확정하고, 되돌리는 일을 작은 예로 설명하는 공식 안내입니다."
+    },
+    {
+      "title": "Database System Concepts 7판 슬라이드 17장",
+      "url": "https://www.db-book.com/slides-dir/PDF-dir/ch17.pdf",
+      "why": "앞쪽 열 장에서 ACID와 트랜잭션의 상태를 설명하는 공개 슬라이드입니다."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Database System Concepts 7판 슬라이드 17장: Transactions",
+      "url": "https://www.db-book.com/slides-dir/PDF-dir/ch17.pdf",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "PostgreSQL 문서: Transactions",
+      "url": "https://www.postgresql.org/docs/current/tutorial-transactions.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "PostgreSQL 문서: BEGIN",
+      "url": "https://www.postgresql.org/docs/current/sql-begin.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "PostgreSQL 문서: Client Connection Defaults",
+      "url": "https://www.postgresql.org/docs/current/runtime-config-client.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "PostgreSQL 문서: Write Ahead Log 설정",
+      "url": "https://www.postgresql.org/docs/current/runtime-config-wal.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "MySQL 8.4 문서: autocommit, Commit, and Rollback",
+      "url": "https://dev.mysql.com/doc/refman/8.4/en/innodb-autocommit-commit-rollback.html",
+      "version": "2026-12 확인"
+    }
+  ]
+}

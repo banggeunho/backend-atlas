@@ -1,0 +1,769 @@
+{
+  "number": 7,
+  "title": "같은 결과를 얻는 길 가운데 무엇을 고를까",
+  "recap": "6장에서 인덱스를 쓸지 표를 훑을지는 DBMS가 정한다고 했습니다. 이번에는 무엇을 보고 정하는지 따라갑니다.",
+  "opening": [
+    "부산 손님의 주문을 날짜 순서로 보고 싶습니다. SQL로는 한 문장입니다.",
+    "그런데 손님부터 읽을까요, 주문부터 읽을까요? 인덱스를 쓸까요, 표를 훑을까요? 아무도 말하지 않았는데 DBMS는 하나를 고릅니다."
+  ],
+  "sections": [
+    {
+      "title": "SQL 한 줄이 지나는 길",
+      "key": "DBMS는 SQL을 받으면 뜻을 풀고, 방법을 고르고, 그 방법대로 실행합니다.",
+      "blocks": [
+        {
+          "figure": {
+            "kind": "순서도",
+            "answers": "SQL 한 줄은 어떤 단계를 거칠까?",
+            "note": "분석은 무엇을 원하는지, 최적화는 어떻게 할지, 실행은 실제로 읽는 일입니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "SQL이 분석, 최적화, 실행을 차례로 거쳐 결과가 되고 최적화가 통계를 참고하는 흐름",
+              "height": 238,
+              "art": "<rect x=\"20\" y=\"6\" width=\"200\" height=\"30\" rx=\"5\" class=\"a-fill\"/><text x=\"120.0\" y=\"26\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">SQL</text><path d=\"M120 36 L120.0 46.0\" class=\"edge s-normal\"/><path d=\"M120 52 L123.9 43.9 L116.1 43.9 z\" class=\"f-normal\"/><rect x=\"20\" y=\"54\" width=\"200\" height=\"42\" rx=\"5\" class=\"a-normal\"/><text x=\"120.0\" y=\"72\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">분석</text><text x=\"120.0\" y=\"88\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">문법과 이름을 확인</text><path d=\"M120 96 L120.0 106.0\" class=\"edge s-normal\"/><path d=\"M120 112 L123.9 103.9 L116.1 103.9 z\" class=\"f-normal\"/><rect x=\"20\" y=\"114\" width=\"200\" height=\"42\" rx=\"5\" class=\"a-warn\"/><text x=\"120.0\" y=\"132\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">최적화</text><text x=\"120.0\" y=\"148\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">가장 싼 방법을 고름</text><path d=\"M120 156 L120.0 166.0\" class=\"edge s-normal\"/><path d=\"M120 172 L123.9 163.9 L116.1 163.9 z\" class=\"f-normal\"/><rect x=\"20\" y=\"174\" width=\"200\" height=\"42\" rx=\"5\" class=\"a-ok\"/><text x=\"120.0\" y=\"192\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">실행</text><text x=\"120.0\" y=\"208\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">페이지를 읽어 행을 만듦</text><path d=\"M120 216 L120.0 228.0\" class=\"edge s-normal\"/><path d=\"M120 234 L123.9 225.9 L116.1 225.9 z\" class=\"f-normal\"/><rect x=\"256\" y=\"114\" width=\"96\" height=\"42\" rx=\"5\" class=\"a-muted\"/><text x=\"304.0\" y=\"132\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">통계</text><text x=\"304.0\" y=\"148\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">줄 수, 값의 분포</text><path d=\"M256 135 L228.0 135.0\" class=\"edge s-normal\"/><path d=\"M222 135 L230.1 138.9 L230.1 131.1 z\" class=\"f-normal\"/><text x=\"288\" y=\"70\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">오타는 여기서 걸림</text><text x=\"288\" y=\"190\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">고른 방법: 실행 계획</text>"
+            }
+          }
+        },
+        {
+          "points": [
+            {
+              "term": "분석",
+              "is": "문법이 맞는지, 표와 열이 있는지 확인하고 SQL을 다루기 쉬운 모양으로 바꿉니다. 뷰도 원래의 표로 풀어 씁니다."
+            },
+            {
+              "term": "최적화",
+              "is": "같은 결과를 내는 방법들을 떠올려 비용을 어림하고 하나를 고릅니다. 이 일을 하는 부분을 **옵티마이저**나 플래너라고 합니다."
+            },
+            {
+              "term": "실행",
+              "is": "고른 방법대로 5장의 페이지와 6장의 인덱스를 읽습니다."
+            }
+          ]
+        },
+        {
+          "text": "고른 방법을 **실행 계획**이라고 합니다. SQL에는 원하는 결과만 적으므로, 어떤 계획을 쓸지는 DBMS가 정합니다."
+        },
+        {
+          "example": {
+            "title": "SQL은 그대로인데 느려졌습니다",
+            "body": [
+              "코드도 쿼리도 바꾸지 않았는데 어느 날 느려질 수 있습니다. 데이터의 양이나 통계가 바뀌면 옵티마이저가 다른 계획을 고르기 때문입니다. 그래서 쿼리만 보지 않고 실행 계획도 봅니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "분석, 최적화, 실행의 차례를 거칩니다.",
+        "실행 계획은 DBMS가 고른 방법입니다."
+      ],
+      "group": "방법을 고르기"
+    },
+    {
+      "title": "같은 결과를 내는 여러 길",
+      "key": "조건을 먼저 거르든 나중에 거르든 결과는 같습니다. 그래서 DBMS는 순서를 바꿀 수 있습니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "같은 정상으로 가는 세 갈래 길",
+            "image": "trails.webp",
+            "alt": "등산객 두 사람이 산 앞에서, 세 갈래 길이 모두 한 정상으로 이어진 지도를 보는 모습",
+            "pairs": [
+              {
+                "seen": "산의 정상",
+                "means": "쿼리의 결과"
+              },
+              {
+                "seen": "세 갈래 길",
+                "means": "여러 실행 계획"
+              },
+              {
+                "seen": "지도를 보는 사람",
+                "means": "옵티마이저"
+              }
+            ],
+            "note": "어느 길로 가도 정상은 같습니다. 걸리는 힘이 다릅니다."
+          }
+        },
+        {
+          "text": "이제 손님은 5만 명, 주문은 백만 줄이라고 정하겠습니다. 손님마다 주문이 20줄씩 있고, 손님 열에 하나가 부산에 삽니다."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "부산 손님의 주문을 찾는 두 가지 순서",
+            "note": "결과는 같지만 가운데에서 다루는 줄의 수가 열 배 다릅니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "왼쪽은 백만 줄을 모두 이은 뒤 부산을 거르고, 오른쪽은 부산 손님을 먼저 거른 뒤 10만 줄만 잇는 모습",
+              "height": 226,
+              "art": "<text x=\"88\" y=\"16\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">먼저 잇기</text><text x=\"272\" y=\"16\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">먼저 거르기</text><path d=\"M180 6 v214\" class=\"a-line\"/><rect x=\"18\" y=\"26\" width=\"140\" height=\"42\" rx=\"5\" class=\"a-warn\"/><text x=\"88.0\" y=\"44\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">손님과 주문 잇기</text><text x=\"88.0\" y=\"60\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">백만 줄</text><path d=\"M88 68 L88.0 90.0\" class=\"edge s-normal\"/><path d=\"M88 96 L91.9 87.9 L84.1 87.9 z\" class=\"f-normal\"/><rect x=\"18\" y=\"98\" width=\"140\" height=\"42\" rx=\"5\" class=\"a-normal\"/><text x=\"88.0\" y=\"116\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">부산만 거르기</text><text x=\"88.0\" y=\"132\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">10만 줄</text><path d=\"M88 140 L88.0 162.0\" class=\"edge s-normal\"/><path d=\"M88 168 L91.9 159.9 L84.1 159.9 z\" class=\"f-normal\"/><rect x=\"18\" y=\"170\" width=\"140\" height=\"42\" rx=\"5\" class=\"a-ok\"/><text x=\"88.0\" y=\"188\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">결과</text><text x=\"88.0\" y=\"204\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">10만 줄</text><rect x=\"202\" y=\"26\" width=\"140\" height=\"42\" rx=\"5\" class=\"a-normal\"/><text x=\"272.0\" y=\"44\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">부산 손님만 거르기</text><text x=\"272.0\" y=\"60\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">5천 명</text><path d=\"M272 68 L272.0 90.0\" class=\"edge s-normal\"/><path d=\"M272 96 L275.9 87.9 L268.1 87.9 z\" class=\"f-normal\"/><rect x=\"202\" y=\"98\" width=\"140\" height=\"42\" rx=\"5\" class=\"a-ok\"/><text x=\"272.0\" y=\"116\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">그 주문만 잇기</text><text x=\"272.0\" y=\"132\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">10만 줄</text><path d=\"M272 140 L272.0 162.0\" class=\"edge s-normal\"/><path d=\"M272 168 L275.9 159.9 L268.1 159.9 z\" class=\"f-normal\"/><rect x=\"202\" y=\"170\" width=\"140\" height=\"42\" rx=\"5\" class=\"a-ok\"/><text x=\"272.0\" y=\"188\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">결과</text><text x=\"272.0\" y=\"204\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">10만 줄</text>"
+            }
+          }
+        },
+        {
+          "heading": "무엇을 바꿀 수 있을까"
+        },
+        {
+          "points": [
+            {
+              "term": "거르는 때",
+              "is": "조건에 맞지 않는 행을 일찍 버립니다."
+            },
+            {
+              "term": "읽는 방법",
+              "is": "표를 훑거나 인덱스를 씁니다."
+            },
+            {
+              "term": "잇는 순서와 방법",
+              "is": "어느 표부터 읽고 어떻게 이을지 정합니다."
+            }
+          ]
+        },
+        {
+          "example": {
+            "title": "표를 적은 순서를 바꾸면 빨라질까",
+            "body": [
+              "FROM에 적은 표의 순서를 바꾸어도 대개 같은 계획이 나옵니다. 옵티마이저가 순서를 다시 정하기 때문입니다. 다만 표가 아주 많으면 모든 순서를 견주지 못해 결과가 달라질 수도 있습니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "결과가 같으면 순서와 방법을 바꿀 수 있습니다.",
+        "필요 없는 행을 일찍 버릴수록 할 일이 줄어듭니다."
+      ]
+    },
+    {
+      "title": "비용으로 고르기",
+      "key": "옵티마이저는 계획마다 비용을 점수로 어림하고, 가장 낮은 것을 고릅니다.",
+      "blocks": [
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "주문을 찾을 때 어느 쪽이 쌀까?",
+            "note": "20줄이면 인덱스가 훨씬 싸고, 만 줄이면 표를 훑는 편이 쌉니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "인덱스로 20줄을 찾으면 92점, 인덱스로 만 줄을 찾으면 40,012점, 표를 훑으면 12,500점임을 견준 막대",
+              "height": 156,
+              "art": "<text x=\"8\" y=\"18\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">인덱스로 20줄</text><rect x=\"8\" y=\"26\" width=\"3\" height=\"18\" rx=\"3\" class=\"a-ok\"/><text x=\"21\" y=\"40\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">92점</text><text x=\"8\" y=\"68\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">인덱스로 10,000줄</text><rect x=\"8\" y=\"76\" width=\"200.0\" height=\"18\" rx=\"3\" class=\"a-bad\"/><text x=\"218.0\" y=\"90\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">40,012점</text><text x=\"8\" y=\"118\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">표 훑기(몇 줄이든 같음)</text><rect x=\"8\" y=\"126\" width=\"62.5\" height=\"18\" rx=\"3\" class=\"a-warn\"/><text x=\"80.5\" y=\"140\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">12,500점</text>"
+            }
+          }
+        },
+        {
+          "heading": "점수를 매기는 법"
+        },
+        {
+          "text": "여기서는 간단히 정하겠습니다. 이어서 읽는 페이지는 1점, 흩어진 페이지는 4점입니다. PostgreSQL의 기본값과 같은 비율입니다. 인덱스는 5장과 6장에서 정한 대로 세 페이지를 내려가고, 맞는 줄마다 표를 한 번씩 찾아간다고 치겠습니다. 6장에서는 서로 다른 페이지가 몇인지 셌지만, 여기서는 찾아간 횟수를 셉니다. 같은 페이지를 다시 찾아가도 점수에 넣습니다."
+        },
+        {
+          "points": [
+            {
+              "term": "인덱스로 20줄",
+              "is": "(3 + 20) × 4 = 92점"
+            },
+            {
+              "term": "인덱스로 10,000줄",
+              "is": "(3 + 10,000) × 4 = 40,012점"
+            },
+            {
+              "term": "표 훑기",
+              "is": "12,500 × 1 = 12,500점"
+            }
+          ]
+        },
+        {
+          "text": "이 셈법으로는 약 3,100줄, 곧 표의 0.3%부터 표를 훑는 편이 쌉니다. 실제 DBMS는 줄을 다루는 비용과 메모리에 있을 가능성도 넣고, 같은 페이지를 모아 읽기도 합니다. 그래서 갈리는 곳은 저마다 다릅니다."
+        },
+        {
+          "example": {
+            "title": "비용은 시간이 아닙니다",
+            "body": [
+              "비용이 92라고 해서 92밀리초가 걸리는 것은 아닙니다. 같은 쿼리의 계획끼리 견주려고 매긴 점수입니다. 실제 시간은 실행해 보아야 압니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "비용은 계획을 견주려고 어림한 점수입니다.",
+        "맞는 줄이 몇인지에 따라 가장 싼 방법이 바뀝니다."
+      ]
+    },
+    {
+      "title": "통계: 어림의 바탕",
+      "key": "비용을 셈하려면 몇 줄이 맞을지 알아야 합니다. 미리 세어 둔 통계로 짐작합니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "네모 틀 안의 꽃만 세기",
+            "image": "flowerframe.webp",
+            "alt": "넓은 꽃밭에 네모 틀을 놓고 그 안의 꽃만 세어 수첩에 적는 사람",
+            "pairs": [
+              {
+                "seen": "넓은 꽃밭",
+                "means": "표 전체"
+              },
+              {
+                "seen": "네모 틀 안",
+                "means": "골라 본 일부 행"
+              },
+              {
+                "seen": "수첩",
+                "means": "통계"
+              }
+            ],
+            "note": "모두 세지 않아도 어림할 수 있습니다. 새로 꽃이 피면 다시 세어야 합니다."
+          }
+        },
+        {
+          "text": "통계에는 표의 줄 수, 자주 나오는 값과 그 비율, 값이 퍼진 모습이 들어 있습니다. PostgreSQL에서는 `ANALYZE`가 행 일부를 골라 새로 만듭니다. 대개 저절로 실행됩니다."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "줄 수를 잘못 어림하면?",
+            "note": "20줄로 알고 인덱스를 골랐지만 실제로는 10만 줄이었습니다. 정한 점수로 셈했습니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "예상한 인덱스 비용 92점, 표를 훑었다면 12,500점, 실제로 인덱스를 쓴 비용 400,012점을 견준 막대",
+              "height": 156,
+              "art": "<text x=\"8\" y=\"18\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">고를 때 어림한 인덱스</text><rect x=\"8\" y=\"26\" width=\"3\" height=\"18\" rx=\"3\" class=\"a-ok\"/><text x=\"21\" y=\"40\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">92점</text><text x=\"8\" y=\"68\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">표를 훑었다면</text><rect x=\"8\" y=\"76\" width=\"6.2\" height=\"18\" rx=\"3\" class=\"a-warn\"/><text x=\"24.2\" y=\"90\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">12,500점</text><text x=\"8\" y=\"118\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">실제로 든 인덱스</text><rect x=\"8\" y=\"126\" width=\"200.0\" height=\"18\" rx=\"3\" class=\"a-bad\"/><text x=\"218.0\" y=\"140\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">400,012점</text>"
+            }
+          }
+        },
+        {
+          "heading": "언제 틀릴까"
+        },
+        {
+          "points": [
+            {
+              "term": "갑자기 바뀜",
+              "is": "주문 10만 줄의 상태를 한꺼번에 바꿨는데 통계는 아직 20줄이라고 알고 있습니다."
+            },
+            {
+              "term": "얽힌 조건",
+              "is": "부산이면서 해운대구인 주문처럼, 한쪽이 맞으면 다른 쪽도 맞는 조건입니다."
+            }
+          ]
+        },
+        {
+          "text": "주문의 10%가 부산, 2%가 해운대구로 간다고 정하겠습니다. 두 조건이 관계없다고 보고 곱하면 0.2%, 2,000줄입니다. 해운대구는 부산에 있으므로 실제로는 2%, 20,000줄입니다."
+        },
+        {
+          "example": {
+            "title": "데이터를 옮긴 직후에 느립니다",
+            "body": [
+              "많은 행을 한꺼번에 넣은 뒤에는 통계를 새로 만들고 나서 서비스를 엽니다. 얽힌 두 열은 PostgreSQL의 `CREATE STATISTICS`로 함께 보게 할 수 있습니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "통계는 일부만 보고 만든 어림입니다.",
+        "크게 바꾼 뒤에는 통계를 새로 만듭니다."
+      ]
+    },
+    {
+      "title": "조인 1: 하나씩 찾아가기",
+      "key": "한쪽에서 행을 하나 꺼낼 때마다 다른 쪽에서 짝을 찾습니다. 중첩 루프 조인이라고 합니다.",
+      "blocks": [
+        {
+          "animation": {
+            "type": "sequence",
+            "label": "손님 지수, 민호, 서연을 하나씩 꺼내 주문 인덱스에서 짝을 찾는 순서",
+            "actors": [
+              {
+                "id": "c",
+                "label": "손님"
+              },
+              {
+                "id": "i",
+                "label": "주문 인덱스"
+              },
+              {
+                "id": "r",
+                "label": "결과"
+              }
+            ],
+            "states": [
+              {
+                "id": "s",
+                "label": "순서",
+                "captions": [
+                  "지수를 꺼내 손님 번호 1로 주문을 찾습니다. 101과 103이 나옵니다.",
+                  "민호를 꺼내 2로 다시 찾습니다. 102가 나옵니다.",
+                  "서연을 꺼내 3으로 다시 찾습니다. 짝이 없어 결과에 넣지 않습니다.",
+                  "손님이 셋이므로 인덱스를 세 번 내려갔습니다. 손님이 5만 명이면 5만 번입니다."
+                ],
+                "events": [
+                  {
+                    "type": "message",
+                    "from": "c",
+                    "to": "i",
+                    "at": 0.2,
+                    "arrive": 0.6,
+                    "label": "1 지수",
+                    "step": 1,
+                    "tone": "normal"
+                  },
+                  {
+                    "type": "message",
+                    "from": "i",
+                    "to": "r",
+                    "at": 0.9,
+                    "arrive": 1.3,
+                    "label": "101, 103",
+                    "step": 1,
+                    "tone": "ok"
+                  },
+                  {
+                    "type": "message",
+                    "from": "c",
+                    "to": "i",
+                    "at": 1.8,
+                    "arrive": 2.2,
+                    "label": "2 민호",
+                    "step": 2,
+                    "tone": "normal"
+                  },
+                  {
+                    "type": "message",
+                    "from": "i",
+                    "to": "r",
+                    "at": 2.5,
+                    "arrive": 2.9,
+                    "label": "102",
+                    "step": 2,
+                    "tone": "ok"
+                  },
+                  {
+                    "type": "message",
+                    "from": "c",
+                    "to": "i",
+                    "at": 3.4,
+                    "arrive": 3.8,
+                    "label": "3 서연",
+                    "step": 3,
+                    "tone": "normal"
+                  },
+                  {
+                    "type": "mark",
+                    "actor": "i",
+                    "at": 4.1,
+                    "label": "짝 없음",
+                    "step": 3,
+                    "tone": "warn"
+                  },
+                  {
+                    "type": "mark",
+                    "actor": "i",
+                    "at": 5.0,
+                    "label": "세 번 찾음",
+                    "step": 4,
+                    "tone": "normal"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "text": "프로그램의 이중 반복문과 같습니다. 바깥에서 손님을 하나 꺼내고, 안에서 그 손님의 주문을 찾습니다. 안쪽에 인덱스가 없으면 손님마다 주문 표를 모두 훑어야 합니다."
+        },
+        {
+          "heading": "손님이 몇 명인지가 가릅니다"
+        },
+        {
+          "text": "앞에서 정한 점수로, 손님을 읽는 비용은 빼고 셈해 보겠습니다. 손님 한 명의 주문 20줄을 찾는 데 92점입니다."
+        },
+        {
+          "points": [
+            {
+              "term": "손님 10명",
+              "is": "10 × 92 = 920점. 표를 훑는 12,500점보다 훨씬 쌉니다."
+            },
+            {
+              "term": "손님 5만 명",
+              "is": "50,000 × 92 = 4,600,000점. 같은 표를 몇 번이고 다시 찾아갑니다."
+            }
+          ]
+        },
+        {
+          "example": {
+            "title": "목록 화면에는 잘 맞습니다",
+            "body": [
+              "주문 스무 건을 골라 손님 이름을 붙이는 화면이라면, 스무 번만 찾아가면 됩니다. 바깥쪽 줄 수가 적고 안쪽에 인덱스가 있을 때 가장 좋습니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "바깥쪽 줄마다 안쪽을 한 번씩 찾습니다.",
+        "바깥쪽이 적고 안쪽에 인덱스가 있을 때 좋습니다."
+      ],
+      "group": "표를 잇는 방법"
+    },
+    {
+      "title": "조인 2: 나눠 담기와 나란히 맞추기",
+      "key": "많은 행을 이을 때는 두 표를 한 번씩만 읽는 방법이 낫습니다. 해시 조인과 정렬 병합 조인입니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "크기별로 넣어 둔 신발장",
+            "image": "shoerack.webp",
+            "alt": "직원이 크기별 칸에 신발을 넣어 두고, 손님의 발 크기를 듣자 맞는 칸으로 바로 손을 뻗는 모습",
+            "pairs": [
+              {
+                "seen": "크기별 칸",
+                "means": "해시로 나눈 칸"
+              },
+              {
+                "seen": "넣어 둔 신발",
+                "means": "작은 쪽 표의 행"
+              },
+              {
+                "seen": "줄 서서 묻는 손님",
+                "means": "큰 쪽 표의 행"
+              }
+            ],
+            "note": "신발을 모두 뒤지지 않고 한 칸만 봅니다."
+          }
+        },
+        {
+          "figure": {
+            "kind": "구성도",
+            "answers": "해시 조인: 먼저 칸에 나눠 담기",
+            "note": "작은 쪽을 메모리의 칸에 담고, 큰 쪽을 한 번 훑으며 맞는 칸만 봅니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "손님을 번호로 셈한 칸 세 개에 나눠 담고, 주문을 차례로 읽으며 같은 칸에서 짝을 찾는 모습",
+              "height": 132,
+              "art": "<text x=\"42.0\" y=\"14\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">손님</text><rect x=\"6\" y=\"22\" width=\"72\" height=\"24\" rx=\"3\" class=\"a-ok\"/><text x=\"42.0\" y=\"39\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">1 지수</text><rect x=\"6\" y=\"50\" width=\"72\" height=\"24\" rx=\"3\" class=\"a-warn\"/><text x=\"42.0\" y=\"67\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">2 민호</text><rect x=\"6\" y=\"78\" width=\"72\" height=\"24\" rx=\"3\" class=\"a-normal\"/><text x=\"42.0\" y=\"95\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">3 서연</text><text x=\"180\" y=\"14\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">메모리의 칸</text><rect x=\"130\" y=\"22\" width=\"100\" height=\"86\" rx=\"6\" class=\"a-muted\"/><rect x=\"138\" y=\"28\" width=\"84\" height=\"22\" rx=\"3\" class=\"a-ok\"/><text x=\"180\" y=\"43\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">1 지수</text><rect x=\"138\" y=\"54\" width=\"84\" height=\"22\" rx=\"3\" class=\"a-warn\"/><text x=\"180\" y=\"69\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">2 민호</text><rect x=\"138\" y=\"80\" width=\"84\" height=\"22\" rx=\"3\" class=\"a-normal\"/><text x=\"180\" y=\"95\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">3 서연</text><path d=\"M80 34 L122.0 34.0\" class=\"edge s-normal\"/><path d=\"M128 34 L119.9 30.1 L119.9 37.9 z\" class=\"f-normal\"/><path d=\"M80 62 L122.0 62.0\" class=\"edge s-normal\"/><path d=\"M128 62 L119.9 58.1 L119.9 65.9 z\" class=\"f-normal\"/><path d=\"M80 90 L122.0 90.0\" class=\"edge s-normal\"/><path d=\"M128 90 L119.9 86.1 L119.9 93.9 z\" class=\"f-normal\"/><text x=\"316.0\" y=\"14\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">주문</text><rect x=\"278\" y=\"22\" width=\"76\" height=\"24\" rx=\"3\" class=\"a-ok\"/><text x=\"316.0\" y=\"39\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">101 (1)</text><rect x=\"278\" y=\"50\" width=\"76\" height=\"24\" rx=\"3\" class=\"a-warn\"/><text x=\"316.0\" y=\"67\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">102 (2)</text><rect x=\"278\" y=\"78\" width=\"76\" height=\"24\" rx=\"3\" class=\"a-ok\"/><text x=\"316.0\" y=\"95\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">103 (1)</text><path d=\"M276 34 L238.0 34.0\" class=\"edge s-ok\"/><path d=\"M232 34 L240.1 37.9 L240.1 30.1 z\" class=\"f-ok\"/><path d=\"M276 62 L238.0 62.0\" class=\"edge s-warn\"/><path d=\"M232 62 L240.1 65.9 L240.1 58.1 z\" class=\"f-warn\"/><path d=\"M276 90 L236.1 46.4\" class=\"edge s-ok\"/><path d=\"M232 42 L234.6 50.6 L240.4 45.3 z\" class=\"f-ok\"/><text x=\"42\" y=\"126\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">먼저 담기</text><text x=\"316\" y=\"126\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">훑으며 찾기</text>"
+            }
+          }
+        },
+        {
+          "scene": {
+            "title": "양쪽 이가 차례로 맞물리는 지퍼",
+            "image": "zipper.webp",
+            "alt": "가방의 지퍼를 올리자 양쪽의 이가 아래부터 하나씩 맞물리는 모습",
+            "pairs": [
+              {
+                "seen": "지퍼의 양쪽",
+                "means": "순서대로 놓은 두 표"
+              },
+              {
+                "seen": "맞물리는 이",
+                "means": "짝이 되는 행"
+              }
+            ],
+            "note": "양쪽이 순서대로 놓여 있어 한 번만 올리면 됩니다."
+          }
+        },
+        {
+          "figure": {
+            "kind": "구성도",
+            "answers": "정렬 병합 조인: 나란히 내려가기",
+            "note": "둘 다 손님 번호 순서로 놓고, 작은 쪽을 한 칸씩 내리며 짝을 맞춥니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "손님 1, 2, 3과 손님 번호 순서로 놓은 주문 1, 1, 2를 위에서부터 나란히 맞추는 모습",
+              "height": 116,
+              "art": "<text x=\"82.0\" y=\"14\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">손님 순서</text><rect x=\"40\" y=\"22\" width=\"84\" height=\"24\" rx=\"3\" class=\"a-ok\"/><text x=\"82.0\" y=\"39\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">1 지수</text><rect x=\"40\" y=\"50\" width=\"84\" height=\"24\" rx=\"3\" class=\"a-warn\"/><text x=\"82.0\" y=\"67\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">2 민호</text><rect x=\"40\" y=\"78\" width=\"84\" height=\"24\" rx=\"3\" class=\"a-muted\"/><text x=\"82.0\" y=\"95\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">3 서연</text><text x=\"276.0\" y=\"14\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">손님 번호 순서의 주문</text><rect x=\"226\" y=\"22\" width=\"100\" height=\"24\" rx=\"3\" class=\"a-ok\"/><text x=\"276.0\" y=\"39\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">1 (101)</text><rect x=\"226\" y=\"50\" width=\"100\" height=\"24\" rx=\"3\" class=\"a-ok\"/><text x=\"276.0\" y=\"67\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">1 (103)</text><rect x=\"226\" y=\"78\" width=\"100\" height=\"24\" rx=\"3\" class=\"a-warn\"/><text x=\"276.0\" y=\"95\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">2 (102)</text><path d=\"M126 34 H224 M126 36 L224 62 M126 62 L224 90\" class=\"a-line\"/>"
+            }
+          }
+        },
+        {
+          "text": "손님 5만 명을 모두 이으면, 손님 표 625페이지와 주문 표 12,500페이지를 한 번씩 읽어 13,125점입니다. 하나씩 찾아갈 때의 4,600,000점과 견주어 보세요. 해시는 칸이 메모리에 다 들어간다고, 정렬 병합은 두 표가 이미 순서대로 놓였다고 쳤습니다."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "언제 어느 방법이 좋을까?",
+            "note": "옵티마이저가 고르지만, 까닭을 알면 계획을 읽기 쉽습니다.",
+            "diagram": {
+              "type": "table",
+              "label": "세 가지 조인 방법이 잘 맞는 때와 약한 점",
+              "columns": [
+                "잘 맞는 때",
+                "약한 점"
+              ],
+              "rows": [
+                {
+                  "label": "중첩 루프",
+                  "cells": [
+                    "한쪽이 적고 인덱스가 있음",
+                    "양쪽이 많으면 되풀이가 많음"
+                  ]
+                },
+                {
+                  "label": "해시",
+                  "cells": [
+                    "많은 행을 같은 값으로 이음",
+                    "칸이 메모리를 넘으면 느려짐"
+                  ]
+                },
+                {
+                  "label": "정렬 병합",
+                  "cells": [
+                    "이미 순서대로 놓여 있음",
+                    "아니면 정렬부터 해야 함"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "example": {
+            "title": "조회만 했는데 디스크에 씁니다",
+            "body": [
+              "해시의 칸이나 정렬할 행이 쓸 수 있는 메모리를 넘으면 DBMS는 임시 파일에 나눠 적습니다. PostgreSQL에서는 `work_mem`이 이 크기를 정합니다. 쿼리 하나가 여러 번 쓸 수 있어 무작정 키우면 메모리가 모자랍니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "해시 조인은 작은 쪽을 칸에 담고 큰 쪽을 훑습니다.",
+        "정렬 병합 조인은 순서대로 놓인 둘을 나란히 맞춥니다."
+      ]
+    },
+    {
+      "title": "실행 계획 읽기",
+      "key": "실행 계획은 나무 모양입니다. 아래에서 읽은 행이 위로 올라가며 이어지고 정렬됩니다.",
+      "blocks": [
+        {
+          "figure": {
+            "kind": "내부 구조도",
+            "answers": "어디서부터 어긋났을까?",
+            "note": "아래의 결과가 위로 올라갑니다. 가장 아래에서 이미 10만 줄을 20줄로 잘못 어림했습니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "위에서부터 정렬, 중첩 루프, 그 아래에 주문 찾기와 손님 찾기가 있는 실행 계획 나무에 예상과 실제 줄 수를 적은 그림",
+              "height": 222,
+              "art": "<rect x=\"102\" y=\"6\" width=\"156\" height=\"50\" rx=\"5\" class=\"a-fill\"/><text x=\"180\" y=\"25\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">날짜로 정렬</text><text x=\"180\" y=\"44\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">예상 20 / 실제 100,000</text><path d=\"M180 84 L180.0 64.0\" class=\"edge s-normal\"/><path d=\"M180 58 L176.1 66.1 L183.9 66.1 z\" class=\"f-normal\"/><rect x=\"102\" y=\"86\" width=\"156\" height=\"50\" rx=\"5\" class=\"a-fill\"/><text x=\"180\" y=\"105\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">중첩 루프</text><text x=\"180\" y=\"124\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">예상 20 / 실제 100,000</text><path d=\"M90 164 L144.5 140.4\" class=\"edge s-normal\"/><path d=\"M150 138 L141.0 137.6 L144.1 144.8 z\" class=\"f-normal\"/><path d=\"M270 164 L215.5 140.4\" class=\"edge s-normal\"/><path d=\"M210 138 L215.9 144.8 L219.0 137.6 z\" class=\"f-normal\"/><rect x=\"12\" y=\"166\" width=\"156\" height=\"50\" rx=\"5\" class=\"a-bad\"/><text x=\"90\" y=\"185\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">상태로 주문 찾기</text><text x=\"90\" y=\"204\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">예상 20 / 실제 100,000</text><rect x=\"192\" y=\"166\" width=\"156\" height=\"50\" rx=\"5\" class=\"a-ok\"/><text x=\"270\" y=\"185\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">번호로 손님 찾기</text><text x=\"270\" y=\"204\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">한 번에 1줄, 10만 번</text>"
+            }
+          }
+        },
+        {
+          "heading": "보는 차례"
+        },
+        {
+          "points": [
+            {
+              "term": "가장 아래부터",
+              "is": "표를 어떻게 읽었는지 봅니다. 훑었는지, 인덱스를 썼는지입니다."
+            },
+            {
+              "term": "줄 수 견주기",
+              "is": "예상과 실제가 크게 다른 곳 가운데 가장 아래를 찾습니다. 위쪽은 그 탓에 함께 어긋났을 수 있습니다."
+            },
+            {
+              "term": "되풀이한 횟수",
+              "is": "PostgreSQL은 한 번의 평균을 적습니다. 한 번에 1줄이고 10만 번 되풀이했다면 모두 10만 줄입니다."
+            },
+            {
+              "term": "읽은 페이지",
+              "is": "많이 읽고 거의 다 버리는 곳이 있는지 봅니다."
+            }
+          ]
+        },
+        {
+          "text": "`EXPLAIN`은 예상만 보여 줍니다. `EXPLAIN ANALYZE`는 실제로 실행한 뒤 잰 값까지 보여 줍니다."
+        },
+        {
+          "example": {
+            "title": "UPDATE에 붙이면 정말 바뀝니다",
+            "body": [
+              "`EXPLAIN ANALYZE`는 쿼리를 정말로 실행합니다. 데이터를 바꾸는 쿼리라면 트랜잭션을 열고 실행한 뒤 되돌립니다. 되돌려도 실행하는 동안의 부담은 그대로이므로 운영 중에는 조심합니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "아래에서 위로, 예상과 실제를 견주며 읽습니다.",
+        "처음 크게 어긋난 곳에서 까닭을 찾습니다."
+      ],
+      "group": "고른 방법 확인하기"
+    }
+  ],
+  "summary": [
+    "**방법을 고르기**: SQL은 분석, 최적화, 실행을 거칩니다. 옵티마이저는 통계로 줄 수를 짐작하고, 비용이 가장 낮은 계획을 고릅니다.",
+    "**표를 잇는 방법**: 적은 행은 하나씩 찾아가고, 많은 행은 칸에 담거나 순서대로 맞춥니다.",
+    "**고른 방법 확인하기**: 실행 계획을 아래에서 위로 읽으며 예상과 실제의 줄 수를 견줍니다."
+  ],
+  "terms": [
+    {
+      "term": "옵티마이저(optimizer)",
+      "is": "가장 싼 실행 계획을 고르는 DBMS의 부분. 플래너라고도 함"
+    },
+    {
+      "term": "실행 계획(execution plan)",
+      "is": "쿼리를 어떤 방법과 순서로 실행할지 정한 것"
+    },
+    {
+      "term": "비용(cost)",
+      "is": "계획끼리 견주려고 어림한 점수"
+    },
+    {
+      "term": "통계(statistics)",
+      "is": "줄 수와 값의 분포를 어림해 적어 둔 것"
+    },
+    {
+      "term": "중첩 루프 조인(nested loop join)",
+      "is": "한쪽의 행마다 다른 쪽에서 짝을 찾는 방법"
+    },
+    {
+      "term": "해시 조인(hash join)",
+      "is": "한쪽을 값으로 나눈 칸에 담고 다른 쪽을 훑어 짝을 찾는 방법"
+    },
+    {
+      "term": "정렬 병합 조인(merge join)",
+      "is": "순서대로 놓은 두 쪽을 나란히 맞추는 방법"
+    },
+    {
+      "term": "EXPLAIN",
+      "is": "실행 계획을 보여 달라는 명령"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "흩어진 페이지는 4점, 이어진 페이지는 1점입니다. 인덱스로 찾으면 흩어진 1,000페이지, 훑으면 이어진 3,000페이지를 읽습니다. 어느 쪽이 쌀까요?",
+      "options": [
+        {
+          "text": "인덱스",
+          "why": "1,000 × 4로 4,000점입니다."
+        },
+        {
+          "text": "표 훑기",
+          "why": "3,000점이라 4,000점보다 쌉니다.",
+          "correct": true
+        },
+        {
+          "text": "둘이 같다",
+          "why": "4,000점과 3,000점으로 다릅니다."
+        }
+      ]
+    },
+    {
+      "question": "5만 명의 손님과 주문 백만 줄을 모두 잇습니다. 순서대로 놓인 표는 없고 메모리는 넉넉합니다. 가장 어울리는 방법은?",
+      "options": [
+        {
+          "text": "인덱스를 쓰는 중첩 루프",
+          "why": "손님마다 찾아가기를 5만 번 되풀이합니다."
+        },
+        {
+          "text": "해시 조인",
+          "why": "두 표를 한 번씩만 읽습니다.",
+          "correct": true
+        },
+        {
+          "text": "정렬 병합 조인",
+          "why": "할 수는 있지만 정렬부터 해야 합니다."
+        }
+      ]
+    },
+    {
+      "question": "실행 계획에서 맨 아래는 예상 20줄, 실제 10만 줄입니다. 그 위의 조인도 똑같이 어긋났습니다. 먼저 볼 곳은?",
+      "options": [
+        {
+          "text": "맨 위의 정렬",
+          "why": "아래에서 올라온 줄이 많아 함께 느려졌을 수 있습니다."
+        },
+        {
+          "text": "조인 방법",
+          "why": "줄 수를 잘못 알아 고른 결과일 수 있습니다."
+        },
+        {
+          "text": "맨 아래 조건의 통계",
+          "why": "처음 어긋난 곳입니다.",
+          "correct": true
+        }
+      ]
+    }
+  ],
+  "interview": [
+    {
+      "question": "쿼리를 보내면 DBMS 안에서 무슨 일이 일어나나요?",
+      "answer": [
+        "SQL의 문법과 이름을 확인하고, 같은 결과를 내는 여러 방법의 비용을 통계로 어림해 가장 싼 것을 고른 뒤, 그 계획대로 페이지를 읽어 결과를 만듭니다."
+      ]
+    },
+    {
+      "question": "조인 방법 세 가지를 견주어 보세요.",
+      "answer": [
+        "중첩 루프는 한쪽의 행마다 다른 쪽을 찾으므로 행이 적고 인덱스가 있을 때 좋습니다. 해시 조인은 작은 쪽을 메모리의 칸에 담고 큰 쪽을 한 번 훑습니다. 정렬 병합은 둘 다 순서대로 놓여 있을 때 나란히 맞춥니다."
+      ]
+    },
+    {
+      "question": "인덱스가 있는데 느린 쿼리는 어떻게 살펴보나요?",
+      "answer": [
+        "실행 계획을 실제 값과 함께 보고, 예상과 실제의 줄 수가 처음 크게 어긋난 곳을 찾습니다. 통계가 낡았는지, 조건이 인덱스에 맞는지, 읽고 버리는 행이 많은지 확인합니다."
+      ]
+    }
+  ],
+  "next": "지금까지는 읽는 이야기였습니다. 주문 하나를 저장하려면 여러 표를 고쳐야 합니다. 그 중간에 멈추면 어떻게 될까요?",
+  "related": [
+    {
+      "chapter": "postgresql/06-statistics",
+      "why": "통계가 낡아 9만 건을 수백 건으로 본 까닭을 찾습니다."
+    },
+    {
+      "chapter": "postgresql/07-joins",
+      "why": "조회만 했는데 디스크에 쓰는 까닭을 조인의 메모리에서 찾습니다."
+    },
+    {
+      "chapter": "postgresql/05-scan-choice",
+      "why": "표를 훑을지 인덱스를 쓸지 고르는 순간을 실행 계획으로 봅니다."
+    }
+  ],
+  "readings": [
+    {
+      "title": "PostgreSQL 문서: Using EXPLAIN",
+      "url": "https://www.postgresql.org/docs/current/using-explain.html",
+      "why": "실행 계획을 간단한 것부터 하나씩 읽어 주는 공식 안내입니다."
+    },
+    {
+      "title": "Database System Concepts 7판 슬라이드 15장",
+      "url": "https://www.db-book.com/slides-dir/PDF-dir/ch15.pdf",
+      "why": "조인 방법마다 몇 페이지를 읽는지 셈하는 공개 슬라이드입니다."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Database System Concepts 7판 슬라이드 15장: Query Processing",
+      "url": "https://www.db-book.com/slides-dir/PDF-dir/ch15.pdf",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Database System Concepts 7판 슬라이드 16장: Query Optimization",
+      "url": "https://www.db-book.com/slides-dir/PDF-dir/ch16.pdf",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "PostgreSQL 문서: The Path of a Query",
+      "url": "https://www.postgresql.org/docs/current/query-path.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "PostgreSQL 문서: Planner/Optimizer",
+      "url": "https://www.postgresql.org/docs/current/planner-optimizer.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "PostgreSQL 문서: Using EXPLAIN",
+      "url": "https://www.postgresql.org/docs/current/using-explain.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "PostgreSQL 문서: Statistics Used by the Planner",
+      "url": "https://www.postgresql.org/docs/current/planner-stats.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "PostgreSQL 문서: Query Planning",
+      "url": "https://www.postgresql.org/docs/current/runtime-config-query.html",
+      "version": "2026-12 확인"
+    }
+  ]
+}
