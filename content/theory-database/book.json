@@ -1,0 +1,64 @@
+{
+  "order": 103,
+  "title": "데이터베이스 개념",
+  "shelf": "concepts",
+  "kind": "theory",
+  "terms": "postgresql",
+  "outline": [
+    {
+      "slug": "01-database",
+      "topic": "데이터베이스",
+      "title": "파일에 적으면 되는데 왜 데이터베이스를 쓸까"
+    },
+    {
+      "slug": "02-relational",
+      "topic": "관계 모델",
+      "title": "표와 키로 어떻게 세상을 옮겨 적을까"
+    },
+    {
+      "slug": "03-sql",
+      "topic": "SQL",
+      "title": "원하는 데이터를 어떻게 말로 부탁할까"
+    },
+    {
+      "slug": "04-design",
+      "topic": "설계와 정규화",
+      "title": "같은 내용을 두 곳에 적으면 왜 어긋날까"
+    },
+    {
+      "slug": "05-storage",
+      "topic": "저장 구조",
+      "title": "표는 디스크에 어떤 모습으로 있을까"
+    },
+    {
+      "slug": "06-index",
+      "topic": "인덱스",
+      "title": "백만 줄에서 한 줄을 어떻게 빨리 찾을까"
+    },
+    {
+      "slug": "07-query",
+      "topic": "쿼리 처리",
+      "title": "같은 결과를 얻는 길 가운데 무엇을 고를까"
+    },
+    {
+      "slug": "08-transaction",
+      "topic": "트랜잭션",
+      "title": "중간에 멈추면 어디까지 남을까"
+    },
+    {
+      "slug": "09-isolation",
+      "topic": "동시성 제어",
+      "title": "여럿이 함께 읽고 쓰면 무엇을 보게 될까"
+    },
+    {
+      "slug": "10-recovery",
+      "topic": "복구",
+      "title": "갑자기 꺼져도 왜 데이터가 남아 있을까"
+    },
+    {
+      "slug": "11-distributed",
+      "topic": "복제와 분할",
+      "title": "한 대로 모자라면 어떻게 나눌까"
+    }
+  ]
+}

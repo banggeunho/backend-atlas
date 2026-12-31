@@ -1,0 +1,829 @@
+{
+  "number": 2,
+  "title": "표와 키로 어떻게 세상을 옮겨 적을까",
+  "recap": "1장에서 데이터베이스가 규칙을 지키고 원하는 결과를 찾아 준다는 것을 보았습니다. 이번에는 그 데이터를 표에 옮겨 적습니다.",
+  "opening": [
+    "지수가 공책 2권과 연필 3자루를 주문했습니다. 손님, 상품, 주문이라는 세 가지가 이 한 문장에 얽혀 있습니다.",
+    "모두 한 표에 적어야 할까요, 나눠 적어야 할까요? 나눠 적는다면 누구의 주문인지는 어떻게 알까요?"
+  ],
+  "sections": [
+    {
+      "title": "표, 행, 열",
+      "key": "관계형 데이터베이스는 데이터를 표로 다룹니다. 행 하나가 상품 하나, 손님 한 명 같은 대상이고, 열 하나가 그 대상의 한 가지 성질입니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "화분마다 꽂은 이름표",
+            "image": "planttags.webp",
+            "alt": "모양이 다른 화분 네 개에 양식이 같은 이름표가 꽂혀 있는 모습",
+            "pairs": [
+              {
+                "seen": "이름표 한 장",
+                "means": "행"
+              },
+              {
+                "seen": "이름표의 같은 줄",
+                "means": "열"
+              },
+              {
+                "seen": "화분 하나",
+                "means": "실제 물건 하나"
+              }
+            ],
+            "note": "화분은 저마다 달라도 이름표의 양식은 같습니다."
+          }
+        },
+        {
+          "figure": {
+            "kind": "구성도",
+            "answers": "표의 각 부분을 무엇이라고 할까?",
+            "note": "상품마다 한 행이고, 모든 행의 열이 같습니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "상품 표에서 가로 한 줄이 행, 세로 한 줄이 열임을 표시한 모습",
+              "height": 150,
+              "art": "<text x=\"20\" y=\"18\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">상품</text><rect x=\"20\" y=\"24\" width=\"54\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"47.0\" y=\"40.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">번호</text><rect x=\"74\" y=\"24\" width=\"70\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"109.0\" y=\"40.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">이름</text><rect x=\"144\" y=\"24\" width=\"76\" height=\"24\" rx=\"2\" class=\"a-warn\"/><text x=\"182.0\" y=\"40.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">가격</text><rect x=\"220\" y=\"24\" width=\"60\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"250.0\" y=\"40.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">재고</text><rect x=\"20\" y=\"48\" width=\"54\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"47.0\" y=\"64.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">10</text><rect x=\"74\" y=\"48\" width=\"70\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"109.0\" y=\"64.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">공책</text><rect x=\"144\" y=\"48\" width=\"76\" height=\"24\" rx=\"2\" class=\"a-warn\"/><text x=\"182.0\" y=\"64.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">3,000</text><rect x=\"220\" y=\"48\" width=\"60\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"250.0\" y=\"64.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">5</text><rect x=\"20\" y=\"72\" width=\"54\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"47.0\" y=\"88.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">11</text><rect x=\"74\" y=\"72\" width=\"70\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"109.0\" y=\"88.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">연필</text><rect x=\"144\" y=\"72\" width=\"76\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"182.0\" y=\"88.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">1,000</text><rect x=\"220\" y=\"72\" width=\"60\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"250.0\" y=\"88.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">20</text><rect x=\"20\" y=\"96\" width=\"54\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"47.0\" y=\"112.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">12</text><rect x=\"74\" y=\"96\" width=\"70\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"109.0\" y=\"112.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">가방</text><rect x=\"144\" y=\"96\" width=\"76\" height=\"24\" rx=\"2\" class=\"a-warn\"/><text x=\"182.0\" y=\"112.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">40,000</text><rect x=\"220\" y=\"96\" width=\"60\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"250.0\" y=\"112.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">1</text><text x=\"318\" y=\"88\" font-size=\"12\" text-anchor=\"middle\" class=\"t-ok\">행</text><path d=\"M306 84 L290.0 84.0\" class=\"edge s-ok\"/><path d=\"M284 84 L292.1 87.9 L292.1 80.1 z\" class=\"f-ok\"/><text x=\"182\" y=\"146\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">열</text>"
+            }
+          }
+        },
+        {
+          "heading": "알아 둘 규칙"
+        },
+        {
+          "points": [
+            {
+              "term": "정해진 값만",
+              "is": "열마다 넣을 수 있는 값이 정해져 있습니다. 가격 열에는 숫자만 넣습니다. 이 범위를 도메인이라고 합니다."
+            },
+            {
+              "term": "한 칸에 하나",
+              "is": "공책과 연필을 한 칸에 함께 적지 않는 것이 기본입니다."
+            },
+            {
+              "term": "순서 없음",
+              "is": "행에는 정해진 순서가 없습니다. 순서가 필요하면 꺼낼 때 정렬해 달라고 합니다."
+            }
+          ]
+        },
+        {
+          "text": "교재에서는 표를 **릴레이션**(relation), 행을 튜플(tuple), 열을 속성(attribute)이라고 부릅니다. 이 책에서는 표, 행, 열이라고 쓰겠습니다."
+        },
+        {
+          "example": {
+            "title": "어제와 목록의 순서가 다릅니다",
+            "body": [
+              "정렬을 말하지 않고 상품을 꺼냈더니, 어제와 다른 순서로 나왔습니다. 고장이 아닙니다. 순서를 정하지 않으면 DBMS는 어떤 순서로든 돌려줄 수 있습니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "행은 대상 하나, 열은 성질 하나입니다.",
+        "순서가 필요하면 꺼낼 때 정해야 합니다."
+      ],
+      "group": "표로 옮겨 적기"
+    },
+    {
+      "title": "스키마와 데이터",
+      "key": "표의 틀을 스키마라고 합니다. 데이터는 날마다 바뀌지만 스키마는 드물게 바뀝니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "칸을 나눠 둔 서랍",
+            "image": "drawer.webp",
+            "alt": "칸막이로 나뉜 서랍에 문구가 칸마다 들어 있고 두 칸은 비어 있는 모습",
+            "pairs": [
+              {
+                "seen": "서랍의 칸막이",
+                "means": "스키마"
+              },
+              {
+                "seen": "지금 든 문구",
+                "means": "데이터"
+              }
+            ],
+            "note": "문구를 넣고 빼는 일은 잦지만, 칸막이를 옮기는 일은 드뭅니다."
+          }
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "바뀌는 것과 바뀌지 않는 것은?",
+            "note": "주문이 들어와 재고가 바뀌어도 표의 틀은 그대로입니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "같은 스키마를 두고 어제와 오늘의 상품 데이터가 달라진 모습",
+              "height": 212,
+              "art": "<rect x=\"20\" y=\"8\" width=\"320\" height=\"40\" rx=\"6\" class=\"a-warn\"/><text x=\"180\" y=\"25\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">스키마: 상품(번호, 이름, 가격, 재고)</text><text x=\"180\" y=\"41\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">거의 바뀌지 않음</text><path d=\"M90 50 L90.0 60.0\" class=\"edge s-normal\"/><path d=\"M90 66 L93.9 57.9 L86.1 57.9 z\" class=\"f-normal\"/><path d=\"M270 50 L270.0 60.0\" class=\"edge s-normal\"/><path d=\"M270 66 L273.9 57.9 L266.1 57.9 z\" class=\"f-normal\"/><text x=\"20\" y=\"80\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">어제의 데이터</text><rect x=\"20\" y=\"86\" width=\"70\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"55.0\" y=\"102.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">이름</text><rect x=\"90\" y=\"86\" width=\"70\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"125.0\" y=\"102.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">재고</text><rect x=\"20\" y=\"110\" width=\"70\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"55.0\" y=\"126.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">공책</text><rect x=\"90\" y=\"110\" width=\"70\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"125.0\" y=\"126.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">5</text><rect x=\"20\" y=\"134\" width=\"70\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"55.0\" y=\"150.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">연필</text><rect x=\"90\" y=\"134\" width=\"70\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"125.0\" y=\"150.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">20</text><rect x=\"20\" y=\"158\" width=\"70\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"55.0\" y=\"174.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">가방</text><rect x=\"90\" y=\"158\" width=\"70\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"125.0\" y=\"174.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">1</text><text x=\"200\" y=\"80\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">오늘의 데이터</text><rect x=\"200\" y=\"86\" width=\"70\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"235.0\" y=\"102.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">이름</text><rect x=\"270\" y=\"86\" width=\"70\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"305.0\" y=\"102.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">재고</text><rect x=\"200\" y=\"110\" width=\"70\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"235.0\" y=\"126.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">공책</text><rect x=\"270\" y=\"110\" width=\"70\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"305.0\" y=\"126.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">3</text><rect x=\"200\" y=\"134\" width=\"70\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"235.0\" y=\"150.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">연필</text><rect x=\"270\" y=\"134\" width=\"70\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"305.0\" y=\"150.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">17</text><rect x=\"200\" y=\"158\" width=\"70\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"235.0\" y=\"174.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">가방</text><rect x=\"270\" y=\"158\" width=\"70\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"305.0\" y=\"174.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">0</text><text x=\"180\" y=\"204\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">인스턴스: 그때그때 들어 있는 내용</text>"
+            }
+          }
+        },
+        {
+          "text": "프로그램에 견주면 스키마는 변수의 타입이고, 어느 순간의 데이터는 변수에 든 값입니다. 그 순간의 데이터를 **인스턴스**라고 합니다."
+        },
+        {
+          "heading": "스키마에 적는 것"
+        },
+        {
+          "points": [
+            {
+              "term": "표와 열의 이름",
+              "is": "무엇을 적을지 정합니다."
+            },
+            {
+              "term": "열의 타입",
+              "is": "숫자인지, 글자인지, 날짜인지 정합니다."
+            },
+            {
+              "term": "제약 조건",
+              "is": "1장에서 본 규칙입니다. 비워도 되는지, 겹쳐도 되는지를 정합니다."
+            }
+          ]
+        },
+        {
+          "example": {
+            "title": "서비스 중에 열을 하나 더하기",
+            "body": [
+              "손님 표에 생일 열을 더하는 일은 데이터가 아니라 스키마를 바꾸는 일입니다. 이미 있는 모든 행과 그 표를 읽는 코드에 영향을 주므로 따로 계획을 세웁니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "스키마는 틀이고 데이터는 그 안의 내용입니다.",
+        "스키마를 바꾸는 일은 영향이 큽니다."
+      ]
+    },
+    {
+      "title": "NULL: 아직 모르는 값",
+      "key": "NULL은 값이 없거나 아직 모른다는 표시입니다. 숫자 0이나 빈 글자와 다릅니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "빈 상자와 닫힌 상자",
+            "image": "boxes.webp",
+            "alt": "안이 빈 열린 상자와, 무엇이 들었는지 몰라 고개를 갸웃하게 하는 닫힌 상자",
+            "pairs": [
+              {
+                "seen": "열어 본 빈 상자",
+                "means": "빈 글자"
+              },
+              {
+                "seen": "닫힌 상자",
+                "means": "NULL"
+              }
+            ],
+            "note": "빈 상자는 비었다는 것을 압니다. 닫힌 상자는 무엇이 들었는지 모릅니다."
+          }
+        },
+        {
+          "heading": "모르는 것끼리는 견줄 수 없습니다"
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "비교하면 무엇이 나올까?",
+            "note": "모르는 값이 끼면 답도 모름입니다. 조건을 만족한 것으로 치지 않습니다.",
+            "diagram": {
+              "type": "table",
+              "label": "NULL이 들어간 비교의 결과",
+              "columns": [
+                "뜻",
+                "결과"
+              ],
+              "rows": [
+                {
+                  "label": "5 = 5",
+                  "cells": [
+                    "둘이 같은가",
+                    {
+                      "text": "참",
+                      "tone": "ok"
+                    }
+                  ]
+                },
+                {
+                  "label": "NULL = 5",
+                  "cells": [
+                    "모르는 값이 5인가",
+                    {
+                      "text": "모름",
+                      "tone": "warn"
+                    }
+                  ]
+                },
+                {
+                  "label": "NULL = NULL",
+                  "cells": [
+                    "모르는 둘이 같은가",
+                    {
+                      "text": "모름",
+                      "tone": "warn"
+                    }
+                  ]
+                },
+                {
+                  "label": "NULL IS NULL",
+                  "cells": [
+                    "모르는 값인가",
+                    {
+                      "text": "참",
+                      "tone": "ok"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "그래서 비어 있는지 물을 때는 `= NULL`이 아니라 `IS NULL`이라고 씁니다."
+        },
+        {
+          "example": {
+            "title": "서연이 목록에서 빠졌습니다",
+            "body": [
+              "서연은 전화번호를 적지 않아 NULL입니다. 번호가 010-1111이 아닌 손님을 찾으면 민호만 나옵니다. 서연의 번호는 모르므로 아니라고도 할 수 없기 때문입니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "NULL은 0도 빈 글자도 아닙니다.",
+        "꼭 있어야 하는 열은 NULL을 넣지 못하게 정합니다."
+      ]
+    },
+    {
+      "title": "기본 키: 한 행을 가리키기",
+      "key": "기본 키는 표에서 한 행을 정확히 가려내는 열입니다. 겹치지 않고, 비어 있을 수도 없습니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "똑같은 가방을 가려내는 꼬리표",
+            "image": "luggage.webp",
+            "alt": "똑같이 생긴 여행 가방 셋에 색이 다른 꼬리표가 달리고, 여행객이 자기 꼬리표를 보고 찾는 모습",
+            "pairs": [
+              {
+                "seen": "똑같은 가방",
+                "means": "내용이 비슷한 행"
+              },
+              {
+                "seen": "색이 다른 꼬리표",
+                "means": "기본 키"
+              },
+              {
+                "seen": "손에 든 표",
+                "means": "찾으려는 키의 값"
+              }
+            ],
+            "note": "겉모습이 같아도 꼬리표가 다르면 헷갈리지 않습니다."
+          }
+        },
+        {
+          "figure": {
+            "kind": "구성도",
+            "answers": "어떤 열로 손님을 가려낼까?",
+            "note": "행을 하나로 가려내는 열을 후보 키라고 하고, 그 가운데 하나를 기본 키로 고릅니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "이름과 지역은 겹칠 수 있어 키가 못 되고, 번호와 이메일은 후보 키이며 번호를 기본 키로 고른 모습",
+              "height": 176,
+              "art": "<text x=\"16\" y=\"18\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">손님</text><rect x=\"16\" y=\"24\" width=\"54\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"43.0\" y=\"40.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">번호</text><rect x=\"70\" y=\"24\" width=\"60\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"100.0\" y=\"40.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">이름</text><rect x=\"130\" y=\"24\" width=\"68\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"164.0\" y=\"40.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">지역</text><rect x=\"198\" y=\"24\" width=\"146\" height=\"24\" rx=\"2\" class=\"a-warn\"/><text x=\"271.0\" y=\"40.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">이메일</text><rect x=\"16\" y=\"48\" width=\"54\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"43.0\" y=\"64.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">1</text><rect x=\"70\" y=\"48\" width=\"60\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"100.0\" y=\"64.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">지수</text><rect x=\"130\" y=\"48\" width=\"68\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"164.0\" y=\"64.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">서울</text><rect x=\"198\" y=\"48\" width=\"146\" height=\"24\" rx=\"2\" class=\"a-warn\"/><text x=\"271.0\" y=\"64.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">jisu@example.com</text><rect x=\"16\" y=\"72\" width=\"54\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"43.0\" y=\"88.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">2</text><rect x=\"70\" y=\"72\" width=\"60\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"100.0\" y=\"88.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">민호</text><rect x=\"130\" y=\"72\" width=\"68\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"164.0\" y=\"88.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">부산</text><rect x=\"198\" y=\"72\" width=\"146\" height=\"24\" rx=\"2\" class=\"a-warn\"/><text x=\"271.0\" y=\"88.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">minho@example.com</text><rect x=\"16\" y=\"96\" width=\"54\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"43.0\" y=\"112.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">3</text><rect x=\"70\" y=\"96\" width=\"60\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"100.0\" y=\"112.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">서연</text><rect x=\"130\" y=\"96\" width=\"68\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"164.0\" y=\"112.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">서울</text><rect x=\"198\" y=\"96\" width=\"146\" height=\"24\" rx=\"2\" class=\"a-warn\"/><text x=\"271.0\" y=\"112.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">seoyeon@example.com</text><text x=\"43\" y=\"140\" font-size=\"12\" text-anchor=\"middle\" class=\"t-ok\">기본 키</text><text x=\"134\" y=\"140\" font-size=\"12\" text-anchor=\"middle\" class=\"node-sub\">겹칠 수 있음</text><text x=\"271\" y=\"140\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">후보 키</text><text x=\"180\" y=\"166\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">번호도 후보 키 가운데 하나입니다</text>"
+            }
+          }
+        },
+        {
+          "heading": "무엇을 기본 키로 고를까"
+        },
+        {
+          "points": [
+            {
+              "term": "바뀌지 않는 것",
+              "is": "이메일은 바뀔 수 있습니다. 다른 표가 가리키고 있으면 함께 고쳐야 합니다."
+            },
+            {
+              "term": "뜻이 없는 번호",
+              "is": "그래서 DBMS가 매겨 주는 번호를 자주 씁니다. 대리 키라고 합니다."
+            },
+            {
+              "term": "여러 열을 묶은 것",
+              "is": "주문 상품 표에서는 주문과 상품을 묶어야 한 행이 가려집니다."
+            }
+          ]
+        },
+        {
+          "example": {
+            "title": "이름으로 회원을 찾았더니",
+            "body": [
+              "동명이인이 가입하자 다른 사람의 주문이 보였습니다. 이름은 겹칠 수 있어 키가 될 수 없습니다. 이메일이 겹치면 안 된다면, 기본 키가 아니더라도 겹치지 않는다는 제약 조건을 따로 둡니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "기본 키는 겹치지 않고 비어 있지 않습니다.",
+        "바뀌지 않는 번호를 고르면 다루기 쉽습니다."
+      ],
+      "group": "행을 가려내고 잇기"
+    },
+    {
+      "title": "외래 키: 다른 표의 행 가리키기",
+      "key": "외래 키는 다른 표의 키를 적어 두 표를 잇는 열입니다. 없는 행은 가리키지 못합니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "실로 이은 사진",
+            "image": "corkboard.webp",
+            "alt": "게시판 왼쪽의 작은 사진 석 장이 오른쪽의 인물 사진 두 장에 실로 이어진 모습",
+            "pairs": [
+              {
+                "seen": "왼쪽의 작은 사진",
+                "means": "주문"
+              },
+              {
+                "seen": "오른쪽의 인물 사진",
+                "means": "손님"
+              },
+              {
+                "seen": "이어 주는 실",
+                "means": "외래 키"
+              }
+            ],
+            "note": "실을 따라가면 누구의 주문인지 알 수 있습니다."
+          }
+        },
+        {
+          "figure": {
+            "kind": "구성도",
+            "answers": "주문은 누구의 것일까?",
+            "note": "주문 표의 손님 열에 손님의 번호를 적습니다. 그 번호를 따라가면 손님이 나옵니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "주문 표의 손님 열이 손님 표의 번호를 가리키고, 주문 두 개가 지수를 가리키는 모습",
+              "height": 138,
+              "art": "<text x=\"8\" y=\"18\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">주문</text><rect x=\"8\" y=\"24\" width=\"56\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"36.0\" y=\"40.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">번호</text><rect x=\"64\" y=\"24\" width=\"56\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"92.0\" y=\"40.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">손님</text><rect x=\"8\" y=\"48\" width=\"56\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"36.0\" y=\"64.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">101</text><rect x=\"64\" y=\"48\" width=\"56\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"92.0\" y=\"64.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">1</text><rect x=\"8\" y=\"72\" width=\"56\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"36.0\" y=\"88.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">102</text><rect x=\"64\" y=\"72\" width=\"56\" height=\"24\" rx=\"2\" class=\"a-warn\"/><text x=\"92.0\" y=\"88.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">2</text><rect x=\"8\" y=\"96\" width=\"56\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"36.0\" y=\"112.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">103</text><rect x=\"64\" y=\"96\" width=\"56\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"92.0\" y=\"112.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">1</text><text x=\"232\" y=\"18\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">손님</text><rect x=\"232\" y=\"24\" width=\"52\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"258.0\" y=\"40.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">번호</text><rect x=\"284\" y=\"24\" width=\"64\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"316.0\" y=\"40.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">이름</text><rect x=\"232\" y=\"48\" width=\"52\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"258.0\" y=\"64.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">1</text><rect x=\"284\" y=\"48\" width=\"64\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"316.0\" y=\"64.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">지수</text><rect x=\"232\" y=\"72\" width=\"52\" height=\"24\" rx=\"2\" class=\"a-warn\"/><text x=\"258.0\" y=\"88.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">2</text><rect x=\"284\" y=\"72\" width=\"64\" height=\"24\" rx=\"2\" class=\"a-warn\"/><text x=\"316.0\" y=\"88.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">민호</text><rect x=\"232\" y=\"96\" width=\"52\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"258.0\" y=\"112.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">3</text><rect x=\"284\" y=\"96\" width=\"64\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"316.0\" y=\"112.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">서연</text><path d=\"M120 60 L222.0 58.1\" class=\"edge s-ok\"/><path d=\"M228 58 L219.8 54.2 L220.0 62.1 z\" class=\"f-ok\"/><path d=\"M120 84 L222.0 84.0\" class=\"edge s-warn\"/><path d=\"M228 84 L219.9 80.1 L219.9 87.9 z\" class=\"f-warn\"/><path d=\"M120 108 L222.4 66.3\" class=\"edge s-ok\"/><path d=\"M228 64 L219.0 63.4 L222.0 70.7 z\" class=\"f-ok\"/>"
+            }
+          }
+        },
+        {
+          "animation": {
+            "type": "sequence",
+            "label": "없는 손님을 가리키는 주문은 거절되고, 주문이 있는 손님을 지우는 일도 거절되는 순서",
+            "actors": [
+              {
+                "id": "a",
+                "label": "서버"
+              },
+              {
+                "id": "o",
+                "label": "주문"
+              },
+              {
+                "id": "c",
+                "label": "손님"
+              }
+            ],
+            "states": [
+              {
+                "id": "s",
+                "label": "순서",
+                "captions": [
+                  "손님은 1, 2, 3번이 있습니다. 1번 손님의 주문을 적으려고 합니다.",
+                  "DBMS가 손님 표에 1번이 있는지 확인하고 저장합니다.",
+                  "9번 손님의 주문을 적으려고 합니다.",
+                  "9번 손님은 없습니다. DBMS가 거절합니다.",
+                  "이번에는 1번 손님을 지우려고 합니다. 가리키는 주문이 있어 거절합니다."
+                ],
+                "events": [
+                  {
+                    "type": "mark",
+                    "actor": "c",
+                    "at": 0.2,
+                    "label": "1, 2, 3번",
+                    "step": 1,
+                    "tone": "normal"
+                  },
+                  {
+                    "type": "message",
+                    "from": "a",
+                    "to": "o",
+                    "at": 0.6,
+                    "arrive": 1.0,
+                    "label": "손님 1의 주문",
+                    "step": 1,
+                    "tone": "ok"
+                  },
+                  {
+                    "type": "message",
+                    "from": "o",
+                    "to": "c",
+                    "at": 1.4,
+                    "arrive": 1.8,
+                    "label": "1번 있나",
+                    "step": 2,
+                    "tone": "normal"
+                  },
+                  {
+                    "type": "mark",
+                    "actor": "o",
+                    "at": 2.3,
+                    "label": "저장",
+                    "step": 2,
+                    "tone": "ok"
+                  },
+                  {
+                    "type": "message",
+                    "from": "a",
+                    "to": "o",
+                    "at": 3.0,
+                    "arrive": 3.4,
+                    "label": "손님 9의 주문",
+                    "step": 3,
+                    "tone": "warn"
+                  },
+                  {
+                    "type": "message",
+                    "from": "o",
+                    "to": "c",
+                    "at": 3.8,
+                    "arrive": 4.2,
+                    "label": "9번 있나",
+                    "step": 4,
+                    "tone": "warn"
+                  },
+                  {
+                    "type": "mark",
+                    "actor": "o",
+                    "at": 4.7,
+                    "label": "거절",
+                    "step": 4,
+                    "tone": "bad"
+                  },
+                  {
+                    "type": "message",
+                    "from": "a",
+                    "to": "c",
+                    "at": 6.0,
+                    "arrive": 6.4,
+                    "label": "1번 지우기",
+                    "step": 5,
+                    "tone": "warn"
+                  },
+                  {
+                    "type": "mark",
+                    "actor": "c",
+                    "at": 6.9,
+                    "label": "거절",
+                    "step": 5,
+                    "tone": "bad"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "heading": "가리키던 행을 지우면"
+        },
+        {
+          "points": [
+            {
+              "term": "거절하기",
+              "is": "주문이 있는 손님은 지우지 못하게 합니다. PostgreSQL의 기본 동작입니다."
+            },
+            {
+              "term": "함께 지우기",
+              "is": "주문을 지우면 그 주문의 상품 목록도 지웁니다(CASCADE)."
+            },
+            {
+              "term": "NULL로 바꾸기",
+              "is": "행은 남기고 가리키던 번호만 비웁니다(SET NULL)."
+            }
+          ]
+        },
+        {
+          "example": {
+            "title": "손님이 없는 주문",
+            "body": [
+              "외래 키 없이 번호만 적어 두면, 손님을 지운 뒤 주인 없는 주문이 남을 수 있습니다. 주문 화면을 열 때마다 손님이 없는 때를 따로 다뤄야 합니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "외래 키로 이으면 없는 행을 가리킬 수 없습니다.",
+        "지울 때 어떻게 할지 함께 정합니다."
+      ]
+    },
+    {
+      "title": "일대다와 다대다",
+      "key": "한 손님의 주문은 여럿입니다. 주문과 상품은 서로 여럿이라, 사이에 표를 하나 더 둡니다.",
+      "blocks": [
+        {
+          "figure": {
+            "kind": "구성도",
+            "answers": "문구 쇼핑몰의 표 네 개는 어떻게 이어질까?",
+            "note": "1은 한 행, N은 여러 행입니다. 주문 상품 표가 주문과 상품을 이어 줍니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "손님 하나에 주문 여럿, 주문 하나에 주문 상품 여럿, 상품 하나에 주문 상품 여럿이 이어진 구조도",
+              "height": 224,
+              "art": "<rect x=\"8\" y=\"14\" width=\"112\" height=\"22\" rx=\"4\" class=\"a-ok\"/><text x=\"64.0\" y=\"30\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">손님</text><rect x=\"8\" y=\"36\" width=\"112\" height=\"42\" rx=\"4\" class=\"a-fill\"/><text x=\"64.0\" y=\"53\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">번호</text><text x=\"64.0\" y=\"69\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">이름, 지역</text><rect x=\"240\" y=\"14\" width=\"112\" height=\"22\" rx=\"4\" class=\"a-warn\"/><text x=\"296.0\" y=\"30\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">주문</text><rect x=\"240\" y=\"36\" width=\"112\" height=\"42\" rx=\"4\" class=\"a-fill\"/><text x=\"296.0\" y=\"53\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">번호</text><text x=\"296.0\" y=\"69\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">손님, 날짜</text><rect x=\"240\" y=\"140\" width=\"112\" height=\"22\" rx=\"4\" class=\"a-normal\"/><text x=\"296.0\" y=\"156\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">주문 상품</text><rect x=\"240\" y=\"162\" width=\"112\" height=\"42\" rx=\"4\" class=\"a-fill\"/><text x=\"296.0\" y=\"179\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">주문, 상품</text><text x=\"296.0\" y=\"195\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">수량</text><rect x=\"8\" y=\"140\" width=\"112\" height=\"22\" rx=\"4\" class=\"a-ok\"/><text x=\"64.0\" y=\"156\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">상품</text><rect x=\"8\" y=\"162\" width=\"112\" height=\"42\" rx=\"4\" class=\"a-fill\"/><text x=\"64.0\" y=\"179\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">번호, 이름</text><text x=\"64.0\" y=\"195\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">가격, 재고</text><path d=\"M120 46 H240\" class=\"edge s-normal\"/><text x=\"130\" y=\"40\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">1</text><text x=\"230\" y=\"40\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">N</text><path d=\"M296 78 V140\" class=\"edge s-normal\"/><text x=\"308\" y=\"94\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">1</text><text x=\"308\" y=\"134\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">N</text><path d=\"M120 172 H240\" class=\"edge s-normal\"/><text x=\"130\" y=\"166\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">1</text><text x=\"230\" y=\"166\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">N</text>"
+            }
+          }
+        },
+        {
+          "heading": "관계의 세 가지"
+        },
+        {
+          "points": [
+            {
+              "term": "일대일",
+              "is": "한 행에 한 행만 이어집니다. 손님과 그 손님의 설정이 그렇습니다."
+            },
+            {
+              "term": "일대다",
+              "is": "한 손님에 주문이 여럿입니다. 여럿인 쪽에 외래 키를 둡니다."
+            },
+            {
+              "term": "다대다",
+              "is": "한 주문에 상품이 여럿이고, 한 상품이 여러 주문에 들어갑니다. 잇는 표를 따로 둡니다."
+            }
+          ]
+        },
+        {
+          "text": "잇는 표에는 관계에 딸린 내용도 적습니다. 공책 2권의 2는 주문만의 것도, 상품만의 것도 아니어서 주문 상품 표에 둡니다."
+        },
+        {
+          "example": {
+            "title": "상품 번호를 쉼표로 이어 적으면",
+            "body": [
+              "주문 표에 `10,11`이라고 적으면 표 하나로 끝나 편해 보입니다. 하지만 연필이 든 주문을 찾기 어렵고, 외래 키로 지킬 수도 없습니다. 한 칸에 값 하나라는 규칙을 지키면 이런 일이 없습니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "여럿인 쪽에 외래 키를 둡니다.",
+        "서로 여럿이면 잇는 표를 하나 더 만듭니다."
+      ]
+    },
+    {
+      "title": "표에서 표를 만드는 연산",
+      "key": "표를 넣으면 표가 나오는 연산을 이어서 원하는 결과를 만듭니다. 이것을 관계 대수라고 합니다.",
+      "blocks": [
+        {
+          "figure": {
+            "kind": "순서도",
+            "answers": "서울 손님의 이름만 꺼내려면?",
+            "note": "표에 연산을 하면 결과도 표입니다. 그래서 연산을 이어 붙일 수 있습니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "손님 표에서 서울인 행만 골라내고 이름 열만 뽑는 두 단계",
+              "height": 156,
+              "art": "<text x=\"4\" y=\"34\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">손님</text><rect x=\"4\" y=\"40\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"27.0\" y=\"56.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">이름</text><rect x=\"50\" y=\"40\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"73.0\" y=\"56.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">지역</text><rect x=\"4\" y=\"64\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"27.0\" y=\"80.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">지수</text><rect x=\"50\" y=\"64\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"73.0\" y=\"80.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">서울</text><rect x=\"4\" y=\"88\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"27.0\" y=\"104.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">민호</text><rect x=\"50\" y=\"88\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"73.0\" y=\"104.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">부산</text><rect x=\"4\" y=\"112\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"27.0\" y=\"128.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">서연</text><rect x=\"50\" y=\"112\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"73.0\" y=\"128.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">서울</text><path d=\"M100 82 L128.0 82.0\" class=\"edge s-normal\"/><path d=\"M134 82 L125.9 78.1 L125.9 85.9 z\" class=\"f-normal\"/><text x=\"117\" y=\"72\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">고르기</text><text x=\"138\" y=\"34\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">서울인 행</text><rect x=\"138\" y=\"40\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"161.0\" y=\"56.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">이름</text><rect x=\"184\" y=\"40\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"207.0\" y=\"56.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">지역</text><rect x=\"138\" y=\"64\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"161.0\" y=\"80.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">지수</text><rect x=\"184\" y=\"64\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"207.0\" y=\"80.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">서울</text><rect x=\"138\" y=\"88\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"161.0\" y=\"104.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">서연</text><rect x=\"184\" y=\"88\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"207.0\" y=\"104.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">서울</text><path d=\"M234 82 L266.0 82.0\" class=\"edge s-normal\"/><path d=\"M272 82 L263.9 78.1 L263.9 85.9 z\" class=\"f-normal\"/><text x=\"253\" y=\"72\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">뽑기</text><text x=\"276\" y=\"34\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">이름만</text><rect x=\"276\" y=\"40\" width=\"70\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"311.0\" y=\"56.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">이름</text><rect x=\"276\" y=\"64\" width=\"70\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"311.0\" y=\"80.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">지수</text><rect x=\"276\" y=\"88\" width=\"70\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"311.0\" y=\"104.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">서연</text>"
+            }
+          }
+        },
+        {
+          "heading": "가장 자주 쓰는 셋"
+        },
+        {
+          "points": [
+            {
+              "term": "고르기",
+              "is": "조건에 맞는 행만 남깁니다(selection)."
+            },
+            {
+              "term": "뽑기",
+              "is": "필요한 열만 남깁니다(projection)."
+            },
+            {
+              "term": "조인",
+              "is": "두 표의 행을 맞는 것끼리 이어 붙입니다(join)."
+            }
+          ]
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "주문과 손님을 조인하면?",
+            "note": "주문의 손님 번호와 손님의 번호가 같은 행끼리 이었습니다. 주문이 없는 서연은 나오지 않습니다.",
+            "diagram": {
+              "type": "table",
+              "label": "주문과 손님을 조인한 결과",
+              "columns": [
+                "손님 번호",
+                "이름"
+              ],
+              "rows": [
+                {
+                  "label": "주문 101",
+                  "cells": [
+                    "1",
+                    "지수"
+                  ]
+                },
+                {
+                  "label": "주문 102",
+                  "cells": [
+                    "2",
+                    "민호"
+                  ]
+                },
+                {
+                  "label": "주문 103",
+                  "cells": [
+                    "1",
+                    "지수"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "example": {
+            "title": "화면 하나에 표 네 개",
+            "body": [
+              "주문 상세 화면에는 손님의 이름, 상품의 이름, 수량이 함께 나옵니다. 손님, 주문, 주문 상품, 상품 표에 나뉘어 있는 내용입니다. 저장은 표로 나눠서 하고, 보여 줄 때 조인으로 다시 모읍니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "고르고, 뽑고, 이어 붙여 원하는 표를 만듭니다.",
+        "나눠 적은 표는 조인으로 다시 모읍니다."
+      ],
+      "group": "원하는 것 꺼내기"
+    }
+  ],
+  "summary": [
+    "**표로 옮겨 적기**: 행은 대상 하나, 열은 성질 하나입니다. 틀은 스키마에 정하고, 모르는 값은 NULL로 둡니다.",
+    "**행을 가려내고 잇기**: 기본 키로 한 행을 가리키고, 외래 키로 다른 표의 행을 가리킵니다. 서로 여럿인 관계는 잇는 표를 둡니다.",
+    "**원하는 것 꺼내기**: 행을 고르고, 열을 뽑고, 표를 이어 붙입니다. 결과도 표라서 연산을 이어 갈 수 있습니다."
+  ],
+  "terms": [
+    {
+      "term": "릴레이션(relation)",
+      "is": "관계 모델에서 표를 부르는 이름"
+    },
+    {
+      "term": "스키마(schema)",
+      "is": "표와 열, 타입, 제약 조건을 정한 틀"
+    },
+    {
+      "term": "인스턴스(instance)",
+      "is": "어느 순간에 들어 있는 데이터"
+    },
+    {
+      "term": "도메인(domain)",
+      "is": "한 열에 넣을 수 있는 값의 범위"
+    },
+    {
+      "term": "NULL",
+      "is": "값이 없거나 아직 모른다는 표시"
+    },
+    {
+      "term": "후보 키(candidate key)",
+      "is": "한 행을 가려낼 수 있고, 필요 없는 열은 뺀 열의 묶음"
+    },
+    {
+      "term": "기본 키(primary key)",
+      "is": "후보 키 가운데 대표로 고른 것. 겹치거나 비지 않음"
+    },
+    {
+      "term": "외래 키(foreign key)",
+      "is": "다른 표의 키를 적어 그 행을 가리키는 열"
+    },
+    {
+      "term": "다대다 관계(many-to-many)",
+      "is": "양쪽 모두 상대가 여럿인 관계. 잇는 표로 나타냄"
+    },
+    {
+      "term": "조인(join)",
+      "is": "두 표의 행을 맞는 것끼리 이어 붙이는 연산"
+    },
+    {
+      "term": "관계 대수(relational algebra)",
+      "is": "표를 받아 표를 내는 연산의 모음"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "손님 표의 기본 키로 가장 알맞은 것은?",
+      "options": [
+        {
+          "text": "이름",
+          "why": "동명이인이 있으면 한 행을 가려내지 못합니다."
+        },
+        {
+          "text": "손님 번호",
+          "why": "겹치지 않고 바뀔 일도 없습니다.",
+          "correct": true
+        },
+        {
+          "text": "지역",
+          "why": "서울에 사는 손님이 둘입니다."
+        }
+      ]
+    },
+    {
+      "question": "외래 키가 있을 때 손님 7번의 주문을 적으려고 합니다. 7번 손님은 없습니다.",
+      "options": [
+        {
+          "text": "손님 7번이 저절로 생긴다",
+          "why": "외래 키는 확인만 하고 만들어 주지는 않습니다."
+        },
+        {
+          "text": "주문만 저장된다",
+          "why": "외래 키가 없을 때 생기는 일입니다."
+        },
+        {
+          "text": "거절된다",
+          "why": "없는 행을 가리킬 수 없습니다.",
+          "correct": true
+        }
+      ]
+    },
+    {
+      "question": "학생은 여러 과목을 듣고, 과목에는 학생이 여럿입니다. 표를 어떻게 둘까요?",
+      "options": [
+        {
+          "text": "학생 표에 과목 번호 열 하나를 둔다",
+          "why": "한 학생이 과목을 하나만 들을 수 있게 됩니다."
+        },
+        {
+          "text": "학생, 과목, 그리고 둘을 잇는 수강 표를 둔다",
+          "why": "서로 여럿이므로 잇는 표가 필요합니다.",
+          "correct": true
+        },
+        {
+          "text": "과목 번호를 쉼표로 이어 적는다",
+          "why": "한 칸에 값 하나라는 규칙을 어겨 찾기 어렵습니다."
+        }
+      ]
+    }
+  ],
+  "interview": [
+    {
+      "question": "기본 키와 외래 키를 설명해 보세요.",
+      "answer": [
+        "기본 키는 표에서 한 행을 정확히 가려내는 열로, 겹치거나 NULL일 수 없습니다. 외래 키는 다른 표의 키를 적어 두 표를 잇는 열이며, 없는 행을 가리키지 못하게 막아 줍니다."
+      ]
+    },
+    {
+      "question": "다대다 관계는 표로 어떻게 나타내나요?",
+      "answer": [
+        "두 표 사이에 잇는 표를 하나 더 둡니다. 잇는 표에는 양쪽의 기본 키를 외래 키로 적고, 수량처럼 관계에 딸린 값도 함께 둡니다."
+      ]
+    },
+    {
+      "question": "NULL을 비교할 때 조심할 점은 무엇인가요?",
+      "answer": [
+        "NULL은 모르는 값이라 무엇과 비교해도 참이 되지 않습니다. NULL끼리 비교해도 마찬가지라서 비었는지 확인할 때는 `IS NULL`을 씁니다."
+      ]
+    }
+  ],
+  "next": "고르고, 뽑고, 이어 붙이는 연산을 알았습니다. 이것을 DBMS에 실제로는 어떤 말로 부탁할까요?",
+  "related": [
+    {
+      "chapter": "postgresql/01-constraints",
+      "why": "서버에서 확인하고 저장했는데도 겹친 할인 행사를 제약 조건으로 막습니다."
+    }
+  ],
+  "readings": [
+    {
+      "title": "Database System Concepts 7판 슬라이드 2장",
+      "url": "https://www.db-book.com/slides-dir/PDF-dir/ch2.pdf",
+      "why": "표와 키, 관계 대수를 대학 데이터베이스의 예로 설명하는 공개 슬라이드입니다."
+    },
+    {
+      "title": "PostgreSQL 문서: Constraints",
+      "url": "https://www.postgresql.org/docs/current/ddl-constraints.html",
+      "why": "기본 키와 외래 키, 지울 때의 동작을 예로 보여 주는 공식 안내입니다."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Database System Concepts 7판 슬라이드 2장: Relational Model",
+      "url": "https://www.db-book.com/slides-dir/PDF-dir/ch2.pdf",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "PostgreSQL 문서: Concepts",
+      "url": "https://www.postgresql.org/docs/current/tutorial-concepts.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "PostgreSQL 문서: Constraints",
+      "url": "https://www.postgresql.org/docs/current/ddl-constraints.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "PostgreSQL 문서: Comparison Functions and Operators",
+      "url": "https://www.postgresql.org/docs/current/functions-comparison.html",
+      "version": "2026-12 확인"
+    }
+  ]
+}

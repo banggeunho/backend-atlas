@@ -1,0 +1,775 @@
+{
+  "number": 1,
+  "title": "파일에 적으면 되는데 왜 데이터베이스를 쓸까",
+  "recap": "이 책은 작은 문구 쇼핑몰의 데이터를 따라갑니다. 손님 세 명이 공책과 연필, 가방을 주문합니다. 앞서 읽을 책은 없습니다.",
+  "opening": [
+    "작은 문구 쇼핑몰을 엽니다. 손님과 상품, 주문을 어딘가에 적어 두어야 합니다. 파일에 한 줄씩 적으면 간단해 보입니다.",
+    "그런데 회사들은 대부분 PostgreSQL 같은 프로그램을 따로 둡니다. 파일이 무엇을 못 하기에 그럴까요?"
+  ],
+  "sections": [
+    {
+      "title": "파일에 적으면 생기는 일",
+      "key": "데이터를 프로그램마다 파일에 따로 적으면, 내용이 어긋나고 찾기 어렵고 지키기도 어렵습니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "저마다 적는 장부",
+            "image": "ledgers.webp",
+            "alt": "세 직원이 따로 앉아 저마다 자기 장부에 적고 있는 모습",
+            "pairs": [
+              {
+                "seen": "세 직원",
+                "means": "프로그램 셋"
+              },
+              {
+                "seen": "저마다의 장부",
+                "means": "따로 만든 파일"
+              }
+            ],
+            "note": "같은 손님을 세 번 적어야 하고, 한 권만 고치면 내용이 어긋납니다."
+          }
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "지수가 이사를 했다면?",
+            "note": "한쪽 파일만 고쳤습니다. 이제 어느 주소가 맞는지 파일만 보고는 알 수 없습니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "주문 파일에는 지수의 주소가 서울, 배송 파일에는 대전으로 적혀 서로 다른 모습",
+              "height": 140,
+              "art": "<path d=\"M20 14 h126 l14 14 v82 h-140 z\" class=\"a-fill\"/><path d=\"M146 14 v14 h14\" class=\"a-line\"/><path d=\"M29 54.3 h122\" class=\"a-line\"/><path d=\"M29 70.6 h122\" class=\"a-line\"/><path d=\"M29 87.0 h122\" class=\"a-line\"/><text x=\"90\" y=\"36\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">주문 파일</text><rect x=\"34\" y=\"58\" width=\"112\" height=\"34\" rx=\"5\" class=\"a-warn\"/><text x=\"90\" y=\"80\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">지수: 서울</text><path d=\"M200 14 h126 l14 14 v82 h-140 z\" class=\"a-fill\"/><path d=\"M326 14 v14 h14\" class=\"a-line\"/><path d=\"M209 54.3 h122\" class=\"a-line\"/><path d=\"M209 70.6 h122\" class=\"a-line\"/><path d=\"M209 87.0 h122\" class=\"a-line\"/><text x=\"270\" y=\"36\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">배송 파일</text><rect x=\"214\" y=\"58\" width=\"112\" height=\"34\" rx=\"5\" class=\"a-ok\"/><text x=\"270\" y=\"80\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">지수: 대전</text><text x=\"180\" y=\"132\" font-size=\"12\" text-anchor=\"middle\" class=\"t-bad\">같은 사람의 주소가 둘</text>"
+            }
+          }
+        },
+        {
+          "heading": "파일만으로는 어려운 일"
+        },
+        {
+          "points": [
+            {
+              "term": "맞추기",
+              "is": "같은 내용을 여러 곳에 적으면 한쪽만 고쳐져 어긋납니다."
+            },
+            {
+              "term": "찾기",
+              "is": "물음이 바뀔 때마다 파일을 읽는 프로그램을 새로 짜야 합니다."
+            },
+            {
+              "term": "규칙 지키기",
+              "is": "재고가 0보다 작으면 안 된다는 규칙이 코드 곳곳에 흩어집니다."
+            },
+            {
+              "term": "함께 고치기",
+              "is": "둘이 같은 파일을 고치면 한쪽의 변경이 사라질 수 있습니다."
+            },
+            {
+              "term": "중간에 멈추기",
+              "is": "재고만 빼고 꺼지면 주문은 없는데 재고만 줄어 있습니다."
+            }
+          ]
+        },
+        {
+          "example": {
+            "title": "엑셀 파일로 주문을 받다가",
+            "body": [
+              "주문이 하루 열 건일 때는 엑셀로 충분합니다. 직원이 셋이 되면 누구의 파일이 최신인지부터 확인해야 합니다. 데이터베이스는 이런 문제를 한곳에서 풀려고 만들었습니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "같은 내용을 여러 파일에 적으면 어긋납니다.",
+        "찾기, 규칙, 동시 작업, 고장까지 모두 직접 다뤄야 합니다."
+      ],
+      "group": "왜 필요한가"
+    },
+    {
+      "title": "데이터베이스와 DBMS",
+      "key": "데이터베이스는 서로 관련된 데이터를 모아 둔 것이고, DBMS는 그것을 관리하는 프로그램입니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "약은 약사가 꺼냅니다",
+            "image": "pharmacy.webp",
+            "alt": "손님이 종이를 내밀고 약사가 뒤의 약장에서 서랍을 여는 모습",
+            "pairs": [
+              {
+                "seen": "약장",
+                "means": "데이터베이스"
+              },
+              {
+                "seen": "약사",
+                "means": "DBMS"
+              },
+              {
+                "seen": "손님이 내민 종이",
+                "means": "SQL"
+              }
+            ],
+            "note": "손님은 약장을 직접 열지 않습니다. 부탁은 모두 약사를 거칩니다."
+          }
+        },
+        {
+          "figure": {
+            "kind": "구성도",
+            "answers": "요청은 어디를 거칠까?",
+            "note": "우리 코드는 파일을 직접 열지 않습니다. DBMS에 부탁하고 결과를 받습니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "손님의 앱이 서버에, 서버가 DBMS에 요청하고 DBMS만 디스크의 데이터를 다루는 구조",
+              "height": 150,
+              "art": "<rect x=\"4\" y=\"40\" width=\"70\" height=\"50\" rx=\"7\" class=\"a-fill\"/><text x=\"39\" y=\"69\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">앱</text><path d=\"M74 56 L90.0 56.0\" class=\"edge s-normal\"/><path d=\"M96 56 L87.9 52.1 L87.9 59.9 z\" class=\"f-normal\"/><path d=\"M96 76 L80.0 76.0\" class=\"edge s-normal\"/><path d=\"M74 76 L82.1 79.9 L82.1 72.1 z\" class=\"f-normal\"/><rect x=\"98\" y=\"40\" width=\"72\" height=\"50\" rx=\"7\" class=\"a-ok\"/><text x=\"134\" y=\"69\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">서버</text><path d=\"M170 56 L198.0 56.0\" class=\"edge s-normal\"/><path d=\"M204 56 L195.9 52.1 L195.9 59.9 z\" class=\"f-normal\"/><path d=\"M204 76 L176.0 76.0\" class=\"edge s-normal\"/><path d=\"M170 76 L178.1 79.9 L178.1 72.1 z\" class=\"f-normal\"/><text x=\"187\" y=\"36\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">SQL</text><text x=\"187\" y=\"104\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">결과</text><rect x=\"206\" y=\"40\" width=\"72\" height=\"50\" rx=\"7\" class=\"a-warn\"/><text x=\"242\" y=\"69\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">DBMS</text><path d=\"M278 65 L294.0 65.0\" class=\"edge s-normal\"/><path d=\"M300 65 L291.9 61.1 L291.9 68.9 z\" class=\"f-normal\"/><path d=\"M304 50 v30 a24 8 0 0 0 48 0 v-30\" class=\"a-fill\"/><ellipse cx=\"328\" cy=\"50\" rx=\"24\" ry=\"8\" class=\"a-fill\"/><text x=\"328\" y=\"112\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">데이터</text><text x=\"180\" y=\"140\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">앱이 데이터베이스에 바로 붙지 않는 구조입니다</text>"
+            }
+          }
+        },
+        {
+          "heading": "이름을 가려 쓰기"
+        },
+        {
+          "points": [
+            {
+              "term": "데이터베이스",
+              "is": "손님, 상품, 주문처럼 서로 이어지는 데이터의 모음입니다."
+            },
+            {
+              "term": "DBMS",
+              "is": "PostgreSQL, MySQL 같은 프로그램입니다(Database Management System)."
+            },
+            {
+              "term": "SQL",
+              "is": "DBMS에 부탁할 때 쓰는 말입니다. 3장에서 배웁니다."
+            }
+          ]
+        },
+        {
+          "text": "평소에는 DBMS까지 뭉뚱그려 데이터베이스나 DB라고 부를 때가 많습니다. 데이터를 말하는지 프로그램을 말하는지는 문맥으로 가립니다."
+        },
+        {
+          "example": {
+            "title": "DB에 접속이 안 된다는 말",
+            "body": [
+              "대개 데이터가 사라졌다는 뜻이 아닙니다. DBMS라는 프로세스가 꺼졌거나, 그 프로세스까지 가는 네트워크가 막혔다는 뜻입니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "데이터베이스는 데이터, DBMS는 프로그램입니다.",
+        "모든 읽기와 쓰기가 DBMS를 거치므로 한곳에서 지킬 수 있습니다."
+      ]
+    },
+    {
+      "title": "무엇을 원하는지만 말하기",
+      "key": "SQL로는 원하는 결과만 말합니다. 어떻게 찾을지는 DBMS가 정합니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "목적지만 말하면 됩니다",
+            "image": "taxi.webp",
+            "alt": "세 갈래 길 앞에서 승객이 멀리 보이는 집을 가리키는 택시",
+            "pairs": [
+              {
+                "seen": "가리키는 집",
+                "means": "원하는 결과"
+              },
+              {
+                "seen": "세 갈래 길",
+                "means": "찾는 여러 방법"
+              },
+              {
+                "seen": "택시 기사",
+                "means": "DBMS"
+              }
+            ],
+            "note": "승객은 목적지만 말합니다. 어느 길로 갈지는 기사가 고릅니다."
+          }
+        },
+        {
+          "figure": {
+            "kind": "내부 구조도",
+            "answers": "한 데이터를 세 높이에서 보면?",
+            "note": "디스크에 놓는 방법을 바꿔도 위의 두 층은 그대로 쓸 수 있습니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "사용자가 보는 화면, 표의 구조, 디스크의 모습으로 나뉜 세 층",
+              "height": 186,
+              "art": "<rect x=\"6\" y=\"6\" width=\"348\" height=\"48\" rx=\"7\" class=\"a-ok\"/><text x=\"18\" y=\"35\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">보이는 모습</text><text x=\"130\" y=\"26\" font-size=\"11\" text-anchor=\"start\" class=\"node-sub\">누구에게 무엇을 보일까</text><text x=\"130\" y=\"43\" font-size=\"11\" text-anchor=\"start\" class=\"node-label\">배송 직원에게는 이름과 주소만</text><rect x=\"6\" y=\"66\" width=\"348\" height=\"48\" rx=\"7\" class=\"a-warn\"/><text x=\"18\" y=\"95\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">논리 구조</text><text x=\"130\" y=\"86\" font-size=\"11\" text-anchor=\"start\" class=\"node-sub\">어떤 표와 열이 있을까</text><text x=\"130\" y=\"103\" font-size=\"11\" text-anchor=\"start\" class=\"node-label\">손님, 상품, 주문</text><rect x=\"6\" y=\"126\" width=\"348\" height=\"48\" rx=\"7\" class=\"a-normal\"/><text x=\"18\" y=\"155\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">물리 구조</text><text x=\"130\" y=\"146\" font-size=\"11\" text-anchor=\"start\" class=\"node-sub\">디스크에 어떻게 놓을까</text><text x=\"130\" y=\"163\" font-size=\"11\" text-anchor=\"start\" class=\"node-label\">파일, 페이지, 인덱스</text>"
+            }
+          }
+        },
+        {
+          "heading": "데이터 독립성"
+        },
+        {
+          "text": "표의 구조와 디스크의 모습을 나눠 두었기 때문에, 찾기를 빠르게 하는 인덱스를 더해도 쿼리를 고치지 않아도 됩니다. 이 성질을 **물리적 데이터 독립성**이라고 합니다."
+        },
+        {
+          "example": {
+            "title": "코드는 그대로인데 빨라졌습니다",
+            "body": [
+              "주문 목록이 느려 인덱스를 하나 더했더니 빨라졌습니다. 서버의 코드와 SQL은 한 글자도 바꾸지 않았습니다. 무엇을 원하는지가 그대로이기 때문입니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "쿼리에는 원하는 결과만 적습니다.",
+        "저장하는 방법이 바뀌어도 쿼리는 그대로입니다."
+      ],
+      "group": "무엇을 해 주나"
+    },
+    {
+      "title": "규칙을 지켜 주기",
+      "key": "데이터가 지켜야 할 규칙을 제약 조건으로 적어 두면, 어긋나는 데이터를 DBMS가 받지 않습니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "키를 재고 들여보내기",
+            "image": "height.webp",
+            "alt": "직원이 자를 들고 서 있고, 키가 닿는 아이는 들어가고 작은 아이는 멈춘 놀이기구 입구",
+            "pairs": [
+              {
+                "seen": "키 재는 자",
+                "means": "제약 조건"
+              },
+              {
+                "seen": "들어가는 아이",
+                "means": "규칙에 맞는 데이터"
+              },
+              {
+                "seen": "멈춘 아이",
+                "means": "거절된 데이터"
+              }
+            ],
+            "note": "누가 데려왔는지는 묻지 않습니다. 모두 같은 자로 잽니다."
+          }
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "이런 데이터를 넣으면?",
+            "note": "어느 코드가 보내든 결과가 같습니다.",
+            "diagram": {
+              "type": "table",
+              "label": "상품 표에 넣으려는 데이터와 결과",
+              "columns": [
+                "규칙",
+                "결과"
+              ],
+              "rows": [
+                {
+                  "label": "공책, 재고 5",
+                  "cells": [
+                    "재고는 0 이상",
+                    {
+                      "text": "저장",
+                      "tone": "ok"
+                    }
+                  ]
+                },
+                {
+                  "label": "연필, 재고 -3",
+                  "cells": [
+                    "재고는 0 이상",
+                    {
+                      "text": "거절",
+                      "tone": "bad"
+                    }
+                  ]
+                },
+                {
+                  "label": "이름 없음, 재고 7",
+                  "cells": [
+                    "이름은 꼭 있어야",
+                    {
+                      "text": "거절",
+                      "tone": "bad"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "heading": "누가 무엇을 볼 수 있나"
+        },
+        {
+          "text": "DBMS는 권한도 지킵니다. 통계를 보는 계정에는 읽기만 주고, 손님의 전화번호가 있는 표는 보지 못하게 할 수 있습니다."
+        },
+        {
+          "example": {
+            "title": "서버에서 검사했는데도 필요할까",
+            "body": [
+              "주문 서버가 재고를 검사해도, 관리자 화면이나 옮겨 담는 스크립트가 검사를 빠뜨릴 수 있습니다. 마지막 문인 데이터베이스에 규칙을 두면 어느 길로 와도 걸립니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "규칙은 데이터가 있는 곳에 둡니다.",
+        "권한으로 볼 수 있는 것과 고칠 수 있는 것을 나눕니다."
+      ]
+    },
+    {
+      "title": "함께 써도, 갑자기 꺼져도",
+      "key": "여러 작업을 한 묶음으로 다뤄, 모두 되거나 하나도 되지 않게 합니다. 이 묶음이 트랜잭션입니다.",
+      "blocks": [
+        {
+          "animation": {
+            "type": "sequence",
+            "label": "재고를 줄인 뒤 주문을 적기 전에 꺼졌다가, 다시 켜지며 재고를 되돌리는 순서",
+            "actors": [
+              {
+                "id": "a",
+                "label": "서버"
+              },
+              {
+                "id": "m",
+                "label": "DBMS"
+              },
+              {
+                "id": "b",
+                "label": "데이터"
+              }
+            ],
+            "states": [
+              {
+                "id": "s",
+                "label": "순서",
+                "captions": [
+                  "가방의 재고는 1입니다. 서버가 재고 빼기와 주문 적기를 한 묶음으로 부탁합니다.",
+                  "DBMS가 재고를 0으로 줄입니다. 묶음은 아직 끝나지 않았습니다.",
+                  "주문을 적기 전에 컴퓨터가 꺼집니다.",
+                  "다시 켜지면 DBMS가 끝나지 않은 묶음을 찾습니다.",
+                  "재고는 다시 1입니다. 묶음을 시작하지 않은 것과 같습니다."
+                ],
+                "events": [
+                  {
+                    "type": "message",
+                    "from": "a",
+                    "to": "m",
+                    "at": 0.2,
+                    "arrive": 0.6,
+                    "label": "한 묶음",
+                    "step": 1,
+                    "tone": "ok"
+                  },
+                  {
+                    "type": "mark",
+                    "actor": "b",
+                    "at": 1.2,
+                    "label": "재고 1",
+                    "step": 1,
+                    "tone": "normal"
+                  },
+                  {
+                    "type": "message",
+                    "from": "m",
+                    "to": "b",
+                    "at": 1.9,
+                    "arrive": 2.3,
+                    "label": "재고 0",
+                    "step": 2,
+                    "tone": "warn"
+                  },
+                  {
+                    "type": "mark",
+                    "actor": "m",
+                    "at": 2.9,
+                    "label": "꺼짐",
+                    "step": 3,
+                    "tone": "bad"
+                  },
+                  {
+                    "type": "mark",
+                    "actor": "m",
+                    "at": 3.9,
+                    "label": "다시 켜짐",
+                    "step": 4,
+                    "tone": "normal"
+                  },
+                  {
+                    "type": "message",
+                    "from": "m",
+                    "to": "b",
+                    "at": 4.6,
+                    "arrive": 5.0,
+                    "label": "되돌림",
+                    "step": 5,
+                    "tone": "ok"
+                  },
+                  {
+                    "type": "mark",
+                    "actor": "b",
+                    "at": 5.6,
+                    "label": "재고 1",
+                    "step": 5,
+                    "tone": "ok"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "heading": "DBMS가 약속하는 것"
+        },
+        {
+          "points": [
+            {
+              "term": "모두 아니면 전무",
+              "is": "묶음의 일부만 남지 않습니다."
+            },
+            {
+              "term": "함께 써도 안전하게",
+              "is": "여럿이 고칠 때 서로 끼어들지 않게 막는 방법을 줍니다."
+            },
+            {
+              "term": "끝났으면 남게",
+              "is": "기본 설정이라면, 저장이 끝났다고 답한 내용은 꺼졌다 켜져도 남습니다."
+            }
+          ]
+        },
+        {
+          "text": "그림은 단순하게 그렸습니다. 되돌리는 방법은 제품마다 다르고, 10장에서 봅니다."
+        },
+        {
+          "text": "약속이 모두 저절로 지켜지지는 않습니다. 무엇을 한 묶음으로 할지, 얼마나 엄격하게 막을지는 우리가 정합니다. 8장부터 10장까지에서 하나씩 봅니다."
+        },
+        {
+          "example": {
+            "title": "결제는 됐는데 주문이 없습니다",
+            "body": [
+              "두 작업을 따로 저장하면 그 사이에 멈출 수 있습니다. 결제 기록과 주문이 같은 데이터베이스에 있다면 한 트랜잭션으로 묶어 이런 일을 막습니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "한 묶음은 모두 되거나 하나도 되지 않습니다.",
+        "무엇을 묶을지는 우리가 정합니다."
+      ]
+    },
+    {
+      "title": "DBMS의 속",
+      "key": "DBMS는 크게 쿼리 처리기, 저장 관리자, 트랜잭션 관리자로 나뉩니다. 이 책의 5장부터 10장까지에서 하나씩 봅니다.",
+      "blocks": [
+        {
+          "figure": {
+            "kind": "내부 구조도",
+            "answers": "SQL 한 줄은 안에서 무엇을 거칠까?",
+            "note": "PostgreSQL이나 MySQL도 크게 보면 이런 부분으로 나뉩니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "SQL이 쿼리 처리기를 지나 저장 관리자를 거쳐 디스크에 닿고, 트랜잭션 관리자가 옆에서 지키는 구조",
+              "height": 226,
+              "art": "<text x=\"120\" y=\"16\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">SQL</text><path d=\"M120 22 L120.0 32.0\" class=\"edge s-normal\"/><path d=\"M120 38 L123.9 29.9 L116.1 29.9 z\" class=\"f-normal\"/><rect x=\"10\" y=\"40\" width=\"220\" height=\"44\" rx=\"6\" class=\"a-ok\"/><text x=\"120.0\" y=\"59\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">쿼리 처리기</text><text x=\"120.0\" y=\"75\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">찾는 방법을 골라 실행</text><path d=\"M120 84 L120.0 98.0\" class=\"edge s-normal\"/><path d=\"M120 104 L123.9 95.9 L116.1 95.9 z\" class=\"f-normal\"/><rect x=\"10\" y=\"106\" width=\"220\" height=\"44\" rx=\"6\" class=\"a-warn\"/><text x=\"120.0\" y=\"125\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">저장 관리자</text><text x=\"120.0\" y=\"141\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">필요한 부분을 메모리로 올림</text><path d=\"M120 150 L120.0 164.0\" class=\"edge s-normal\"/><path d=\"M120 170 L123.9 161.9 L116.1 161.9 z\" class=\"f-normal\"/><path d=\"M96 180 v30 a24 8 0 0 0 48 0 v-30\" class=\"a-fill\"/><ellipse cx=\"120\" cy=\"180\" rx=\"24\" ry=\"8\" class=\"a-fill\"/><text x=\"186\" y=\"202\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">데이터 파일</text><rect x=\"246\" y=\"40\" width=\"108\" height=\"110\" rx=\"6\" class=\"a-normal\"/><text x=\"300\" y=\"82\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">트랜잭션</text><text x=\"300\" y=\"98\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">관리자</text><text x=\"300\" y=\"118\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">동시 작업과</text><text x=\"300\" y=\"133\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">고장을 다룸</text>"
+            }
+          }
+        },
+        {
+          "heading": "어느 장에서 볼까"
+        },
+        {
+          "points": [
+            {
+              "term": "쿼리 처리기",
+              "is": "SQL을 풀어 가장 싼 방법을 고릅니다. 7장에서 다룹니다."
+            },
+            {
+              "term": "저장 관리자",
+              "is": "디스크와 메모리 사이에서 데이터를 옮깁니다. 5장과 6장입니다."
+            },
+            {
+              "term": "트랜잭션 관리자",
+              "is": "동시 작업을 정리하고 고장에서 되살립니다. 8장부터 10장까지입니다."
+            }
+          ]
+        },
+        {
+          "example": {
+            "title": "느린 쿼리를 만났을 때",
+            "body": [
+              "찾는 방법을 잘못 골랐는지, 디스크에서 많이 읽는지, 다른 작업이 끝나기를 기다리는지에 따라 할 일이 다릅니다. 세 부분을 나눠 생각하면 어디부터 볼지 정하기 쉽습니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "고르고, 옮기고, 지키는 세 부분이 함께 일합니다.",
+        "문제가 생기면 어느 부분의 일인지부터 나눕니다."
+      ],
+      "group": "안은 어떻고 무엇이 있나"
+    },
+    {
+      "title": "데이터베이스의 종류",
+      "key": "데이터를 어떤 모양으로 다루느냐에 따라 종류가 나뉩니다. 이 책은 표로 다루는 관계형을 배웁니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "일에 맞는 공구 고르기",
+            "image": "toolbox.webp",
+            "alt": "공구함 앞에 놓인 망치, 드라이버, 톱, 줄자를 보며 고르는 사람",
+            "pairs": [
+              {
+                "seen": "서로 다른 공구",
+                "means": "데이터베이스의 종류"
+              },
+              {
+                "seen": "고르는 사람",
+                "means": "설계하는 우리"
+              }
+            ],
+            "note": "가장 좋은 공구 하나는 없습니다. 할 일에 맞는 것을 고릅니다."
+          }
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "모양에 따라 무엇이 다를까?",
+            "note": "요즘은 한 제품이 여러 모양을 함께 다루기도 합니다.",
+            "diagram": {
+              "type": "table",
+              "label": "데이터베이스 네 종류의 모양과 쓰임",
+              "columns": [
+                "모양",
+                "알맞은 일"
+              ],
+              "rows": [
+                {
+                  "label": "관계형",
+                  "cells": [
+                    "표",
+                    "주문, 결제"
+                  ]
+                },
+                {
+                  "label": "문서형",
+                  "cells": [
+                    "JSON 같은 문서",
+                    "항목이 제각각인 내용"
+                  ]
+                },
+                {
+                  "label": "키-값",
+                  "cells": [
+                    "이름표와 값",
+                    "로그인 정보, 캐시"
+                  ]
+                },
+                {
+                  "label": "분석용",
+                  "cells": [
+                    "열끼리 모은 표",
+                    "큰 통계"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "관계형이 아닌 것을 묶어 **NoSQL**이라고도 부릅니다. SQL을 못 쓴다는 뜻으로 읽기 쉽지만, 비슷한 말을 쓸 수 있는 제품도 있습니다."
+        },
+        {
+          "example": {
+            "title": "쇼핑몰은 둘 이상을 함께 씁니다",
+            "body": [
+              "주문은 PostgreSQL에 두고, 로그인 정보는 Redis에 두는 식입니다. 처음에는 관계형 하나로 시작하고, 맞지 않는 일이 생길 때 더해도 늦지 않습니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "다루는 모양과 할 일에 맞춰 고릅니다.",
+        "주문처럼 서로 이어지고 정확해야 하는 데이터에는 관계형이 알맞습니다."
+      ]
+    }
+  ],
+  "summary": [
+    "**왜 필요한가**: 파일에 따로 적으면 내용이 어긋나고, 찾기와 규칙과 동시 작업을 모두 직접 다뤄야 합니다. DBMS가 이 일을 한곳에서 맡습니다.",
+    "**무엇을 해 주나**: 원하는 결과만 말하면 찾아 주고, 규칙과 권한을 지키며, 작업을 묶어 일부만 남지 않게 합니다.",
+    "**무엇이 있나**: 안은 쿼리 처리기, 저장 관리자, 트랜잭션 관리자로 나뉩니다. 종류는 다루는 모양에 따라 나뉘고, 이 책은 관계형을 배웁니다."
+  ],
+  "terms": [
+    {
+      "term": "데이터베이스(database)",
+      "is": "서로 관련된 데이터를 모아 둔 것"
+    },
+    {
+      "term": "DBMS(database management system)",
+      "is": "데이터베이스를 관리하는 프로그램. PostgreSQL, MySQL 등"
+    },
+    {
+      "term": "SQL",
+      "is": "DBMS에 원하는 결과를 말할 때 쓰는 언어"
+    },
+    {
+      "term": "데이터 독립성(data independence)",
+      "is": "저장하는 방법을 바꿔도 표의 구조와 쿼리는 그대로인 성질"
+    },
+    {
+      "term": "제약 조건(constraint)",
+      "is": "데이터가 지켜야 할 규칙. 어긋나면 DBMS가 거절함"
+    },
+    {
+      "term": "트랜잭션(transaction)",
+      "is": "모두 되거나 하나도 되지 않게 묶은 작업"
+    },
+    {
+      "term": "쿼리 처리기(query processor)",
+      "is": "SQL을 풀어 찾는 방법을 고르고 실행하는 부분"
+    },
+    {
+      "term": "관계형 데이터베이스(relational database)",
+      "is": "데이터를 표로 다루는 데이터베이스"
+    },
+    {
+      "term": "NoSQL",
+      "is": "관계형이 아닌 데이터베이스를 두루 부르는 말"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "PostgreSQL은 무엇일까요?",
+      "options": [
+        {
+          "text": "DBMS",
+          "why": "데이터를 관리하는 프로그램입니다.",
+          "correct": true
+        },
+        {
+          "text": "데이터베이스에 든 데이터",
+          "why": "데이터는 PostgreSQL이 관리하는 대상입니다."
+        },
+        {
+          "text": "SQL의 다른 이름",
+          "why": "SQL은 PostgreSQL에 부탁할 때 쓰는 말입니다."
+        }
+      ]
+    },
+    {
+      "question": "인덱스를 더해 찾는 방법이 바뀌었습니다. 서버의 쿼리는 어떻게 해야 할까요?",
+      "options": [
+        {
+          "text": "모두 고친다",
+          "why": "쿼리에는 찾는 방법을 적지 않았습니다."
+        },
+        {
+          "text": "그대로 둔다",
+          "why": "원하는 결과가 같으므로 그대로 쓸 수 있습니다.",
+          "correct": true
+        },
+        {
+          "text": "인덱스 이름을 적어 넣는다",
+          "why": "어떤 방법으로 찾을지는 DBMS가 고릅니다."
+        }
+      ]
+    },
+    {
+      "question": "재고 빼기와 주문 적기를 한 트랜잭션으로 묶었습니다. 재고만 뺀 뒤 꺼지면?",
+      "options": [
+        {
+          "text": "재고만 줄어 있다",
+          "why": "묶음의 일부만 남지 않습니다."
+        },
+        {
+          "text": "둘 다 된 것으로 남는다",
+          "why": "주문은 적지 못했습니다."
+        },
+        {
+          "text": "둘 다 하지 않은 상태로 돌아간다",
+          "why": "끝나지 않은 묶음은 되돌립니다.",
+          "correct": true
+        }
+      ]
+    }
+  ],
+  "interview": [
+    {
+      "question": "파일 대신 DBMS를 쓰는 까닭은 무엇인가요?",
+      "answer": [
+        "같은 데이터가 여러 파일에 흩어지면 내용이 어긋나고, 찾는 프로그램을 매번 새로 짜야 합니다. DBMS는 데이터를 한곳에서 관리하며 쿼리, 제약 조건, 권한, 동시 작업, 고장에서의 복구를 맡아 줍니다."
+      ]
+    },
+    {
+      "question": "데이터 독립성이란 무엇인가요?",
+      "answer": [
+        "아래층의 구조를 바꿔도 위층에 영향을 주지 않는 성질입니다. 예를 들어 인덱스를 더하거나 저장하는 방법을 바꿔도 표의 구조와 쿼리는 그대로 쓸 수 있습니다."
+      ]
+    },
+    {
+      "question": "서버에서 검사하는데 데이터베이스에도 제약 조건을 두는 까닭은 무엇인가요?",
+      "answer": [
+        "데이터를 고치는 길이 하나가 아니기 때문입니다. 다른 서버나 스크립트가 검사를 빠뜨려도, 데이터베이스의 제약 조건은 모든 길에서 똑같이 적용됩니다."
+      ]
+    }
+  ],
+  "next": "관계형 데이터베이스는 데이터를 표로 다룬다고 했습니다. 손님과 주문처럼 서로 이어진 것을 표에 어떻게 옮겨 적을까요?",
+  "related": [
+    {
+      "chapter": "postgresql/00-overview",
+      "why": "주문 하나가 저장되고 다시 읽힐 때 PostgreSQL 안에서 지나는 길을 따라갑니다."
+    },
+    {
+      "chapter": "transactions/02-lost-update",
+      "why": "둘이 함께 재고를 고치다 한쪽 변경이 사라진 서버를 고칩니다."
+    }
+  ],
+  "readings": [
+    {
+      "title": "Database System Concepts 7판 슬라이드 1장",
+      "url": "https://www.db-book.com/slides-dir/PDF-dir/ch1.pdf",
+      "why": "파일로 관리할 때의 문제부터 DBMS의 구성까지 훑는, 널리 쓰이는 교재의 공개 슬라이드입니다."
+    },
+    {
+      "title": "PostgreSQL 문서: Architectural Fundamentals",
+      "url": "https://www.postgresql.org/docs/current/tutorial-arch.html",
+      "why": "서버와 클라이언트로 나뉜 구조를 한 쪽으로 설명하는 공식 안내입니다."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Database System Concepts 7판 슬라이드 1장: Introduction",
+      "url": "https://www.db-book.com/slides-dir/PDF-dir/ch1.pdf",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "PostgreSQL 문서: Architectural Fundamentals",
+      "url": "https://www.postgresql.org/docs/current/tutorial-arch.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "PostgreSQL 문서: Constraints",
+      "url": "https://www.postgresql.org/docs/current/ddl-constraints.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "PostgreSQL 문서: Transactions",
+      "url": "https://www.postgresql.org/docs/current/tutorial-transactions.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "PostgreSQL 문서: Privileges",
+      "url": "https://www.postgresql.org/docs/current/ddl-priv.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "MongoDB 문서: Documents",
+      "url": "https://www.mongodb.com/docs/manual/core/document/",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Redis 문서: Redis as an in-memory data structure store",
+      "url": "https://redis.io/docs/latest/develop/get-started/data-store/",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "ClickHouse 문서: What is a columnar database?",
+      "url": "https://clickhouse.com/docs/faq/general/columnar-database",
+      "version": "2026-12 확인"
+    }
+  ]
+}
