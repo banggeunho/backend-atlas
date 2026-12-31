@@ -1,0 +1,820 @@
+{
+  "number": 3,
+  "title": "원하는 데이터를 어떻게 말로 부탁할까",
+  "recap": "2장에서 데이터를 표로 나눠 적고, 고르기와 뽑기, 조인으로 다시 모은다고 했습니다. 이번에는 그것을 SQL로 부탁합니다.",
+  "opening": [
+    "사장이 묻습니다. 어떤 상품이 가장 많이 팔렸나요? 아직 한 번도 주문하지 않은 손님은 누구인가요?",
+    "답은 모두 표 네 개 안에 있습니다. 표를 하나하나 읽는 프로그램을 짜지 않고, 원하는 것을 어떻게 말하면 될까요?"
+  ],
+  "sections": [
+    {
+      "title": "행을 고르고 열을 뽑기",
+      "key": "SELECT에는 볼 열을, FROM에는 표를, WHERE에는 행을 고르는 조건을 적습니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "체에 남은 돌만 가져가기",
+            "image": "sieve.webp",
+            "alt": "체를 흔들어 작은 돌은 떨어지고 큰 돌만 남은 모습",
+            "pairs": [
+              {
+                "seen": "체의 구멍",
+                "means": "WHERE의 조건"
+              },
+              {
+                "seen": "남은 큰 돌",
+                "means": "조건에 맞는 행"
+              },
+              {
+                "seen": "떨어진 작은 돌",
+                "means": "빠진 행"
+              }
+            ],
+            "note": "체에 남은 것만 결과가 됩니다. 원래의 표에서 지워지는 것은 없습니다."
+          }
+        },
+        {
+          "text": "손님은 `customers`, 상품은 `products`, 주문은 `orders`, 주문 상품은 `order_items`라는 표에 있습니다."
+        },
+        {
+          "code": {
+            "title": "만 원보다 싼 상품",
+            "source": "SELECT name, price\nFROM products\nWHERE price < 10000"
+          }
+        },
+        {
+          "figure": {
+            "kind": "구성도",
+            "answers": "만 원보다 싼 상품을 고르면?",
+            "note": "WHERE가 행을 고르고, SELECT가 열을 뽑습니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "상품 표에서 가격이 만 원보다 싼 공책과 연필의 행을 고르고 이름과 가격 열만 뽑은 모습",
+              "height": 138,
+              "art": "<text x=\"6\" y=\"20\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">products</text><rect x=\"6\" y=\"26\" width=\"34\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"23.0\" y=\"42.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">id</text><rect x=\"40\" y=\"26\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"63.0\" y=\"42.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">name</text><rect x=\"86\" y=\"26\" width=\"56\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"114.0\" y=\"42.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">price</text><rect x=\"142\" y=\"26\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"165.0\" y=\"42.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">stock</text><rect x=\"6\" y=\"50\" width=\"34\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"23.0\" y=\"66.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">10</text><rect x=\"40\" y=\"50\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"63.0\" y=\"66.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">공책</text><rect x=\"86\" y=\"50\" width=\"56\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"114.0\" y=\"66.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">3,000</text><rect x=\"142\" y=\"50\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"165.0\" y=\"66.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">5</text><rect x=\"6\" y=\"74\" width=\"34\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"23.0\" y=\"90.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">11</text><rect x=\"40\" y=\"74\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"63.0\" y=\"90.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">연필</text><rect x=\"86\" y=\"74\" width=\"56\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"114.0\" y=\"90.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">1,000</text><rect x=\"142\" y=\"74\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"165.0\" y=\"90.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">20</text><rect x=\"6\" y=\"98\" width=\"34\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"23.0\" y=\"114.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">12</text><rect x=\"40\" y=\"98\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"63.0\" y=\"114.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">가방</text><rect x=\"86\" y=\"98\" width=\"56\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"114.0\" y=\"114.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">40,000</text><rect x=\"142\" y=\"98\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"165.0\" y=\"114.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">1</text><path d=\"M194 74 L220.0 74.0\" class=\"edge s-normal\"/><path d=\"M226 74 L217.9 70.1 L217.9 77.9 z\" class=\"f-normal\"/><text x=\"232\" y=\"20\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">결과</text><rect x=\"232\" y=\"26\" width=\"54\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"259.0\" y=\"42.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">name</text><rect x=\"286\" y=\"26\" width=\"60\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"316.0\" y=\"42.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">price</text><rect x=\"232\" y=\"50\" width=\"54\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"259.0\" y=\"66.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">공책</text><rect x=\"286\" y=\"50\" width=\"60\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"316.0\" y=\"66.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">3,000</text><rect x=\"232\" y=\"74\" width=\"54\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"259.0\" y=\"90.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">연필</text><rect x=\"286\" y=\"74\" width=\"60\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"316.0\" y=\"90.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">1,000</text>"
+            }
+          }
+        },
+        {
+          "heading": "같은 행이 여럿일 때"
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "손님의 지역만 뽑으면?",
+            "note": "SQL은 같은 행이 여럿이어도 그대로 둡니다. 한 번씩만 보려면 DISTINCT를 붙입니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "지역만 뽑으면 서울이 두 번 나오고 DISTINCT를 붙이면 한 번만 나오는 모습",
+              "height": 138,
+              "art": "<text x=\"40\" y=\"20\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">SELECT city</text><rect x=\"40\" y=\"26\" width=\"110\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"95.0\" y=\"42.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">city</text><rect x=\"40\" y=\"50\" width=\"110\" height=\"24\" rx=\"2\" class=\"a-warn\"/><text x=\"95.0\" y=\"66.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">서울</text><rect x=\"40\" y=\"74\" width=\"110\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"95.0\" y=\"90.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">부산</text><rect x=\"40\" y=\"98\" width=\"110\" height=\"24\" rx=\"2\" class=\"a-warn\"/><text x=\"95.0\" y=\"114.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">서울</text><text x=\"210\" y=\"20\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">SELECT DISTINCT city</text><rect x=\"210\" y=\"26\" width=\"110\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"265.0\" y=\"42.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">city</text><rect x=\"210\" y=\"50\" width=\"110\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"265.0\" y=\"66.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">서울</text><rect x=\"210\" y=\"74\" width=\"110\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"265.0\" y=\"90.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">부산</text>"
+            }
+          }
+        },
+        {
+          "example": {
+            "title": "화면에는 이름만 필요한데",
+            "body": [
+              "`SELECT *`는 모든 열을 달라는 말입니다. 설명이 긴 상품 표라면 쓰지도 않을 글까지 읽어 보냅니다. 필요한 열만 적으면 오가는 양이 줄고, 나중에 열이 늘어도 받는 모양이 그대로입니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "WHERE는 행을 고르고 SELECT는 열을 뽑습니다.",
+        "결과에는 같은 행이 여러 번 나올 수 있습니다."
+      ],
+      "group": "골라서 보기"
+    },
+    {
+      "title": "차례대로 세우고 몇 개만 보기",
+      "key": "ORDER BY는 결과의 순서를 정하고, LIMIT은 앞에서 몇 행만 가져옵니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "세 사람만 오르는 시상대",
+            "image": "podium.webp",
+            "alt": "달리기를 마친 다섯 사람 가운데 앞의 셋만 시상대에 오른 모습",
+            "pairs": [
+              {
+                "seen": "들어온 순서",
+                "means": "ORDER BY"
+              },
+              {
+                "seen": "시상대의 자리 셋",
+                "means": "LIMIT 3"
+              }
+            ],
+            "note": "순서를 정해야 앞의 셋이 누구인지도 정해집니다."
+          }
+        },
+        {
+          "code": {
+            "title": "비싼 상품 둘",
+            "source": "SELECT name, price\nFROM products\nORDER BY price DESC LIMIT 2"
+          }
+        },
+        {
+          "figure": {
+            "kind": "순서도",
+            "answers": "비싼 순서로 둘만 보려면?",
+            "note": "먼저 차례대로 세우고, 앞에서부터 정한 수만큼 가져옵니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "상품을 비싼 순서로 늘어놓은 뒤 앞의 가방과 공책만 가져온 모습",
+              "height": 138,
+              "art": "<text x=\"4\" y=\"20\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">products</text><rect x=\"4\" y=\"26\" width=\"44\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"26.0\" y=\"42.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">name</text><rect x=\"48\" y=\"26\" width=\"56\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"76.0\" y=\"42.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">price</text><rect x=\"4\" y=\"50\" width=\"44\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"26.0\" y=\"66.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">공책</text><rect x=\"48\" y=\"50\" width=\"56\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"76.0\" y=\"66.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">3,000</text><rect x=\"4\" y=\"74\" width=\"44\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"26.0\" y=\"90.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">연필</text><rect x=\"48\" y=\"74\" width=\"56\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"76.0\" y=\"90.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">1,000</text><rect x=\"4\" y=\"98\" width=\"44\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"26.0\" y=\"114.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">가방</text><rect x=\"48\" y=\"98\" width=\"56\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"76.0\" y=\"114.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">40,000</text><path d=\"M108 74 L120.0 74.0\" class=\"edge s-normal\"/><path d=\"M126 74 L117.9 70.1 L117.9 77.9 z\" class=\"f-normal\"/><text x=\"130\" y=\"20\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">ORDER BY</text><rect x=\"130\" y=\"26\" width=\"44\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"152.0\" y=\"42.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">name</text><rect x=\"174\" y=\"26\" width=\"56\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"202.0\" y=\"42.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">price</text><rect x=\"130\" y=\"50\" width=\"44\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"152.0\" y=\"66.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">가방</text><rect x=\"174\" y=\"50\" width=\"56\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"202.0\" y=\"66.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">40,000</text><rect x=\"130\" y=\"74\" width=\"44\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"152.0\" y=\"90.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">공책</text><rect x=\"174\" y=\"74\" width=\"56\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"202.0\" y=\"90.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">3,000</text><rect x=\"130\" y=\"98\" width=\"44\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"152.0\" y=\"114.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">연필</text><rect x=\"174\" y=\"98\" width=\"56\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"202.0\" y=\"114.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">1,000</text><path d=\"M234 74 L246.0 74.0\" class=\"edge s-normal\"/><path d=\"M252 74 L243.9 70.1 L243.9 77.9 z\" class=\"f-normal\"/><text x=\"256\" y=\"20\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">LIMIT 2</text><rect x=\"256\" y=\"26\" width=\"44\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"278.0\" y=\"42.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">name</text><rect x=\"300\" y=\"26\" width=\"56\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"328.0\" y=\"42.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">price</text><rect x=\"256\" y=\"50\" width=\"44\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"278.0\" y=\"66.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">가방</text><rect x=\"300\" y=\"50\" width=\"56\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"328.0\" y=\"66.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">40,000</text><rect x=\"256\" y=\"74\" width=\"44\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"278.0\" y=\"90.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">공책</text><rect x=\"300\" y=\"74\" width=\"56\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"328.0\" y=\"90.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">3,000</text>"
+            }
+          }
+        },
+        {
+          "heading": "순서를 정할 때 조심할 것"
+        },
+        {
+          "points": [
+            {
+              "term": "값이 같을 때",
+              "is": "같은 값끼리의 순서는 정해지지 않습니다. 겹치지 않는 열을 하나 더 적습니다."
+            },
+            {
+              "term": "NULL",
+              "is": "맨 앞에 올지 맨 뒤에 올지는 DBMS마다 다릅니다."
+            },
+            {
+              "term": "LIMIT만 쓸 때",
+              "is": "순서가 없으면 어떤 행이 나올지 정해지지 않습니다."
+            }
+          ]
+        },
+        {
+          "example": {
+            "title": "다음 쪽에 같은 상품이 또 나옵니다",
+            "body": [
+              "값이 같은 상품이 많은데 가격으로만 정렬했습니다. 물을 때마다 같은 값끼리의 순서가 달라질 수 있어, 앞 쪽의 상품이 다음 쪽에 또 나왔습니다. `ORDER BY price, id`처럼 번호까지 적으면 순서가 하나로 정해집니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "순서가 필요하면 ORDER BY를 꼭 적습니다.",
+        "값이 같을 때를 가를 열을 하나 더 둡니다."
+      ]
+    },
+    {
+      "title": "JOIN: 두 표를 이어 붙이기",
+      "key": "JOIN은 조건이 맞는 행끼리 이어 붙입니다. 무엇이 같으면 짝인지는 ON에 적습니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "무늬가 같은 양말끼리",
+            "image": "socks.webp",
+            "alt": "무늬가 같은 양말 세 켤레가 놓여 있고, 짝이 없는 한 짝을 든 사람",
+            "pairs": [
+              {
+                "seen": "양말의 무늬",
+                "means": "ON의 조건"
+              },
+              {
+                "seen": "맞춘 한 켤레",
+                "means": "이어 붙인 한 행"
+              },
+              {
+                "seen": "짝이 없는 한 짝",
+                "means": "짝이 없는 행"
+              }
+            ],
+            "note": "무늬로 짝을 찾습니다. 짝이 없는 양말을 어떻게 할지는 다음 절에서 봅니다."
+          }
+        },
+        {
+          "code": {
+            "title": "주문과 손님의 이름",
+            "source": "SELECT o.id, c.name FROM orders o\nJOIN customers c\nON c.id = o.customer_id"
+          }
+        },
+        {
+          "animation": {
+            "type": "sequence",
+            "label": "주문의 손님 번호로 손님 표에서 짝을 찾아 결과에 한 행씩 넣는 순서",
+            "actors": [
+              {
+                "id": "o",
+                "label": "orders"
+              },
+              {
+                "id": "c",
+                "label": "customers"
+              },
+              {
+                "id": "r",
+                "label": "결과"
+              }
+            ],
+            "states": [
+              {
+                "id": "s",
+                "label": "순서",
+                "captions": [
+                  "주문 101의 손님 번호는 1입니다. 번호가 1인 지수와 이어 붙입니다.",
+                  "주문 102의 손님 번호는 2입니다. 민호와 이어 붙입니다.",
+                  "주문 103의 손님 번호도 1입니다. 지수는 두 번 쓰입니다.",
+                  "서연을 가리키는 주문은 없습니다. 그래서 서연은 결과에 없습니다."
+                ],
+                "events": [
+                  {
+                    "type": "message",
+                    "from": "o",
+                    "to": "c",
+                    "at": 0.2,
+                    "arrive": 0.6,
+                    "label": "101, 손님 1",
+                    "step": 1,
+                    "tone": "normal"
+                  },
+                  {
+                    "type": "message",
+                    "from": "c",
+                    "to": "r",
+                    "at": 0.9,
+                    "arrive": 1.3,
+                    "label": "101 지수",
+                    "step": 1,
+                    "tone": "ok"
+                  },
+                  {
+                    "type": "message",
+                    "from": "o",
+                    "to": "c",
+                    "at": 1.8,
+                    "arrive": 2.2,
+                    "label": "102, 손님 2",
+                    "step": 2,
+                    "tone": "normal"
+                  },
+                  {
+                    "type": "message",
+                    "from": "c",
+                    "to": "r",
+                    "at": 2.5,
+                    "arrive": 2.9,
+                    "label": "102 민호",
+                    "step": 2,
+                    "tone": "ok"
+                  },
+                  {
+                    "type": "message",
+                    "from": "o",
+                    "to": "c",
+                    "at": 3.4,
+                    "arrive": 3.8,
+                    "label": "103, 손님 1",
+                    "step": 3,
+                    "tone": "normal"
+                  },
+                  {
+                    "type": "message",
+                    "from": "c",
+                    "to": "r",
+                    "at": 4.1,
+                    "arrive": 4.5,
+                    "label": "103 지수",
+                    "step": 3,
+                    "tone": "ok"
+                  },
+                  {
+                    "type": "mark",
+                    "actor": "c",
+                    "at": 5.1,
+                    "label": "3 서연",
+                    "step": 4,
+                    "tone": "warn"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "text": "`orders o`의 o는 표를 짧게 부르는 별명입니다. 그림은 뜻을 보인 것이고, 실제로 어떤 방법으로 짝을 찾을지는 DBMS가 고릅니다. 그 방법은 7장에서 봅니다."
+        },
+        {
+          "heading": "짝이 여럿이면 행이 늘어납니다"
+        },
+        {
+          "figure": {
+            "kind": "구성도",
+            "answers": "주문에 주문 상품을 이으면 몇 행일까?",
+            "note": "주문 101에는 상품이 둘이라 두 행이 됩니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "주문 세 행과 주문 상품 네 행을 이어 네 행이 된 결과에서 주문 101이 두 번 나오는 모습",
+              "height": 162,
+              "art": "<text x=\"4\" y=\"20\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">orders</text><rect x=\"4\" y=\"26\" width=\"44\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"26.0\" y=\"42.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">id</text><rect x=\"4\" y=\"50\" width=\"44\" height=\"24\" rx=\"2\" class=\"a-warn\"/><text x=\"26.0\" y=\"66.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">101</text><rect x=\"4\" y=\"74\" width=\"44\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"26.0\" y=\"90.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">102</text><rect x=\"4\" y=\"98\" width=\"44\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"26.0\" y=\"114.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">103</text><text x=\"66\" y=\"20\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">order_items</text><rect x=\"66\" y=\"26\" width=\"52\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"92.0\" y=\"42.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">order</text><rect x=\"118\" y=\"26\" width=\"60\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"148.0\" y=\"42.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">product</text><rect x=\"178\" y=\"26\" width=\"40\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"198.0\" y=\"42.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">qty</text><rect x=\"66\" y=\"50\" width=\"52\" height=\"24\" rx=\"2\" class=\"a-warn\"/><text x=\"92.0\" y=\"66.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">101</text><rect x=\"118\" y=\"50\" width=\"60\" height=\"24\" rx=\"2\" class=\"a-warn\"/><text x=\"148.0\" y=\"66.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">10</text><rect x=\"178\" y=\"50\" width=\"40\" height=\"24\" rx=\"2\" class=\"a-warn\"/><text x=\"198.0\" y=\"66.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">2</text><rect x=\"66\" y=\"74\" width=\"52\" height=\"24\" rx=\"2\" class=\"a-warn\"/><text x=\"92.0\" y=\"90.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">101</text><rect x=\"118\" y=\"74\" width=\"60\" height=\"24\" rx=\"2\" class=\"a-warn\"/><text x=\"148.0\" y=\"90.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">11</text><rect x=\"178\" y=\"74\" width=\"40\" height=\"24\" rx=\"2\" class=\"a-warn\"/><text x=\"198.0\" y=\"90.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">3</text><rect x=\"66\" y=\"98\" width=\"52\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"92.0\" y=\"114.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">102</text><rect x=\"118\" y=\"98\" width=\"60\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"148.0\" y=\"114.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">12</text><rect x=\"178\" y=\"98\" width=\"40\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"198.0\" y=\"114.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">1</text><rect x=\"66\" y=\"122\" width=\"52\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"92.0\" y=\"138.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">103</text><rect x=\"118\" y=\"122\" width=\"60\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"148.0\" y=\"138.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">11</text><rect x=\"178\" y=\"122\" width=\"40\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"198.0\" y=\"138.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">5</text><path d=\"M222 84 L234.0 84.0\" class=\"edge s-normal\"/><path d=\"M240 84 L231.9 80.1 L231.9 87.9 z\" class=\"f-normal\"/><text x=\"244\" y=\"20\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">결과</text><rect x=\"244\" y=\"26\" width=\"36\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"262.0\" y=\"42.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">id</text><rect x=\"280\" y=\"26\" width=\"44\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"302.0\" y=\"42.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">prod</text><rect x=\"324\" y=\"26\" width=\"30\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"339.0\" y=\"42.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">qty</text><rect x=\"244\" y=\"50\" width=\"36\" height=\"24\" rx=\"2\" class=\"a-warn\"/><text x=\"262.0\" y=\"66.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">101</text><rect x=\"280\" y=\"50\" width=\"44\" height=\"24\" rx=\"2\" class=\"a-warn\"/><text x=\"302.0\" y=\"66.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">10</text><rect x=\"324\" y=\"50\" width=\"30\" height=\"24\" rx=\"2\" class=\"a-warn\"/><text x=\"339.0\" y=\"66.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">2</text><rect x=\"244\" y=\"74\" width=\"36\" height=\"24\" rx=\"2\" class=\"a-warn\"/><text x=\"262.0\" y=\"90.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">101</text><rect x=\"280\" y=\"74\" width=\"44\" height=\"24\" rx=\"2\" class=\"a-warn\"/><text x=\"302.0\" y=\"90.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">11</text><rect x=\"324\" y=\"74\" width=\"30\" height=\"24\" rx=\"2\" class=\"a-warn\"/><text x=\"339.0\" y=\"90.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">3</text><rect x=\"244\" y=\"98\" width=\"36\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"262.0\" y=\"114.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">102</text><rect x=\"280\" y=\"98\" width=\"44\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"302.0\" y=\"114.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">12</text><rect x=\"324\" y=\"98\" width=\"30\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"339.0\" y=\"114.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">1</text><rect x=\"244\" y=\"122\" width=\"36\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"262.0\" y=\"138.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">103</text><rect x=\"280\" y=\"122\" width=\"44\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"302.0\" y=\"138.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">11</text><rect x=\"324\" y=\"122\" width=\"30\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"339.0\" y=\"138.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">5</text>"
+            }
+          }
+        },
+        {
+          "example": {
+            "title": "매출이 실제보다 많이 나왔습니다",
+            "body": [
+              "주문마다 합계를 적어 둔 표를 주문 상품과 이은 뒤 합계를 더했습니다. 주문 101이 두 행이 되어 9,000원을 두 번 더했고, 54,000원이 63,000원이 되었습니다. 이은 뒤에 더할 때는 행이 늘었는지부터 봅니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "ON의 조건이 맞는 행끼리 이어 붙입니다.",
+        "짝이 여럿이면 같은 행이 여러 번 나옵니다."
+      ],
+      "group": "이어서 묶기"
+    },
+    {
+      "title": "LEFT JOIN: 짝이 없어도 남기기",
+      "key": "LEFT JOIN은 왼쪽 표의 행을 모두 남깁니다. 짝이 없으면 오른쪽 열을 NULL로 채웁니다.",
+      "blocks": [
+        {
+          "code": {
+            "title": "모든 손님과 그 주문",
+            "source": "SELECT c.name, o.id FROM customers c\nLEFT JOIN orders o\nON o.customer_id = c.id"
+          }
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "서연은 어디로 갔을까?",
+            "note": "JOIN은 짝이 있는 행만, LEFT JOIN은 왼쪽 표의 모든 행을 남깁니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "JOIN의 결과에는 서연이 없고 LEFT JOIN의 결과에는 서연이 NULL과 함께 있는 모습",
+              "height": 162,
+              "art": "<text x=\"16\" y=\"20\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">JOIN</text><rect x=\"16\" y=\"26\" width=\"70\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"51.0\" y=\"42.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">name</text><rect x=\"86\" y=\"26\" width=\"70\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"121.0\" y=\"42.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">order</text><rect x=\"16\" y=\"50\" width=\"70\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"51.0\" y=\"66.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">지수</text><rect x=\"86\" y=\"50\" width=\"70\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"121.0\" y=\"66.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">101</text><rect x=\"16\" y=\"74\" width=\"70\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"51.0\" y=\"90.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">지수</text><rect x=\"86\" y=\"74\" width=\"70\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"121.0\" y=\"90.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">103</text><rect x=\"16\" y=\"98\" width=\"70\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"51.0\" y=\"114.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">민호</text><rect x=\"86\" y=\"98\" width=\"70\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"121.0\" y=\"114.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">102</text><text x=\"204\" y=\"20\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">LEFT JOIN</text><rect x=\"204\" y=\"26\" width=\"70\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"239.0\" y=\"42.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">name</text><rect x=\"274\" y=\"26\" width=\"70\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"309.0\" y=\"42.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">order</text><rect x=\"204\" y=\"50\" width=\"70\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"239.0\" y=\"66.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">지수</text><rect x=\"274\" y=\"50\" width=\"70\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"309.0\" y=\"66.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">101</text><rect x=\"204\" y=\"74\" width=\"70\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"239.0\" y=\"90.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">지수</text><rect x=\"274\" y=\"74\" width=\"70\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"309.0\" y=\"90.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">103</text><rect x=\"204\" y=\"98\" width=\"70\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"239.0\" y=\"114.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">민호</text><rect x=\"274\" y=\"98\" width=\"70\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"309.0\" y=\"114.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">102</text><rect x=\"204\" y=\"122\" width=\"70\" height=\"24\" rx=\"2\" class=\"a-warn\"/><text x=\"239.0\" y=\"138.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">서연</text><rect x=\"274\" y=\"122\" width=\"70\" height=\"24\" rx=\"2\" class=\"a-warn\"/><text x=\"309.0\" y=\"138.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">NULL</text>"
+            }
+          }
+        },
+        {
+          "heading": "짝이 없는 것만 찾기"
+        },
+        {
+          "text": "끝에 `WHERE o.id IS NULL`을 붙이면 서연만 남습니다. 한 번도 주문하지 않은 손님을 찾는 방법입니다."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "서연의 주문은 몇 건일까?",
+            "note": "짝이 없어도 행은 하나 있습니다. 그래서 행이 아니라 주문 번호를 세야 합니다.",
+            "diagram": {
+              "type": "table",
+              "label": "손님마다 행을 센 값과 주문 번호를 센 값",
+              "columns": [
+                "count(*)",
+                "count(o.id)"
+              ],
+              "rows": [
+                {
+                  "label": "지수",
+                  "cells": [
+                    "2",
+                    "2"
+                  ]
+                },
+                {
+                  "label": "민호",
+                  "cells": [
+                    "1",
+                    "1"
+                  ]
+                },
+                {
+                  "label": "서연",
+                  "cells": [
+                    {
+                      "text": "1",
+                      "tone": "bad"
+                    },
+                    {
+                      "text": "0",
+                      "tone": "ok"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "example": {
+            "title": "새로 가입한 손님이 목록에 없습니다",
+            "body": [
+              "손님 목록에 주문 수를 함께 보여 주려고 JOIN을 썼더니, 주문이 없는 손님이 모두 사라졌습니다. 없는 쪽도 보여야 하는 화면이라면 LEFT JOIN을 씁니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "왼쪽 표의 행은 모두 남습니다.",
+        "짝이 없는 자리는 NULL이 됩니다."
+      ]
+    },
+    {
+      "title": "GROUP BY: 묶어서 계산하기",
+      "key": "GROUP BY는 값이 같은 행을 한 묶음으로 만들고, 묶음마다 결과를 한 행씩 냅니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "색깔별로 병에 담은 구슬",
+            "image": "marbles.webp",
+            "alt": "초록, 노랑, 파랑 구슬이 병 세 개에 색깔별로 나뉘어 담긴 모습",
+            "pairs": [
+              {
+                "seen": "구슬의 색",
+                "means": "GROUP BY의 열"
+              },
+              {
+                "seen": "병 하나",
+                "means": "묶음 하나"
+              },
+              {
+                "seen": "병에 든 개수",
+                "means": "집계한 값"
+              }
+            ],
+            "note": "구슬이 아무리 많아도 결과는 병의 수만큼 나옵니다."
+          }
+        },
+        {
+          "code": {
+            "title": "상품마다 팔린 개수",
+            "source": "SELECT product_id, sum(quantity)\nFROM order_items\nGROUP BY product_id"
+          }
+        },
+        {
+          "figure": {
+            "kind": "구성도",
+            "answers": "상품마다 모두 몇 개 팔렸을까?",
+            "note": "상품 번호가 같은 행을 묶고, 묶음마다 개수를 더해 한 행으로 만듭니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "주문 상품 네 행을 상품 번호로 묶어 10번 2개, 11번 8개, 12번 1개로 더한 모습",
+              "height": 162,
+              "art": "<text x=\"8\" y=\"20\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">order_items</text><rect x=\"8\" y=\"26\" width=\"56\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"36.0\" y=\"42.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">order</text><rect x=\"64\" y=\"26\" width=\"64\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"96.0\" y=\"42.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">product</text><rect x=\"128\" y=\"26\" width=\"56\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"156.0\" y=\"42.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">qty</text><rect x=\"8\" y=\"50\" width=\"56\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"36.0\" y=\"66.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">101</text><rect x=\"64\" y=\"50\" width=\"64\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"96.0\" y=\"66.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">10</text><rect x=\"128\" y=\"50\" width=\"56\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"156.0\" y=\"66.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">2</text><rect x=\"8\" y=\"74\" width=\"56\" height=\"24\" rx=\"2\" class=\"a-warn\"/><text x=\"36.0\" y=\"90.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">101</text><rect x=\"64\" y=\"74\" width=\"64\" height=\"24\" rx=\"2\" class=\"a-warn\"/><text x=\"96.0\" y=\"90.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">11</text><rect x=\"128\" y=\"74\" width=\"56\" height=\"24\" rx=\"2\" class=\"a-warn\"/><text x=\"156.0\" y=\"90.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">3</text><rect x=\"8\" y=\"98\" width=\"56\" height=\"24\" rx=\"2\" class=\"a-normal\"/><text x=\"36.0\" y=\"114.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">102</text><rect x=\"64\" y=\"98\" width=\"64\" height=\"24\" rx=\"2\" class=\"a-normal\"/><text x=\"96.0\" y=\"114.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">12</text><rect x=\"128\" y=\"98\" width=\"56\" height=\"24\" rx=\"2\" class=\"a-normal\"/><text x=\"156.0\" y=\"114.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">1</text><rect x=\"8\" y=\"122\" width=\"56\" height=\"24\" rx=\"2\" class=\"a-warn\"/><text x=\"36.0\" y=\"138.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">103</text><rect x=\"64\" y=\"122\" width=\"64\" height=\"24\" rx=\"2\" class=\"a-warn\"/><text x=\"96.0\" y=\"138.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">11</text><rect x=\"128\" y=\"122\" width=\"56\" height=\"24\" rx=\"2\" class=\"a-warn\"/><text x=\"156.0\" y=\"138.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">5</text><path d=\"M192 86 L218.0 86.0\" class=\"edge s-normal\"/><path d=\"M224 86 L215.9 82.1 L215.9 89.9 z\" class=\"f-normal\"/><text x=\"232\" y=\"20\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">결과</text><rect x=\"232\" y=\"26\" width=\"62\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"263.0\" y=\"42.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">product</text><rect x=\"294\" y=\"26\" width=\"54\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"321.0\" y=\"42.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">sum</text><rect x=\"232\" y=\"50\" width=\"62\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"263.0\" y=\"66.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">10</text><rect x=\"294\" y=\"50\" width=\"54\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"321.0\" y=\"66.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">2</text><rect x=\"232\" y=\"74\" width=\"62\" height=\"24\" rx=\"2\" class=\"a-warn\"/><text x=\"263.0\" y=\"90.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">11</text><rect x=\"294\" y=\"74\" width=\"54\" height=\"24\" rx=\"2\" class=\"a-warn\"/><text x=\"321.0\" y=\"90.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">8</text><rect x=\"232\" y=\"98\" width=\"62\" height=\"24\" rx=\"2\" class=\"a-normal\"/><text x=\"263.0\" y=\"114.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">12</text><rect x=\"294\" y=\"98\" width=\"54\" height=\"24\" rx=\"2\" class=\"a-normal\"/><text x=\"321.0\" y=\"114.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">1</text>"
+            }
+          }
+        },
+        {
+          "heading": "묶음을 한 값으로 만드는 함수"
+        },
+        {
+          "points": [
+            {
+              "term": "sum, avg",
+              "is": "더한 값과 평균입니다."
+            },
+            {
+              "term": "min, max",
+              "is": "가장 작은 값과 가장 큰 값입니다."
+            },
+            {
+              "term": "count(*)",
+              "is": "행의 수입니다."
+            },
+            {
+              "term": "count(열)",
+              "is": "그 열이 NULL이 아닌 행의 수입니다. 손님은 셋이지만 전화번호를 세면 둘입니다."
+            }
+          ]
+        },
+        {
+          "example": {
+            "title": "주문한 사람이 세 명이라고요?",
+            "body": [
+              "주문 표의 손님 번호를 세면 3이 나옵니다. 지수가 두 번 주문했기 때문입니다. 사람의 수를 알려면 `count(DISTINCT customer_id)`로 겹친 번호를 한 번만 셉니다. 답은 2입니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "묶음마다 결과가 한 행씩 나옵니다.",
+        "무엇을 세는지에 따라 답이 달라집니다."
+      ]
+    },
+    {
+      "title": "적는 순서와 계산하는 순서",
+      "key": "FROM에서 시작해 행을 거르고, 묶고, 묶음을 거른 뒤에야 SELECT의 열을 뽑습니다.",
+      "blocks": [
+        {
+          "code": {
+            "title": "두 번 이상 팔린 상품",
+            "source": "SELECT product_id, sum(quantity)\nFROM order_items WHERE quantity >= 2\nGROUP BY product_id HAVING count(*)>1"
+          }
+        },
+        {
+          "figure": {
+            "kind": "순서도",
+            "answers": "한 문장은 어떤 차례로 계산될까?",
+            "note": "적을 때는 SELECT가 맨 앞이지만, 뜻으로는 나중에 계산합니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "주문 상품 네 행이 WHERE에서 세 행, GROUP BY에서 두 묶음, HAVING에서 한 묶음이 되고 SELECT로 한 행이 나오는 차례",
+              "height": 218,
+              "art": "<rect x=\"6\" y=\"8\" width=\"348\" height=\"36\" rx=\"6\" class=\"a-fill\"/><text x=\"18\" y=\"31\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">FROM</text><text x=\"112\" y=\"31\" font-size=\"11.5\" text-anchor=\"start\" class=\"node-sub\">표를 가져옴</text><text x=\"342\" y=\"31\" font-size=\"12\" text-anchor=\"end\" class=\"node-label\">4행</text><rect x=\"6\" y=\"50\" width=\"348\" height=\"36\" rx=\"6\" class=\"a-ok\"/><text x=\"18\" y=\"73\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">WHERE</text><text x=\"112\" y=\"73\" font-size=\"11.5\" text-anchor=\"start\" class=\"node-sub\">2개 이상인 행만</text><text x=\"342\" y=\"73\" font-size=\"12\" text-anchor=\"end\" class=\"node-label\">3행</text><rect x=\"6\" y=\"92\" width=\"348\" height=\"36\" rx=\"6\" class=\"a-warn\"/><text x=\"18\" y=\"115\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">GROUP BY</text><text x=\"112\" y=\"115\" font-size=\"11.5\" text-anchor=\"start\" class=\"node-sub\">상품 번호로 묶음</text><text x=\"342\" y=\"115\" font-size=\"12\" text-anchor=\"end\" class=\"node-label\">2묶음</text><rect x=\"6\" y=\"134\" width=\"348\" height=\"36\" rx=\"6\" class=\"a-ok\"/><text x=\"18\" y=\"157\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">HAVING</text><text x=\"112\" y=\"157\" font-size=\"11.5\" text-anchor=\"start\" class=\"node-sub\">행이 둘 이상인 묶음만</text><text x=\"342\" y=\"157\" font-size=\"12\" text-anchor=\"end\" class=\"node-label\">1묶음</text><rect x=\"6\" y=\"176\" width=\"348\" height=\"36\" rx=\"6\" class=\"a-normal\"/><text x=\"18\" y=\"199\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">SELECT</text><text x=\"112\" y=\"199\" font-size=\"11.5\" text-anchor=\"start\" class=\"node-sub\">번호와 합계를 뽑음</text><text x=\"342\" y=\"199\" font-size=\"12\" text-anchor=\"end\" class=\"node-label\">11번, 8개</text>"
+            }
+          }
+        },
+        {
+          "text": "ORDER BY와 LIMIT은 이 뒤에 옵니다. DBMS는 결과가 같다면 실제로는 다른 순서로 일하기도 합니다."
+        },
+        {
+          "heading": "차례를 알면 풀리는 것"
+        },
+        {
+          "points": [
+            {
+              "term": "WHERE와 HAVING",
+              "is": "WHERE는 묶기 전의 행을, HAVING은 묶은 뒤의 묶음을 거릅니다."
+            },
+            {
+              "term": "집계와 WHERE",
+              "is": "WHERE 때는 아직 묶지 않아 sum 같은 값을 조건으로 쓸 수 없습니다."
+            },
+            {
+              "term": "새로 붙인 이름",
+              "is": "SELECT에서 붙인 이름을 표준에서는 WHERE에 쓸 수 없습니다. 나중에 정해지기 때문입니다."
+            }
+          ]
+        },
+        {
+          "heading": "결과에 다시 묻기"
+        },
+        {
+          "text": "쿼리의 결과도 표라서 다른 쿼리 안에 넣을 수 있습니다. 이것을 **서브쿼리**라고 합니다. 평균 가격을 먼저 구하고, 그보다 비싼 상품을 찾는 식입니다."
+        },
+        {
+          "example": {
+            "title": "평균보다 비싼 상품",
+            "body": [
+              "평균은 약 14,667원이고 그보다 비싼 것은 가방뿐입니다. 숫자를 손으로 옮겨 적는 대신 `WHERE price > (SELECT avg(price) FROM products)`라고 적으면, 가격이 바뀌어도 늘 지금의 평균과 견줍니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "행을 거르고, 묶고, 묶음을 거른 뒤 열을 뽑습니다.",
+        "묶기 전의 조건은 WHERE, 묶은 뒤의 조건은 HAVING입니다."
+      ]
+    },
+    {
+      "title": "넣고, 고치고, 지우기",
+      "key": "INSERT는 행을 넣고, UPDATE는 고치고, DELETE는 지웁니다. 어느 행인지는 WHERE로 정합니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "판자 하나만 칠하려다가",
+            "image": "fence.webp",
+            "alt": "한 칸만 칠한 그림을 들고, 모두 칠해진 울타리 앞에서 놀란 사람",
+            "pairs": [
+              {
+                "seen": "울타리의 판자",
+                "means": "표의 행"
+              },
+              {
+                "seen": "한 칸만 칠한 그림",
+                "means": "WHERE로 고른 행"
+              },
+              {
+                "seen": "모두 칠해진 울타리",
+                "means": "WHERE를 빠뜨린 결과"
+              }
+            ],
+            "note": "어디를 칠할지 말하지 않으면 모두 칠합니다."
+          }
+        },
+        {
+          "code": {
+            "title": "공책의 가격 고치기",
+            "source": "UPDATE products\nSET price = 2500\nWHERE id = 10"
+          }
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "WHERE를 빠뜨리면?",
+            "note": "조건이 없으면 표의 모든 행이 바뀝니다. 오류도 나지 않습니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "WHERE가 있으면 공책의 가격만 2,500원이 되고 없으면 세 상품이 모두 2,500원이 되는 모습",
+              "height": 138,
+              "art": "<text x=\"8\" y=\"20\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">WHERE id = 10</text><rect x=\"8\" y=\"26\" width=\"34\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"25.0\" y=\"42.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">id</text><rect x=\"42\" y=\"26\" width=\"54\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"69.0\" y=\"42.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">name</text><rect x=\"96\" y=\"26\" width=\"66\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"129.0\" y=\"42.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">price</text><rect x=\"8\" y=\"50\" width=\"34\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"25.0\" y=\"66.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">10</text><rect x=\"42\" y=\"50\" width=\"54\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"69.0\" y=\"66.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">공책</text><rect x=\"96\" y=\"50\" width=\"66\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"129.0\" y=\"66.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">2,500</text><rect x=\"8\" y=\"74\" width=\"34\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"25.0\" y=\"90.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">11</text><rect x=\"42\" y=\"74\" width=\"54\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"69.0\" y=\"90.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">연필</text><rect x=\"96\" y=\"74\" width=\"66\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"129.0\" y=\"90.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">1,000</text><rect x=\"8\" y=\"98\" width=\"34\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"25.0\" y=\"114.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">12</text><rect x=\"42\" y=\"98\" width=\"54\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"69.0\" y=\"114.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">가방</text><rect x=\"96\" y=\"98\" width=\"66\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"129.0\" y=\"114.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">40,000</text><text x=\"198\" y=\"20\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">WHERE 없음</text><rect x=\"198\" y=\"26\" width=\"34\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"215.0\" y=\"42.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">id</text><rect x=\"232\" y=\"26\" width=\"54\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"259.0\" y=\"42.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">name</text><rect x=\"286\" y=\"26\" width=\"66\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"319.0\" y=\"42.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">price</text><rect x=\"198\" y=\"50\" width=\"34\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"215.0\" y=\"66.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">10</text><rect x=\"232\" y=\"50\" width=\"54\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"259.0\" y=\"66.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">공책</text><rect x=\"286\" y=\"50\" width=\"66\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"319.0\" y=\"66.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">2,500</text><rect x=\"198\" y=\"74\" width=\"34\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"215.0\" y=\"90.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">11</text><rect x=\"232\" y=\"74\" width=\"54\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"259.0\" y=\"90.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">연필</text><rect x=\"286\" y=\"74\" width=\"66\" height=\"24\" rx=\"2\" class=\"a-bad\"/><text x=\"319.0\" y=\"90.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">2,500</text><rect x=\"198\" y=\"98\" width=\"34\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"215.0\" y=\"114.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">12</text><rect x=\"232\" y=\"98\" width=\"54\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"259.0\" y=\"114.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">가방</text><rect x=\"286\" y=\"98\" width=\"66\" height=\"24\" rx=\"2\" class=\"a-bad\"/><text x=\"319.0\" y=\"114.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">2,500</text>"
+            }
+          }
+        },
+        {
+          "heading": "셋의 모양"
+        },
+        {
+          "points": [
+            {
+              "term": "INSERT",
+              "is": "어느 표에 어떤 값을 넣을지 적습니다. 어긋난 값은 제약 조건이 막습니다."
+            },
+            {
+              "term": "UPDATE",
+              "is": "고칠 열과 새 값을 적고, WHERE로 행을 고릅니다."
+            },
+            {
+              "term": "DELETE",
+              "is": "WHERE로 고른 행을 지웁니다. 조건이 없으면 표를 비웁니다."
+            }
+          ]
+        },
+        {
+          "example": {
+            "title": "운영 중인 데이터를 고치기 전에",
+            "body": [
+              "같은 WHERE로 SELECT를 먼저 해서 몇 행인지 봅니다. 그다음 트랜잭션을 열고 고칩니다. 바뀐 행의 수가 예상과 다르면 확정하지 않고 되돌립니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "고치고 지울 때는 WHERE부터 확인합니다.",
+        "몇 행이 바뀌는지 먼저 보고 고칩니다."
+      ],
+      "group": "바꾸기"
+    }
+  ],
+  "summary": [
+    "**골라서 보기**: WHERE로 행을 고르고 SELECT로 열을 뽑습니다. 순서가 필요하면 ORDER BY를 적습니다.",
+    "**이어서 묶기**: JOIN은 짝이 맞는 행을 잇고, LEFT JOIN은 짝이 없어도 남깁니다. GROUP BY는 묶음마다 한 행을 냅니다.",
+    "**바꾸기**: INSERT, UPDATE, DELETE로 바꿉니다. WHERE를 빠뜨리면 모든 행이 바뀝니다."
+  ],
+  "terms": [
+    {
+      "term": "SELECT",
+      "is": "결과로 볼 열을 적는 말"
+    },
+    {
+      "term": "WHERE",
+      "is": "행을 고르는 조건을 적는 말"
+    },
+    {
+      "term": "ORDER BY",
+      "is": "결과의 순서를 정하는 말"
+    },
+    {
+      "term": "JOIN",
+      "is": "조건이 맞는 두 표의 행을 이어 붙이는 말"
+    },
+    {
+      "term": "LEFT JOIN",
+      "is": "왼쪽 표의 행을 짝이 없어도 모두 남기는 조인"
+    },
+    {
+      "term": "GROUP BY",
+      "is": "값이 같은 행을 한 묶음으로 만드는 말"
+    },
+    {
+      "term": "집계 함수(aggregate)",
+      "is": "sum, count처럼 여러 행을 한 값으로 만드는 함수"
+    },
+    {
+      "term": "HAVING",
+      "is": "묶은 뒤에 묶음을 거르는 조건"
+    },
+    {
+      "term": "서브쿼리(subquery)",
+      "is": "다른 쿼리 안에 넣은 쿼리"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "모든 손님의 이름과 주문 수를 보려고 합니다. 주문이 없는 손님은 0으로 나와야 합니다.",
+      "options": [
+        {
+          "text": "JOIN하고 count(*)",
+          "why": "주문이 없는 손님이 결과에서 사라집니다."
+        },
+        {
+          "text": "LEFT JOIN하고 count(*)",
+          "why": "짝이 없어도 행이 하나 있어 1로 나옵니다."
+        },
+        {
+          "text": "LEFT JOIN하고 count(o.id)",
+          "why": "주문 번호가 NULL이면 세지 않아 0이 됩니다.",
+          "correct": true
+        }
+      ]
+    },
+    {
+      "question": "다섯 개보다 많이 팔린 상품만 보려고 합니다. 팔린 개수의 합에 대한 조건은 어디에 적을까요?",
+      "options": [
+        {
+          "text": "WHERE",
+          "why": "아직 묶지 않아 합계가 없습니다."
+        },
+        {
+          "text": "HAVING",
+          "why": "묶고 더한 뒤에 묶음을 거릅니다.",
+          "correct": true
+        },
+        {
+          "text": "ORDER BY",
+          "why": "순서만 정하고 거르지는 않습니다."
+        }
+      ]
+    },
+    {
+      "question": "주문 셋에 상품이 각각 둘, 하나, 하나 있습니다. 주문과 주문 상품을 JOIN하면 몇 행일까요?",
+      "options": [
+        {
+          "text": "3행",
+          "why": "상품이 둘인 주문은 두 번 나옵니다."
+        },
+        {
+          "text": "4행",
+          "why": "주문 상품마다 짝이 되는 주문이 하나씩 있습니다.",
+          "correct": true
+        },
+        {
+          "text": "12행",
+          "why": "조건 없이 모든 짝을 만들었을 때의 수입니다."
+        }
+      ]
+    }
+  ],
+  "interview": [
+    {
+      "question": "JOIN과 LEFT JOIN은 무엇이 다른가요?",
+      "answer": [
+        "JOIN은 조건이 맞는 짝이 있는 행만 남깁니다. LEFT JOIN은 왼쪽 표의 행을 모두 남기고, 짝이 없으면 오른쪽 열을 NULL로 채웁니다."
+      ]
+    },
+    {
+      "question": "WHERE와 HAVING은 무엇이 다른가요?",
+      "answer": [
+        "WHERE는 묶기 전에 행을 거르고, HAVING은 묶은 뒤에 묶음을 거릅니다. 그래서 합계나 개수에 대한 조건은 HAVING에 적습니다."
+      ]
+    },
+    {
+      "question": "조인한 뒤 합계가 실제보다 커지는 까닭은 무엇인가요?",
+      "answer": [
+        "한 행에 짝이 여럿이면 그 행이 여러 번 나오기 때문입니다. 주문의 합계를 주문 상품과 이은 뒤 더하면 같은 주문을 여러 번 더합니다.",
+        "먼저 더한 뒤에 잇거나, 행이 늘지 않는 표에서 더합니다."
+      ]
+    }
+  ],
+  "next": "표를 나눠 적으면 조인으로 다시 모아야 합니다. 처음부터 한 표에 모두 적으면 더 쉽지 않을까요?",
+  "related": [
+    {
+      "chapter": "postgresql/07-joins",
+      "why": "조회만 했는데 디스크에 쓰는 까닭을 조인의 방법에서 찾습니다."
+    },
+    {
+      "chapter": "transactions/12-orm-sql",
+      "why": "ORM이 실제로 보낸 UPDATE의 WHERE를 보고 사라진 수정을 찾습니다."
+    }
+  ],
+  "readings": [
+    {
+      "title": "PostgreSQL 문서: The SQL Language",
+      "url": "https://www.postgresql.org/docs/current/tutorial-sql.html",
+      "why": "표를 만들고 조인하고 묶는 일을 작은 예로 따라가는 공식 안내입니다."
+    },
+    {
+      "title": "Database System Concepts 7판 슬라이드 3장",
+      "url": "https://www.db-book.com/slides-dir/PDF-dir/ch3.pdf",
+      "why": "SQL의 기본 모양부터 서브쿼리까지 훑는 공개 슬라이드입니다."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Database System Concepts 7판 슬라이드 3장: Introduction to SQL",
+      "url": "https://www.db-book.com/slides-dir/PDF-dir/ch3.pdf",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "PostgreSQL 문서: SELECT",
+      "url": "https://www.postgresql.org/docs/current/sql-select.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "PostgreSQL 문서: Sorting Rows",
+      "url": "https://www.postgresql.org/docs/current/queries-order.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "PostgreSQL 문서: Joins Between Tables",
+      "url": "https://www.postgresql.org/docs/current/tutorial-join.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "PostgreSQL 문서: Aggregate Functions",
+      "url": "https://www.postgresql.org/docs/current/tutorial-agg.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "PostgreSQL 문서: Updating Data",
+      "url": "https://www.postgresql.org/docs/current/dml-update.html",
+      "version": "2026-12 확인"
+    }
+  ]
+}

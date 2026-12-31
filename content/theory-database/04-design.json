@@ -1,0 +1,721 @@
+{
+  "number": 4,
+  "title": "같은 내용을 두 곳에 적으면 왜 어긋날까",
+  "recap": "3장에서 나눠 적은 표를 조인으로 다시 모았습니다. 이번에는 애초에 왜 나누는지, 어디까지 나누는지 봅니다.",
+  "opening": [
+    "주문을 볼 때마다 표 네 개를 잇는 일이 번거로워 보입니다. 손님의 이름과 전화, 상품의 가격까지 한 표에 적으면 한 번에 읽을 수 있습니다.",
+    "그런데 지수가 전화번호를 바꾸면 어떤 일이 생길까요?"
+  ],
+  "sections": [
+    {
+      "title": "한 표에 모두 적으면",
+      "key": "한 표에 모두 적으면 조인 없이 볼 수 있지만, 같은 내용을 여러 번 적게 됩니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "정류장마다 붙은 시간표",
+            "image": "busstops.webp",
+            "alt": "정류장 세 곳 가운데 한 곳의 시간표만 새것으로 바꾸고, 승객이 어리둥절해하는 모습",
+            "pairs": [
+              {
+                "seen": "정류장마다 붙은 시간표",
+                "means": "여러 행에 적은 같은 내용"
+              },
+              {
+                "seen": "새것으로 바꾼 한 장",
+                "means": "고친 행"
+              },
+              {
+                "seen": "남은 옛 시간표",
+                "means": "고치지 못한 행"
+              }
+            ],
+            "note": "한 장이라도 빠뜨리면 어느 것이 맞는지 알 수 없습니다."
+          }
+        },
+        {
+          "figure": {
+            "kind": "구성도",
+            "answers": "한 표에 모두 적으면 무엇이 겹칠까?",
+            "note": "같은 색이 되풀이해서 적은 내용입니다. 지수의 전화는 세 번, 연필의 가격은 두 번 나옵니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "주문 네 행에 지수의 전화번호가 세 번, 연필의 가격이 두 번 적힌 표",
+              "height": 150,
+              "art": "<text x=\"20\" y=\"18\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">주문 장부</text><rect x=\"20\" y=\"24\" width=\"42\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"41.0\" y=\"40.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">주문</text><rect x=\"62\" y=\"24\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"85.0\" y=\"40.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">상품</text><rect x=\"108\" y=\"24\" width=\"58\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"137.0\" y=\"40.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">가격</text><rect x=\"166\" y=\"24\" width=\"40\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"186.0\" y=\"40.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">개수</text><rect x=\"206\" y=\"24\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"229.0\" y=\"40.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">손님</text><rect x=\"252\" y=\"24\" width=\"86\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"295.0\" y=\"40.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">전화</text><rect x=\"20\" y=\"48\" width=\"42\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"41.0\" y=\"64.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">101</text><rect x=\"62\" y=\"48\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"85.0\" y=\"64.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">공책</text><rect x=\"108\" y=\"48\" width=\"58\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"137.0\" y=\"64.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">3,000</text><rect x=\"166\" y=\"48\" width=\"40\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"186.0\" y=\"64.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">2</text><rect x=\"206\" y=\"48\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"229.0\" y=\"64.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">지수</text><rect x=\"252\" y=\"48\" width=\"86\" height=\"24\" rx=\"2\" class=\"a-warn\"/><text x=\"295.0\" y=\"64.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">010-1111</text><rect x=\"20\" y=\"72\" width=\"42\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"41.0\" y=\"88.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">101</text><rect x=\"62\" y=\"72\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"85.0\" y=\"88.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">연필</text><rect x=\"108\" y=\"72\" width=\"58\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"137.0\" y=\"88.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">1,000</text><rect x=\"166\" y=\"72\" width=\"40\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"186.0\" y=\"88.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">3</text><rect x=\"206\" y=\"72\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"229.0\" y=\"88.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">지수</text><rect x=\"252\" y=\"72\" width=\"86\" height=\"24\" rx=\"2\" class=\"a-warn\"/><text x=\"295.0\" y=\"88.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">010-1111</text><rect x=\"20\" y=\"96\" width=\"42\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"41.0\" y=\"112.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">102</text><rect x=\"62\" y=\"96\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"85.0\" y=\"112.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">가방</text><rect x=\"108\" y=\"96\" width=\"58\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"137.0\" y=\"112.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">40,000</text><rect x=\"166\" y=\"96\" width=\"40\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"186.0\" y=\"112.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">1</text><rect x=\"206\" y=\"96\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"229.0\" y=\"112.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">민호</text><rect x=\"252\" y=\"96\" width=\"86\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"295.0\" y=\"112.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">010-2222</text><rect x=\"20\" y=\"120\" width=\"42\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"41.0\" y=\"136.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">103</text><rect x=\"62\" y=\"120\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"85.0\" y=\"136.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">연필</text><rect x=\"108\" y=\"120\" width=\"58\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"137.0\" y=\"136.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">1,000</text><rect x=\"166\" y=\"120\" width=\"40\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"186.0\" y=\"136.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">5</text><rect x=\"206\" y=\"120\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"229.0\" y=\"136.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">지수</text><rect x=\"252\" y=\"120\" width=\"86\" height=\"24\" rx=\"2\" class=\"a-warn\"/><text x=\"295.0\" y=\"136.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">010-1111</text>"
+            }
+          }
+        },
+        {
+          "text": "이렇게 같은 사실을 여러 번 적은 것을 **중복**이라고 합니다. 자리를 더 차지하는 것보다, 서로 어긋날 수 있다는 것이 더 큰 문제입니다."
+        },
+        {
+          "example": {
+            "title": "엑셀에서는 편했는데",
+            "body": [
+              "주문 장부를 엑셀로 쓸 때는 한 줄에 모두 있는 것이 보기 좋습니다. 그 모양 그대로 데이터베이스에 옮기면, 손님이 전화번호를 바꿀 때마다 고칠 행을 모두 찾아야 합니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "한 표에 모으면 같은 사실을 여러 번 적습니다.",
+        "여러 번 적은 사실은 어긋날 수 있습니다."
+      ],
+      "group": "왜 어긋나나"
+    },
+    {
+      "title": "고치고, 넣고, 지울 때 생기는 일",
+      "key": "여러 사실을 한 표에 묶으면 하나만 바꾸려 해도 다른 사실까지 건드립니다. 이상 현상이라고 합니다.",
+      "blocks": [
+        {
+          "figure": {
+            "kind": "구성도",
+            "answers": "고칠 때: 지수가 전화번호를 바꾸면?",
+            "note": "세 행 가운데 하나만 고쳤습니다. 지수의 번호가 둘이 되었습니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "지수의 행 셋 가운데 첫 행의 전화만 새 번호로 바뀌고 두 행은 옛 번호로 남은 표",
+              "height": 150,
+              "art": "<text x=\"20\" y=\"18\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">주문 장부</text><rect x=\"20\" y=\"24\" width=\"42\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"41.0\" y=\"40.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">주문</text><rect x=\"62\" y=\"24\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"85.0\" y=\"40.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">상품</text><rect x=\"108\" y=\"24\" width=\"58\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"137.0\" y=\"40.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">가격</text><rect x=\"166\" y=\"24\" width=\"40\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"186.0\" y=\"40.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">개수</text><rect x=\"206\" y=\"24\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"229.0\" y=\"40.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">손님</text><rect x=\"252\" y=\"24\" width=\"86\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"295.0\" y=\"40.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">전화</text><rect x=\"20\" y=\"48\" width=\"42\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"41.0\" y=\"64.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">101</text><rect x=\"62\" y=\"48\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"85.0\" y=\"64.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">공책</text><rect x=\"108\" y=\"48\" width=\"58\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"137.0\" y=\"64.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">3,000</text><rect x=\"166\" y=\"48\" width=\"40\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"186.0\" y=\"64.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">2</text><rect x=\"206\" y=\"48\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"229.0\" y=\"64.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">지수</text><rect x=\"252\" y=\"48\" width=\"86\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"295.0\" y=\"64.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">010-9999</text><rect x=\"20\" y=\"72\" width=\"42\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"41.0\" y=\"88.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">101</text><rect x=\"62\" y=\"72\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"85.0\" y=\"88.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">연필</text><rect x=\"108\" y=\"72\" width=\"58\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"137.0\" y=\"88.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">1,000</text><rect x=\"166\" y=\"72\" width=\"40\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"186.0\" y=\"88.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">3</text><rect x=\"206\" y=\"72\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"229.0\" y=\"88.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">지수</text><rect x=\"252\" y=\"72\" width=\"86\" height=\"24\" rx=\"2\" class=\"a-bad\"/><text x=\"295.0\" y=\"88.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">010-1111</text><rect x=\"20\" y=\"96\" width=\"42\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"41.0\" y=\"112.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">102</text><rect x=\"62\" y=\"96\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"85.0\" y=\"112.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">가방</text><rect x=\"108\" y=\"96\" width=\"58\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"137.0\" y=\"112.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">40,000</text><rect x=\"166\" y=\"96\" width=\"40\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"186.0\" y=\"112.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">1</text><rect x=\"206\" y=\"96\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"229.0\" y=\"112.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">민호</text><rect x=\"252\" y=\"96\" width=\"86\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"295.0\" y=\"112.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">010-2222</text><rect x=\"20\" y=\"120\" width=\"42\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"41.0\" y=\"136.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">103</text><rect x=\"62\" y=\"120\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"85.0\" y=\"136.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">연필</text><rect x=\"108\" y=\"120\" width=\"58\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"137.0\" y=\"136.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">1,000</text><rect x=\"166\" y=\"120\" width=\"40\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"186.0\" y=\"136.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">5</text><rect x=\"206\" y=\"120\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"229.0\" y=\"136.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">지수</text><rect x=\"252\" y=\"120\" width=\"86\" height=\"24\" rx=\"2\" class=\"a-bad\"/><text x=\"295.0\" y=\"136.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">010-1111</text>"
+            }
+          }
+        },
+        {
+          "figure": {
+            "kind": "구성도",
+            "answers": "넣을 때: 아직 팔지 않은 지우개는?",
+            "note": "주문이 없어 주문 번호를 적을 수 없습니다. 상품만 따로 넣을 자리가 없습니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "주문 번호와 손님을 비운 채 지우개를 넣으려다 막힌 표",
+              "height": 150,
+              "art": "<text x=\"20\" y=\"18\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">주문 장부</text><rect x=\"20\" y=\"24\" width=\"42\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"41.0\" y=\"40.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">주문</text><rect x=\"62\" y=\"24\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"85.0\" y=\"40.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">상품</text><rect x=\"108\" y=\"24\" width=\"58\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"137.0\" y=\"40.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">가격</text><rect x=\"166\" y=\"24\" width=\"40\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"186.0\" y=\"40.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">개수</text><rect x=\"206\" y=\"24\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"229.0\" y=\"40.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">손님</text><rect x=\"252\" y=\"24\" width=\"86\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"295.0\" y=\"40.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">전화</text><rect x=\"20\" y=\"48\" width=\"42\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"41.0\" y=\"64.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">102</text><rect x=\"62\" y=\"48\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"85.0\" y=\"64.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">가방</text><rect x=\"108\" y=\"48\" width=\"58\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"137.0\" y=\"64.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">40,000</text><rect x=\"166\" y=\"48\" width=\"40\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"186.0\" y=\"64.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">1</text><rect x=\"206\" y=\"48\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"229.0\" y=\"64.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">민호</text><rect x=\"252\" y=\"48\" width=\"86\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"295.0\" y=\"64.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">010-2222</text><rect x=\"20\" y=\"72\" width=\"42\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"41.0\" y=\"88.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">103</text><rect x=\"62\" y=\"72\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"85.0\" y=\"88.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">연필</text><rect x=\"108\" y=\"72\" width=\"58\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"137.0\" y=\"88.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">1,000</text><rect x=\"166\" y=\"72\" width=\"40\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"186.0\" y=\"88.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">5</text><rect x=\"206\" y=\"72\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"229.0\" y=\"88.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">지수</text><rect x=\"252\" y=\"72\" width=\"86\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"295.0\" y=\"88.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">010-1111</text><rect x=\"20\" y=\"96\" width=\"42\" height=\"24\" rx=\"2\" class=\"a-bad\"/><text x=\"41.0\" y=\"112.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">?</text><rect x=\"62\" y=\"96\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-warn\"/><text x=\"85.0\" y=\"112.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">지우개</text><rect x=\"108\" y=\"96\" width=\"58\" height=\"24\" rx=\"2\" class=\"a-warn\"/><text x=\"137.0\" y=\"112.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">500</text><rect x=\"166\" y=\"96\" width=\"40\" height=\"24\" rx=\"2\" class=\"a-warn\"/><text x=\"186.0\" y=\"112.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">?</text><rect x=\"206\" y=\"96\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-warn\"/><text x=\"229.0\" y=\"112.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">?</text><rect x=\"252\" y=\"96\" width=\"86\" height=\"24\" rx=\"2\" class=\"a-warn\"/><text x=\"295.0\" y=\"112.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">?</text><text x=\"180\" y=\"142\" font-size=\"12\" text-anchor=\"middle\" class=\"t-bad\">기본 키에 드는 주문 번호가 비어 넣지 못합니다</text>"
+            }
+          }
+        },
+        {
+          "figure": {
+            "kind": "구성도",
+            "answers": "지울 때: 민호가 주문을 취소하면?",
+            "note": "주문 102를 지웠더니 민호의 전화번호와 가방의 가격까지 사라졌습니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "주문 102의 행을 지우자 민호와 가방에 대한 내용이 표에서 모두 없어지는 모습",
+              "height": 172,
+              "art": "<text x=\"20\" y=\"18\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">주문 장부</text><rect x=\"20\" y=\"24\" width=\"42\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"41.0\" y=\"40.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">주문</text><rect x=\"62\" y=\"24\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"85.0\" y=\"40.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">상품</text><rect x=\"108\" y=\"24\" width=\"58\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"137.0\" y=\"40.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">가격</text><rect x=\"166\" y=\"24\" width=\"40\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"186.0\" y=\"40.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">개수</text><rect x=\"206\" y=\"24\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"229.0\" y=\"40.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">손님</text><rect x=\"252\" y=\"24\" width=\"86\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"295.0\" y=\"40.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">전화</text><rect x=\"20\" y=\"48\" width=\"42\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"41.0\" y=\"64.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">101</text><rect x=\"62\" y=\"48\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"85.0\" y=\"64.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">공책</text><rect x=\"108\" y=\"48\" width=\"58\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"137.0\" y=\"64.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">3,000</text><rect x=\"166\" y=\"48\" width=\"40\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"186.0\" y=\"64.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">2</text><rect x=\"206\" y=\"48\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"229.0\" y=\"64.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">지수</text><rect x=\"252\" y=\"48\" width=\"86\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"295.0\" y=\"64.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">010-1111</text><rect x=\"20\" y=\"72\" width=\"42\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"41.0\" y=\"88.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">101</text><rect x=\"62\" y=\"72\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"85.0\" y=\"88.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">연필</text><rect x=\"108\" y=\"72\" width=\"58\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"137.0\" y=\"88.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">1,000</text><rect x=\"166\" y=\"72\" width=\"40\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"186.0\" y=\"88.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">3</text><rect x=\"206\" y=\"72\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"229.0\" y=\"88.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">지수</text><rect x=\"252\" y=\"72\" width=\"86\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"295.0\" y=\"88.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">010-1111</text><rect x=\"20\" y=\"96\" width=\"42\" height=\"24\" rx=\"2\" class=\"a-bad\"/><text x=\"41.0\" y=\"112.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">102</text><rect x=\"62\" y=\"96\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-bad\"/><text x=\"85.0\" y=\"112.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">가방</text><rect x=\"108\" y=\"96\" width=\"58\" height=\"24\" rx=\"2\" class=\"a-bad\"/><text x=\"137.0\" y=\"112.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">40,000</text><rect x=\"166\" y=\"96\" width=\"40\" height=\"24\" rx=\"2\" class=\"a-bad\"/><text x=\"186.0\" y=\"112.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">1</text><rect x=\"206\" y=\"96\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-bad\"/><text x=\"229.0\" y=\"112.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">민호</text><rect x=\"252\" y=\"96\" width=\"86\" height=\"24\" rx=\"2\" class=\"a-bad\"/><text x=\"295.0\" y=\"112.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">010-2222</text><rect x=\"20\" y=\"120\" width=\"42\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"41.0\" y=\"136.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">103</text><rect x=\"62\" y=\"120\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"85.0\" y=\"136.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">연필</text><rect x=\"108\" y=\"120\" width=\"58\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"137.0\" y=\"136.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">1,000</text><rect x=\"166\" y=\"120\" width=\"40\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"186.0\" y=\"136.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">5</text><rect x=\"206\" y=\"120\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"229.0\" y=\"136.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">지수</text><rect x=\"252\" y=\"120\" width=\"86\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"295.0\" y=\"136.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">010-1111</text><text x=\"180\" y=\"164\" font-size=\"12\" text-anchor=\"middle\" class=\"t-bad\">이 행에만 있던 내용입니다</text>"
+            }
+          }
+        },
+        {
+          "heading": "세 가지 이름"
+        },
+        {
+          "points": [
+            {
+              "term": "갱신 이상",
+              "is": "여러 행 가운데 일부만 고쳐 내용이 어긋납니다."
+            },
+            {
+              "term": "삽입 이상",
+              "is": "다른 사실이 없으면 넣을 수 없습니다."
+            },
+            {
+              "term": "삭제 이상",
+              "is": "하나를 지우다가 다른 사실까지 잃습니다."
+            }
+          ]
+        },
+        {
+          "example": {
+            "title": "탈퇴한 손님의 번호가 남아 있습니다",
+            "body": [
+              "손님의 정보를 지웠는데, 주문 장부의 옛 행에 전화번호가 그대로 있었습니다. 어디에 몇 번 적었는지 모르면 빠짐없이 지웠는지도 알 수 없습니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "고칠 때, 넣을 때, 지울 때 모두 문제가 생깁니다.",
+        "까닭은 하나입니다. 다른 사실을 한 행에 묶었습니다."
+      ]
+    },
+    {
+      "title": "무엇이 무엇을 정하나",
+      "key": "하나를 알면 다른 하나가 정해지는 관계를 함수 종속이라고 합니다. 표를 나누는 기준이 됩니다.",
+      "blocks": [
+        {
+          "figure": {
+            "kind": "구성도",
+            "answers": "무엇을 알면 무엇이 정해질까?",
+            "note": "화살표의 왼쪽을 알면 오른쪽이 하나로 정해집니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "주문을 알면 손님이, 손님을 알면 전화가, 상품을 알면 가격이, 주문과 상품을 함께 알면 개수가 정해지는 관계",
+              "height": 150,
+              "art": "<rect x=\"10\" y=\"10\" width=\"80\" height=\"34\" rx=\"6\" class=\"a-warn\"/><text x=\"50.0\" y=\"32\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">주문</text><path d=\"M90 27 L128.0 27.0\" class=\"edge s-normal\"/><path d=\"M134 27 L125.9 23.1 L125.9 30.9 z\" class=\"f-normal\"/><rect x=\"136\" y=\"10\" width=\"80\" height=\"34\" rx=\"6\" class=\"a-ok\"/><text x=\"176.0\" y=\"32\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">손님</text><path d=\"M216 27 L254.0 27.0\" class=\"edge s-normal\"/><path d=\"M260 27 L251.9 23.1 L251.9 30.9 z\" class=\"f-normal\"/><rect x=\"262\" y=\"10\" width=\"88\" height=\"34\" rx=\"6\" class=\"a-fill\"/><text x=\"306.0\" y=\"32\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">전화</text><rect x=\"10\" y=\"58\" width=\"80\" height=\"34\" rx=\"6\" class=\"a-normal\"/><text x=\"50.0\" y=\"80\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">상품</text><path d=\"M90 75 L128.0 75.0\" class=\"edge s-normal\"/><path d=\"M134 75 L125.9 71.1 L125.9 78.9 z\" class=\"f-normal\"/><rect x=\"136\" y=\"58\" width=\"80\" height=\"34\" rx=\"6\" class=\"a-fill\"/><text x=\"176.0\" y=\"80\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">가격</text><rect x=\"10\" y=\"106\" width=\"126\" height=\"34\" rx=\"6\" class=\"a-warn\"/><text x=\"73.0\" y=\"128\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">주문 + 상품</text><path d=\"M136 123 L174.0 123.0\" class=\"edge s-normal\"/><path d=\"M180 123 L171.9 119.1 L171.9 126.9 z\" class=\"f-normal\"/><rect x=\"182\" y=\"106\" width=\"80\" height=\"34\" rx=\"6\" class=\"a-fill\"/><text x=\"222.0\" y=\"128\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">개수</text>"
+            }
+          }
+        },
+        {
+          "text": "상품을 알면 가격은 하나입니다. 몇 번 주문에서 팔렸는지와는 관계가 없습니다. 그런데 주문 장부는 주문할 때마다 가격을 다시 적습니다. **키가 아닌 것이 다른 값을 정하면** 같은 내용이 되풀이됩니다."
+        },
+        {
+          "text": "여기서는 이름을 번호 대신 썼고, 이름이 겹치지 않는다고 보았습니다. 실제로는 2장처럼 번호를 기본 키로 둡니다."
+        },
+        {
+          "heading": "종속은 데이터가 아니라 규칙입니다"
+        },
+        {
+          "text": "지금 든 행만 보고 정할 수는 없습니다. 손님 셋의 지역이 우연히 달랐다고 해서, 지역을 알면 손님이 정해지는 것은 아닙니다. 업무의 규칙을 알아야 합니다."
+        },
+        {
+          "example": {
+            "title": "배송비는 무엇이 정할까",
+            "body": [
+              "지역마다 정해져 있다면 지역이 배송비를 정합니다. 주문마다 흥정한다면 주문이 정합니다. 같은 열이라도 업무의 규칙에 따라 둘 곳이 달라지므로, 표를 그리기 전에 먼저 물어봅니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "하나를 알면 정해지는 값을 찾습니다.",
+        "규칙은 데이터가 아니라 업무에서 나옵니다."
+      ],
+      "group": "어떻게 나누나"
+    },
+    {
+      "title": "정규화: 한 사실은 한곳에",
+      "key": "중복이 없도록 표를 나누는 일을 정규화라고 합니다. 나누는 단계마다 이름이 있습니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "모두가 보는 큰 시계 하나",
+            "image": "clocktower.webp",
+            "alt": "광장의 시계탑 하나를 여러 곳에 선 사람들이 함께 올려다보는 모습",
+            "pairs": [
+              {
+                "seen": "큰 시계 하나",
+                "means": "한곳에만 적은 사실"
+              },
+              {
+                "seen": "올려다보는 사람들",
+                "means": "그 행을 가리키는 다른 표"
+              }
+            ],
+            "note": "시계 하나만 맞추면 모두가 같은 시간을 봅니다."
+          }
+        },
+        {
+          "figure": {
+            "kind": "구성도",
+            "answers": "주문 장부를 나누면?",
+            "note": "전화는 손님 표에, 가격은 상품 표에 한 번씩만 있습니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "주문 장부 하나를 손님, 상품, 주문, 주문 상품의 네 표로 나눈 모습",
+              "height": 284,
+              "art": "<text x=\"8\" y=\"18\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">손님</text><rect x=\"8\" y=\"24\" width=\"60\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"38.0\" y=\"40.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">이름</text><rect x=\"68\" y=\"24\" width=\"90\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"113.0\" y=\"40.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">전화</text><rect x=\"8\" y=\"48\" width=\"60\" height=\"24\" rx=\"2\" class=\"a-warn\"/><text x=\"38.0\" y=\"64.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">지수</text><rect x=\"68\" y=\"48\" width=\"90\" height=\"24\" rx=\"2\" class=\"a-warn\"/><text x=\"113.0\" y=\"64.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">010-1111</text><rect x=\"8\" y=\"72\" width=\"60\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"38.0\" y=\"88.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">민호</text><rect x=\"68\" y=\"72\" width=\"90\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"113.0\" y=\"88.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">010-2222</text><text x=\"204\" y=\"18\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">상품</text><rect x=\"204\" y=\"24\" width=\"60\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"234.0\" y=\"40.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">이름</text><rect x=\"264\" y=\"24\" width=\"84\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"306.0\" y=\"40.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">가격</text><rect x=\"204\" y=\"48\" width=\"60\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"234.0\" y=\"64.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">공책</text><rect x=\"264\" y=\"48\" width=\"84\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"306.0\" y=\"64.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">3,000</text><rect x=\"204\" y=\"72\" width=\"60\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"234.0\" y=\"88.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">연필</text><rect x=\"264\" y=\"72\" width=\"84\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"306.0\" y=\"88.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">1,000</text><rect x=\"204\" y=\"96\" width=\"60\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"234.0\" y=\"112.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">가방</text><rect x=\"264\" y=\"96\" width=\"84\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"306.0\" y=\"112.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">40,000</text><text x=\"8\" y=\"146\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">주문</text><rect x=\"8\" y=\"152\" width=\"60\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"38.0\" y=\"168.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">번호</text><rect x=\"68\" y=\"152\" width=\"90\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"113.0\" y=\"168.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">손님</text><rect x=\"8\" y=\"176\" width=\"60\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"38.0\" y=\"192.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">101</text><rect x=\"68\" y=\"176\" width=\"90\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"113.0\" y=\"192.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">지수</text><rect x=\"8\" y=\"200\" width=\"60\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"38.0\" y=\"216.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">102</text><rect x=\"68\" y=\"200\" width=\"90\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"113.0\" y=\"216.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">민호</text><rect x=\"8\" y=\"224\" width=\"60\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"38.0\" y=\"240.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">103</text><rect x=\"68\" y=\"224\" width=\"90\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"113.0\" y=\"240.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">지수</text><text x=\"204\" y=\"146\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">주문 상품</text><rect x=\"204\" y=\"152\" width=\"44\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"226.0\" y=\"168.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">주문</text><rect x=\"248\" y=\"152\" width=\"54\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"275.0\" y=\"168.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">상품</text><rect x=\"302\" y=\"152\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"325.0\" y=\"168.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">개수</text><rect x=\"204\" y=\"176\" width=\"44\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"226.0\" y=\"192.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">101</text><rect x=\"248\" y=\"176\" width=\"54\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"275.0\" y=\"192.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">공책</text><rect x=\"302\" y=\"176\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"325.0\" y=\"192.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">2</text><rect x=\"204\" y=\"200\" width=\"44\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"226.0\" y=\"216.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">101</text><rect x=\"248\" y=\"200\" width=\"54\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"275.0\" y=\"216.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">연필</text><rect x=\"302\" y=\"200\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"325.0\" y=\"216.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">3</text><rect x=\"204\" y=\"224\" width=\"44\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"226.0\" y=\"240.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">102</text><rect x=\"248\" y=\"224\" width=\"54\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"275.0\" y=\"240.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">가방</text><rect x=\"302\" y=\"224\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"325.0\" y=\"240.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">1</text><rect x=\"204\" y=\"248\" width=\"44\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"226.0\" y=\"264.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">103</text><rect x=\"248\" y=\"248\" width=\"54\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"275.0\" y=\"264.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">연필</text><rect x=\"302\" y=\"248\" width=\"46\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"325.0\" y=\"264.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">5</text>"
+            }
+          }
+        },
+        {
+          "heading": "세 단계"
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "단계마다 무엇을 고칠까?",
+            "note": "1NF는 제1 정규형입니다. 주문 장부의 기본 키는 주문과 상품을 묶은 것이고, 다른 열은 키가 아닌 열입니다.",
+            "diagram": {
+              "type": "table",
+              "label": "제1, 제2, 제3 정규형에서 없애는 것과 주문 장부의 예",
+              "columns": [
+                "없애는 것",
+                "장부의 예"
+              ],
+              "rows": [
+                {
+                  "label": "1NF",
+                  "cells": [
+                    "한 칸의 여러 값",
+                    "공책, 연필"
+                  ]
+                },
+                {
+                  "label": "2NF",
+                  "cells": [
+                    "키 일부가 정하는 열",
+                    "상품 → 가격"
+                  ]
+                },
+                {
+                  "label": "3NF",
+                  "cells": [
+                    "다른 열이 정하는 열",
+                    "손님 → 전화"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "대개 제3 정규형까지 나누면 앞에서 본 이상 현상이 거의 사라집니다. 더 엄격한 BCNF도 있습니다. 단계의 번호를 외우기보다 **한 표에는 한 가지 사실만** 두었는지 보면 됩니다."
+        },
+        {
+          "example": {
+            "title": "나눈 표를 다시 합칠 수 있을까",
+            "body": [
+              "주문 상품 표에 주문과 상품을 남겨 두었으므로, 조인하면 원래의 장부가 그대로 나옵니다. 나누면서 이어 줄 열을 빠뜨리거나, 겹칠 수 있는 이름으로만 이으면 원래대로 되돌릴 수 없습니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "한 사실은 한곳에만 적고 다른 표는 가리킵니다.",
+        "이어 줄 키를 남겨야 다시 합칠 수 있습니다."
+      ]
+    },
+    {
+      "title": "살 때의 가격은 따로 적습니다",
+      "key": "지금의 가격과 살 때의 가격은 다른 사실입니다. 같아 보여도 둘 다 적어야 합니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "사진은 찍은 날의 모습",
+            "image": "oldphoto.webp",
+            "alt": "어른이 된 사람이 자기의 어릴 때 사진을 들고 보는 모습",
+            "pairs": [
+              {
+                "seen": "지금의 모습",
+                "means": "상품의 가격"
+              },
+              {
+                "seen": "사진 속의 모습",
+                "means": "살 때의 가격"
+              },
+              {
+                "seen": "사진을 찍은 날",
+                "means": "주문한 때"
+              }
+            ],
+            "note": "지금 키가 컸다고 옛 사진을 고치지는 않습니다."
+          }
+        },
+        {
+          "animation": {
+            "type": "sequence",
+            "label": "공책을 주문한 뒤 상품의 가격이 올랐을 때 영수증이 살 때의 가격을 쓰는 순서",
+            "actors": [
+              {
+                "id": "s",
+                "label": "서버"
+              },
+              {
+                "id": "p",
+                "label": "상품"
+              },
+              {
+                "id": "i",
+                "label": "주문 상품"
+              }
+            ],
+            "states": [
+              {
+                "id": "s",
+                "label": "순서",
+                "captions": [
+                  "지수가 공책 2권을 주문합니다. 서버가 지금의 가격을 읽습니다.",
+                  "주문 상품에 개수와 함께 살 때의 가격 3,000원을 적습니다.",
+                  "다음 달에 공책이 3,500원으로 오릅니다. 상품 표만 고칩니다.",
+                  "영수증을 다시 봅니다. 적어 둔 가격으로 계산하면 6,000원 그대로입니다.",
+                  "상품 표의 가격으로 계산했다면 7,000원이 되어 낸 돈과 달라집니다."
+                ],
+                "events": [
+                  {
+                    "type": "message",
+                    "from": "s",
+                    "to": "p",
+                    "at": 0.2,
+                    "arrive": 0.6,
+                    "label": "공책 가격은?",
+                    "step": 1,
+                    "tone": "normal"
+                  },
+                  {
+                    "type": "message",
+                    "from": "p",
+                    "to": "s",
+                    "at": 0.9,
+                    "arrive": 1.3,
+                    "label": "3,000",
+                    "step": 1,
+                    "tone": "ok"
+                  },
+                  {
+                    "type": "message",
+                    "from": "s",
+                    "to": "i",
+                    "at": 1.8,
+                    "arrive": 2.2,
+                    "label": "2권, 3,000",
+                    "step": 2,
+                    "tone": "ok"
+                  },
+                  {
+                    "type": "message",
+                    "from": "s",
+                    "to": "p",
+                    "at": 2.9,
+                    "arrive": 3.3,
+                    "label": "3,500으로",
+                    "step": 3,
+                    "tone": "warn"
+                  },
+                  {
+                    "type": "message",
+                    "from": "i",
+                    "to": "s",
+                    "at": 4.0,
+                    "arrive": 4.4,
+                    "label": "2권, 3,000",
+                    "step": 4,
+                    "tone": "ok"
+                  },
+                  {
+                    "type": "mark",
+                    "actor": "s",
+                    "at": 4.8,
+                    "label": "6,000원",
+                    "step": 4,
+                    "tone": "ok"
+                  },
+                  {
+                    "type": "mark",
+                    "actor": "p",
+                    "at": 5.6,
+                    "label": "3,500 × 2",
+                    "step": 5,
+                    "tone": "bad"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "heading": "중복일까 아닐까"
+        },
+        {
+          "text": "한쪽이 바뀔 때 다른 쪽도 **함께 바뀌어야 하면** 같은 사실을 두 번 적은 것입니다. 바뀌지 말아야 하면 다른 사실입니다. 살 때의 가격은 주문과 상품을 함께 알아야 정해지므로 주문 상품 표에 둡니다."
+        },
+        {
+          "example": {
+            "title": "이사한 뒤에 옛 주문을 열어 보니",
+            "body": [
+              "주문의 배송지를 손님의 주소에서 그때그때 읽어 오면, 이사한 뒤에는 지난 주문까지 새 주소로 보냈다고 나옵니다. 배송지도 주문할 때의 것을 따로 적습니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "바뀌면 안 되는 옛 값은 그때의 것을 적어 둡니다.",
+        "함께 바뀌어야 하는지 물어보면 중복인지 알 수 있습니다."
+      ],
+      "group": "실제로 설계하기"
+    },
+    {
+      "title": "일부러 겹쳐 적기",
+      "key": "읽기가 너무 느리면 계산한 값을 미리 적어 두기도 합니다. 역정규화라고 합니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "골이 들어갈 때마다 고치는 점수판",
+            "image": "scoreboard.webp",
+            "alt": "선수가 골을 넣자 직원이 점수판에 점을 하나 더하는 모습",
+            "pairs": [
+              {
+                "seen": "들어간 골 하나하나",
+                "means": "원래의 기록"
+              },
+              {
+                "seen": "점수판",
+                "means": "미리 계산한 값"
+              },
+              {
+                "seen": "점을 더하는 직원",
+                "means": "값을 맞추는 일"
+              }
+            ],
+            "note": "골을 다시 세지 않아도 되지만, 점수판을 고치는 일을 잊으면 틀립니다."
+          }
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "주문의 합계를 미리 적어 두면?",
+            "note": "왼쪽은 읽을 때마다 더하고, 오른쪽은 적어 둔 값을 바로 읽습니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "주문 상품에서 6,000원과 3,000원을 더해 9,000원을 얻는 방법과 주문 표에 적힌 9,000원을 읽는 방법",
+              "height": 150,
+              "art": "<text x=\"8\" y=\"20\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">읽을 때 더하기</text><rect x=\"8\" y=\"26\" width=\"52\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"34.0\" y=\"42.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">주문</text><rect x=\"60\" y=\"26\" width=\"54\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"87.0\" y=\"42.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">상품</text><rect x=\"114\" y=\"26\" width=\"60\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"144.0\" y=\"42.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">금액</text><rect x=\"8\" y=\"50\" width=\"52\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"34.0\" y=\"66.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">101</text><rect x=\"60\" y=\"50\" width=\"54\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"87.0\" y=\"66.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">공책</text><rect x=\"114\" y=\"50\" width=\"60\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"144.0\" y=\"66.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">6,000</text><rect x=\"8\" y=\"74\" width=\"52\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"34.0\" y=\"90.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">101</text><rect x=\"60\" y=\"74\" width=\"54\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"87.0\" y=\"90.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">연필</text><rect x=\"114\" y=\"74\" width=\"60\" height=\"24\" rx=\"2\" class=\"a-ok\"/><text x=\"144.0\" y=\"90.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">3,000</text><text x=\"91\" y=\"122\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">더해서 9,000원</text><text x=\"212\" y=\"20\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">적어 둔 합계</text><rect x=\"212\" y=\"26\" width=\"62\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"243.0\" y=\"42.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">주문</text><rect x=\"274\" y=\"26\" width=\"74\" height=\"24\" rx=\"2\" class=\"a-muted\"/><text x=\"311.0\" y=\"42.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">합계</text><rect x=\"212\" y=\"50\" width=\"62\" height=\"24\" rx=\"2\" class=\"a-warn\"/><text x=\"243.0\" y=\"66.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">101</text><rect x=\"274\" y=\"50\" width=\"74\" height=\"24\" rx=\"2\" class=\"a-warn\"/><text x=\"311.0\" y=\"66.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">9,000</text><rect x=\"212\" y=\"74\" width=\"62\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"243.0\" y=\"90.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">102</text><rect x=\"274\" y=\"74\" width=\"74\" height=\"24\" rx=\"2\" class=\"a-fill\"/><text x=\"311.0\" y=\"90.0\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">40,000</text><text x=\"280\" y=\"122\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">바로 9,000원</text>"
+            }
+          }
+        },
+        {
+          "heading": "맞추어 두는 방법"
+        },
+        {
+          "points": [
+            {
+              "term": "함께 고치기",
+              "is": "주문 상품과 합계를 한 트랜잭션으로 고칩니다."
+            },
+            {
+              "term": "DBMS에 맡기기",
+              "is": "결과를 저장해 두는 구체화된 뷰를 씁니다. 언제 새로 계산할지 정해야 합니다."
+            },
+            {
+              "term": "다시 세어 보기",
+              "is": "가끔 원래의 기록으로 계산해 어긋난 것을 찾습니다."
+            }
+          ]
+        },
+        {
+          "text": "얻는 것은 빠른 읽기이고, 치르는 것은 쓸 때마다 할 일과 어긋날 위험입니다. 먼저 나눠 적고, 느린 것을 확인한 다음에 겹쳐 적습니다."
+        },
+        {
+          "example": {
+            "title": "상품 목록의 후기 개수",
+            "body": [
+              "목록을 열 때마다 후기를 세면 느립니다. 그래서 상품 표에 후기 개수를 적어 두고, 후기를 넣을 때 함께 1을 더합니다. 후기를 지우는 코드가 이 일을 빠뜨리면 개수가 어긋납니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "읽기를 빠르게 하려고 일부러 겹쳐 적습니다.",
+        "원래의 기록이 무엇인지 정하고 맞출 방법을 함께 만듭니다."
+      ]
+    },
+    {
+      "title": "표를 설계하는 차례",
+      "key": "업무에서 쓰는 문장에서 대상과 관계를 찾고, 규칙을 적고, 자주 묻는 것으로 확인합니다.",
+      "blocks": [
+        {
+          "figure": {
+            "kind": "순서도",
+            "answers": "설계는 어떤 차례로 할까?",
+            "note": "느린 곳이 드러나면 마지막 단계에서 다시 살핍니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "대상을 찾고, 관계를 긋고, 키와 규칙을 정하고, 자주 묻는 것으로 확인하는 네 단계",
+              "height": 206,
+              "art": "<rect x=\"6\" y=\"8\" width=\"348\" height=\"40\" rx=\"6\" class=\"a-ok\"/><text x=\"18\" y=\"33\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">대상을 찾습니다</text><text x=\"342\" y=\"33\" font-size=\"11.5\" text-anchor=\"end\" class=\"node-sub\">손님, 상품, 주문</text><rect x=\"6\" y=\"58\" width=\"348\" height=\"40\" rx=\"6\" class=\"a-warn\"/><text x=\"18\" y=\"83\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">관계를 긋습니다</text><text x=\"342\" y=\"83\" font-size=\"11.5\" text-anchor=\"end\" class=\"node-sub\">주문과 상품은 서로 여럿</text><rect x=\"6\" y=\"108\" width=\"348\" height=\"40\" rx=\"6\" class=\"a-normal\"/><text x=\"18\" y=\"133\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">키와 규칙을 정합니다</text><text x=\"342\" y=\"133\" font-size=\"11.5\" text-anchor=\"end\" class=\"node-sub\">개수는 1 이상, 이름은 필수</text><rect x=\"6\" y=\"158\" width=\"348\" height=\"40\" rx=\"6\" class=\"a-fill\"/><text x=\"18\" y=\"183\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">자주 묻는 것으로 확인합니다</text><text x=\"342\" y=\"183\" font-size=\"11.5\" text-anchor=\"end\" class=\"node-sub\">손님의 최근 주문 열 건</text>"
+            }
+          }
+        },
+        {
+          "heading": "타입을 고를 때"
+        },
+        {
+          "points": [
+            {
+              "term": "돈",
+              "is": "소수점 오차가 없는 정수나 `numeric`을 씁니다. `real` 같은 어림수 타입은 피합니다."
+            },
+            {
+              "term": "시각",
+              "is": "어느 시간대인지 알 수 있게 적습니다."
+            },
+            {
+              "term": "전화번호",
+              "is": "계산할 숫자가 아니므로 글자로 적습니다. 숫자로 두면 앞의 0이 사라집니다."
+            }
+          ]
+        },
+        {
+          "text": "설계는 한 번에 끝나지 않습니다. 다만 데이터가 쌓인 뒤에는 표를 바꾸기가 어려우므로, 키와 관계는 처음에 공들여 정합니다."
+        },
+        {
+          "example": {
+            "title": "문장에서 표 찾기",
+            "body": [
+              "손님은 여러 번 주문하고, 한 주문에 여러 상품을 담는다. 이 문장의 손님, 주문, 상품이 표가 되고, 여러라는 말에서 관계가 나옵니다. 여러 상품을 담으므로 주문 상품 표가 하나 더 필요합니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "대상, 관계, 키와 규칙의 차례로 정합니다.",
+        "자주 묻는 것을 떠올려 답할 수 있는지 확인합니다."
+      ]
+    }
+  ],
+  "summary": [
+    "**왜 어긋나나**: 한 표에 여러 사실을 묶으면 같은 내용이 되풀이됩니다. 고치고, 넣고, 지울 때 다른 사실까지 건드립니다.",
+    "**어떻게 나누나**: 무엇이 무엇을 정하는지 보고, 한 표에 한 가지 사실만 둡니다. 이어 줄 키는 남깁니다.",
+    "**실제로 설계하기**: 살 때의 가격은 다른 사실이라 따로 적습니다. 빠르게 읽으려고 겹쳐 적을 때는 맞출 방법을 둡니다. 설계는 자주 묻는 것으로 확인합니다."
+  ],
+  "terms": [
+    {
+      "term": "중복(redundancy)",
+      "is": "같은 사실을 여러 번 적은 것"
+    },
+    {
+      "term": "이상 현상(anomaly)",
+      "is": "중복 때문에 고치고, 넣고, 지울 때 생기는 문제"
+    },
+    {
+      "term": "함수 종속",
+      "is": "하나를 알면 다른 하나가 정해지는 관계(functional dependency)"
+    },
+    {
+      "term": "정규화(normalization)",
+      "is": "중복이 없도록 표를 나누는 일"
+    },
+    {
+      "term": "제1 정규형(1NF)",
+      "is": "한 칸에 값이 하나씩만 있는 상태"
+    },
+    {
+      "term": "제2 정규형(2NF)",
+      "is": "키의 일부만으로 정해지는 열이 없는 상태"
+    },
+    {
+      "term": "제3 정규형(3NF)",
+      "is": "키가 아닌 열이 정하는 열이 없는 상태"
+    },
+    {
+      "term": "역정규화",
+      "is": "빠르게 읽으려고 일부러 겹쳐 적는 일(denormalization)"
+    },
+    {
+      "term": "구체화된 뷰",
+      "is": "쿼리의 결과를 저장해 둔 것(materialized view)"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "주문 장부 하나에 모두 적었습니다. 손님의 하나뿐인 주문을 지웠더니 전화번호도 사라졌습니다. 무엇일까요?",
+      "options": [
+        {
+          "text": "갱신 이상",
+          "why": "여러 행 가운데 일부만 고쳤을 때 생깁니다."
+        },
+        {
+          "text": "삭제 이상",
+          "why": "주문을 지우다가 손님에 대한 사실까지 잃었습니다.",
+          "correct": true
+        },
+        {
+          "text": "삽입 이상",
+          "why": "넣을 자리가 없을 때 생깁니다."
+        }
+      ]
+    },
+    {
+      "question": "주문 상품 표에 살 때의 가격을 적었습니다. 상품 표에도 가격이 있습니다. 중복일까요?",
+      "options": [
+        {
+          "text": "중복이므로 지운다",
+          "why": "상품의 가격이 바뀌면 옛 영수증이 틀려집니다."
+        },
+        {
+          "text": "다른 사실이므로 둔다",
+          "why": "상품의 가격이 올라도 살 때의 가격은 바뀌지 않아야 합니다.",
+          "correct": true
+        },
+        {
+          "text": "상품의 가격이 바뀌면 함께 고친다",
+          "why": "낸 돈과 기록이 달라집니다."
+        }
+      ]
+    },
+    {
+      "question": "주문 표에 합계를 미리 적어 두었습니다. 꼭 함께 정해야 할 것은?",
+      "options": [
+        {
+          "text": "합계를 맞추어 둘 방법",
+          "why": "주문 상품이 바뀔 때 합계도 바뀌어야 합니다.",
+          "correct": true
+        },
+        {
+          "text": "주문 상품 표를 지울 때",
+          "why": "원래의 기록이 있어야 합계를 다시 계산할 수 있습니다."
+        },
+        {
+          "text": "합계를 기본 키로 삼는 방법",
+          "why": "합계는 겹칠 수 있어 키가 될 수 없습니다."
+        }
+      ]
+    }
+  ],
+  "interview": [
+    {
+      "question": "정규화는 왜 하나요?",
+      "answer": [
+        "같은 사실을 한곳에만 두어, 고치고 넣고 지울 때 내용이 어긋나거나 사라지지 않게 하려고 합니다. 대신 나눈 표를 볼 때 조인이 필요합니다."
+      ]
+    },
+    {
+      "question": "제1, 제2, 제3 정규형을 설명해 보세요.",
+      "answer": [
+        "제1 정규형은 한 칸에 값을 하나만 둡니다. 제2 정규형은 키의 일부만으로 정해지는 열을 떼어 냅니다. 제3 정규형은 키가 아닌 열이 정하는 열을 떼어 냅니다."
+      ]
+    },
+    {
+      "question": "역정규화는 언제 하나요?",
+      "answer": [
+        "나눠 적은 표로 읽기가 느리다는 것을 확인했고, 인덱스나 쿼리로 풀기 어려울 때 합니다. 쓸 때 할 일이 늘고 어긋날 수 있으므로, 원래의 기록과 맞추는 방법을 함께 정합니다."
+      ]
+    }
+  ],
+  "next": "표를 어떻게 나눌지 정했습니다. 그런데 이 표는 디스크에 정말 네모난 표의 모습으로 들어 있을까요?",
+  "related": [
+    {
+      "chapter": "data-flow/00-overview",
+      "why": "가격을 고쳤는데 화면마다 값이 다른 까닭을 따라갑니다."
+    },
+    {
+      "chapter": "clickhouse/06-view",
+      "why": "미리 더해 둔 통계가 원본과 어긋난 까닭을 찾습니다."
+    }
+  ],
+  "readings": [
+    {
+      "title": "Database System Concepts 7판 슬라이드 7장",
+      "url": "https://www.db-book.com/slides-dir/PDF-dir/ch7.pdf",
+      "why": "함수 종속과 정규형을 예로 설명하는 공개 슬라이드입니다. 앞쪽 절반만 읽어도 됩니다."
+    },
+    {
+      "title": "PostgreSQL 문서: Materialized Views",
+      "url": "https://www.postgresql.org/docs/current/rules-materializedviews.html",
+      "why": "결과를 저장해 두고 새로 계산하는 방법을 예로 보여 줍니다."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Database System Concepts 7판 슬라이드 7장: Normalization",
+      "url": "https://www.db-book.com/slides-dir/PDF-dir/ch7.pdf",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "PostgreSQL 문서: Materialized Views",
+      "url": "https://www.postgresql.org/docs/current/rules-materializedviews.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "PostgreSQL 문서: Numeric Types",
+      "url": "https://www.postgresql.org/docs/current/datatype-numeric.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "PostgreSQL 문서: Constraints",
+      "url": "https://www.postgresql.org/docs/current/ddl-constraints.html",
+      "version": "2026-12 확인"
+    }
+  ]
+}
