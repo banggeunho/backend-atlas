@@ -241,6 +241,8 @@
   "sections": [
     {
       "title": "서버는 안쪽에 서 있습니다",
+      "group": "서버가 서 있는 곳",
+      "key": "SSRF는 손님이 적은 주소로 우리 서버가 대신 요청을 보내게 하는 일입니다.",
       "blocks": [
         {
           "text": "주소를 받아 서버가 대신 가져오는 기능은 많습니다. 사진 가져오기, 링크 미리보기, 웹훅 보내기, 주소로 PDF 만들기가 그렇습니다. 손님이 못 닿는 곳에 **우리 서버는 닿을 수** 있습니다. 회사 안의 관리 화면, 다른 서비스, 서버 자신이 그렇습니다."
@@ -300,6 +302,9 @@
           }
         },
         {
+          "heading": "답을 보여 주지 않아도"
+        },
+        {
           "text": "답을 화면에 보여 주지 않아도 문제입니다. 연결이 되는지, 얼마나 걸리는지만으로도 안쪽에 무엇이 있는지 알 수 있습니다. `GET` 하나로 무언가를 바꾸는 안쪽 API가 있다면 답을 볼 필요도 없습니다."
         },
         {
@@ -308,10 +313,15 @@
             "right": "바깥에 있는 사람이 안쪽 서버에게 요청을 시킬 수 있으면 안팎의 구분이 사라집니다. 안쪽 API도 누가 부르는지 확인합니다."
           }
         }
+      ],
+      "wrap": [
+        "방화벽은 안에서 시작한 요청을 막지 않습니다."
       ]
     },
     {
       "title": "주소를 언제 확인하나요",
+      "group": "연결할 주소 확인",
+      "key": "글자나 미리 찾은 답이 아니라, 실제로 연결할 IP 주소를 확인합니다.",
       "blocks": [
         {
           "experiment": {
@@ -321,7 +331,13 @@
           }
         },
         {
+          "heading": "같은 주소를 다르게 적기"
+        },
+        {
           "text": "`2852039166`은 `169.254.169.254`를 숫자 하나로 적은 것입니다. 브라우저도 Node.js도 같은 곳으로 읽습니다. 막을 글자의 목록을 늘려 가는 방법은 끝이 없습니다. 어떻게 적었든 마지막에는 **IP 주소 하나로** 연결하니, 그 주소를 봅니다."
+        },
+        {
+          "heading": "두 번 찾는 사이에 바뀌기"
         },
         {
           "text": "네 번째 줄은 이름의 주인이 일부러 답을 바꾸는 경우입니다. 처음에는 바깥 주소를, 바로 뒤에는 안쪽 주소를 답합니다. 확인한 것과 연결한 것이 **서로 다른 답**이었습니다. 그래서 한 번 찾고, 확인하고, 다시 찾지 않고 그 주소로 연결합니다."
@@ -375,15 +391,19 @@
             }
           }
         }
+      ],
+      "wrap": [
+        "한 번 찾고, 확인하고, 바로 그 주소로 연결합니다."
       ]
     },
     {
       "title": "연결할 때 확인하는 코드",
+      "key": "이름을 찾는 함수 안에서 확인하면, 확인한 주소와 연결한 주소가 같아집니다.",
       "blocks": [
         {
           "code": {
             "title": "안쪽 주소의 목록",
-            "source": "const inside = new BlockList();\nfor (const [start, size] of [\n  ['0.0.0.0', 8], ['10.0.0.0', 8],\n  ['100.64.0.0', 10], ['127.0.0.0', 8],\n  ['169.254.0.0', 16], ['172.16.0.0', 12],\n  ['192.168.0.0', 16], ['192.0.0.0', 24],\n  ['198.18.0.0', 15], ['224.0.0.0', 3],\n]) inside.addSubnet(start, size, 'ipv4');\n// 모르는 모양이면 안쪽으로 본다\nconst isInside = (ip) => isIP(ip) !== 4\n  || inside.check(ip, 'ipv4');"
+            "source": "const inside = new BlockList();\nfor (const [start, size] of [\n  ['0.0.0.0', 8], ['10.0.0.0', 8],\n  ['100.64.0.0', 10], ['127.0.0.0', 8],\n  ['169.254.0.0', 16], ['224.0.0.0', 3],\n  ['192.168.0.0', 16], ['192.0.0.0', 24],\n  ['172.16.0.0', 12], ['198.18.0.0', 15],\n]) inside.addSubnet(start, size, 'ipv4');\n// 모르는 모양이면 안쪽으로 본다\nconst isInside = (ip) => isIP(ip) !== 4\n  || inside.check(ip, 'ipv4');"
           }
         },
         {
@@ -445,13 +465,19 @@
           "text": "여기서는 IPv4만 받고 나머지는 모두 안쪽으로 봅니다. IPv6까지 받으려면 그쪽의 안쪽 대역과 **IPv4를 품은 주소**도 함께 넣어야 합니다. 우리 회사가 안에서 쓰는 다른 주소가 있으면 그것도 넣습니다."
         },
         {
+          "heading": "이름을 찾을 때 확인하기"
+        },
+        {
           "code": {
             "title": "확인한 주소로만 연결하기",
-            "source": "// find: 이름 → 주소. 확인한 것만 연결에 넘긴다\nconst checked = (find) =>\n  async (name, options, done) => {\n    try {\n      const ip = await find(name);\n      if (isInside(ip))\n        throw new Error('안쪽 주소');\n      const list = [\n        { address: ip, family: 4 }];\n      if (options.all) done(null, list);\n      else done(null, ip, 4);\n    } catch (error) { done(error); }\n  };\n\n// request는 https의 것, 받은 쪽이 end()를 부른다\nconst open = (text, find) => {\n  const url = new URL(text);\n  const { protocol, port } = url;\n  if (protocol !== 'https:' || port)\n    throw new Error('https만 받음');\n  // 번호로 적으면 이름 찾기를 건너뛴다\n  if (isIP(url.hostname)\n    || url.hostname.startsWith('['))\n    throw new Error('이름으로만 받음');\n  return request(url, {\n    lookup: checked(find), agent: false,\n    signal: AbortSignal.timeout(5000) });\n};"
+            "source": "// find: 이름 → 주소\n// 확인한 것만 연결에 넘긴다\nconst checked = (find) =>\n  async (name, options, done) => {\n    try {\n      const ip = await find(name);\n      if (isInside(ip))\n        throw new Error('안쪽 주소');\n      const list = [\n        { address: ip, family: 4 }];\n      if (options.all) done(null, list);\n      else done(null, ip, 4);\n    } catch (error) { done(error); }\n  };\n\n// request는 https의 것\n// end()는 받은 쪽이 부른다\nconst open = (text, find) => {\n  const url = new URL(text);\n  const { protocol, port } = url;\n  if (protocol !== 'https:' || port)\n    throw new Error('https만 받음');\n  // 번호로 적으면 이름 찾기를 건너뛴다\n  if (isIP(url.hostname)\n    || url.hostname.startsWith('['))\n    throw new Error('이름으로만 받음');\n  return request(url, {\n    lookup: checked(find), agent: false,\n    signal: AbortSignal.timeout(5000) });\n};"
           }
         },
         {
           "text": "`lookup`은 Node.js가 이름을 찾을 때 부르는 함수입니다. 여기서 확인한 주소를 돌려주면 바로 그 주소로 연결합니다. 이름은 그대로 남아 있어 HTTPS 인증서도 원래 이름으로 확인합니다. 받은 주소를 IP로 바꿔 요청하면 **인증서 확인이 깨집니다**."
+        },
+        {
+          "heading": "건너뛰는 길 막기"
         },
         {
           "text": "주소에 이름 대신 번호를 적으면 Node.js는 찾을 것이 없어 이 함수를 **부르지 않습니다**. 그래서 번호로 적은 주소는 앞에서 거절합니다. 연결을 다시 쓰는 `agent`도 끕니다. 예전에 맺은 연결을 쓰면 확인을 건너뛰기 때문입니다."
@@ -511,10 +537,15 @@
             }
           }
         }
+      ],
+      "wrap": [
+        "넘겨진 주소도 처음부터 다시 확인합니다."
       ]
     },
     {
       "title": "가져오는 일을 떼어 놓습니다",
+      "group": "찾아서 고치기",
+      "key": "주소를 받아 가져오는 일은 안쪽 망과 권한이 없는 곳에 떼어 둡니다.",
       "blocks": [
         {
           "text": "코드가 틀릴 날에 대비해, 주소를 받아 가져오는 일만 하는 **작은 서비스**를 따로 둡니다. 이 서비스는 안쪽 망에 길이 없는 곳에 두고, 클라우드 권한도 주지 않습니다. 확인이 뚫려도 닿을 안쪽 API가 없고 가져갈 권한도 없습니다."
@@ -612,7 +643,13 @@
           }
         },
         {
+          "heading": "망에서 막는 것"
+        },
+        {
           "text": "망에서도 막고 코드에서도 막습니다. 다만 AWS의 보안 그룹은 **안내 주소를 막지 못하고** 흐름 로그에도 남지 않습니다. 그쪽은 IMDSv2와 작은 권한으로 지킵니다. 다른 안쪽 주소가 망에서 막힌 기록이 나오면 코드의 확인을 지나온 것이니 바로 봅니다."
+        },
+        {
+          "heading": "확인하는 순서"
         },
         {
           "steps": [
@@ -639,11 +676,17 @@
           ]
         },
         {
+          "heading": "팀이 바꾼 것"
+        },
+        {
           "text": "팀은 사진 가져오기를 다섯 곳으로 줄이고, 웹훅 보내기는 따로 둔 서비스로 옮겼습니다. 기록을 뒤져 보니 안내 주소로 간 요청은 두 번이었고, EC2가 두 번째 방식만 받게 되어 있어 권한은 나가지 않았습니다. **운이 좋았던 것**이 아니라 미리 잠가 둔 덕분이었습니다."
         },
         {
           "text": "그런데 다섯 곳에서 가져온 사진 가운데 하나를 열던 서버가 갑자기 죽었습니다. 파일은 300KB였습니다. 펼치면 **10GB**가 되는 사진이었습니다. 다음 장에서 봅니다."
         }
+      ],
+      "wrap": [
+        "확인이 뚫려도 닿을 곳과 가져갈 권한이 없게 합니다."
       ]
     }
   ],
