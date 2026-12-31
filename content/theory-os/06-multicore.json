@@ -1,0 +1,737 @@
+{
+  "number": 6,
+  "title": "코어가 여럿이면 왜 정말 동시에 실행될까",
+  "recap": "5장에서 스케줄러가 준비 큐의 스레드를 골라 코어에 맡긴다는 것을 보았습니다. 이번에는 그 코어가 여럿입니다.",
+  "opening": [
+    "요즘은 휴대폰에도 코어가 여러 개 있습니다. 코어가 여덟 개면 스레드 여덟 개가 같은 순간에 실행됩니다. 그러면 프로그램도 여덟 배 빨라질까요?",
+    "코어들은 무엇을 따로 갖고 무엇을 함께 쓸까요? 그리고 왜 늘린 만큼 빨라지지 않을까요?"
+  ],
+  "sections": [
+    {
+      "title": "CPU 하나에 코어 여러 개",
+      "key": "코어는 명령을 실행하는 장치입니다. 여럿이면 같은 순간에 여러 스레드를 실행할 수 있습니다.",
+      "blocks": [
+        {
+          "figure": {
+            "kind": "내부 구조도",
+            "answers": "CPU 안에는 무엇이 있을까?",
+            "note": "코어마다 레지스터와 캐시가 따로 있고, 메모리는 모두 함께 씁니다. 자주 볼 수 있는 구조를 단순하게 그렸습니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "CPU 하나에 코어 네 개가 있고 저마다 레지스터와 캐시를 가지며, 큰 캐시와 메모리는 함께 쓰는 구조",
+              "height": 246,
+              "art": "<rect x=\"4\" y=\"8\" width=\"352\" height=\"184\" rx=\"10\" class=\"a-fill\"/><text x=\"180\" y=\"28\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">CPU</text><rect x=\"14\" y=\"40\" width=\"74\" height=\"92\" rx=\"6\" class=\"a-ok\"/><text x=\"51\" y=\"58\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">코어 1</text><rect x=\"22\" y=\"66\" width=\"58\" height=\"26\" rx=\"4\" class=\"a-fill\"/><text x=\"51\" y=\"83\" font-size=\"10.5\" text-anchor=\"middle\" class=\"node-sub\">레지스터</text><rect x=\"22\" y=\"98\" width=\"58\" height=\"26\" rx=\"4\" class=\"a-warn\"/><text x=\"51\" y=\"115\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">캐시</text><rect x=\"100\" y=\"40\" width=\"74\" height=\"92\" rx=\"6\" class=\"a-ok\"/><text x=\"137\" y=\"58\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">코어 2</text><rect x=\"108\" y=\"66\" width=\"58\" height=\"26\" rx=\"4\" class=\"a-fill\"/><text x=\"137\" y=\"83\" font-size=\"10.5\" text-anchor=\"middle\" class=\"node-sub\">레지스터</text><rect x=\"108\" y=\"98\" width=\"58\" height=\"26\" rx=\"4\" class=\"a-warn\"/><text x=\"137\" y=\"115\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">캐시</text><rect x=\"186\" y=\"40\" width=\"74\" height=\"92\" rx=\"6\" class=\"a-ok\"/><text x=\"223\" y=\"58\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">코어 3</text><rect x=\"194\" y=\"66\" width=\"58\" height=\"26\" rx=\"4\" class=\"a-fill\"/><text x=\"223\" y=\"83\" font-size=\"10.5\" text-anchor=\"middle\" class=\"node-sub\">레지스터</text><rect x=\"194\" y=\"98\" width=\"58\" height=\"26\" rx=\"4\" class=\"a-warn\"/><text x=\"223\" y=\"115\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">캐시</text><rect x=\"272\" y=\"40\" width=\"74\" height=\"92\" rx=\"6\" class=\"a-ok\"/><text x=\"309\" y=\"58\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">코어 4</text><rect x=\"280\" y=\"66\" width=\"58\" height=\"26\" rx=\"4\" class=\"a-fill\"/><text x=\"309\" y=\"83\" font-size=\"10.5\" text-anchor=\"middle\" class=\"node-sub\">레지스터</text><rect x=\"280\" y=\"98\" width=\"58\" height=\"26\" rx=\"4\" class=\"a-warn\"/><text x=\"309\" y=\"115\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">캐시</text><rect x=\"14\" y=\"144\" width=\"332\" height=\"36\" rx=\"6\" class=\"a-warn\"/><text x=\"180\" y=\"167\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">함께 쓰는 큰 캐시</text><path d=\"M180 194 L180.0 200.0\" class=\"edge s-normal\"/><path d=\"M180 206 L183.9 197.9 L176.1 197.9 z\" class=\"f-normal\"/><rect x=\"14\" y=\"208\" width=\"332\" height=\"34\" rx=\"6\" class=\"a-normal\"/><text x=\"180\" y=\"230\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">메모리</text>"
+            }
+          }
+        },
+        {
+          "heading": "헷갈리기 쉬운 이름"
+        },
+        {
+          "points": [
+            {
+              "term": "CPU",
+              "is": "컴퓨터에 꽂는 칩 하나를 가리킬 때가 많습니다."
+            },
+            {
+              "term": "코어",
+              "is": "칩 안에서 명령을 실행하는 장치입니다."
+            },
+            {
+              "term": "논리 코어",
+              "is": "운영체제에 보이는 코어입니다. 실제 코어 하나가 둘로 보이기도 합니다."
+            }
+          ]
+        },
+        {
+          "text": "코어 하나에서 스레드 둘을 함께 실행하는 기술을 **동시 멀티스레딩**이라고 합니다. 인텔은 하이퍼스레딩이라고 부릅니다. 둘이 한 코어의 장치를 나눠 쓰므로 속도가 두 배가 되지는 않습니다."
+        },
+        {
+          "example": {
+            "title": "클라우드의 vCPU 2개",
+            "body": [
+              "서버를 고를 때 보는 vCPU는 논리 코어 하나를 뜻할 때가 많습니다. 그래서 vCPU 2개가 실제로는 코어 하나일 수 있습니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "코어 수만큼 같은 순간에 실행됩니다.",
+        "논리 코어가 둘이라고 코어 둘만큼 빠르지는 않습니다."
+      ],
+      "group": "코어가 여럿이면"
+    },
+    {
+      "title": "코어를 늘린 만큼 빨라질까",
+      "key": "나눌 수 없는 일이 남아 있어, 코어를 아무리 늘려도 어느 선보다 빨라지지 않습니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "문이 하나뿐인 이사",
+            "image": "movers.webp",
+            "alt": "짐을 든 네 사람이 좁은 문 하나 앞에 줄을 선 모습",
+            "pairs": [
+              {
+                "seen": "짐을 든 사람들",
+                "means": "코어 여러 개"
+              },
+              {
+                "seen": "좁은 문",
+                "means": "나눌 수 없는 일"
+              }
+            ],
+            "note": "사람을 늘려도 문은 한 명씩 지나므로 어느 선부터는 빨라지지 않습니다."
+          }
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "10초 걸리는 일에 코어를 늘리면?",
+            "note": "나눌 수 없는 일이 2초, 나눌 수 있는 일이 8초라고 정하고 계산했습니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "나눌 수 없는 2초는 그대로이고 나눌 수 있는 8초만 줄어, 코어 1, 2, 4, 8개일 때 10, 6, 4, 3초가 걸리는 막대",
+              "height": 202,
+              "art": "<text x=\"6\" y=\"32\" font-size=\"11\" text-anchor=\"start\" class=\"node-sub\">코어 1개</text><rect x=\"64.0\" y=\"12\" width=\"57\" height=\"30\" rx=\"3\" class=\"a-warn\"/><rect x=\"122.0\" y=\"12\" width=\"228.0\" height=\"30\" rx=\"3\" class=\"a-ok\"/><text x=\"343.0\" y=\"32\" font-size=\"12\" text-anchor=\"end\" class=\"node-label\">10초</text><text x=\"6\" y=\"74\" font-size=\"11\" text-anchor=\"start\" class=\"node-sub\">코어 2개</text><rect x=\"64.0\" y=\"54\" width=\"57\" height=\"30\" rx=\"3\" class=\"a-warn\"/><rect x=\"122.0\" y=\"54\" width=\"114.0\" height=\"30\" rx=\"3\" class=\"a-ok\"/><text x=\"243.0\" y=\"74\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">6초</text><text x=\"6\" y=\"116\" font-size=\"11\" text-anchor=\"start\" class=\"node-sub\">코어 4개</text><rect x=\"64.0\" y=\"96\" width=\"57\" height=\"30\" rx=\"3\" class=\"a-warn\"/><rect x=\"122.0\" y=\"96\" width=\"57.0\" height=\"30\" rx=\"3\" class=\"a-ok\"/><text x=\"186.0\" y=\"116\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">4초</text><text x=\"6\" y=\"158\" font-size=\"11\" text-anchor=\"start\" class=\"node-sub\">코어 8개</text><rect x=\"64.0\" y=\"138\" width=\"57\" height=\"30\" rx=\"3\" class=\"a-warn\"/><rect x=\"122.0\" y=\"138\" width=\"28.5\" height=\"30\" rx=\"3\" class=\"a-ok\"/><text x=\"157.5\" y=\"158\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">3초</text><rect x=\"64\" y=\"184\" width=\"12\" height=\"12\" rx=\"2\" class=\"a-warn\"/><text x=\"82\" y=\"194\" font-size=\"11\" text-anchor=\"start\" class=\"node-sub\">나눌 수 없는 일</text><rect x=\"200\" y=\"184\" width=\"12\" height=\"12\" rx=\"2\" class=\"a-ok\"/><text x=\"218\" y=\"194\" font-size=\"11\" text-anchor=\"start\" class=\"node-sub\">나눌 수 있는 일</text>"
+            }
+          }
+        },
+        {
+          "heading": "암달의 법칙"
+        },
+        {
+          "text": "코어를 여덟 배로 늘려도 약 3.3배 빨라질 뿐입니다. 코어가 끝없이 많아도 나눌 수 없는 2초는 남으므로 다섯 배를 넘지 못합니다. 이 한계를 **암달의 법칙**이라고 합니다."
+        },
+        {
+          "heading": "나눌 수 없는 일의 예"
+        },
+        {
+          "points": [
+            {
+              "term": "차례가 있는 일",
+              "is": "앞의 결과가 있어야 뒤를 할 수 있습니다."
+            },
+            {
+              "term": "한 명만 하는 일",
+              "is": "락을 쥔 스레드만 들어가는 부분입니다."
+            },
+            {
+              "term": "결과를 모으는 일",
+              "is": "나눠 한 결과를 마지막에 하나로 합칩니다."
+            }
+          ]
+        },
+        {
+          "example": {
+            "title": "이미지 1,000장 줄이기",
+            "body": [
+              "사진마다 따로 할 수 있어 코어를 잘 나눠 씁니다. 하지만 목록을 읽고 마지막에 압축 파일 하나로 묶는 시간은 그대로 남습니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "나눌 수 있는 일만 코어를 늘려 줄일 수 있습니다.",
+        "나눌 수 없는 몫이 빨라지는 한계를 정합니다."
+      ]
+    },
+    {
+      "title": "코어마다 가진 캐시",
+      "key": "코어는 자주 쓰는 값을 메모리에서 복사해, 가까운 자기 캐시에 둡니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "내 책상과 함께 쓰는 책장",
+            "image": "desks.webp",
+            "alt": "저마다 책상에 책을 펴 둔 두 사람과 그 사이의 큰 책장",
+            "pairs": [
+              {
+                "seen": "두 사람",
+                "means": "코어 둘"
+              },
+              {
+                "seen": "저마다의 책상",
+                "means": "코어의 캐시"
+              },
+              {
+                "seen": "가운데 책장",
+                "means": "메모리"
+              }
+            ],
+            "note": "자주 보는 책을 책상에 두면 책장까지 가지 않아도 됩니다."
+          }
+        },
+        {
+          "heading": "캐시가 잘 듣는 까닭"
+        },
+        {
+          "points": [
+            {
+              "term": "방금 쓴 값",
+              "is": "곧 다시 쓸 때가 많습니다. 반복문의 변수가 그렇습니다."
+            },
+            {
+              "term": "옆에 있는 값",
+              "is": "이어서 쓸 때가 많습니다. 배열을 차례로 읽을 때가 그렇습니다."
+            }
+          ]
+        },
+        {
+          "text": "그래서 CPU는 값 하나가 아니라 **옆의 값까지 한 묶음**으로 가져옵니다. 이 묶음을 캐시 라인이라고 하며, 흔히 64바이트입니다."
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "필요한 값이 캐시에 있을까?",
+            "note": "빠른 프로그램은 대체로 캐시 히트가 많습니다.",
+            "diagram": {
+              "type": "table",
+              "label": "캐시 히트와 미스의 비교",
+              "columns": [
+                "캐시 히트",
+                "캐시 미스"
+              ],
+              "rows": [
+                {
+                  "label": "값이 있는 곳",
+                  "cells": [
+                    "캐시",
+                    "더 먼 캐시나 메모리"
+                  ]
+                },
+                {
+                  "label": "걸리는 시간",
+                  "cells": [
+                    {
+                      "text": "짧음",
+                      "tone": "ok"
+                    },
+                    {
+                      "text": "긺",
+                      "tone": "warn"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "example": {
+            "title": "같은 배열을 다른 순서로 더하기",
+            "body": [
+              "큰 이차원 배열을 저장된 순서대로 읽으면 옆의 값이 이미 캐시에 있습니다. 띄엄띄엄 읽으면 덧셈 횟수가 같아도 더 느릴 수 있습니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "캐시는 가까이 둔 복사본입니다.",
+        "스레드가 다른 코어로 옮기면 캐시를 다시 채워야 합니다."
+      ],
+      "group": "값은 어디에 있나"
+    },
+    {
+      "title": "복사본이 여럿이면 누가 맞을까",
+      "key": "한 코어가 값을 고치면 다른 코어의 옛 복사본을 못 쓰게 합니다. 이것을 캐시 일관성이라고 합니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "나눠 가진 그림을 고칠 때",
+            "image": "copies.webp",
+            "alt": "한 사람이 자기 종이를 고치며 알리고, 다른 사람은 같은 내용의 옛 종이를 버리는 모습",
+            "pairs": [
+              {
+                "seen": "저마다 든 종이",
+                "means": "캐시의 복사본"
+              },
+              {
+                "seen": "고쳤다고 알리기",
+                "means": "캐시 일관성"
+              },
+              {
+                "seen": "버린 종이",
+                "means": "쓸 수 없게 된 옛 값"
+              }
+            ],
+            "note": "옛 종이를 버렸으니, 다시 볼 때는 고친 것을 새로 받습니다."
+          }
+        },
+        {
+          "animation": {
+            "type": "sequence",
+            "label": "코어 1이 count를 고칠 때 코어 2의 복사본을 버리게 하고, 코어 2가 새 값을 받는 순서",
+            "actors": [
+              {
+                "id": "a",
+                "label": "코어 1"
+              },
+              {
+                "id": "b",
+                "label": "코어 2"
+              }
+            ],
+            "states": [
+              {
+                "id": "s",
+                "label": "순서",
+                "captions": [
+                  "두 코어가 `count`를 읽었습니다. 저마다의 캐시에 5가 있습니다.",
+                  "코어 1이 값을 고치려고 합니다. 먼저 다른 코어에 복사본을 버리라고 알립니다.",
+                  "코어 2의 5는 이제 쓸 수 없습니다. 코어 1이 자기 캐시에 6을 적습니다.",
+                  "코어 2가 `count`를 다시 읽으려고 합니다. 복사본이 없으니 새로 달라고 합니다.",
+                  "코어 2가 6을 받습니다. 두 코어가 다시 같은 값을 봅니다."
+                ],
+                "events": [
+                  {
+                    "type": "mark",
+                    "actor": "a",
+                    "at": 0.3,
+                    "label": "5",
+                    "step": 1,
+                    "tone": "normal"
+                  },
+                  {
+                    "type": "mark",
+                    "actor": "b",
+                    "at": 0.3,
+                    "label": "5",
+                    "step": 1,
+                    "tone": "normal"
+                  },
+                  {
+                    "type": "message",
+                    "from": "a",
+                    "to": "b",
+                    "at": 1.1,
+                    "arrive": 1.5,
+                    "label": "복사본을 버려 주세요",
+                    "step": 2,
+                    "tone": "warn"
+                  },
+                  {
+                    "type": "mark",
+                    "actor": "b",
+                    "at": 2.2,
+                    "label": "5를 버림",
+                    "step": 3,
+                    "tone": "bad"
+                  },
+                  {
+                    "type": "mark",
+                    "actor": "a",
+                    "at": 2.2,
+                    "label": "6",
+                    "step": 3,
+                    "tone": "ok"
+                  },
+                  {
+                    "type": "message",
+                    "from": "b",
+                    "to": "a",
+                    "at": 3.1,
+                    "arrive": 3.5,
+                    "label": "새 값을 주세요",
+                    "step": 4,
+                    "tone": "normal"
+                  },
+                  {
+                    "type": "message",
+                    "from": "a",
+                    "to": "b",
+                    "at": 4.1,
+                    "arrive": 4.5,
+                    "label": "6",
+                    "step": 5,
+                    "tone": "ok"
+                  },
+                  {
+                    "type": "mark",
+                    "actor": "b",
+                    "at": 5.1,
+                    "label": "6",
+                    "step": 5,
+                    "tone": "ok"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "heading": "누가 맞춰 줄까"
+        },
+        {
+          "text": "이 일은 프로그램이 아니라 **CPU가 알아서** 합니다. 다만 공짜는 아닙니다. 여러 코어가 같은 값을 자꾸 고치면 복사본을 버리고 다시 받느라 느려집니다."
+        },
+        {
+          "card": {
+            "term": "다른 값을 고쳐도 느려질 수 있습니다",
+            "summary": "같은 묶음에 있으면 함께 버려집니다",
+            "body": [
+              "복사본은 값 하나가 아니라 캐시 라인째 버립니다. 그래서 두 스레드가 서로 다른 값을 고쳐도, 두 값이 한 묶음에 있으면 서로를 느리게 합니다. 이것을 **거짓 공유**라고 합니다."
+            ]
+          }
+        },
+        {
+          "heading": "그래도 틀릴 수 있습니다"
+        },
+        {
+          "text": "캐시가 맞아도 4장의 `count += 1` 문제는 남습니다. 두 코어가 5를 읽어 저마다 레지스터에서 6을 만들었다면, 둘 다 6을 적습니다."
+        },
+        {
+          "example": {
+            "title": "스레드마다 따로 세기",
+            "body": [
+              "스레드 여덟 개가 카운터 하나를 함께 올리면 서로 복사본을 버리게 합니다. 저마다 자기 지역 변수에 따로 세고 마지막에 한 번만 더하면 부딪힐 일이 줄어듭니다. 카운터를 배열에 나란히 두면 한 묶음에 들어가 다시 느려질 수 있습니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "CPU가 코어들의 복사본을 맞춰 줍니다.",
+        "같은 값을 여럿이 자주 고치면 느려집니다."
+      ]
+    },
+    {
+      "title": "어느 코어에서 실행할까",
+      "key": "코어마다 준비 큐를 두고, 한쪽이 몰리면 스레드를 다른 코어로 옮깁니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "빈 계산대로 옮겨 서기",
+            "image": "counters.webp",
+            "alt": "줄이 긴 계산대의 손님을 직원이 빈 계산대로 안내하는 모습",
+            "pairs": [
+              {
+                "seen": "계산대 두 개",
+                "means": "코어 둘"
+              },
+              {
+                "seen": "늘어선 줄",
+                "means": "코어마다 있는 준비 큐"
+              },
+              {
+                "seen": "안내하는 직원",
+                "means": "부하 분산"
+              }
+            ],
+            "note": "한쪽 줄만 길면 다른 계산대가 놀게 됩니다."
+          }
+        },
+        {
+          "figure": {
+            "kind": "구성도",
+            "answers": "한쪽 줄만 길면?",
+            "note": "코어마다 줄이 따로 있어, 줄 하나를 두고 코어끼리 다투는 일이 줄어듭니다. 한쪽이 몰리면 옮겨서 맞춥니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "코어 1의 준비 큐에 네 개, 코어 2에 하나가 있다가 하나를 옮겨 세 개와 두 개가 된 모습",
+              "height": 210,
+              "art": "<text x=\"6\" y=\"16\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">옮기기 전</text><rect x=\"6\" y=\"24\" width=\"56\" height=\"34\" rx=\"6\" class=\"a-ok\"/><text x=\"34\" y=\"46\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">코어 1</text><rect x=\"74\" y=\"24\" width=\"280\" height=\"34\" rx=\"6\" class=\"a-fill\"/><rect x=\"82\" y=\"29\" width=\"44\" height=\"24\" rx=\"4\" class=\"a-warn\"/><text x=\"104\" y=\"46\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">A</text><rect x=\"134\" y=\"29\" width=\"44\" height=\"24\" rx=\"4\" class=\"a-warn\"/><text x=\"156\" y=\"46\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">B</text><rect x=\"186\" y=\"29\" width=\"44\" height=\"24\" rx=\"4\" class=\"a-warn\"/><text x=\"208\" y=\"46\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">C</text><rect x=\"238\" y=\"29\" width=\"44\" height=\"24\" rx=\"4\" class=\"a-warn\"/><text x=\"260\" y=\"46\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">D</text><rect x=\"6\" y=\"64\" width=\"56\" height=\"34\" rx=\"6\" class=\"a-ok\"/><text x=\"34\" y=\"86\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">코어 2</text><rect x=\"74\" y=\"64\" width=\"280\" height=\"34\" rx=\"6\" class=\"a-fill\"/><rect x=\"82\" y=\"69\" width=\"44\" height=\"24\" rx=\"4\" class=\"a-normal\"/><text x=\"104\" y=\"86\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">E</text><text x=\"6\" y=\"122\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">D를 옮긴 뒤</text><rect x=\"6\" y=\"130\" width=\"56\" height=\"34\" rx=\"6\" class=\"a-ok\"/><text x=\"34\" y=\"152\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">코어 1</text><rect x=\"74\" y=\"130\" width=\"280\" height=\"34\" rx=\"6\" class=\"a-fill\"/><rect x=\"82\" y=\"135\" width=\"44\" height=\"24\" rx=\"4\" class=\"a-warn\"/><text x=\"104\" y=\"152\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">A</text><rect x=\"134\" y=\"135\" width=\"44\" height=\"24\" rx=\"4\" class=\"a-warn\"/><text x=\"156\" y=\"152\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">B</text><rect x=\"186\" y=\"135\" width=\"44\" height=\"24\" rx=\"4\" class=\"a-warn\"/><text x=\"208\" y=\"152\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">C</text><rect x=\"6\" y=\"170\" width=\"56\" height=\"34\" rx=\"6\" class=\"a-ok\"/><text x=\"34\" y=\"192\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">코어 2</text><rect x=\"74\" y=\"170\" width=\"280\" height=\"34\" rx=\"6\" class=\"a-fill\"/><rect x=\"82\" y=\"175\" width=\"44\" height=\"24\" rx=\"4\" class=\"a-normal\"/><text x=\"104\" y=\"192\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">E</text><rect x=\"134\" y=\"175\" width=\"44\" height=\"24\" rx=\"4\" class=\"a-warn\"/><text x=\"156\" y=\"192\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">D</text>"
+            }
+          }
+        },
+        {
+          "heading": "두 가지 바람이 부딪칩니다"
+        },
+        {
+          "points": [
+            {
+              "term": "부하 분산",
+              "is": "바쁜 코어의 스레드를 한가한 코어로 옮깁니다."
+            },
+            {
+              "term": "캐시 친화성",
+              "is": "쓰던 코어에 그대로 두면 캐시에 남은 값을 다시 쓸 수 있습니다."
+            }
+          ]
+        },
+        {
+          "text": "자주 옮기면 노는 코어가 줄지만 캐시를 다시 채워야 합니다. 그래서 커널은 되도록 쓰던 코어에 두다가, 차이가 커지면 옮깁니다."
+        },
+        {
+          "example": {
+            "title": "특정 코어에 묶어 두기",
+            "body": [
+              "리눅스의 `taskset` 명령으로 프로세스가 쓸 코어를 정할 수 있습니다. 반응 시간이 아주 중요한 프로그램에 쓰지만, 대부분은 커널에 맡기는 편이 낫습니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "부하 분산은 노는 코어를 줄입니다.",
+        "옮길 때마다 캐시를 다시 채우는 값을 치릅니다."
+      ],
+      "group": "서버에서는 어떻게 쓰나"
+    },
+    {
+      "title": "코어를 늘려도 그대로라면",
+      "key": "코어는 준비된 스레드가 줄을 서 있을 때만 도움이 됩니다.",
+      "blocks": [
+        {
+          "heading": "무엇이 막고 있을까"
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "코어를 늘리면 나아질까?",
+            "note": "먼저 무엇을 기다리는지 확인합니다.",
+            "diagram": {
+              "type": "table",
+              "label": "서버가 느린 까닭과 코어를 늘렸을 때의 효과",
+              "columns": [
+                "코어를 늘리면",
+                "먼저 할 일"
+              ],
+              "rows": [
+                {
+                  "label": "CPU 차례를 기다림",
+                  "cells": [
+                    {
+                      "text": "나아짐",
+                      "tone": "ok"
+                    },
+                    "코어 늘리기"
+                  ]
+                },
+                {
+                  "label": "데이터베이스를 기다림",
+                  "cells": [
+                    {
+                      "text": "그대로",
+                      "tone": "bad"
+                    },
+                    "느린 쿼리 찾기"
+                  ]
+                },
+                {
+                  "label": "실행하는 스레드가 하나",
+                  "cells": [
+                    {
+                      "text": "그대로",
+                      "tone": "bad"
+                    },
+                    "프로세스 늘리기"
+                  ]
+                },
+                {
+                  "label": "락을 기다림",
+                  "cells": [
+                    {
+                      "text": "그대로거나 더 느림",
+                      "tone": "bad"
+                    },
+                    "락 안의 일 줄이기"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "example": {
+            "title": "코어 네 개인 서버의 Node.js",
+            "body": [
+              "자바스크립트는 보통 스레드 하나에서 실행되어 계산에는 코어를 하나만 씁니다. 그래서 프로세스를 여럿 띄우거나 워커 스레드를 써서 나머지 코어도 일하게 합니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "코어를 늘리기 전에 무엇을 기다리는지 봅니다.",
+        "스레드 하나는 한 순간에 코어 하나만 씁니다."
+      ]
+    }
+  ],
+  "summary": [
+    "**무엇이 좋아지나**: 코어 수만큼 같은 순간에 실행됩니다. 다만 나눌 수 없는 일이 남아 늘린 만큼 빨라지지는 않습니다.",
+    "**값은 어디에 있나**: 코어마다 캐시에 복사본을 둡니다. 한쪽이 고치면 CPU가 다른 복사본을 못 쓰게 해 맞춥니다.",
+    "**서버에서는**: 커널이 스레드를 코어에 고르게 나눕니다. 코어를 늘리기 전에 무엇을 기다리는지부터 확인합니다."
+  ],
+  "terms": [
+    {
+      "term": "코어(core)",
+      "is": "CPU 안에서 명령을 실행하는 장치"
+    },
+    {
+      "term": "논리 코어(logical core)",
+      "is": "운영체제에 보이는 코어. 코어 하나가 둘로 보이기도 함"
+    },
+    {
+      "term": "암달의 법칙(Amdahl's law)",
+      "is": "나눌 수 없는 일 때문에 빨라지는 데 한계가 있다는 법칙"
+    },
+    {
+      "term": "CPU 캐시(cache)",
+      "is": "자주 쓰는 값을 코어 가까이에 둔 복사본"
+    },
+    {
+      "term": "캐시 라인(cache line)",
+      "is": "캐시가 값을 가져오고 버리는 묶음. 흔히 64바이트"
+    },
+    {
+      "term": "캐시 일관성(cache coherence)",
+      "is": "코어마다 있는 복사본이 서로 어긋나지 않게 맞추는 일"
+    },
+    {
+      "term": "거짓 공유(false sharing)",
+      "is": "다른 값인데 같은 묶음에 있어 서로 느려지는 현상"
+    },
+    {
+      "term": "부하 분산(load balancing)",
+      "is": "바쁜 코어의 일을 한가한 코어로 옮기는 일"
+    },
+    {
+      "term": "캐시 친화성(cache affinity)",
+      "is": "쓰던 코어에서 계속 실행하면 캐시를 다시 쓸 수 있는 성질"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "나눌 수 없는 일이 1초, 나눌 수 있는 일이 6초입니다. 코어 세 개로 나누면 몇 초일까요?",
+      "options": [
+        {
+          "text": "약 2.3초",
+          "why": "7초를 모두 셋으로 나눈 값입니다. 1초는 나눌 수 없습니다."
+        },
+        {
+          "text": "3초",
+          "why": "나눌 수 없는 1초에 6초를 셋으로 나눈 2초를 더합니다.",
+          "correct": true
+        },
+        {
+          "text": "2초",
+          "why": "나눌 수 없는 1초가 빠졌습니다."
+        }
+      ]
+    },
+    {
+      "question": "코어 1이 값을 고쳤습니다. 코어 2의 캐시에 있던 옛 값은 어떻게 될까요?",
+      "options": [
+        {
+          "text": "CPU가 못 쓰게 한다",
+          "why": "다시 읽을 때 새 값을 받아 옵니다.",
+          "correct": true
+        },
+        {
+          "text": "계속 옛 값을 쓴다",
+          "why": "캐시 일관성이 이런 일을 막습니다."
+        },
+        {
+          "text": "프로그램이 지워야 한다",
+          "why": "보통의 메모리는 CPU가 알아서 맞춥니다."
+        }
+      ]
+    },
+    {
+      "question": "데이터베이스의 답을 기다리느라 느린 서버에 코어를 늘리면?",
+      "options": [
+        {
+          "text": "빨라진다",
+          "why": "CPU가 모자란 것이 아니라서 새 코어도 할 일이 없습니다."
+        },
+        {
+          "text": "거의 그대로다",
+          "why": "기다리는 곳이 데이터베이스이므로 쿼리부터 살핍니다.",
+          "correct": true
+        },
+        {
+          "text": "멈춘다",
+          "why": "코어를 늘린다고 멈추지는 않습니다."
+        }
+      ]
+    }
+  ],
+  "interview": [
+    {
+      "question": "코어를 두 배로 늘리면 성능도 두 배가 되나요?",
+      "answer": [
+        "보통은 그렇지 않습니다. 순서대로 해야 하는 일은 나눌 수 없어, 그 몫이 전체 속도의 한계를 정합니다. 이것이 암달의 법칙입니다.",
+        "락을 기다리거나 코어끼리 캐시를 맞추는 비용도 늘 수 있습니다."
+      ]
+    },
+    {
+      "question": "캐시 일관성이란 무엇인가요?",
+      "answer": [
+        "코어마다 가진 캐시의 복사본이 서로 다른 값을 갖지 않게 맞추는 일입니다. 한 코어가 값을 고치면 다른 코어의 복사본을 못 쓰게 하는 방식을 많이 씁니다."
+      ]
+    },
+    {
+      "question": "캐시 일관성이 있는데 왜 락이 필요한가요?",
+      "answer": [
+        "캐시 일관성은 값 하나를 읽고 적을 때 복사본을 맞춰 줄 뿐입니다. 읽고, 더하고, 적는 여러 단계를 한 덩어리로 묶어 주지는 않아 그 사이에 다른 코어가 끼어들 수 있습니다."
+      ]
+    }
+  ],
+  "next": "코어들이 캐시를 맞춰 주는데도 함께 고친 값은 틀릴 수 있었습니다. 어떻게 하면 여러 스레드가 안전하게 고칠 수 있을까요?",
+  "related": [
+    {
+      "chapter": "node/05-workers",
+      "why": "CPU 한도를 늘렸는데도 코어 하나만 쓰던 서버를 고칩니다."
+    },
+    {
+      "chapter": "linux/05-locks",
+      "why": "스레드를 늘렸더니 처리량이 오히려 줄어든 까닭을 찾습니다."
+    }
+  ],
+  "readings": [
+    {
+      "title": "OSTEP 10장: Multiprocessor Scheduling",
+      "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/cpu-sched-multi.pdf",
+      "why": "캐시, 캐시 친화성, 코어마다 둔 줄을 차례로 설명하는 무료 공개 교재입니다."
+    },
+    {
+      "title": "Node.js 문서: Cluster",
+      "url": "https://nodejs.org/api/cluster.html",
+      "why": "프로세스를 여럿 띄워 여러 코어를 쓰는 방법을 다룹니다."
+    }
+  ],
+  "sources": [
+    {
+      "title": "AWS EC2 문서: CPU options",
+      "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instance-optimize-cpu.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Node.js 문서: Don't Block the Event Loop",
+      "url": "https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Node.js 문서: Cluster",
+      "url": "https://nodejs.org/api/cluster.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "OSTEP 10장: Multiprocessor Scheduling",
+      "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/cpu-sched-multi.pdf",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Wikipedia: Amdahl's law",
+      "url": "https://en.wikipedia.org/wiki/Amdahl%27s_law",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Linux 커널 문서: False Sharing",
+      "url": "https://www.kernel.org/doc/html/latest/kernel-hacking/false-sharing.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Linux 커널 문서: Scheduler Domains",
+      "url": "https://www.kernel.org/doc/html/latest/scheduler/sched-domains.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Linux: sched_setaffinity(2)",
+      "url": "https://man7.org/linux/man-pages/man2/sched_setaffinity.2.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Operating System Concepts 강의 노트 6장: CPU Scheduling",
+      "url": "https://www.cs.uic.edu/~jbell/CourseNotes/OperatingSystems/6_CPU_Scheduling.html",
+      "version": "2026-12 확인"
+    }
+  ]
+}

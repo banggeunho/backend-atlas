@@ -1,0 +1,699 @@
+{
+  "number": 5,
+  "title": "코어보다 스레드가 많으면 누가 먼저 실행될까",
+  "recap": "4장에서 한 프로세스에 스레드를 여럿 둘 수 있고, 코어가 하나면 번갈아 실행된다는 것을 보았습니다.",
+  "opening": [
+    "코어는 네 개인데 실행할 준비가 된 스레드는 스무 개입니다. 열여섯 개는 기다려야 합니다. 누구부터 실행하느냐에 따라 손님이 느끼는 빠르기가 달라집니다.",
+    "커널은 다음 차례를 어떻게 정할까요? 어떤 순서가 좋은 순서일까요?"
+  ],
+  "sections": [
+    {
+      "title": "스케줄러와 준비 큐",
+      "key": "준비된 스레드 가운데 다음에 실행할 것을 고르는 일을 스케줄링이라고 합니다.",
+      "blocks": [
+        {
+          "figure": {
+            "kind": "순서도",
+            "answers": "다음 차례는 어디서 정해질까?",
+            "note": "기다릴 일이 끝나면 바로 실행되지 않고 준비 큐로 돌아갑니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "준비 큐의 스레드를 스케줄러가 골라 코어에 맡기고, 시간이 끝나거나 기다림이 끝나면 준비 큐로 돌아오는 순환",
+              "height": 226,
+              "art": "<rect x=\"4\" y=\"34\" width=\"176\" height=\"64\" rx=\"8\" class=\"a-normal\"/><text x=\"92\" y=\"24\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">준비 큐</text><rect x=\"16\" y=\"48\" width=\"44\" height=\"36\" rx=\"5\" class=\"a-fill\"/><text x=\"38\" y=\"71\" font-size=\"13\" text-anchor=\"middle\" class=\"node-label\">D</text><rect x=\"70\" y=\"48\" width=\"44\" height=\"36\" rx=\"5\" class=\"a-fill\"/><text x=\"92\" y=\"71\" font-size=\"13\" text-anchor=\"middle\" class=\"node-label\">C</text><rect x=\"124\" y=\"48\" width=\"44\" height=\"36\" rx=\"5\" class=\"a-fill\"/><text x=\"146\" y=\"71\" font-size=\"13\" text-anchor=\"middle\" class=\"node-label\">B</text><path d=\"M184 66 L208.0 66.0\" class=\"edge s-normal\"/><path d=\"M214 66 L205.9 62.1 L205.9 69.9 z\" class=\"f-normal\"/><rect x=\"218\" y=\"44\" width=\"60\" height=\"44\" rx=\"7\" class=\"a-warn\"/><text x=\"248\" y=\"64\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">스케</text><text x=\"248\" y=\"79\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">줄러</text><path d=\"M282 66 L294.0 66.0\" class=\"edge s-normal\"/><path d=\"M300 66 L291.9 62.1 L291.9 69.9 z\" class=\"f-normal\"/><rect x=\"304\" y=\"34\" width=\"52\" height=\"64\" rx=\"7\" class=\"a-ok\"/><text x=\"330\" y=\"58\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">코어</text><text x=\"330\" y=\"80\" font-size=\"14\" text-anchor=\"middle\" class=\"node-label\">A</text><path d=\"M330 102 V128 H92\" class=\"edge s-warn\"/><path d=\"M92 128 L92.0 108.0\" class=\"edge s-warn\"/><path d=\"M92 102 L88.1 110.1 L95.9 110.1 z\" class=\"f-warn\"/><text x=\"214\" y=\"122\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">시간을 다 씀</text><path d=\"M346 102 V186 H262\" class=\"edge s-normal\"/><path d=\"M262 186 L264.0 186.0\" class=\"edge s-normal\"/><path d=\"M258 186 L266.1 189.9 L266.1 182.1 z\" class=\"f-normal\"/><rect x=\"150\" y=\"166\" width=\"104\" height=\"40\" rx=\"7\" class=\"a-muted\"/><text x=\"202\" y=\"184\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">대기</text><text x=\"202\" y=\"199\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">데이터베이스의 답</text><path d=\"M150 186 H40\" class=\"edge s-ok\"/><path d=\"M40 186 L40.0 108.0\" class=\"edge s-ok\"/><path d=\"M40 102 L36.1 110.1 L43.9 110.1 z\" class=\"f-ok\"/><text x=\"92\" y=\"180\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">기다림 끝</text>"
+            }
+          }
+        },
+        {
+          "heading": "언제 고를까"
+        },
+        {
+          "points": [
+            {
+              "term": "기다릴 일이 생김",
+              "is": "스레드가 데이터베이스의 답을 기다리면 코어가 빕니다."
+            },
+            {
+              "term": "끝남",
+              "is": "실행을 마쳐 코어가 빕니다."
+            },
+            {
+              "term": "시간을 다 씀",
+              "is": "타이머가 울려 커널이 코어를 되찾습니다."
+            },
+            {
+              "term": "새로 준비됨",
+              "is": "더 급한 스레드가 준비되면 바꾸기도 합니다."
+            }
+          ]
+        },
+        {
+          "text": "고르는 일을 맡은 커널의 부분이 **스케줄러**(scheduler)입니다. 차례를 기다리는 줄은 **준비 큐**(ready queue)라고 합니다."
+        },
+        {
+          "example": {
+            "title": "CPU 사용률이 100%인 서버",
+            "body": [
+              "코어가 모두 바쁘면 준비된 요청도 줄을 서야 합니다. 계산은 5ms면 끝나는데 줄에서 50ms를 기다리면, 손님은 55ms를 기다린 셈입니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "준비 큐에서 하나를 골라 코어에 맡깁니다.",
+        "CPU가 붐비면 줄에서 기다리는 시간이 길어집니다."
+      ],
+      "group": "왜 차례를 정해야 하나"
+    },
+    {
+      "title": "도중에 빼앗을 수 있을까",
+      "key": "커널이 실행 중인 스레드를 멈추고 다른 스레드로 바꿀 수 있으면 선점이라고 합니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "한 책을 돌려 읽을 때",
+            "image": "library.webp",
+            "alt": "모래시계를 든 사서가 책을 돌려받고 다음 사람이 기다리는 모습",
+            "pairs": [
+              {
+                "seen": "책",
+                "means": "CPU"
+              },
+              {
+                "seen": "모래시계",
+                "means": "타이머"
+              },
+              {
+                "seen": "책을 돌려받는 사서",
+                "means": "커널"
+              }
+            ],
+            "note": "다 읽지 않았어도 시간이 되면 돌려주고, 다음 사람에게 차례를 넘깁니다."
+          }
+        },
+        {
+          "heading": "두 가지 방식"
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "한 스레드가 계산만 오래 하면?",
+            "note": "오늘날의 리눅스, 윈도우, macOS는 선점 방식입니다.",
+            "diagram": {
+              "type": "table",
+              "label": "비선점과 선점의 비교",
+              "columns": [
+                "비선점",
+                "선점"
+              ],
+              "rows": [
+                {
+                  "label": "바뀌는 때",
+                  "cells": [
+                    "스스로 내놓을 때",
+                    "커널이 정한 때에도"
+                  ]
+                },
+                {
+                  "label": "다른 스레드",
+                  "cells": [
+                    {
+                      "text": "끝날 때까지 기다림",
+                      "tone": "bad"
+                    },
+                    {
+                      "text": "곧 차례가 옴",
+                      "tone": "ok"
+                    }
+                  ]
+                },
+                {
+                  "label": "문맥 교환",
+                  "cells": [
+                    "적음",
+                    "더 많음"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "heading": "무엇이 좋은 순서일까"
+        },
+        {
+          "points": [
+            {
+              "term": "응답 시간",
+              "is": "부탁한 때부터 첫 반응이 올 때까지입니다. 화면을 쓰는 일에 중요합니다."
+            },
+            {
+              "term": "대기 시간",
+              "is": "준비 큐에서 기다린 시간의 합입니다."
+            },
+            {
+              "term": "처리량",
+              "is": "정해진 시간에 끝낸 일의 수입니다. 밤에 도는 큰 작업에 중요합니다."
+            },
+            {
+              "term": "공정함",
+              "is": "오래 차례를 못 받는 스레드가 없는지 봅니다."
+            }
+          ]
+        },
+        {
+          "text": "모두를 한꺼번에 가장 좋게 만들 수는 없습니다. 자주 바꾸면 반응은 빨라지지만, 바꾸는 데 시간을 더 쓰기 때문입니다."
+        },
+        {
+          "example": {
+            "title": "Node.js 서버의 긴 계산",
+            "body": [
+              "운영체제는 Node.js 프로세스를 멈추고 다른 프로세스를 실행할 수 있습니다. 하지만 Node.js 안에서 도는 자바스크립트 함수는 끝날 때까지 다음에 실행할 함수(콜백)에 차례를 주지 않습니다. 안쪽은 비선점인 셈입니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "선점은 커널이 도중에 바꿀 수 있는 방식입니다.",
+        "빠른 반응과 많은 처리량은 서로 맞바꾸는 관계입니다."
+      ]
+    },
+    {
+      "title": "온 순서대로, 짧은 것부터",
+      "key": "온 순서대로 하면 단순하고, 짧은 것부터 하면 평균 대기 시간이 줄어듭니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "짐이 가득한 손님 뒤에 서면",
+            "image": "queue.webp",
+            "alt": "짐이 가득한 수레 뒤로 물건을 조금 든 손님들이 줄을 선 계산대",
+            "pairs": [
+              {
+                "seen": "계산대",
+                "means": "CPU"
+              },
+              {
+                "seen": "짐이 가득한 손님",
+                "means": "오래 걸리는 일"
+              },
+              {
+                "seen": "뒤의 세 손님",
+                "means": "금방 끝나는 일"
+              }
+            ],
+            "note": "뒤의 손님은 물건이 한두 개뿐인데도 맨 앞이 끝날 때까지 기다립니다."
+          }
+        },
+        {
+          "figure": {
+            "kind": "타임라인",
+            "answers": "긴 일이 맨 앞에 있으면?",
+            "note": "평균 대기는 온 순서로 약 7.3ms, 짧은 것부터 하면 2ms입니다. 세 일이 함께 왔고 바꾸는 시간은 뺐습니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "10ms짜리 A와 2ms짜리 B, C를 온 순서로 할 때와 짧은 것부터 할 때의 시간표",
+              "height": 190,
+              "art": "<text x=\"6\" y=\"16\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">온 순서대로: A 10ms, B 2ms, C 2ms</text><rect x=\"40.5\" y=\"26\" width=\"219\" height=\"30\" rx=\"3\" class=\"a-warn\"/><text x=\"150.0\" y=\"46\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">A</text><rect x=\"260.5\" y=\"26\" width=\"43\" height=\"30\" rx=\"3\" class=\"a-ok\"/><text x=\"282.0\" y=\"46\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">B</text><rect x=\"304.5\" y=\"26\" width=\"43\" height=\"30\" rx=\"3\" class=\"a-normal\"/><text x=\"326.0\" y=\"46\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">C</text><path d=\"M40 66 L348.0 66.0\" class=\"edge s-muted\"/><path d=\"M354 66 L345.9 62.1 L345.9 69.9 z\" class=\"f-muted\"/><path d=\"M40 63 v6\" class=\"a-line\"/><text x=\"40\" y=\"83\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">0</text><path d=\"M260 63 v6\" class=\"a-line\"/><text x=\"260\" y=\"83\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">10</text><path d=\"M304 63 v6\" class=\"a-line\"/><text x=\"304\" y=\"83\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">12</text><path d=\"M348 63 v6\" class=\"a-line\"/><text x=\"348\" y=\"83\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">14</text><text x=\"6\" y=\"112\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">짧은 것부터</text><rect x=\"40.5\" y=\"122\" width=\"43\" height=\"30\" rx=\"3\" class=\"a-ok\"/><text x=\"62.0\" y=\"142\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">B</text><rect x=\"84.5\" y=\"122\" width=\"43\" height=\"30\" rx=\"3\" class=\"a-normal\"/><text x=\"106.0\" y=\"142\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">C</text><rect x=\"128.5\" y=\"122\" width=\"219\" height=\"30\" rx=\"3\" class=\"a-warn\"/><text x=\"238.0\" y=\"142\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">A</text><path d=\"M40 162 L348.0 162.0\" class=\"edge s-muted\"/><path d=\"M354 162 L345.9 158.1 L345.9 165.9 z\" class=\"f-muted\"/><path d=\"M40 159 v6\" class=\"a-line\"/><text x=\"40\" y=\"179\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">0</text><path d=\"M84 159 v6\" class=\"a-line\"/><text x=\"84\" y=\"179\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">2</text><path d=\"M128 159 v6\" class=\"a-line\"/><text x=\"128\" y=\"179\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">4</text><path d=\"M348 159 v6\" class=\"a-line\"/><text x=\"348\" y=\"179\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">14</text>"
+            }
+          }
+        },
+        {
+          "heading": "두 방법의 이름"
+        },
+        {
+          "points": [
+            {
+              "term": "FCFS",
+              "is": "먼저 온 것을 먼저 합니다(First-Come, First-Served). 긴 일이 앞에 있으면 모두 기다립니다."
+            },
+            {
+              "term": "SJF",
+              "is": "가장 짧은 일을 먼저 합니다(Shortest Job First). 일이 모두 함께 와 있다면 평균 대기 시간이 가장 짧습니다."
+            }
+          ]
+        },
+        {
+          "heading": "그런데 왜 늘 SJF를 쓰지 않을까"
+        },
+        {
+          "text": "일이 얼마나 걸릴지 **미리 알기 어렵기** 때문입니다. 또 짧은 일이 계속 오면 긴 일은 끝없이 밀릴 수 있습니다."
+        },
+        {
+          "example": {
+            "title": "보고서 하나 때문에 모든 요청이 느려집니다",
+            "body": [
+              "한 번에 하나씩 처리하는 서버에 10초짜리 보고서 요청이 먼저 들어오면, 뒤의 가벼운 조회도 10초를 기다립니다. 그래서 오래 걸리는 일은 따로 줄을 세웁니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "FCFS는 단순하지만 긴 일 뒤의 짧은 일이 손해를 봅니다.",
+        "SJF는 평균이 좋지만 걸릴 시간을 알아야 합니다."
+      ],
+      "group": "어떻게 차례를 정하나"
+    },
+    {
+      "title": "라운드 로빈: 조금씩 돌아가며",
+      "key": "정해 둔 짧은 시간만큼 실행하고, 끝나지 않았으면 줄 맨 뒤로 보냅니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "미끄럼틀을 돌아가며 타기",
+            "image": "slide.webp",
+            "alt": "미끄럼틀을 타는 아이와 줄 선 아이들, 한 번 타고 다시 줄로 걸어가는 아이",
+            "pairs": [
+              {
+                "seen": "한 번 타기",
+                "means": "타임 슬라이스"
+              },
+              {
+                "seen": "다시 줄 서는 아이",
+                "means": "시간을 다 쓴 스레드"
+              }
+            ],
+            "note": "한 번 탄 아이는 줄 맨 뒤로 가므로 모두에게 차례가 돌아옵니다."
+          }
+        },
+        {
+          "animation": {
+            "type": "sequence",
+            "label": "세 스레드가 2ms씩 돌아가며 실행되는 순서",
+            "actors": [
+              {
+                "id": "a",
+                "label": "A 10ms"
+              },
+              {
+                "id": "b",
+                "label": "B 2ms"
+              },
+              {
+                "id": "c",
+                "label": "C 2ms"
+              }
+            ],
+            "states": [
+              {
+                "id": "s",
+                "label": "순서",
+                "captions": [
+                  "세 스레드가 함께 준비되었습니다. A가 먼저 2ms 실행됩니다.",
+                  "A의 시간이 끝나 줄 맨 뒤로 갑니다. B가 실행되고 2ms 만에 끝납니다.",
+                  "C가 실행되고 끝납니다. 여기까지 6ms입니다.",
+                  "남은 것은 A뿐입니다. 나머지 8ms를 이어서 실행합니다."
+                ],
+                "events": [
+                  {
+                    "type": "band",
+                    "actor": "a",
+                    "at": 0.2,
+                    "until": 1.2,
+                    "label": "0~2ms",
+                    "step": 1,
+                    "tone": "ok"
+                  },
+                  {
+                    "type": "message",
+                    "from": "a",
+                    "to": "b",
+                    "at": 1.3,
+                    "arrive": 1.7,
+                    "label": "시간 끝",
+                    "step": 2,
+                    "tone": "warn"
+                  },
+                  {
+                    "type": "band",
+                    "actor": "b",
+                    "at": 1.9,
+                    "until": 2.9,
+                    "label": "2~4ms",
+                    "step": 2,
+                    "tone": "ok"
+                  },
+                  {
+                    "type": "band",
+                    "actor": "c",
+                    "at": 3.1,
+                    "until": 4.1,
+                    "label": "4~6ms",
+                    "step": 3,
+                    "tone": "ok"
+                  },
+                  {
+                    "type": "band",
+                    "actor": "a",
+                    "at": 4.3,
+                    "until": 6.3,
+                    "label": "6~14ms",
+                    "step": 4,
+                    "tone": "ok"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "heading": "타임 슬라이스의 길이"
+        },
+        {
+          "text": "한 번에 주는 시간을 **타임 슬라이스**(time slice)라고 합니다. 앞의 예에서 온 순서대로 하면 C는 12ms 뒤에 시작하지만, 2ms씩 돌리면 4ms 뒤에 시작합니다."
+        },
+        {
+          "points": [
+            {
+              "term": "너무 길면",
+              "is": "온 순서대로 하는 것과 비슷해져 뒤의 일이 오래 기다립니다."
+            },
+            {
+              "term": "너무 짧으면",
+              "is": "문맥 교환이 잦아 정작 할 일을 못 합니다."
+            }
+          ]
+        },
+        {
+          "example": {
+            "title": "앱 수십 개를 함께 써도 부드러운 까닭",
+            "body": [
+              "앱마다 짧은 시간씩 차례가 돌아오므로, 계산이 많은 앱이 있어도 입력한 글자는 곧 화면에 나타납니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "조금씩 돌아가면 모두 빨리 첫 차례를 받습니다.",
+        "타임 슬라이스는 너무 길지도 짧지도 않아야 합니다."
+      ]
+    },
+    {
+      "title": "우선순위와 기아",
+      "key": "급한 일에 높은 순위를 주되, 낮은 일이 끝없이 밀리지 않게 해야 합니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "응급실에서는 급한 환자부터",
+            "image": "priority.webp",
+            "alt": "의자에 앉아 기다리는 환자들과 먼저 치료실로 가는 침대 위의 환자",
+            "pairs": [
+              {
+                "seen": "먼저 가는 환자",
+                "means": "순위가 높은 일"
+              },
+              {
+                "seen": "의자의 환자들",
+                "means": "순위가 낮은 일"
+              }
+            ],
+            "note": "급한 환자가 끝없이 오면 의자의 환자는 계속 기다리게 됩니다."
+          }
+        },
+        {
+          "figure": {
+            "kind": "타임라인",
+            "answers": "급한 일만 계속 오면?",
+            "note": "기다린 만큼 순위를 올려 주면 낮은 일도 언젠가 실행됩니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "우선순위가 높은 일이 계속 와서 낮은 일이 밀리는 모습과 기다린 만큼 순위를 올려 실행되는 모습",
+              "height": 150,
+              "art": "<text x=\"6\" y=\"16\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">그대로 두면</text><text x=\"6\" y=\"46\" font-size=\"11\" text-anchor=\"start\" class=\"node-sub\">실행 순서</text><rect x=\"64\" y=\"26\" width=\"42\" height=\"30\" rx=\"4\" class=\"a-normal\"/><text x=\"85\" y=\"46\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">급함</text><rect x=\"112\" y=\"26\" width=\"42\" height=\"30\" rx=\"4\" class=\"a-normal\"/><text x=\"133\" y=\"46\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">급함</text><rect x=\"160\" y=\"26\" width=\"42\" height=\"30\" rx=\"4\" class=\"a-normal\"/><text x=\"181\" y=\"46\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">급함</text><rect x=\"208\" y=\"26\" width=\"42\" height=\"30\" rx=\"4\" class=\"a-normal\"/><text x=\"229\" y=\"46\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">급함</text><rect x=\"256\" y=\"26\" width=\"42\" height=\"30\" rx=\"4\" class=\"a-normal\"/><text x=\"277\" y=\"46\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">급함</text><text x=\"330\" y=\"46\" font-size=\"12\" text-anchor=\"middle\" class=\"t-bad\">낮음</text><text x=\"6\" y=\"92\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">순위를 조금씩 올리면</text><text x=\"6\" y=\"122\" font-size=\"11\" text-anchor=\"start\" class=\"node-sub\">실행 순서</text><rect x=\"64\" y=\"102\" width=\"42\" height=\"30\" rx=\"4\" class=\"a-normal\"/><text x=\"85\" y=\"122\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">급함</text><rect x=\"112\" y=\"102\" width=\"42\" height=\"30\" rx=\"4\" class=\"a-normal\"/><text x=\"133\" y=\"122\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">급함</text><rect x=\"160\" y=\"102\" width=\"42\" height=\"30\" rx=\"4\" class=\"a-normal\"/><text x=\"181\" y=\"122\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">급함</text><rect x=\"208\" y=\"102\" width=\"42\" height=\"30\" rx=\"4\" class=\"a-ok\"/><text x=\"229\" y=\"122\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">낮음</text><rect x=\"256\" y=\"102\" width=\"42\" height=\"30\" rx=\"4\" class=\"a-normal\"/><text x=\"277\" y=\"122\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">급함</text>"
+            }
+          }
+        },
+        {
+          "heading": "알아 둘 두 낱말"
+        },
+        {
+          "points": [
+            {
+              "term": "기아",
+              "is": "순위가 낮아 차례를 계속 받지 못하는 상태입니다(starvation)."
+            },
+            {
+              "term": "에이징",
+              "is": "오래 기다릴수록 순위를 올려 주는 방법입니다(aging)."
+            }
+          ]
+        },
+        {
+          "text": "걸릴 시간을 몰라도 순위를 정하는 방법이 있습니다. 주어진 시간을 자꾸 다 쓰는 스레드는 순위를 내리고, 금방 내놓는 스레드는 그대로 둡니다. 이렇게 줄을 여럿 두는 방식을 **다단계 피드백 큐**라고 합니다."
+        },
+        {
+          "example": {
+            "title": "알림 발송이 끝나지 않습니다",
+            "body": [
+              "주문 처리를 늘 먼저 하게 만든 작업 큐에서 주문이 쉬지 않고 들어오면 알림은 계속 밀립니다. 알림 몫의 일꾼을 조금 떼어 두면 막을 수 있습니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "우선순위만 따르면 기아가 생길 수 있습니다.",
+        "기다린 만큼 순위를 올리면 기아를 막습니다."
+      ]
+    },
+    {
+      "title": "리눅스는 어떻게 고를까",
+      "key": "리눅스의 보통 스레드는 우선순위가 같으면 CPU 시간을 고르게 받습니다.",
+      "blocks": [
+        {
+          "figure": {
+            "kind": "구성도",
+            "answers": "공평하게 나누려면 누구를 고를까?",
+            "note": "B가 몫보다 적게 받았으니 먼저 고를 후보입니다. 막대의 길이는 예로 정했습니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "세 스레드가 받은 CPU 시간을 공평한 몫과 견준 막대. A는 넘게 받았고 B는 덜 받았다",
+              "height": 176,
+              "art": "<text x=\"6\" y=\"16\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">지금까지 받은 CPU 시간</text><path d=\"M218 26 V148\" class=\"cross\"/><text x=\"218\" y=\"166\" font-size=\"12\" text-anchor=\"middle\" class=\"t-bad\">공평한 몫</text><text x=\"18\" y=\"52\" font-size=\"13\" text-anchor=\"middle\" class=\"node-label\">A</text><rect x=\"38\" y=\"32\" width=\"258.0\" height=\"28\" rx=\"4\" class=\"a-warn\"/><text x=\"304.0\" y=\"50\" font-size=\"11\" text-anchor=\"start\" class=\"node-sub\">더 받음</text><text x=\"18\" y=\"92\" font-size=\"13\" text-anchor=\"middle\" class=\"node-label\">B</text><rect x=\"38\" y=\"72\" width=\"94.6\" height=\"28\" rx=\"4\" class=\"a-ok\"/><text x=\"140.6\" y=\"90\" font-size=\"11\" text-anchor=\"start\" class=\"node-sub\">덜 받음</text><text x=\"18\" y=\"132\" font-size=\"13\" text-anchor=\"middle\" class=\"node-label\">C</text><rect x=\"38\" y=\"112\" width=\"189.2\" height=\"28\" rx=\"4\" class=\"a-normal\"/>"
+            }
+          }
+        },
+        {
+          "heading": "몫을 따져 고릅니다"
+        },
+        {
+          "text": "리눅스는 스레드마다 받아야 할 몫과 실제로 받은 시간을 견줍니다. 몫을 덜 받은 스레드마다 이번 차례를 언제까지 마쳐야 하는지 커널이 마감을 계산하고, 그 마감이 가장 이른 것을 고릅니다. 6.6 버전부터 들어온 **EEVDF**라는 방식입니다. 컨테이너처럼 스레드를 묶어 두었다면, 먼저 묶음끼리 나누고 그 안에서 다시 나눕니다."
+        },
+        {
+          "heading": "몫을 바꾸는 방법"
+        },
+        {
+          "points": [
+            {
+              "term": "nice 값",
+              "is": "−20부터 19까지입니다. 클수록 남에게 양보해 몫이 줄어듭니다."
+            },
+            {
+              "term": "CPU 한도",
+              "is": "컨테이너가 일정 시간에 쓸 수 있는 CPU 시간을 정해 둡니다."
+            }
+          ]
+        },
+        {
+          "example": {
+            "title": "CPU 한도가 0.5인 컨테이너",
+            "body": [
+              "흔한 설정에서는 100ms마다 CPU 시간 50ms를 받습니다. 그 50ms를 먼저 다 쓰면 다음 100ms가 시작될 때까지 멈춥니다. 다른 코어가 놀고 있어도 그렇습니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "덜 받은 스레드에 차례를 주어 고르게 나눕니다.",
+        "nice는 몫을, CPU 한도는 쓸 수 있는 양을 바꿉니다."
+      ],
+      "group": "실제로는 어떻게 하나"
+    }
+  ],
+  "summary": [
+    "**왜 정하나**: 준비된 스레드가 코어보다 많기 때문입니다. 스케줄러가 준비 큐에서 골라 코어에 맡깁니다.",
+    "**어떻게 정하나**: 온 순서대로, 짧은 것부터, 조금씩 돌아가며, 급한 것부터 하는 방법이 있습니다. 저마다 얻는 것과 잃는 것이 있습니다.",
+    "**리눅스에서는**: 공평한 몫보다 덜 받은 스레드 가운데서 고릅니다. nice와 CPU 한도로 몫과 양을 조절합니다."
+  ],
+  "terms": [
+    {
+      "term": "스케줄링(scheduling)",
+      "is": "다음에 실행할 스레드를 고르는 일"
+    },
+    {
+      "term": "스케줄러(scheduler)",
+      "is": "스케줄링을 맡은 커널의 부분"
+    },
+    {
+      "term": "준비 큐(ready queue)",
+      "is": "CPU 차례를 기다리는 줄"
+    },
+    {
+      "term": "선점(preemption)",
+      "is": "실행 중인 스레드를 커널이 멈추고 다른 것으로 바꾸는 일"
+    },
+    {
+      "term": "FCFS",
+      "is": "먼저 온 것을 먼저 하는 방법"
+    },
+    {
+      "term": "SJF",
+      "is": "가장 짧은 일을 먼저 하는 방법"
+    },
+    {
+      "term": "라운드 로빈(round robin)",
+      "is": "정한 시간만큼씩 돌아가며 하는 방법"
+    },
+    {
+      "term": "타임 슬라이스(time slice)",
+      "is": "한 번에 실행할 수 있게 주는 시간"
+    },
+    {
+      "term": "기아(starvation)",
+      "is": "차례를 계속 받지 못하는 상태"
+    },
+    {
+      "term": "에이징(aging)",
+      "is": "오래 기다릴수록 순위를 올려 주는 방법"
+    },
+    {
+      "term": "nice",
+      "is": "리눅스에서 스레드가 CPU를 얼마나 양보할지 정하는 값"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "데이터베이스의 답이 도착했습니다. 기다리던 스레드는 어떻게 될까요?",
+      "options": [
+        {
+          "text": "바로 실행된다",
+          "why": "코어가 비어 있고 차례가 되어야 실행됩니다."
+        },
+        {
+          "text": "준비 큐로 간다",
+          "why": "이제 CPU만 있으면 되므로 차례를 기다립니다.",
+          "correct": true
+        },
+        {
+          "text": "처음부터 다시 실행된다",
+          "why": "멈춘 곳이 저장되어 있어 이어서 실행됩니다."
+        }
+      ]
+    },
+    {
+      "question": "라운드 로빈에서 타임 슬라이스를 아주 길게 하면 무엇과 비슷해질까요?",
+      "options": [
+        {
+          "text": "온 순서대로(FCFS)",
+          "why": "한 번 받은 차례에 거의 끝까지 하므로 온 순서대로 하는 것과 같아집니다.",
+          "correct": true
+        },
+        {
+          "text": "짧은 것부터(SJF)",
+          "why": "일의 길이를 보고 순서를 바꾸지는 않습니다."
+        },
+        {
+          "text": "급한 것부터",
+          "why": "순위를 따지지 않고 돌아가며 합니다."
+        }
+      ]
+    },
+    {
+      "question": "4ms, 1ms, 1ms짜리 일이 이 순서로 함께 왔습니다. 짧은 것부터 하면 4ms짜리는 언제 시작할까요?",
+      "options": [
+        {
+          "text": "바로",
+          "why": "온 순서대로 할 때의 답입니다."
+        },
+        {
+          "text": "2ms 뒤",
+          "why": "1ms짜리 둘을 먼저 하고 시작합니다.",
+          "correct": true
+        },
+        {
+          "text": "6ms 뒤",
+          "why": "6ms는 셋이 모두 끝나는 때입니다."
+        }
+      ]
+    }
+  ],
+  "interview": [
+    {
+      "question": "선점과 비선점 스케줄링은 어떻게 다른가요?",
+      "answer": [
+        "비선점은 실행 중인 스레드가 끝나거나 스스로 기다릴 때만 바꿉니다. 선점은 타이머 등을 이용해 커널이 도중에도 바꿀 수 있습니다.",
+        "선점은 반응이 빠르지만 문맥 교환이 늘고, 값을 고치는 도중에 바뀔 수 있어 함께 쓰는 값을 지켜야 합니다."
+      ]
+    },
+    {
+      "question": "라운드 로빈에서 타임 슬라이스의 길이는 어떤 영향을 주나요?",
+      "answer": [
+        "길면 온 순서대로 하는 것과 비슷해져 반응이 늦어집니다. 짧으면 첫 차례는 빨리 오지만 문맥 교환에 시간을 많이 씁니다."
+      ]
+    },
+    {
+      "question": "기아 상태란 무엇이고 어떻게 막나요?",
+      "answer": [
+        "우선순위가 낮은 스레드가 차례를 계속 받지 못하는 상태입니다. 기다린 시간에 따라 순위를 올려 주는 에이징으로 막을 수 있습니다."
+      ]
+    }
+  ],
+  "next": "지금까지는 코어 하나에서 차례를 정하는 일을 주로 보았습니다. 코어가 여럿이면 무엇이 빨라지고, 무엇이 새로 어려워질까요?",
+  "related": [
+    {
+      "chapter": "linux/02-cpu-throttling",
+      "why": "컨테이너가 받은 CPU 시간을 다 쓰면 요청이 멈춥니다."
+    },
+    {
+      "chapter": "node/02-loop-blocking",
+      "why": "긴 계산 하나가 뒤의 짧은 요청을 모두 기다리게 합니다."
+    }
+  ],
+  "readings": [
+    {
+      "title": "OSTEP 7장: Scheduling: Introduction",
+      "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/cpu-sched.pdf",
+      "why": "FCFS, SJF, 라운드 로빈을 같은 예로 차례차례 견주는 무료 공개 교재입니다."
+    },
+    {
+      "title": "OSTEP 8장: The Multi-Level Feedback Queue",
+      "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/cpu-sched-mlfq.pdf",
+      "why": "걸릴 시간을 모를 때 순위를 정하는 방법을 규칙 몇 개로 설명합니다."
+    },
+    {
+      "title": "일리노이대(시카고) 운영체제 강의 노트: CPU Scheduling",
+      "url": "https://www.cs.uic.edu/~jbell/CourseNotes/OperatingSystems/6_CPU_Scheduling.html",
+      "why": "교재의 스케줄링 장을 시간표 그림과 함께 정리했습니다."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Operating System Concepts 강의 노트 6장: CPU Scheduling",
+      "url": "https://www.cs.uic.edu/~jbell/CourseNotes/OperatingSystems/6_CPU_Scheduling.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "OSTEP 7장: Scheduling: Introduction",
+      "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/cpu-sched.pdf",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "OSTEP 8장: The Multi-Level Feedback Queue",
+      "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/cpu-sched-mlfq.pdf",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Linux: sched(7)",
+      "url": "https://man7.org/linux/man-pages/man7/sched.7.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Linux 커널 문서: EEVDF Scheduler",
+      "url": "https://www.kernel.org/doc/html/latest/scheduler/sched-eevdf.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Linux 커널 문서: Control Group v2",
+      "url": "https://www.kernel.org/doc/html/latest/admin-guide/cgroup-v2.html",
+      "version": "2026-12 확인"
+    }
+  ]
+}
