@@ -126,3 +126,17 @@ test('아직 쓰지 않은 장은 제목만 보이고 쓴 장은 이어진다', 
   assert.match(written.html, /href="02-later.html">2장\. 다음 견본/);
   assert.match(written.index, /href="theory-os\/02-later.html"/);
 });
+
+test('한 줄 정의가 있는 절은 번호, 묶음 이름, 정리를 갖춘 틀로 그린다', () => {
+  const shelf = theoryBook('linux/01-process-thread');
+  Object.assign(shelf.chapters[0].sections[0], { group: '무엇인가', key: '한 줄 정의', wrap: ['기억할 것'] });
+  shelf.chapters[0].sections[0].blocks.push({ heading: '작은 제목' }, { points: [{ term: '가', is: '첫째' }, { term: '나', is: '둘째' }] }, { example: { title: '장면', body: ['예시 글'] } }, { scene: { title: '주방', image: 'kitchen.webp', alt: '요리사 셋', pairs: [{ seen: '요리사', means: '스레드' }], note: '함께 씁니다.' } });
+  const html = drawPage(shelf, shelf.chapters[0], { books: [shelf, ...readBooks('content').filter((b) => b.slug === 'linux')] });
+  assert.match(html, /<p class="group-name">무엇인가<\/p><section class="part framed" id="part-1"><h2><span class="no">1<\/span>/);
+  assert.match(html, /<p class="key">한 줄 정의<\/p>/);
+  assert.match(html, /<h3 class="topic">작은 제목<\/h3><dl class="points">/);
+  assert.match(html, /<span>예시<\/span> 장면/);
+  assert.match(html, /<img src="images\/kitchen.webp" alt="요리사 셋"[^>]*><dl class="pairs"><div><dt>요리사<\/dt><dd>스레드<\/dd>/);
+  assert.match(html, /<div class="wrap"><strong>정리<\/strong><ul><li>기억할 것/);
+  assert.match(html, /<section class="part" id="part-2">/);
+});

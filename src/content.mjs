@@ -3,6 +3,8 @@ import { join } from 'node:path';
 
 const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'));
 
+const readImages = (dir) => (existsSync(join(dir, 'images')) ? readdirSync(join(dir, 'images')).filter((f) => f.endsWith('.webp')).sort() : []);
+
 export const readBooks = (root) =>
   readdirSync(root, { withFileTypes: true })
     .filter((d) => d.isDirectory())
@@ -13,7 +15,7 @@ export const readBooks = (root) =>
         .sort()
         .map((f) => ({ slug: f.replace('.json', ''), raw: readFileSync(join(dir, f), 'utf8') }))
         .map(({ slug, raw }) => ({ ...JSON.parse(raw), slug, raw }));
-      return { ...readJson(join(dir, 'book.json')), slug: d.name, chapters };
+      return { ...readJson(join(dir, 'book.json')), slug: d.name, chapters, images: readImages(dir) };
     })
     .sort((a, b) => a.order - b.order);
 

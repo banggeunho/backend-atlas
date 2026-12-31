@@ -100,7 +100,20 @@ const code = ({ title, source }) => `<div class="code"><p>${inline(title)}</p><p
 const card = ({ term, summary, body, figure: picture, animation }, id) =>
   `<details class="card"><summary><strong>${inline(term)}</strong><span>${inline(summary)}</span></summary><div>${animation ? player(animation, `card${id}`) : ''}${body.map((p) => `<p>${inline(p)}</p>`).join('')}${picture ? figure(picture, `card${id}`) : ''}</div></details>`;
 
-const BLOCKS = { text: (t) => `<p>${inline(t)}</p>`, figure, experiment, steps, myth, card, code, animation: player };
+const heading = (value) => `<h3 class="topic">${inline(value)}</h3>`;
+
+const points = (list) =>
+  `<dl class="points">${list.map((p) => `<div><dt>${inline(p.term)}</dt><dd>${inline(p.is)}</dd></div>`).join('')}</dl>`;
+
+const example = ({ title, body }) =>
+  `<div class="example"><p class="name"><span>예시</span> ${inline(title)}</p>${body.map((p) => `<p>${inline(p)}</p>`).join('')}</div>`;
+
+const scene = ({ title, image, alt, pairs, note }) =>
+  `<figure class="scene sheet"><h3>${inline(title)}</h3><img src="images/${image}" alt="${escapeHtml(alt)}" width="960" height="640" loading="lazy"><dl class="pairs">${pairs
+    .map((p) => `<div><dt>${inline(p.seen)}</dt><dd>${inline(p.means)}</dd></div>`)
+    .join('')}</dl><figcaption>${inline(note)}</figcaption></figure>`;
+
+const BLOCKS = { heading, points, example, scene, text: (t) => `<p>${inline(t)}</p>`, figure, experiment, steps, myth, card, code, animation: player };
 
 const drawBlock = (block, id) => {
   const [type] = Object.keys(block);
@@ -114,7 +127,17 @@ const section = sectionWith(() => '');
 
 const partId = (index) => `part-${index + 1}`;
 
-const theorySection = sectionWith((index) => ` id="${partId(index)}"`);
+const wrapUp = (list) => `<div class="wrap"><strong>정리</strong><ul>${list.map((w) => `<li>${inline(w)}</li>`).join('')}</ul></div>`;
+
+// 절마다 번호, 한 줄 정의, 본문, 정리를 같은 자리에 두어 어디까지가 한 주제인지 보이게 한다.
+const framedSection = ({ title, group, key, blocks, wrap }, index) =>
+  `${group ? `<p class="group-name">${inline(group)}</p>` : ''}<section class="part framed" id="${partId(index)}"><h2><span class="no">${index + 1}</span>${inline(title)}</h2><p class="key">${inline(key)}</p>${blocks
+    .map((b, i) => drawBlock(b, `${index}-${i}`))
+    .join('')}${wrap ? wrapUp(wrap) : ''}</section>`;
+
+const plainSection = sectionWith((index) => ` id="${partId(index)}"`);
+
+const theorySection = (part, index) => (part.key ? framedSection : plainSection)(part, index);
 
 const chapterLink = (books, path, root) => {
   const book = books.find((b) => path.startsWith(`${b.slug}/`));
@@ -176,8 +199,8 @@ const link = (href, title) => `<a href="${href}">${inline(title)}</a>`;
 
 const toc = (sections) =>
   `<nav class="toc" aria-label="이 장의 목차"><strong>이 장의 목차</strong><ol>${sections
-    .map((s, i) => `<li>${link(`#${partId(i)}`, s.title)}</li>`)
-    .join('')}<li>${link('#summary', '처음 질문으로 돌아가면')}</li></ol></nav>`;
+    .map((s, i) => `${s.group ? `<li class="toc-group">${inline(s.group)}</li>` : ''}<li value="${i + 1}">${link(`#${partId(i)}`, s.title)}</li>`)
+    .join('')}<li>${link('#summary', '한눈에 정리')}</li></ol></nav>`;
 
 // 아직 쓰지 않은 장은 순서만 보이고 링크를 걸지 않는다.
 const outlineItem = (book, { slug, topic, title }, { root, here }) => {
@@ -202,7 +225,7 @@ const nextChapter = (book, page) => {
 const recap = (text) => (text ? `<p class="recap">${inline(text)}</p>` : '');
 
 const termList = (list) =>
-  `<h2>이 장에서 나온 말</h2><dl class="concepts">${list.map((t) => `<div><dt>${inline(t.term)}</dt><dd>${inline(t.is)}</dd></div>`).join('')}</dl>`;
+  fold('이 장에서 나온 말', `<dl class="concepts">${list.map((t) => `<div><dt>${inline(t.term)}</dt><dd>${inline(t.is)}</dd></div>`).join('')}</dl>`);
 
 const interview = (list) =>
   `<h2>면접에서 묻는다면</h2>${list.map((i) => fold(inline(i.question), i.answer.map((p) => `<p>${inline(p)}</p>`).join(''))).join('')}`;
@@ -219,7 +242,7 @@ export const theoryPage = (book, page, { glossary = [], books = [book] } = {}) =
     body: withTerms([
       `<h1>${inline(page.title)}</h1>${toc(page.sections)}${recap(page.recap)}${prose(page.opening)}`,
       page.sections.map(theorySection).join(''),
-      `<h2 id="summary">처음 질문으로 돌아가면</h2>${prose(page.summary)}`,
+      `<h2 id="summary">한눈에 정리</h2>${prose(page.summary)}`,
       termList(page.terms),
       `<h2>이해했는지 확인하기</h2>${page.quiz.map((q) => question(q)).join('')}`,
       interview(page.interview),

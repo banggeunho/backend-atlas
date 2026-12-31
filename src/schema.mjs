@@ -62,7 +62,13 @@ const layerRefs = (diagram, path) => {
   ];
 };
 
-const REFS = { flow: flowRefs, sequence: sequenceRefs, bars: () => [], table: tableRefs, layers: layerRefs };
+const pictureRefs = ({ height, art }, path) => [
+  ...(height > 0 ? [] : [`${path}: 그림의 높이가 없음`]),
+  ...text(art, `${path}.art`),
+  ...(/#[0-9a-f]{3,8}\b|<script|<image|rgb\(/i.test(art ?? '') ? [`${path}: 색은 클래스로만 정하고 외부 그림은 쓰지 않음`] : []),
+];
+
+const REFS = { flow: flowRefs, sequence: sequenceRefs, bars: () => [], table: tableRefs, layers: layerRefs, picture: pictureRefs };
 
 // 상태 id는 화살표 marker의 url(#id)에 들어가므로 공백이 있으면 화살표 머리가 사라진다.
 const checkStateId = (state, path) =>
@@ -131,7 +137,31 @@ const checkCode = (code, path) => [
   ...(code.source ?? '').split('\n').filter((l) => l.length > 42).map((l) => `${path}: 휴대폰에서 잘리는 줄(42자 초과): ${l}`),
 ];
 
+const checkPoints = (list, path) => [
+  ...count(list, path, 2, 7),
+  ...each(list, (p, i) => [...text(p.term, `${path}[${i}].term`, 30), ...text(p.is, `${path}[${i}].is`, 90)]),
+];
+
+const checkExample = (e, path) => [
+  ...text(e.title, `${path}.title`, 40),
+  ...count(e.body, `${path}.body`, 1, 3),
+  ...each(e.body, (p, i) => text(p, `${path}.body[${i}]`, 160)),
+];
+
+const checkScene = (s, path) => [
+  ...text(s.title, `${path}.title`, 40),
+  ...(/^[a-z0-9-]+\.webp$/.test(s.image ?? '') ? [] : [`${path}.image: webp 파일 이름이 아님`]),
+  ...text(s.alt, `${path}.alt`, 120),
+  ...count(s.pairs, `${path}.pairs`, 2, 4),
+  ...each(s.pairs, (p, i) => [...text(p.seen, `${path}.pairs[${i}].seen`, 24), ...text(p.means, `${path}.pairs[${i}].means`, 30)]),
+  ...text(s.note, `${path}.note`, 90),
+];
+
 const BLOCKS = {
+  heading: (value, path) => text(value, path, 40),
+  points: checkPoints,
+  example: checkExample,
+  scene: checkScene,
   text: (value, path) => text(value, path, LIMITS.text),
   figure: checkFigure,
   experiment: checkExperiment,
@@ -261,12 +291,17 @@ const checkQuestions = (page) => {
   return new Set(questions).size === questions.length ? [] : ['figures: 같은 질문에 답하는 그림이 있음'];
 };
 
-const THEORY_BLOCKS = ['text', 'figure', 'code', 'myth', 'animation', 'card'];
+const THEORY_BLOCKS = ['heading', 'points', 'example', 'scene', 'text', 'figure', 'code', 'myth', 'animation', 'card'];
 
 const checkTheoryBlocks = (page) =>
   Object.keys(BLOCKS)
     .filter((type) => !THEORY_BLOCKS.includes(type) && blocksOf(page, type).length)
     .map((type) => `개념 정리에 쓰지 않는 조각 ${type}`);
+
+const checkImages = (page, images = []) =>
+  blocksOf(page, 'scene')
+    .filter((s) => !images.includes(s.image))
+    .map((s) => `삽화 파일이 없음: images/${s.image}`);
 
 const checkParagraphs = (list, path, min, max) => [
   ...count(list, path, min, max),
@@ -286,6 +321,10 @@ const readingOf = (page) => [
   page.recap ?? '',
   ...each(page.opening, (p) => [p]),
   ...blocksOf(page, 'text'),
+  ...each(page.sections, (s) => [s.key ?? '', ...(s.wrap ?? [])]),
+  ...blocksOf(page, 'points').flat().flatMap((p) => [p.term, p.is]),
+  ...blocksOf(page, 'example').flatMap((e) => [e.title, ...e.body]),
+  ...blocksOf(page, 'scene').flatMap((s) => [s.title, s.note, ...s.pairs.flatMap((p) => [p.seen, p.means])]),
   ...blocksOf(page, 'myth').flatMap((m) => [m.wrong, m.right]),
   ...blocksOf(page, 'card').flatMap((c) => [c.term, c.summary, ...c.body]),
   ...picturesOf(page, 'figure').flatMap((f) => [f.answers, f.note]),
@@ -297,7 +336,7 @@ export const readingLength = (page) => readingOf(page).join('').length;
 
 const checkLength = (page) => {
   const size = readingLength(page);
-  return size < 4000 || size > 15000 ? [`분량: ${size}자, 4000~15000자여야 함`] : [];
+  return size < 2500 || size > 15000 ? [`분량: ${size}자, 2500~15000자여야 함`] : [];
 };
 
 const checkInterview = (list) => [
@@ -329,12 +368,19 @@ const checkOrder = (page, { outline }) => {
   ];
 };
 
+const checkFrame = (section, i) => [
+  ...(section.key === undefined ? [] : text(section.key, `sections[${i}].key`, 90)),
+  ...(section.wrap === undefined ? [] : [...count(section.wrap, `sections[${i}].wrap`, 1, 3), ...each(section.wrap, (w) => text(w, `sections[${i}].wrap`, 70))]),
+];
+
 // 개념 정리는 장애 상황 없이 이론만 다루므로 상황, 실험, 진단 순서가 없다.
 export const checkTheory = (page, book) => [
   ...text(page.title, 'title', 30),
   ...checkOrder(page, book),
   ...checkOpening(page.opening),
+  ...checkImages(page, book.images),
   ...checkSections(page.sections, 4, 12),
+  ...each(page.sections, checkFrame),
   ...checkParagraphs(page.summary, 'summary', 1, 3),
   ...checkTerms(page.terms),
   ...checkTheoryBlocks(page),

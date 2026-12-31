@@ -76,14 +76,28 @@ test('개념 정리가 가리키는 장은 있어야 한다', () => {
 });
 
 test('개념 정리의 분량과 장 순서를 확인한다', () => {
-  assert.match(brokenTheory((p) => { p.sections[0].blocks.splice(0, 4, { text: '글' }); }), /분량: \d+자, 4000~15000자/);
-  assert.match(brokenTheory((p) => { p.sections[0].blocks.push(...Array(50).fill({ text: '가'.repeat(250) })); }), /분량: \d+자, 4000~15000자/);
+  assert.match(brokenTheory((p) => { p.sections.slice(0, 2).forEach((part) => part.blocks.splice(0, 4, { text: '글' })); }), /분량: \d+자, 2500~15000자/);
+  assert.match(brokenTheory((p) => { p.sections[0].blocks.push(...Array(50).fill({ text: '가'.repeat(250) })); }), /분량: \d+자, 2500~15000자/);
   assert.match(brokenTheory((p) => { p.slug = '09-gone'; }), /장 순서\(outline\)에 없는 장/);
   assert.match(brokenTheory((p) => { p.title = '다른 제목'; }), /outline\)에 적은 제목과 다름/);
   assert.match(brokenTheory((p) => { p.slug = '02-later'; p.title = '다음 견본'; }), /recap: 비어 있음/);
   assert.match(brokenTheory((p) => { delete p.next; }), /next: 비어 있음/);
   assert.match(brokenTheory((p) => { p.readings[0].url = 'http://example.com'; }), /readings\[0\].url/);
   assert.match(brokenTheory((p) => { p.interview = []; }), /interview: 0개/);
+});
+
+test('개념 정리의 한 줄 정의, 핵심 항목, 예시, 정리의 길이와 개수를 확인한다', () => {
+  assert.match(brokenTheory((p) => { p.sections[0].key = '가'.repeat(91); }), /sections\[0\].key: 91자/);
+  assert.match(brokenTheory((p) => { p.sections[0].wrap = []; }), /sections\[0\].wrap: 0개/);
+  assert.match(brokenTheory((p) => { p.sections[0].blocks.push({ points: [{ term: '가', is: '뜻' }] }); }), /1개, 2~7개/);
+  assert.match(brokenTheory((p) => { p.sections[0].blocks.push({ example: { title: '예', body: [] } }); }), /body: 0개/);
+});
+
+test('예시 그림에는 높이가 있고 색을 직접 적지 않는다', () => {
+  const picture = (change) => broken((c) => { c.sections[0].blocks[1].figure.diagram = { type: 'picture', label: '그림', height: 10, art: '<circle r="3" class="a-ok"/>', ...change }; });
+  assert.doesNotMatch(picture({}), /그림의 높이|클래스로만/);
+  assert.match(picture({ height: 0 }), /그림의 높이가 없음/);
+  assert.match(picture({ art: '<circle r="3" fill="#ff0000"/>' }), /클래스로만/);
 });
 
 test('장의 개념 카드에는 그림이 있어야 한다', () => {
@@ -101,4 +115,14 @@ test('층 구조의 없는 상자와 겹친 상자와 어긋난 단계를 찾아
   assert.match(layers({ states: [{ id: 's', label: 's', nodes: { ghost: {} } }] }), /없는 상자 ghost/);
   assert.match(layers({ boxes: [...boxes, { id: 'b', label: '다' }] }), /겹침 "b"/);
   assert.match(layers({ states: [{ id: 's', label: 's', captions: ['하나'], steps: [{}, {}] }] }), /단계 수와 설명 수가 다름/);
+});
+
+test('삽화에는 실제 파일과 짝지은 설명이 있어야 한다', () => {
+  const scene = { title: '주방', image: 'kitchen.webp', alt: '요리사 셋이 일하는 주방', pairs: [{ seen: '주방', means: '프로세스' }, { seen: '요리사', means: '스레드' }], note: '냉장고를 함께 씁니다.' };
+  const page = theory();
+  page.sections[0].blocks.push({ scene });
+  assert.deepEqual(checkTheory(page, { outline, images: ['kitchen.webp'] }), []);
+  assert.match(checkTheory(page, { outline, images: [] }).join('\n'), /삽화 파일이 없음: images\/kitchen.webp/);
+  scene.pairs.pop();
+  assert.match(checkTheory(page, { outline, images: ['kitchen.webp'] }).join('\n'), /pairs: 1개, 2~4개/);
 });
