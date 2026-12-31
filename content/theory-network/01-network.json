@@ -1,0 +1,630 @@
+{
+  "number": 1,
+  "title": "멀리 있는 두 컴퓨터는 어떻게 이어질까",
+  "recap": "네트워크 개념의 첫 장입니다. 프로세스와 소켓이 낯설다면 운영체제 개념의 1장과 8장을 먼저 읽으면 도움이 됩니다.",
+  "opening": [
+    "휴대폰에서 버튼을 누르면 수백 km 떨어진 서버가 답합니다. 휴대폰과 서버 사이에 전용 전선이 있는 것도 아닙니다.",
+    "데이터는 무엇을 거쳐 갈까요? 그리고 가는 데 걸리는 시간은 무엇으로 정해질까요?"
+  ],
+  "sections": [
+    {
+      "title": "컴퓨터를 잇는 망",
+      "key": "네트워크는 컴퓨터와 기기를 이어 데이터를 주고받게 한 것입니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "마을을 잇는 길",
+            "image": "towns.webp",
+            "alt": "집 네 채가 길로 이어지고 로터리 두 곳을 지나 작은 배달차들이 오가는 지도",
+            "pairs": [
+              {
+                "seen": "집",
+                "means": "컴퓨터나 휴대폰"
+              },
+              {
+                "seen": "길",
+                "means": "링크"
+              },
+              {
+                "seen": "로터리",
+                "means": "라우터"
+              },
+              {
+                "seen": "배달차",
+                "means": "데이터를 실은 패킷"
+              }
+            ],
+            "note": "집마다 다른 모든 집으로 가는 길을 따로 내지 않아도 됩니다."
+          }
+        },
+        {
+          "figure": {
+            "kind": "구성도",
+            "answers": "컴퓨터 네 대는 어떻게 이어져 있을까?",
+            "note": "모든 컴퓨터를 하나하나 잇지 않습니다. 가운데의 라우터가 길을 나눠 줍니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "노트북, 휴대폰, 서버, 데이터베이스가 라우터 세 대를 거쳐 이어진 모습",
+              "height": 196,
+              "art": "<path d=\"M70 36 L128 72\" class=\"edge s-normal\"/><path d=\"M70 160 L128 110\" class=\"edge s-normal\"/><path d=\"M152 91 L208 45\" class=\"edge s-normal\"/><path d=\"M152 91 L208 140\" class=\"edge s-normal\"/><path d=\"M222 45 L222 140\" class=\"edge s-normal\"/><path d=\"M232 42 L290 36\" class=\"edge s-normal\"/><path d=\"M232 144 L290 160\" class=\"edge s-normal\"/><rect x=\"11.0\" y=\"15.0\" width=\"62\" height=\"34\" rx=\"6\" class=\"a-ok\"/><text x=\"42\" y=\"36\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">노트북</text><rect x=\"11.0\" y=\"147.0\" width=\"62\" height=\"34\" rx=\"6\" class=\"a-ok\"/><text x=\"42\" y=\"168\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">휴대폰</text><rect x=\"289.0\" y=\"15.0\" width=\"62\" height=\"34\" rx=\"6\" class=\"a-normal\"/><text x=\"320\" y=\"36\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">웹 서버</text><rect x=\"289.0\" y=\"147.0\" width=\"62\" height=\"34\" rx=\"6\" class=\"a-normal\"/><text x=\"320\" y=\"168\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">DB 서버</text><circle cx=\"140\" cy=\"91\" r=\"19\" class=\"a-warn\"/><text x=\"140\" y=\"95\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">R1</text><circle cx=\"222\" cy=\"45\" r=\"19\" class=\"a-warn\"/><text x=\"222\" y=\"49\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">R2</text><circle cx=\"222\" cy=\"142\" r=\"19\" class=\"a-warn\"/><text x=\"222\" y=\"146\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">R3</text><text x=\"140\" y=\"190\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">R은 라우터입니다</text>"
+            }
+          }
+        },
+        {
+          "heading": "세 가지 부품"
+        },
+        {
+          "points": [
+            {
+              "term": "호스트",
+              "is": "데이터를 보내고 받는 양 끝의 컴퓨터입니다. 휴대폰과 서버도 호스트입니다."
+            },
+            {
+              "term": "링크",
+              "is": "둘을 직접 잇는 전선, 광케이블, 전파입니다."
+            },
+            {
+              "term": "라우터",
+              "is": "들어온 데이터를 목적지에 가까운 쪽 링크로 내보냅니다."
+            }
+          ]
+        },
+        {
+          "example": {
+            "title": "앱에서 새로 고침을 누르면",
+            "body": [
+              "휴대폰이 보낸 요청은 집의 공유기, 통신사의 라우터 여러 대를 지나 서버에 닿습니다. 응답도 여러 라우터를 거쳐 돌아옵니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "양 끝에는 호스트가, 사이에는 라우터가 있습니다.",
+        "라우터가 길을 나눠 주므로 모두를 직접 잇지 않아도 됩니다."
+      ],
+      "group": "무엇이 이어져 있나"
+    },
+    {
+      "title": "패킷으로 나눠 보내기",
+      "key": "네트워크는 데이터를 작은 덩어리인 패킷으로 나눠 보냅니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "책장을 나눠 부치기",
+            "image": "parcels.webp",
+            "alt": "분해한 책장을 상자 여러 개에 나눠 담고 첫 상자를 배달 직원에게 건네는 모습",
+            "pairs": [
+              {
+                "seen": "분해한 책장",
+                "means": "큰 데이터"
+              },
+              {
+                "seen": "상자 하나",
+                "means": "패킷"
+              },
+              {
+                "seen": "배달 직원",
+                "means": "네트워크"
+              }
+            ],
+            "note": "상자마다 받는 곳을 적어 두면 따로따로 가도 됩니다."
+          }
+        },
+        {
+          "figure": {
+            "kind": "구성도",
+            "answers": "한 길을 둘이 함께 쓰려면?",
+            "note": "큰 데이터를 작게 나누면, 한쪽이 끝날 때까지 다른 쪽이 기다리지 않아도 됩니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "A와 B가 보낸 패킷이 한 링크에 번갈아 실려 가는 모습",
+              "height": 144,
+              "art": "<rect x=\"10.0\" y=\"13.0\" width=\"56\" height=\"34\" rx=\"6\" class=\"a-ok\"/><text x=\"38\" y=\"34\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">A</text><rect x=\"10.0\" y=\"105.0\" width=\"56\" height=\"34\" rx=\"6\" class=\"a-normal\"/><text x=\"38\" y=\"126\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">B</text><path d=\"M66 34 L95.6 61.9\" class=\"edge s-normal\"/><path d=\"M100 66 L96.8 57.6 L91.4 63.3 z\" class=\"f-normal\"/><path d=\"M66 118 L95.6 90.1\" class=\"edge s-normal\"/><path d=\"M100 86 L91.4 88.7 L96.8 94.4 z\" class=\"f-normal\"/><rect x=\"104\" y=\"58\" width=\"32\" height=\"36\" rx=\"3\" class=\"a-normal\"/><text x=\"120\" y=\"81\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">B3</text><rect x=\"138\" y=\"58\" width=\"32\" height=\"36\" rx=\"3\" class=\"a-ok\"/><text x=\"154\" y=\"81\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">A3</text><rect x=\"172\" y=\"58\" width=\"32\" height=\"36\" rx=\"3\" class=\"a-normal\"/><text x=\"188\" y=\"81\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">B2</text><rect x=\"206\" y=\"58\" width=\"32\" height=\"36\" rx=\"3\" class=\"a-ok\"/><text x=\"222\" y=\"81\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">A2</text><rect x=\"240\" y=\"58\" width=\"32\" height=\"36\" rx=\"3\" class=\"a-normal\"/><text x=\"256\" y=\"81\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">B1</text><rect x=\"274\" y=\"58\" width=\"32\" height=\"36\" rx=\"3\" class=\"a-ok\"/><text x=\"290\" y=\"81\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">A1</text><path d=\"M310 76 L344.0 76.0\" class=\"edge s-normal\"/><path d=\"M350 76 L341.9 72.1 L341.9 79.9 z\" class=\"f-normal\"/><text x=\"206\" y=\"48\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">함께 쓰는 링크</text>"
+            }
+          }
+        },
+        {
+          "heading": "나누면 좋은 점"
+        },
+        {
+          "points": [
+            {
+              "term": "함께 씁니다",
+              "is": "링크가 비는 틈에 다른 컴퓨터의 패킷이 지나갑니다."
+            },
+            {
+              "term": "다시 보내기 쉽습니다",
+              "is": "잃어버린 패킷만 다시 보내면 됩니다."
+            }
+          ]
+        },
+        {
+          "text": "이런 방식을 **패킷 교환**이라고 합니다. 옛 전화처럼 통화하는 동안 길을 통째로 맡아 두는 방식은 **회선 교환**이라고 합니다. 데이터는 띄엄띄엄 오가므로 나눠 쓰는 패킷 교환이 알맞습니다."
+        },
+        {
+          "example": {
+            "title": "영상을 받으면서 채팅하기",
+            "body": [
+              "영상은 아주 크지만 수많은 패킷으로 나뉘어 옵니다. 그 사이사이에 채팅 패킷이 끼어들 수 있어, 영상을 다 받을 때까지 기다리지 않습니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "큰 데이터는 패킷으로 나눠 보냅니다.",
+        "나눠 쓰는 대신, 붐비면 기다리거나 잃어버릴 수 있습니다."
+      ]
+    },
+    {
+      "title": "한 곳씩 건너가기",
+      "key": "라우터는 패킷을 다 받아 잠시 담아 두었다가, 다음 곳으로 보냅니다.",
+      "blocks": [
+        {
+          "animation": {
+            "type": "sequence",
+            "label": "패킷 하나가 라우터 두 대를 차례로 거쳐 서버에 닿는 순서",
+            "actors": [
+              {
+                "id": "a",
+                "label": "노트북"
+              },
+              {
+                "id": "r",
+                "label": "라우터 1"
+              },
+              {
+                "id": "s",
+                "label": "라우터 2"
+              },
+              {
+                "id": "b",
+                "label": "서버"
+              }
+            ],
+            "states": [
+              {
+                "id": "s",
+                "label": "순서",
+                "captions": [
+                  "노트북이 패킷을 첫 라우터로 보냅니다.",
+                  "라우터 1은 패킷을 **다 받은 뒤** 목적지 주소를 봅니다.",
+                  "다음에 보낼 곳을 골라 라우터 2로 보냅니다.",
+                  "라우터 2도 다 받아서 주소를 보고 서버로 보냅니다."
+                ],
+                "events": [
+                  {
+                    "type": "message",
+                    "from": "a",
+                    "to": "r",
+                    "at": 0.3,
+                    "arrive": 0.7,
+                    "label": "패킷",
+                    "step": 1,
+                    "tone": "normal"
+                  },
+                  {
+                    "type": "mark",
+                    "actor": "r",
+                    "at": 1.2,
+                    "label": "주소 확인",
+                    "step": 2,
+                    "tone": "warn"
+                  },
+                  {
+                    "type": "message",
+                    "from": "r",
+                    "to": "s",
+                    "at": 2.0,
+                    "arrive": 2.4,
+                    "label": "패킷",
+                    "step": 3,
+                    "tone": "normal"
+                  },
+                  {
+                    "type": "mark",
+                    "actor": "s",
+                    "at": 2.9,
+                    "label": "주소 확인",
+                    "step": 4,
+                    "tone": "warn"
+                  },
+                  {
+                    "type": "message",
+                    "from": "s",
+                    "to": "b",
+                    "at": 3.7,
+                    "arrive": 4.1,
+                    "label": "패킷",
+                    "step": 4,
+                    "tone": "ok"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "text": "이 방식을 **저장 후 전달**이라고 합니다. 라우터는 전체 길을 정하지 않습니다. 저마다 다음 한 곳만 고릅니다. 고르는 방법은 8장에서 봅니다."
+        },
+        {
+          "heading": "담아 둘 자리가 모자라면"
+        },
+        {
+          "text": "나가는 링크가 바쁘면 패킷은 라우터의 큐에서 기다립니다. 큐가 가득 차면 라우터는 패킷을 **버립니다**. 이것을 패킷 손실이라고 합니다. 버린 것을 다시 보내는 일은 6장의 TCP가 맡습니다."
+        },
+        {
+          "example": {
+            "title": "행사가 시작되자 느려진 앱",
+            "body": [
+              "많은 사람이 한꺼번에 접속하면 어느 라우터의 큐가 길어집니다. 서버가 한가해도 응답이 늦어지고, 심하면 패킷이 버려져 다시 보내느라 더 늦어집니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "패킷은 라우터를 한 곳씩 건너갑니다.",
+        "붐비면 큐에서 기다리고, 큐가 가득 차면 버려집니다."
+      ]
+    },
+    {
+      "title": "지연: 도착하기까지 걸리는 시간",
+      "key": "지연은 보낸 데이터가 상대에게 닿기까지 걸리는 시간입니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "다리 앞에서 좁아지는 길",
+            "image": "funnelroad.webp",
+            "alt": "세 차로가 다리 앞에서 한 차로로 줄어 차들이 기다리고 한 대가 다리를 건너는 모습",
+            "pairs": [
+              {
+                "seen": "다리 앞의 줄",
+                "means": "큐에서 기다림"
+              },
+              {
+                "seen": "다리를 건너는 차",
+                "means": "이동하는 패킷"
+              }
+            ],
+            "note": "줄이 길면 다리를 건너는 시간보다 기다리는 시간이 더 깁니다."
+          }
+        },
+        {
+          "figure": {
+            "kind": "타임라인",
+            "answers": "패킷 하나가 도착하기까지",
+            "note": "1,500바이트를 10Mbps 링크로 1,000km 보내고, 큐에서 3ms 기다린다고 정해 계산했습니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "큐에서 기다리는 3ms, 내보내는 1.2ms, 이동하는 5ms를 더해 9.2ms가 되는 막대",
+              "height": 112,
+              "art": "<rect x=\"14\" y=\"36\" width=\"96\" height=\"40\" rx=\"3\" class=\"a-warn\"/><text x=\"62.0\" y=\"61\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">기다림</text><rect x=\"110\" y=\"36\" width=\"38.4\" height=\"40\" rx=\"3\" class=\"a-ok\"/><rect x=\"148.4\" y=\"36\" width=\"160\" height=\"40\" rx=\"3\" class=\"a-normal\"/><text x=\"228.4\" y=\"61\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">이동</text><text x=\"129.2\" y=\"26\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">내보냄</text><text x=\"14\" y=\"96\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">0</text><text x=\"110\" y=\"96\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">3</text><text x=\"148.4\" y=\"96\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">4.2</text><text x=\"308.4\" y=\"96\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">9.2ms</text>"
+            }
+          }
+        },
+        {
+          "heading": "지연을 이루는 네 가지"
+        },
+        {
+          "points": [
+            {
+              "term": "처리",
+              "is": "라우터가 주소를 보고 나갈 곳을 고르는 시간입니다. 보통 아주 짧습니다."
+            },
+            {
+              "term": "큐에서 기다림",
+              "is": "앞의 패킷이 나가기를 기다립니다. 붐빌수록 길어집니다."
+            },
+            {
+              "term": "내보내기",
+              "is": "패킷을 링크에 싣는 시간입니다. 크기를 링크의 빠르기로 나눕니다."
+            },
+            {
+              "term": "이동",
+              "is": "신호가 링크를 지나는 시간입니다. 거리로 정해집니다."
+            }
+          ]
+        },
+        {
+          "example": {
+            "title": "서버가 먼 나라에 있을 때",
+            "body": [
+              "광케이블 속의 빛은 1초에 약 20만 km를 갑니다. 1만 km 떨어진 서버라면 가는 데만 적어도 50ms, 돌아오기까지 100ms가 걸립니다. 서버를 빠르게 해도 이 시간은 줄지 않습니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "지연은 처리, 기다림, 내보내기, 이동의 합입니다.",
+        "거리에서 오는 지연은 가까이 두어야 줄어듭니다."
+      ],
+      "group": "얼마나 빠른가"
+    },
+    {
+      "title": "대역폭: 한 번에 보내는 양",
+      "key": "대역폭은 링크가 1초에 보낼 수 있는 데이터의 양입니다. 지연과는 다른 값입니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "가늘고 긴 호스, 굵고 짧은 관",
+            "image": "garden.webp",
+            "alt": "왼쪽은 먼 꽃밭까지 뻗은 가는 호스, 오른쪽은 통에 물을 많이 쏟는 짧고 굵은 관",
+            "pairs": [
+              {
+                "seen": "호스의 길이",
+                "means": "지연"
+              },
+              {
+                "seen": "관의 굵기",
+                "means": "대역폭"
+              }
+            ],
+            "note": "관을 굵게 바꿔도 먼 꽃밭에 첫 물이 닿는 시간은 그대로입니다."
+          }
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "대역폭을 두 배로 늘리면?",
+            "note": "100Mbps를 200Mbps로 늘리고, 이동에 50ms가 걸린다고 정해 계산했습니다.",
+            "diagram": {
+              "type": "table",
+              "label": "데이터 크기에 따라 대역폭을 두 배로 늘린 효과",
+              "columns": [
+                "100Mbps",
+                "200Mbps"
+              ],
+              "rows": [
+                {
+                  "label": "1KB 요청",
+                  "cells": [
+                    "약 50ms",
+                    {
+                      "text": "약 50ms",
+                      "tone": "warn"
+                    }
+                  ]
+                },
+                {
+                  "label": "100MB 파일",
+                  "cells": [
+                    "약 8초",
+                    {
+                      "text": "약 4초",
+                      "tone": "ok"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "heading": "실제로 나오는 속도"
+        },
+        {
+          "text": "실제로 전해진 양은 **처리량**이라고 합니다. 처리량은 길 위의 가장 느린 링크를 넘지 못합니다. 그곳을 병목이라고 합니다. 왕복 시간이나 패킷 손실 때문에 이보다 더 낮아지기도 합니다."
+        },
+        {
+          "example": {
+            "title": "회선을 늘렸는데 API가 그대로일 때",
+            "body": [
+              "작은 요청을 여러 번 주고받는 API는 대역폭보다 지연의 영향을 받습니다. 회선을 늘리기보다 요청의 횟수를 줄이거나 서버를 가까이 두는 편이 낫습니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "대역폭은 양이고 지연은 시간입니다.",
+        "작은 요청은 지연이, 큰 파일은 대역폭이 정합니다."
+      ]
+    },
+    {
+      "title": "인터넷은 망들의 망",
+      "key": "인터넷은 수많은 네트워크를 서로 이은 것입니다. 전체를 가진 한 회사는 없습니다.",
+      "blocks": [
+        {
+          "figure": {
+            "kind": "구성도",
+            "answers": "우리 집에서 서버까지는 누구의 망일까?",
+            "note": "저마다 다른 회사가 운영하는 망이 이어져 하나의 인터넷이 됩니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "집의 망, 통신사의 망, 다른 통신사의 망, 데이터센터의 망이 차례로 이어진 모습",
+              "height": 120,
+              "art": "<rect x=\"4\" y=\"24\" width=\"78\" height=\"62\" rx=\"10\" class=\"a-ok\"/><text x=\"43\" y=\"50\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">집</text><text x=\"43\" y=\"70\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">공유기</text><rect x=\"94\" y=\"24\" width=\"78\" height=\"62\" rx=\"10\" class=\"a-warn\"/><text x=\"133\" y=\"50\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">통신사 A</text><text x=\"133\" y=\"70\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">라우터</text><rect x=\"184\" y=\"24\" width=\"78\" height=\"62\" rx=\"10\" class=\"a-warn\"/><text x=\"223\" y=\"50\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">통신사 B</text><text x=\"223\" y=\"70\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">라우터</text><rect x=\"274\" y=\"24\" width=\"78\" height=\"62\" rx=\"10\" class=\"a-normal\"/><text x=\"313\" y=\"50\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">데이터센터</text><text x=\"313\" y=\"70\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">서버</text><path d=\"M82 55 h12\" class=\"edge s-normal\"/><path d=\"M172 55 h12\" class=\"edge s-normal\"/><path d=\"M262 55 h12\" class=\"edge s-normal\"/><text x=\"180\" y=\"110\" font-size=\"11\" text-anchor=\"middle\" class=\"node-sub\">서로 이어 주기로 약속한 망들</text>"
+            }
+          }
+        },
+        {
+          "heading": "누가 무엇을 하나"
+        },
+        {
+          "points": [
+            {
+              "term": "통신사(ISP)",
+              "is": "집과 회사를 인터넷에 이어 주고, 다른 통신사의 망과도 잇습니다."
+            },
+            {
+              "term": "인터넷 표준",
+              "is": "서로 다른 망이 통하도록 같은 약속을 씁니다. 그 약속이 다음 장의 주제입니다."
+            }
+          ]
+        },
+        {
+          "text": "인터넷은 패킷을 전하려고 **최선을 다하지만 보장하지는 않습니다**. 사라지거나, 늦거나, 순서가 바뀔 수 있습니다. 그래서 양 끝의 호스트가 확인하고 고칩니다."
+        },
+        {
+          "example": {
+            "title": "우리 서버는 멀쩡한데 일부 손님만 접속이 안 될 때",
+            "body": [
+              "한 통신사의 손님만 안 된다면 중간의 망에 문제가 있을 수 있습니다. 다른 통신사에서도 되는지 견주어 보면 어디를 살필지 좁힐 수 있습니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "인터넷은 여러 회사의 망이 이어진 것입니다.",
+        "패킷이 꼭 도착한다는 보장은 없습니다."
+      ],
+      "group": "인터넷은 어떻게 생겼나"
+    }
+  ],
+  "summary": [
+    "**무엇이 이어져 있나**: 호스트들이 링크와 라우터로 이어집니다. 데이터는 패킷으로 나뉘어 라우터를 한 곳씩 건너갑니다.",
+    "**얼마나 빠른가**: 지연은 닿기까지의 시간이고 대역폭은 1초에 보내는 양입니다. 작은 요청은 지연이, 큰 파일은 대역폭이 정합니다.",
+    "**인터넷**: 여러 회사의 망이 이어진 것입니다. 패킷을 꼭 전해 준다는 보장은 없어 양 끝에서 확인합니다."
+  ],
+  "terms": [
+    {
+      "term": "호스트(host)",
+      "is": "데이터를 보내고 받는 양 끝의 컴퓨터"
+    },
+    {
+      "term": "링크(link)",
+      "is": "두 기기를 직접 잇는 전선이나 전파"
+    },
+    {
+      "term": "라우터(router)",
+      "is": "패킷을 목적지에 가까운 쪽으로 넘겨 주는 기기"
+    },
+    {
+      "term": "패킷(packet)",
+      "is": "나눠 보내는 데이터의 덩어리"
+    },
+    {
+      "term": "패킷 교환(packet switching)",
+      "is": "길을 맡아 두지 않고 패킷마다 나눠 쓰는 방식"
+    },
+    {
+      "term": "패킷 손실(packet loss)",
+      "is": "가는 길에 패킷이 사라지는 일"
+    },
+    {
+      "term": "지연(latency)",
+      "is": "보낸 데이터가 닿기까지 걸리는 시간"
+    },
+    {
+      "term": "대역폭(bandwidth)",
+      "is": "링크가 1초에 보낼 수 있는 양"
+    },
+    {
+      "term": "처리량(throughput)",
+      "is": "1초에 실제로 전해진 양"
+    },
+    {
+      "term": "통신사(ISP)",
+      "is": "집과 회사를 인터넷에 이어 주는 회사"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "1만 km 떨어진 서버에 보내는 작은 요청이 느립니다. 대역폭을 두 배로 늘리면?",
+      "options": [
+        {
+          "text": "시간이 절반이 된다",
+          "why": "작은 요청은 내보내는 시간이 아주 짧습니다."
+        },
+        {
+          "text": "거의 그대로다",
+          "why": "대부분이 거리에서 오는 시간이라 대역폭으로 줄지 않습니다.",
+          "correct": true
+        },
+        {
+          "text": "더 느려진다",
+          "why": "대역폭이 늘어 느려질 까닭은 없습니다."
+        }
+      ]
+    },
+    {
+      "question": "라우터의 큐가 가득 찼는데 패킷이 또 오면?",
+      "options": [
+        {
+          "text": "큐를 끝없이 늘린다",
+          "why": "담아 둘 자리에는 한도가 있습니다."
+        },
+        {
+          "text": "패킷을 버린다",
+          "why": "버린 것을 다시 보내는 일은 양 끝에서 맡습니다.",
+          "correct": true
+        },
+        {
+          "text": "보낸 컴퓨터가 꺼진다",
+          "why": "패킷만 사라집니다."
+        }
+      ]
+    },
+    {
+      "question": "100Mbps, 20Mbps, 1Gbps 링크를 차례로 지나는 큰 파일의 처리량은 많아야 얼마일까요?",
+      "options": [
+        {
+          "text": "1Gbps",
+          "why": "빠른 링크가 있어도 느린 곳을 지나야 합니다."
+        },
+        {
+          "text": "20Mbps",
+          "why": "가장 느린 링크가 병목입니다.",
+          "correct": true
+        },
+        {
+          "text": "100Mbps",
+          "why": "뒤에 더 느린 링크가 있습니다."
+        }
+      ]
+    }
+  ],
+  "interview": [
+    {
+      "question": "지연과 대역폭은 어떻게 다른가요?",
+      "answer": [
+        "지연은 데이터가 닿기까지 걸리는 시간이고, 대역폭은 1초에 보낼 수 있는 양입니다. 작은 요청을 여러 번 주고받을 때는 지연이, 큰 파일을 보낼 때는 대역폭이 중요합니다."
+      ]
+    },
+    {
+      "question": "패킷 교환이 회선 교환보다 인터넷에 알맞은 까닭은 무엇인가요?",
+      "answer": [
+        "컴퓨터의 데이터는 몰렸다가 한동안 없기를 되풀이합니다. 길을 맡아 두면 비는 시간이 낭비되지만, 패킷으로 나누면 여럿이 같은 링크를 나눠 쓸 수 있습니다.",
+        "대신 붐빌 때는 큐에서 기다리거나 패킷을 잃을 수 있습니다."
+      ]
+    }
+  ],
+  "next": "서로 다른 회사의 망과 기기가 어떻게 말이 통할까요? 다음 장에서는 약속과 층을 봅니다.",
+  "related": [
+    {
+      "chapter": "network/03-throughput",
+      "why": "대역폭이 넉넉한데도 파일을 받는 속도가 느린 까닭을 찾습니다."
+    },
+    {
+      "chapter": "network/00-request-path",
+      "why": "요청 하나가 거치는 길을 따라가며 어디서 시간이 드는지 봅니다."
+    }
+  ],
+  "readings": [
+    {
+      "title": "Computer Networks: A Systems Approach, 1장",
+      "url": "https://book.systemsapproach.org/foundation/requirements.html",
+      "why": "패킷 교환과 네트워크의 요구를 차례로 설명하는 무료 공개 교재입니다."
+    },
+    {
+      "title": "Computer Networks: A Systems Approach, 1.5 Performance",
+      "url": "https://book.systemsapproach.org/foundation/performance.html",
+      "why": "지연과 대역폭을 식과 예로 나누어 설명합니다."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Computer Networks: A Systems Approach, 1.2 Requirements",
+      "url": "https://book.systemsapproach.org/foundation/requirements.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Computer Networks: A Systems Approach, 1.5 Performance",
+      "url": "https://book.systemsapproach.org/foundation/performance.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Computer Networking: A Top-Down Approach, 저자의 강의 자료",
+      "url": "https://gaia.cs.umass.edu/kurose_ross/online_lectures.htm",
+      "version": "2026-12 확인"
+    }
+  ]
+}

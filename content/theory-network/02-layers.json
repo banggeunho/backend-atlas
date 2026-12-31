@@ -1,0 +1,692 @@
+{
+  "number": 2,
+  "title": "왜 일을 여러 층으로 나눌까",
+  "recap": "1장에서 데이터가 패킷으로 나뉘어 라우터를 건너간다고 했습니다. 이번에는 패킷 안에 무엇이 들어 있는지 봅니다.",
+  "opening": [
+    "브라우저를 만든 사람은 와이파이의 전파를 몰라도 됩니다. 공유기를 만든 사람은 웹 페이지를 몰라도 됩니다. 그런데도 둘은 함께 잘 움직입니다.",
+    "서로 모르는 사람들이 만든 것이 어떻게 맞물릴까요?"
+  ],
+  "sections": [
+    {
+      "title": "프로토콜: 말이 통하는 약속",
+      "key": "프로토콜은 메시지의 모양과 주고받는 순서, 받았을 때 할 일을 정한 약속입니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "인사에도 순서가 있습니다",
+            "image": "greeting.webp",
+            "alt": "문 앞에서 한 사람이 인사하고 다른 사람이 마주 인사하는 모습",
+            "pairs": [
+              {
+                "seen": "먼저 하는 인사",
+                "means": "요청"
+              },
+              {
+                "seen": "마주 하는 인사",
+                "means": "응답"
+              },
+              {
+                "seen": "인사하는 예절",
+                "means": "프로토콜"
+              }
+            ],
+            "note": "상대가 어떻게 답할지 서로 알고 있어 대화가 이어집니다."
+          }
+        },
+        {
+          "animation": {
+            "type": "sequence",
+            "label": "클라이언트와 서버가 약속한 순서와 모양대로 요청과 응답을 주고받는 순서",
+            "actors": [
+              {
+                "id": "a",
+                "label": "클라이언트"
+              },
+              {
+                "id": "b",
+                "label": "서버"
+              }
+            ],
+            "states": [
+              {
+                "id": "s",
+                "label": "순서",
+                "captions": [
+                  "클라이언트가 정해진 모양으로 부탁합니다. 무엇을 할지, 무엇에 대한 것인지 적는 자리가 정해져 있습니다.",
+                  "서버는 같은 약속을 알고 있어 읽을 수 있습니다. 결과를 나타내는 번호와 함께 답합니다.",
+                  "모르는 모양이 오면 잘못된 부탁이라고 답합니다. 그럴 때 할 말도 약속에 들어 있습니다."
+                ],
+                "events": [
+                  {
+                    "type": "message",
+                    "from": "a",
+                    "to": "b",
+                    "at": 0.3,
+                    "arrive": 0.7,
+                    "label": "GET /products",
+                    "step": 1,
+                    "tone": "normal"
+                  },
+                  {
+                    "type": "message",
+                    "from": "b",
+                    "to": "a",
+                    "at": 1.3,
+                    "arrive": 1.7,
+                    "label": "200 상품 목록",
+                    "step": 2,
+                    "tone": "ok"
+                  },
+                  {
+                    "type": "message",
+                    "from": "a",
+                    "to": "b",
+                    "at": 2.4,
+                    "arrive": 2.8,
+                    "label": "???",
+                    "step": 3,
+                    "tone": "bad"
+                  },
+                  {
+                    "type": "message",
+                    "from": "b",
+                    "to": "a",
+                    "at": 3.4,
+                    "arrive": 3.8,
+                    "label": "400 잘못된 요청",
+                    "step": 3,
+                    "tone": "warn"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "heading": "약속에 들어가는 것"
+        },
+        {
+          "points": [
+            {
+              "term": "모양",
+              "is": "어느 자리에 무엇을 적는지 정합니다."
+            },
+            {
+              "term": "순서",
+              "is": "누가 먼저 말하고 언제 답하는지 정합니다."
+            },
+            {
+              "term": "할 일",
+              "is": "답이 없거나 잘못 왔을 때 어떻게 할지 정합니다."
+            }
+          ]
+        },
+        {
+          "example": {
+            "title": "만든 회사가 달라도 통합니다",
+            "body": [
+              "크롬과 사파리는 다른 회사가 만들었고 서버의 프로그램도 저마다 다릅니다. 모두 HTTP라는 공개된 약속을 따르므로 서로 말이 통합니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "프로토콜은 모양, 순서, 할 일의 약속입니다.",
+        "약속만 지키면 누가 만들었든 통합니다."
+      ],
+      "group": "왜 나누나"
+    },
+    {
+      "title": "층으로 나누기",
+      "key": "네트워크의 일을 여러 층으로 나누고, 위층은 아래층이 해 주는 일을 믿고 씁니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "콘센트 모양만 맞으면",
+            "image": "plug.webp",
+            "alt": "같은 콘센트 줄에 꽂힌 스탠드, 선풍기, 토스터",
+            "pairs": [
+              {
+                "seen": "콘센트",
+                "means": "층 사이의 약속"
+              },
+              {
+                "seen": "꽂힌 가전",
+                "means": "위층의 프로그램"
+              },
+              {
+                "seen": "콘센트에서 나오는 전기",
+                "means": "아래층이 해 주는 일"
+              }
+            ],
+            "note": "전기를 어디서 어떻게 만들었는지 몰라도 가전은 움직입니다."
+          }
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "나누지 않으면 무엇이 힘들까?",
+            "note": "층마다 하는 일이 정해져 있으면 한 층만 바꿀 수 있습니다.",
+            "diagram": {
+              "type": "table",
+              "label": "네트워크의 일을 나누지 않을 때와 층으로 나눌 때의 비교",
+              "columns": [
+                "한 덩어리",
+                "층으로 나눔"
+              ],
+              "rows": [
+                {
+                  "label": "새 앱을 만들 때",
+                  "cells": [
+                    {
+                      "text": "전송까지 직접 짬",
+                      "tone": "bad"
+                    },
+                    {
+                      "text": "앱의 일만 짬",
+                      "tone": "ok"
+                    }
+                  ]
+                },
+                {
+                  "label": "와이파이로 바꿀 때",
+                  "cells": [
+                    {
+                      "text": "모든 앱을 고침",
+                      "tone": "bad"
+                    },
+                    {
+                      "text": "맨 아래층만 바꿈",
+                      "tone": "ok"
+                    }
+                  ]
+                },
+                {
+                  "label": "고장을 찾을 때",
+                  "cells": [
+                    {
+                      "text": "전부 살핌",
+                      "tone": "bad"
+                    },
+                    {
+                      "text": "층마다 확인",
+                      "tone": "ok"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "heading": "치르는 값도 있습니다"
+        },
+        {
+          "text": "층마다 자기 정보를 덧붙이므로 보낼 양이 조금 늘어납니다. 아래층의 사정을 몰라 같은 일을 두 번 할 때도 있습니다."
+        },
+        {
+          "example": {
+            "title": "지하철에서 와이파이가 끊기고 5G로 바뀔 때",
+            "body": [
+              "맨 아래의 전하는 방법이 바뀌었지만 앱의 코드는 그대로입니다. 다만 주소가 바뀌어 연결은 다시 맺을 때가 많습니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "층마다 한 가지 일을 맡습니다.",
+        "한 층을 바꿔도 약속이 같으면 다른 층은 그대로입니다."
+      ]
+    },
+    {
+      "title": "인터넷의 네 층",
+      "key": "인터넷은 애플리케이션, 전송, 네트워크, 링크의 네 층으로 나누어 봅니다.",
+      "blocks": [
+        {
+          "figure": {
+            "kind": "내부 구조도",
+            "answers": "층마다 무엇을 책임질까?",
+            "note": "위에서 아래로 갈수록 앱에서 멀어지고 전선에 가까워집니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "애플리케이션, 전송, 네트워크, 링크의 네 층과 대표 프로토콜, 맡은 물음",
+              "height": 202,
+              "art": "<rect x=\"6\" y=\"8\" width=\"348\" height=\"42\" rx=\"6\" class=\"a-normal\"/><text x=\"16\" y=\"34\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">애플리케이션</text><text x=\"170\" y=\"34\" font-size=\"11.5\" text-anchor=\"middle\" class=\"node-sub\">HTTP, DNS</text><text x=\"346\" y=\"34\" font-size=\"11.5\" text-anchor=\"end\" class=\"node-label\">무슨 뜻인가</text><rect x=\"6\" y=\"56\" width=\"348\" height=\"42\" rx=\"6\" class=\"a-ok\"/><text x=\"16\" y=\"82\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">전송</text><text x=\"170\" y=\"82\" font-size=\"11.5\" text-anchor=\"middle\" class=\"node-sub\">TCP, UDP</text><text x=\"346\" y=\"82\" font-size=\"11.5\" text-anchor=\"end\" class=\"node-label\">어느 프로그램인가</text><rect x=\"6\" y=\"104\" width=\"348\" height=\"42\" rx=\"6\" class=\"a-warn\"/><text x=\"16\" y=\"130\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">네트워크</text><text x=\"170\" y=\"130\" font-size=\"11.5\" text-anchor=\"middle\" class=\"node-sub\">IP</text><text x=\"346\" y=\"130\" font-size=\"11.5\" text-anchor=\"end\" class=\"node-label\">어느 컴퓨터인가</text><rect x=\"6\" y=\"152\" width=\"348\" height=\"42\" rx=\"6\" class=\"a-muted\"/><text x=\"16\" y=\"178\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">링크</text><text x=\"170\" y=\"178\" font-size=\"11.5\" text-anchor=\"middle\" class=\"node-sub\">이더넷, 와이파이</text><text x=\"346\" y=\"178\" font-size=\"11.5\" text-anchor=\"end\" class=\"node-label\">옆의 어느 기기인가</text>"
+            }
+          }
+        },
+        {
+          "heading": "층마다 하는 일"
+        },
+        {
+          "points": [
+            {
+              "term": "애플리케이션",
+              "is": "앱끼리 주고받는 말의 뜻을 정합니다. 3장과 4장에서 봅니다."
+            },
+            {
+              "term": "전송",
+              "is": "컴퓨터 안의 알맞은 프로그램에 전합니다. TCP는 빠진 것도 채워 줍니다."
+            },
+            {
+              "term": "네트워크",
+              "is": "여러 망을 지나 목적지 컴퓨터까지 갑니다."
+            },
+            {
+              "term": "링크",
+              "is": "바로 이어진 옆 기기까지 전합니다."
+            }
+          ]
+        },
+        {
+          "card": {
+            "term": "IP는 왜 하나일까요?",
+            "summary": "위와 아래는 여럿이어도 가운데는 하나입니다",
+            "body": [
+              "위층에는 수많은 앱이 있고 아래층에는 전선, 광케이블, 전파가 있습니다. 가운데의 IP를 모두 함께 쓰기 때문에 어떤 앱이든 어떤 링크 위에서든 통합니다. 가운데가 가는 모래시계에 견주기도 합니다."
+            ]
+          }
+        },
+        {
+          "example": {
+            "title": "백엔드 개발자가 주로 만지는 층",
+            "body": [
+              "우리가 짜는 코드는 대부분 애플리케이션 층에 있습니다. 전송 층과 네트워크 층은 운영체제의 커널이 맡고, 우리는 소켓으로 부탁합니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "위에서부터 뜻, 프로그램, 컴퓨터, 옆 기기를 맡습니다.",
+        "가운데의 IP를 모두 함께 씁니다."
+      ],
+      "group": "어떻게 나뉘나"
+    },
+    {
+      "title": "캡슐화: 층마다 겉을 싸기",
+      "key": "보내는 쪽은 층을 내려가며 데이터 앞에 헤더를 붙입니다. 이것을 캡슐화라고 합니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "층을 내려가며 싸는 편지",
+            "image": "office.webp",
+            "alt": "맨 위층에서 편지를 쓰고, 가운데 층에서 봉투에 넣고, 아래층에서 소포를 수레에 싣는 건물",
+            "pairs": [
+              {
+                "seen": "위층의 편지",
+                "means": "앱의 데이터"
+              },
+              {
+                "seen": "봉투에 넣기",
+                "means": "헤더 붙이기"
+              },
+              {
+                "seen": "소포를 싣는 수레",
+                "means": "링크"
+              }
+            ],
+            "note": "봉투를 싸는 사람은 편지의 내용을 읽지 않아도 됩니다."
+          }
+        },
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "내려갈수록 무엇이 붙을까?",
+            "note": "층마다 앞에 자기 헤더를 붙입니다. 이더넷은 뒤에도 확인용 값을 붙이지만 그림에서는 뺐습니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "HTTP 메시지에 TCP, IP, 이더넷 헤더가 차례로 앞에 붙는 모습",
+              "height": 176,
+              "art": "<text x=\"6\" y=\"28\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">애플리케이션</text><text x=\"6\" y=\"70\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">전송</text><text x=\"6\" y=\"112\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">네트워크</text><text x=\"6\" y=\"154\" font-size=\"12\" text-anchor=\"start\" class=\"node-label\">링크</text><rect x=\"236\" y=\"8\" width=\"116\" height=\"32\" rx=\"3\" class=\"a-normal\"/><text x=\"294.0\" y=\"28\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">HTTP 메시지</text><rect x=\"236\" y=\"50\" width=\"116\" height=\"32\" rx=\"3\" class=\"a-normal\"/><text x=\"294.0\" y=\"70\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">HTTP 메시지</text><rect x=\"190\" y=\"50\" width=\"44\" height=\"32\" rx=\"3\" class=\"a-ok\"/><text x=\"212.0\" y=\"70\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">TCP</text><rect x=\"236\" y=\"92\" width=\"116\" height=\"32\" rx=\"3\" class=\"a-normal\"/><text x=\"294.0\" y=\"112\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">HTTP 메시지</text><rect x=\"190\" y=\"92\" width=\"44\" height=\"32\" rx=\"3\" class=\"a-ok\"/><text x=\"212.0\" y=\"112\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">TCP</text><rect x=\"144\" y=\"92\" width=\"44\" height=\"32\" rx=\"3\" class=\"a-warn\"/><text x=\"166.0\" y=\"112\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">IP</text><rect x=\"236\" y=\"134\" width=\"116\" height=\"32\" rx=\"3\" class=\"a-normal\"/><text x=\"294.0\" y=\"154\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">HTTP 메시지</text><rect x=\"190\" y=\"134\" width=\"44\" height=\"32\" rx=\"3\" class=\"a-ok\"/><text x=\"212.0\" y=\"154\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">TCP</text><rect x=\"144\" y=\"134\" width=\"44\" height=\"32\" rx=\"3\" class=\"a-warn\"/><text x=\"166.0\" y=\"154\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">IP</text><rect x=\"90\" y=\"134\" width=\"52\" height=\"32\" rx=\"3\" class=\"a-muted\"/><text x=\"116.0\" y=\"154\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">이더넷</text>"
+            }
+          }
+        },
+        {
+          "heading": "헤더에는 무엇이 있을까"
+        },
+        {
+          "points": [
+            {
+              "term": "TCP 헤더",
+              "is": "보내고 받는 프로그램의 번호인 포트가 있습니다."
+            },
+            {
+              "term": "IP 헤더",
+              "is": "보내고 받는 컴퓨터의 주소가 있습니다."
+            },
+            {
+              "term": "이더넷 헤더",
+              "is": "바로 옆 기기의 주소가 있습니다."
+            }
+          ]
+        },
+        {
+          "example": {
+            "title": "1,500바이트에 다 담기지 않습니다",
+            "body": [
+              "이더넷이 한 번에 싣는 내용은 흔히 1,500바이트까지입니다. IP와 TCP의 헤더가 적어도 20바이트씩 차지하므로, 앱의 데이터는 많아야 1,460바이트입니다. 더 크면 여러 패킷으로 나눕니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "내려갈 때마다 자기 층의 헤더를 붙입니다.",
+        "아래층은 위층의 내용을 몰라도 전할 수 있습니다."
+      ]
+    },
+    {
+      "title": "받는 쪽에서 벗기기",
+      "key": "받는 쪽은 층을 올라가며 자기 층의 헤더를 떼고, 속을 위층에 넘깁니다.",
+      "blocks": [
+        {
+          "scene": {
+            "title": "겉부터 하나씩 풀기",
+            "image": "envelopes.webp",
+            "alt": "편지가 봉투에, 봉투가 상자에, 상자가 배달 틀에 들어 있는 모습",
+            "pairs": [
+              {
+                "seen": "배달 틀",
+                "means": "이더넷 헤더"
+              },
+              {
+                "seen": "상자",
+                "means": "IP 헤더"
+              },
+              {
+                "seen": "봉투",
+                "means": "TCP 헤더"
+              },
+              {
+                "seen": "편지",
+                "means": "HTTP 메시지"
+              }
+            ],
+            "note": "받는 쪽은 겉에서부터 하나씩 열어 마지막에 편지를 읽습니다."
+          }
+        },
+        {
+          "figure": {
+            "kind": "구성도",
+            "answers": "라우터는 어디까지 볼까?",
+            "note": "라우터는 IP 주소까지만 보면 됩니다. TCP와 HTTP는 양 끝에서만 풉니다.",
+            "diagram": {
+              "type": "picture",
+              "label": "클라이언트와 서버는 네 층을 모두 갖고, 가운데 라우터는 네트워크와 링크 두 층만 가진 모습",
+              "height": 188,
+              "art": "<rect x=\"8\" y=\"30\" width=\"72\" height=\"27\" rx=\"3\" class=\"a-ok\"/><text x=\"44\" y=\"48\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">HTTP</text><rect x=\"8\" y=\"60\" width=\"72\" height=\"27\" rx=\"3\" class=\"a-ok\"/><text x=\"44\" y=\"78\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">TCP</text><rect x=\"8\" y=\"90\" width=\"72\" height=\"27\" rx=\"3\" class=\"a-ok\"/><text x=\"44\" y=\"108\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">IP</text><rect x=\"8\" y=\"120\" width=\"72\" height=\"27\" rx=\"3\" class=\"a-ok\"/><text x=\"44\" y=\"138\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">링크</text><text x=\"44\" y=\"20\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">클라이언트</text><rect x=\"144\" y=\"90\" width=\"72\" height=\"27\" rx=\"3\" class=\"a-warn\"/><text x=\"180\" y=\"108\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">IP</text><rect x=\"144\" y=\"120\" width=\"72\" height=\"27\" rx=\"3\" class=\"a-warn\"/><text x=\"180\" y=\"138\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">링크</text><text x=\"180\" y=\"80\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">라우터</text><rect x=\"280\" y=\"30\" width=\"72\" height=\"27\" rx=\"3\" class=\"a-normal\"/><text x=\"316\" y=\"48\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">HTTP</text><rect x=\"280\" y=\"60\" width=\"72\" height=\"27\" rx=\"3\" class=\"a-normal\"/><text x=\"316\" y=\"78\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">TCP</text><rect x=\"280\" y=\"90\" width=\"72\" height=\"27\" rx=\"3\" class=\"a-normal\"/><text x=\"316\" y=\"108\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">IP</text><rect x=\"280\" y=\"120\" width=\"72\" height=\"27\" rx=\"3\" class=\"a-normal\"/><text x=\"316\" y=\"138\" font-size=\"11\" text-anchor=\"middle\" class=\"node-label\">링크</text><text x=\"316\" y=\"20\" font-size=\"12\" text-anchor=\"middle\" class=\"node-label\">서버</text><path d=\"M44 150 v22 h118 v-22\" class=\"edge s-normal\"/><path d=\"M198 150 v22 h118 v-22\" class=\"edge s-normal\"/>"
+            }
+          }
+        },
+        {
+          "text": "헤더에는 속에 든 것이 무엇인지도 적혀 있습니다. 그래서 받은 쪽은 TCP에 넘길지 UDP에 넘길지 알 수 있습니다."
+        },
+        {
+          "text": "라우터는 이더넷 헤더를 떼고 다음 구간에 맞는 새 헤더를 붙입니다. IP 헤더의 목적지 주소는 **보통 끝까지 그대로**입니다."
+        },
+        {
+          "example": {
+            "title": "이름에 층이 붙은 로드 밸런서",
+            "body": [
+              "전송 층의 정보까지만 보고 나누면 L4, HTTP의 주소까지 보고 나누면 L7이라고 부릅니다. `/images`만 다른 서버로 보내려면 HTTP를 읽는 L7이 필요합니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "올라가며 헤더를 떼고 속을 위로 넘깁니다.",
+        "중간의 라우터는 위층의 내용을 볼 필요가 없습니다."
+      ]
+    },
+    {
+      "title": "OSI 일곱 층과 견주기",
+      "key": "OSI 모델은 네트워크의 일을 일곱 층으로 나눈 설명 틀입니다. 층의 번호는 여기에서 왔습니다.",
+      "blocks": [
+        {
+          "figure": {
+            "kind": "비교",
+            "answers": "일곱 층과 네 층은 어떻게 맞물릴까?",
+            "note": "인터넷에서는 5~7층의 일을 대개 앱이 함께 맡습니다.",
+            "diagram": {
+              "type": "table",
+              "label": "OSI 일곱 층과 인터넷 네 층의 대응",
+              "columns": [
+                "OSI의 층",
+                "인터넷의 층"
+              ],
+              "rows": [
+                {
+                  "label": "7, 6, 5",
+                  "cells": [
+                    "응용, 표현, 세션",
+                    "애플리케이션"
+                  ]
+                },
+                {
+                  "label": "4",
+                  "cells": [
+                    "전송",
+                    "전송"
+                  ]
+                },
+                {
+                  "label": "3",
+                  "cells": [
+                    "네트워크",
+                    "네트워크"
+                  ]
+                },
+                {
+                  "label": "2, 1",
+                  "cells": [
+                    "데이터 링크, 물리",
+                    "링크"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "text": "실제 인터넷은 OSI대로 만들지 않았습니다. 하지만 L3, L4, L7처럼 번호로 부르는 일이 많아 알아 두면 편합니다. 링크 층에서 물리 층을 떼어 다섯 층으로 설명하는 교재도 있습니다."
+        },
+        {
+          "heading": "아래층부터 좁혀 가기"
+        },
+        {
+          "points": [
+            {
+              "term": "3층",
+              "is": "서버의 IP까지 닿는지 봅니다."
+            },
+            {
+              "term": "4층",
+              "is": "그 포트에 연결되는지 봅니다."
+            },
+            {
+              "term": "7층",
+              "is": "HTTP 응답이 제대로 오는지 봅니다."
+            }
+          ]
+        },
+        {
+          "example": {
+            "title": "연결은 되는데 404가 나올 때",
+            "body": [
+              "404라는 답이 왔다면 3층과 4층은 통했습니다. 네트워크 설정보다 주소의 경로나 서버의 라우팅 코드를 먼저 살핍니다."
+            ]
+          }
+        }
+      ],
+      "wrap": [
+        "L3는 IP, L4는 TCP와 UDP, L7은 HTTP를 떠올리면 됩니다.",
+        "어느 층까지 통했는지 보면 살필 곳이 줄어듭니다."
+      ],
+      "group": "실제로 어떻게 쓰나"
+    }
+  ],
+  "summary": [
+    "**왜 나누나**: 프로토콜은 말이 통하게 하는 약속입니다. 일을 층으로 나누면 한 층만 바꾸고 한 층씩 확인할 수 있습니다.",
+    "**어떻게 나뉘나**: 애플리케이션, 전송, 네트워크, 링크의 네 층입니다. 보낼 때는 헤더를 붙이고 받을 때는 뗍니다.",
+    "**실제로는**: L3, L4, L7이라는 번호로 부릅니다. 어느 층까지 통했는지 보면 문제를 좁힐 수 있습니다."
+  ],
+  "terms": [
+    {
+      "term": "프로토콜(protocol)",
+      "is": "메시지의 모양과 순서, 할 일을 정한 약속"
+    },
+    {
+      "term": "계층(layer)",
+      "is": "네트워크의 일을 나눈 층"
+    },
+    {
+      "term": "헤더(header)",
+      "is": "층마다 데이터 앞에 붙이는 정보"
+    },
+    {
+      "term": "캡슐화(encapsulation)",
+      "is": "층을 내려가며 헤더를 붙여 감싸는 일"
+    },
+    {
+      "term": "애플리케이션 층(application layer)",
+      "is": "앱끼리 주고받는 말을 정하는 층"
+    },
+    {
+      "term": "전송 층(transport layer)",
+      "is": "알맞은 프로그램에 전하는 층"
+    },
+    {
+      "term": "네트워크 층(network layer)",
+      "is": "여러 망을 지나 목적지 컴퓨터까지 전하는 층"
+    },
+    {
+      "term": "링크 층(link layer)",
+      "is": "바로 이어진 기기에 전하는 층"
+    },
+    {
+      "term": "OSI 모델",
+      "is": "네트워크의 일을 일곱 층으로 나눈 설명 틀"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "보통의 라우터가 패킷을 넘기려고 꼭 봐야 하는 것은?",
+      "options": [
+        {
+          "text": "HTTP의 주소",
+          "why": "양 끝의 앱이 보는 정보입니다."
+        },
+        {
+          "text": "IP 헤더의 목적지 주소",
+          "why": "다음에 보낼 곳을 고르는 데 씁니다.",
+          "correct": true
+        },
+        {
+          "text": "TCP의 포트",
+          "why": "받는 컴퓨터가 프로그램을 고를 때 씁니다."
+        }
+      ]
+    },
+    {
+      "question": "보내는 쪽에서 헤더가 붙는 순서는?",
+      "options": [
+        {
+          "text": "이더넷, IP, TCP",
+          "why": "층을 올라가며 떼는 순서입니다."
+        },
+        {
+          "text": "TCP, IP, 이더넷",
+          "why": "위층에서 아래층으로 내려가며 붙입니다.",
+          "correct": true
+        },
+        {
+          "text": "IP, TCP, 이더넷",
+          "why": "전송 층이 네트워크 층보다 위에 있습니다."
+        }
+      ]
+    },
+    {
+      "question": "서버가 500이라는 HTTP 응답을 보냈습니다. 네트워크 층과 전송 층은?",
+      "options": [
+        {
+          "text": "통하지 않았다",
+          "why": "통하지 않았다면 HTTP 응답도 오지 못합니다."
+        },
+        {
+          "text": "통했다",
+          "why": "응답이 왔으므로 살필 곳은 앱입니다.",
+          "correct": true
+        },
+        {
+          "text": "알 수 없다",
+          "why": "응답이 도착했다는 사실로 알 수 있습니다."
+        }
+      ]
+    }
+  ],
+  "interview": [
+    {
+      "question": "네트워크를 계층으로 나누는 까닭은 무엇인가요?",
+      "answer": [
+        "층마다 맡은 일과 약속이 정해져 있어 한 층을 바꿔도 다른 층은 그대로 둘 수 있습니다. 문제가 생겼을 때 어느 층까지 통했는지 차례로 확인할 수도 있습니다."
+      ]
+    },
+    {
+      "question": "캡슐화를 설명해 보세요.",
+      "answer": [
+        "보내는 쪽이 층을 내려가며 위층의 데이터 앞에 자기 헤더를 붙이는 일입니다. 받는 쪽은 층을 올라가며 자기 층의 헤더를 떼고 속을 위로 넘깁니다."
+      ]
+    },
+    {
+      "question": "L4 로드 밸런서와 L7 로드 밸런서는 무엇이 다른가요?",
+      "answer": [
+        "L4는 IP 주소와 포트까지 보고 연결을 나눕니다. L7은 HTTP의 주소와 헤더까지 읽으므로 경로에 따라 다른 서버로 보낼 수 있습니다.",
+        "대신 L7은 내용을 풀어 읽는 만큼 할 일이 더 많습니다."
+      ]
+    }
+  ],
+  "next": "맨 위층부터 내려가 봅니다. 브라우저와 서버는 HTTP로 무슨 말을 주고받을까요?",
+  "related": [
+    {
+      "chapter": "network/02-connection-errors",
+      "why": "연결이 거절될 때와 답이 없을 때를 나누어 까닭을 찾습니다."
+    },
+    {
+      "chapter": "network/00-request-path",
+      "why": "요청 하나가 거치는 길을 층마다 따라갑니다."
+    }
+  ],
+  "readings": [
+    {
+      "title": "Computer Networks: A Systems Approach, 1.3 Architecture",
+      "url": "https://book.systemsapproach.org/foundation/architecture.html",
+      "why": "층과 캡슐화, OSI와 인터넷의 구조를 그림으로 설명하는 무료 공개 교재입니다."
+    },
+    {
+      "title": "MDN: How the web works",
+      "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Getting_started/Web_standards/How_the_web_works",
+      "why": "웹에서 요청과 응답이 오가는 모습을 처음 배우는 사람에게 맞춰 설명합니다."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Computer Networks: A Systems Approach, 1.3 Architecture",
+      "url": "https://book.systemsapproach.org/foundation/architecture.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "RFC 1122: Requirements for Internet Hosts",
+      "url": "https://www.rfc-editor.org/rfc/rfc1122.txt",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "RFC 9293: Transmission Control Protocol",
+      "url": "https://www.rfc-editor.org/rfc/rfc9293.html",
+      "version": "2026-12 확인"
+    },
+    {
+      "title": "Computer Networking: A Top-Down Approach, 저자의 강의 자료",
+      "url": "https://gaia.cs.umass.edu/kurose_ross/online_lectures.htm",
+      "version": "2026-12 확인"
+    }
+  ]
+}

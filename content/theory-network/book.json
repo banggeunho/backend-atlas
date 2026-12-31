@@ -1,0 +1,64 @@
+{
+  "order": 102,
+  "title": "네트워크 개념",
+  "shelf": "concepts",
+  "kind": "theory",
+  "terms": "network",
+  "outline": [
+    {
+      "slug": "01-network",
+      "topic": "네트워크",
+      "title": "멀리 있는 두 컴퓨터는 어떻게 이어질까"
+    },
+    {
+      "slug": "02-layers",
+      "topic": "계층과 캡슐화",
+      "title": "왜 일을 여러 층으로 나눌까"
+    },
+    {
+      "slug": "03-http",
+      "topic": "HTTP",
+      "title": "브라우저와 서버는 무슨 말을 주고받을까"
+    },
+    {
+      "slug": "04-dns",
+      "topic": "DNS",
+      "title": "이름만 알고 어떻게 서버를 찾을까"
+    },
+    {
+      "slug": "05-transport",
+      "topic": "포트와 UDP",
+      "title": "한 컴퓨터의 어느 프로그램에 전할까"
+    },
+    {
+      "slug": "06-tcp",
+      "topic": "TCP",
+      "title": "잃어버린 데이터를 어떻게 다시 받을까"
+    },
+    {
+      "slug": "07-tcp-speed",
+      "topic": "흐름 제어와 혼잡 제어",
+      "title": "한 번에 얼마나 보내야 할까"
+    },
+    {
+      "slug": "08-ip",
+      "topic": "IP와 라우팅",
+      "title": "패킷은 어떤 길로 갈까"
+    },
+    {
+      "slug": "09-link",
+      "topic": "이더넷과 와이파이",
+      "title": "바로 옆 기기에는 어떻게 전할까"
+    },
+    {
+      "slug": "10-tls",
+      "topic": "TLS",
+      "title": "남이 엿보지 못하게 하려면"
+    },
+    {
+      "slug": "11-journey",
+      "topic": "한 요청의 여행",
+      "title": "주소를 입력하면 무슨 일이 일어날까"
+    }
+  ]
+}
