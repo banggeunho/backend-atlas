@@ -1,6 +1,7 @@
 import { mountFinder } from './finder.mjs';
 import { reduce, start } from './player-state.mjs';
 import { mountSearch } from './search-list.mjs';
+import { mountStudy } from './study.mjs';
 import { mountPlayButton, mountScript } from './video.mjs';
 
 const STEP_MS = 2600;
@@ -128,6 +129,7 @@ document.querySelectorAll('[data-videos]').forEach(mountVideos);
 document.querySelectorAll('.toc').forEach(mountContents);
 document.querySelectorAll('[data-play]').forEach(mountPlayButton);
 document.querySelectorAll('.watch').forEach(mountScript);
+mountStudy(document);
 document.querySelectorAll('[data-techniques]').forEach(mountTechniques);
 document.querySelectorAll('[data-practice]').forEach(mountPractice);
 document.querySelectorAll('[data-player]').forEach(mountPlayer);
