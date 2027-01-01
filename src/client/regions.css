@@ -1,0 +1,10 @@
+/* 지도책이 나라를 색으로 나누듯, 책 묶음마다 색 하나를 쓴다. 이 색 위의 글자는 늘 --map-ink다. */
+:root{--map-ink:#14202b}
+.r-basics{--region:#a5cdf0}
+.r-storage{--region:#abd89f}
+.r-between{--region:#f7d768}
+.r-infra{--region:#f8b884}
+.r-operation{--region:#f6a8a6}
+.r-analytics{--region:#8cd3c9}
+.r-design{--region:#cab7ef}
+.r-concepts{--region:#dbd2b4}
