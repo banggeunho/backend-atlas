@@ -1,0 +1,52 @@
+name: videos
+
+# 원본 릴리스(videos-source)의 영상을 사이트에 올릴 크기로 줄여 게시용 릴리스(videos-web)에 둔다.
+# 이미 줄인 영상은 건너뛰므로, 원본을 더한 뒤 다시 실행하면 새 영상만 처리한다.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: videos
+  cancel-in-progress: false
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh release view videos-web || gh release create videos-web --target main --prerelease --title "게시용 영상" --notes "사이트에 들어가는 크기로 줄인 영상입니다."
+
+  encode:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    steps:
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: 이 작업이 맡은 영상 고르기
+        run: |
+          names() { gh release view "$1" --json assets --jq '.assets[] | select(.state == "uploaded") | .name' | sort; }
+          names videos-source > source.txt
+          names videos-web > web.txt
+          comm -23 source.txt web.txt | awk 'NR % 12 == ${{ matrix.part }}' > mine.txt
+          cat mine.txt
+      - name: 줄여서 올리기
+        run: |
+          mkdir -p in out
+          while read -r name; do
+            gh release download videos-source --pattern "$name" --dir in --clobber
+            ffmpeg -nostdin -v error -y -i "in/$name" \
+              -vf "scale=1600:-2,fps=24" -c:v libx264 -preset slower -tune animation -crf 30 -g 240 -pix_fmt yuv420p \
+              -c:a aac -ac 1 -b:a 48k -map_metadata -1 -movflags +faststart "out/$name"
+            gh release upload videos-web "out/$name" --clobber
+            rm "in/$name" "out/$name"
+          done < mine.txt
