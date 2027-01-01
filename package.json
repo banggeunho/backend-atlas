@@ -6,6 +6,7 @@
   "scripts": {
     "check": "node src/check.mjs",
     "build": "node src/build.mjs",
+    "check:site": "node src/check-site.mjs dist",
     "test": "node --test 'test/*.test.mjs'"
   }
 }

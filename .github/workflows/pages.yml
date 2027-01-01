@@ -23,6 +23,12 @@ jobs:
       - run: npm run check
       - run: npm test
       - run: npm run build
+      # 영상은 커서 저장소에 두지 않고, videos 작업이 줄여 둔 릴리스에서 받는다.
+      - name: 게시용 영상 받기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download videos-web --repo "$GITHUB_REPOSITORY" --dir dist/videos --pattern '*.mp4'
+      - run: npm run check:site
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
