@@ -28,5 +28,11 @@ export const readShelves = (root) => readJson(join(root, 'shelves.json'));
 
 export const readTechniques = (root) => readJson(join(root, 'techniques.json'));
 
+export const readVideos = (root) =>
+  readdirSync(root)
+    .filter((f) => f.endsWith('.json'))
+    .sort()
+    .map((f) => ({ ...readJson(join(root, f)), id: f.replace('.json', '') }));
+
 export const readPrivateWords = (path) =>
   existsSync(path) ? readFileSync(path, 'utf8').split('\n').map((l) => l.trim()).filter(Boolean) : [];

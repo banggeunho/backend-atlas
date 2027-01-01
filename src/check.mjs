@@ -1,9 +1,10 @@
-import { readBooks, readGlossary, readPrivateWords, readShelves, readTechniques } from './content.mjs';
+import { readBooks, readGlossary, readPrivateWords, readShelves, readTechniques, readVideos } from './content.mjs';
 import { checkGlossary } from './glossary.mjs';
 import { checkPage, checkRelated, findPrivateWords } from './schema.mjs';
 import { checkShelves } from './shelves.mjs';
 import { checkTechniques } from './techniques.mjs';
 import { findLiteralTerms } from './terms.mjs';
+import { checkVideos } from './videos.mjs';
 
 const words = readPrivateWords('.private-words');
 if (!words.length) console.warn('주의: .private-words가 없어 비공개 낱말 검사를 건너뜀');
@@ -24,12 +25,18 @@ const techniqueProblems = [...checkTechniques(techniques, books), ...findPrivate
 const shelves = readShelves('content');
 const shelvesRaw = JSON.stringify(shelves);
 const shelfProblems = [...checkShelves(shelves, books), ...findPrivateWords(shelvesRaw, words), ...findLiteralTerms(shelvesRaw)];
+const videos = readVideos('videos');
+const videosRaw = JSON.stringify(videos);
+// 대본은 들리는 말을 그대로 적어야 하므로 용어 검사에서 뺀다.
+const shownVideos = JSON.stringify(videos.map(({ title, figures }) => [title, figures]));
+const videoProblems = [...checkVideos(videos, books), ...findPrivateWords(videosRaw, words), ...findLiteralTerms(shownVideos)];
 const problems = [
   ...chapterProblems,
   ...checkRelated(books),
   ...glossaryProblems.map((p) => `용어 사전 ${p}`),
   ...techniqueProblems.map((p) => `기법 모음 ${p}`),
   ...shelfProblems.map((p) => `첫 화면 묶음 ${p}`),
+  ...videoProblems.map((p) => `영상 ${p}`),
 ];
 
 console.log(problems.length ? problems.join('\n') : '모든 장이 형식을 지킴');
