@@ -37,7 +37,8 @@ jobs:
           names() { gh release view "$1" --json assets --jq '.assets[] | select(.state == "uploaded") | .name' | sort; }
           names videos-source > source.txt
           names videos-web > web.txt
-          comm -23 source.txt web.txt | awk 'NR % 12 == ${{ matrix.part }}' > mine.txt
+          # 줄어드는 남은 목록이 아니라 원본 목록으로 나눠야, 늦게 시작한 작업이 남의 영상을 고르지 않는다.
+          awk 'NR % 12 == ${{ matrix.part }}' source.txt | comm -23 - web.txt > mine.txt
           cat mine.txt
       - name: 줄여서 올리기
         run: |
