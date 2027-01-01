@@ -1,5 +1,5 @@
 {
- "title": "[긴 견본] 컬럼 하나를 추가했더니 조회가 멈췄다",
+ "title": "컬럼 하나를 추가했더니 조회가 멈췄다",
  "seconds": 404,
  "chapter": "transactions/10-table-locks",
  "figures": [

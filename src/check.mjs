@@ -22,10 +22,10 @@ const techniquesRaw = JSON.stringify(techniques);
 // 찾기용 낱말에는 독자가 칠 법한 직역도 적으므로 용어 검사에서 뺀다.
 const shownTechniques = JSON.stringify(techniques, (key, value) => (key === 'keywords' ? undefined : value));
 const techniqueProblems = [...checkTechniques(techniques, books), ...findPrivateWords(techniquesRaw, words), ...findLiteralTerms(shownTechniques)];
+const videos = readVideos('videos');
 const shelves = readShelves('content');
 const shelvesRaw = JSON.stringify(shelves);
-const shelfProblems = [...checkShelves(shelves, books), ...findPrivateWords(shelvesRaw, words), ...findLiteralTerms(shelvesRaw)];
-const videos = readVideos('videos');
+const shelfProblems = [...checkShelves(shelves, books, videos), ...findPrivateWords(shelvesRaw, words), ...findLiteralTerms(shelvesRaw)];
 const videosRaw = JSON.stringify(videos);
 // 대본은 들리는 말을 그대로 적어야 하므로 용어 검사에서 뺀다.
 const shownVideos = JSON.stringify(videos.map(({ title, figures }) => [title, figures]));

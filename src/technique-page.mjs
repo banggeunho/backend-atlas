@@ -1,4 +1,5 @@
-import { findChapter, shell, withTerms } from './page.mjs';
+import { findChapter, withTerms } from './page.mjs';
+import { shell } from './site.mjs';
 import { escapeHtml, inline } from './text.mjs';
 
 const drawPlace = (place, books) => {
@@ -39,9 +40,9 @@ export const techniquesPage = ({ groups, techniques }, { glossary = [], books })
   const list = groups.map((g) => drawGroup(g, techniques, { books, names })).join('');
   return shell({
     title: '기법 모음',
-    root: '',
-    script: true,
-    nav: '<a href="index.html">책 목록</a><span>기법 모음</span>',
+    path: 'techniques.html',
+    current: 'techniques.html',
+    description: '겪는 문제에서 기법의 이름과 관련 장을 찾습니다.',
     body: `<h1>기법 모음</h1><p class="lead">겪는 문제에서 기법의 이름과 관련 장을 찾습니다. 기법을 누르면 원리와 조심할 점이 펼쳐집니다.</p><div data-techniques>${jump}${SEARCH}${withTerms(list, { glossary, books, here: '', root: '' })}</div>`,
   });
 };

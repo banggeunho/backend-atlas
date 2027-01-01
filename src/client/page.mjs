@@ -1,5 +1,7 @@
+import { mountFinder } from './finder.mjs';
 import { reduce, start } from './player-state.mjs';
 import { mountSearch } from './search-list.mjs';
+import { mountPlayButton, mountScript } from './video.mjs';
 
 const STEP_MS = 2600;
 
@@ -102,37 +104,30 @@ const mountTechniques = (root) =>
     say: (found) => (found ? `기법 ${found}개` : '맞는 기법이 없습니다. 더 짧은 낱말로 찾아보세요.'),
   });
 
-// 찾는 동안에는 맞는 장이 보이게 권을 펼치고, 검색을 지우면 여기서 펼친 권만 다시 접는다.
-const mountShelves = (root) => {
-  const books = [...root.querySelectorAll('[data-book]')];
-  const symptoms = [...root.querySelectorAll('[data-symptom]')];
-  const opened = new Set();
-
-  const openFound = () => books.filter((b) => !b.hidden && !b.open).forEach((b) => { b.open = true; opened.add(b); });
-  const closeOpened = () => {
-    opened.forEach((b) => { b.open = false; });
-    opened.clear();
-  };
-
+const mountVideos = (root) =>
   mountSearch(root, {
-    item: '[data-chapter]',
-    groups: '[data-book], [data-shelf]',
-    wordsOf: (chapter) => `${chapter.dataset.words} ${chapter.textContent}`,
+    item: '[data-item]',
+    groups: '[data-group]',
+    wordsOf: (item) => `${item.dataset.words} ${item.textContent}`,
     say: (found, searching) => {
-      if (!searching) return `${books.length}권 ${found}장`;
-      return found ? `장 ${found}개` : '맞는 장이 없습니다. 더 짧은 낱말로 찾아보세요.';
-    },
-    onFilter: (searching) => {
-      root.querySelector('[data-start]').hidden = searching;
-      root.querySelector('[data-list]').classList.toggle('finding', searching);
-      symptoms.forEach((s) => { s.hidden = !searching; });
-      if (searching) openFound();
-      else closeOpened();
+      if (!searching) return '';
+      return found ? `영상 ${found}편` : '맞는 영상이 없습니다. 더 짧은 낱말로 찾아보세요.';
     },
   });
+
+// 넓은 화면에서 옆에 떠 있는 목차에 지금 읽는 절을 표시한다.
+const mountContents = (nav) => {
+  const links = new Map([...nav.querySelectorAll('a[href^="#"]')].map((a) => [a.hash.slice(1), a]));
+  const mark = (id) => links.forEach((a, key) => a.toggleAttribute('aria-current', key === id));
+  const watcher = new IntersectionObserver((seen) => seen.filter((s) => s.isIntersecting).forEach((s) => mark(s.target.id)), { rootMargin: '-10% 0px -75% 0px' });
+  links.forEach((_, id) => watcher.observe(document.getElementById(id)));
 };
 
-document.querySelectorAll('[data-shelves]').forEach(mountShelves);
+document.querySelectorAll('[data-finder]').forEach((d) => mountFinder(d, document.querySelectorAll('[data-find]')));
+document.querySelectorAll('[data-videos]').forEach(mountVideos);
+document.querySelectorAll('.toc').forEach(mountContents);
+document.querySelectorAll('[data-play]').forEach(mountPlayButton);
+document.querySelectorAll('.watch').forEach(mountScript);
 document.querySelectorAll('[data-techniques]').forEach(mountTechniques);
 document.querySelectorAll('[data-practice]').forEach(mountPractice);
 document.querySelectorAll('[data-player]').forEach(mountPlayer);

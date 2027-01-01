@@ -1,37 +1,33 @@
-import { shell } from './page.mjs';
+import { cover } from './book-page.mjs';
+import { glyph } from './glyphs.mjs';
+import { findChapter } from './page.mjs';
 import { booksOn } from './shelves.mjs';
-import { escapeHtml, inline } from './text.mjs';
+import { shell } from './site.mjs';
+import { inline } from './text.mjs';
+import { videoCard } from './video-page.mjs';
 
-const ENTRANCES =
-  '<ul class="entrances"><li><a href="techniques.html">기법 모음</a><span>겪는 문제에서 기법과 관련 장 찾기</span></li><li><a href="glossary.html">용어 사전</a><span>본문에 나온 용어의 뜻 찾기</span></li></ul>';
+const total = (books) => books.reduce((sum, b) => sum + b.chapters.length, 0);
 
-// 검색은 스크립트가 있어야 동작하므로 스크립트가 숨김을 푼다.
-const SEARCH =
-  '<div class="search" role="search" data-search hidden><label for="chapter-search">증상이나 낱말로 장 찾기</label><input id="chapter-search" type="search" autocomplete="off" placeholder="예: 재고, 느려, 멱등"><p data-result aria-live="polite"></p></div>';
+const hero = (books, videos) =>
+  `<section class="hero"><h1>지금 겪는 증상에서<br>시작하세요</h1><p class="lead">책 ${books.length}권 ${total(books)}장과 영상 ${videos.length}편이 실제로 일어나는 문제에서 출발해 원리까지 설명합니다.</p><button type="button" class="find-wide" data-find hidden>증상이나 낱말로 찾기</button><div data-resume hidden></div></section>`;
 
-const startHint = (shelf) =>
-  `<p class="start" data-start>어디부터 볼지 모르겠다면 ‘${inline(shelf.title)}’부터 차례로 읽으세요. 권마다 0장이 그 권의 전체 그림입니다.</p>`;
-
-const chapterWords = (chapter) => (chapter.concepts ?? chapter.terms).map((c) => c.term);
-
-// 개념 정리에는 증상이 없어 주제 이름을 대신 보여 준다.
-const chapterHint = (book, chapter) => chapter.symptom ?? book.outline.find((o) => o.slug === chapter.slug)?.topic ?? '';
-
-// 증상은 검색에 걸린 까닭을 보여 줄 때만 드러낸다.
-const drawChapter = (book) => (chapter) =>
-  `<li value="${chapter.number}" data-chapter data-words="${escapeHtml([book.title, ...chapterWords(chapter)].join(' '))}"><a href="${book.slug}/${chapter.slug}.html">${inline(chapter.title)}</a><span data-symptom hidden>${inline(chapterHint(book, chapter))}</span></li>`;
-
-const drawBook = (book) =>
-  `<details class="book" id="${book.slug}" data-book><summary><strong>${inline(book.title)} <small>${book.chapters.length}장</small></strong></summary><ol>${book.chapters.map(drawChapter(book)).join('')}</ol></details>`;
+const symptom = (shelf, books) => {
+  const { book, chapter } = findChapter(books, shelf.symptom);
+  return `<li><a class="r-${shelf.id}" href="${shelf.symptom}.html"><span>${inline(chapter.symptom)}</span><small>${glyph(book.slug)}${inline(book.title)} ${chapter.number}장</small></a></li>`;
+};
 
 const drawShelf = (shelf, books) =>
-  `<section class="shelf" id="shelf-${shelf.id}" data-shelf><h2>${inline(shelf.title)}</h2><p>${inline(shelf.about)}</p>${booksOn(shelf, books).map(drawBook).join('')}</section>`;
+  `<section class="shelf" id="shelf-${shelf.id}"><div><h3>${inline(shelf.title)}</h3><p>${inline(shelf.about)}</p></div><div class="covers">${booksOn(shelf, books).map(cover).join('')}</div></section>`;
 
-export const indexPage = (books, shelves) =>
-  shell({
-    title: '백엔드와 시스템 아키텍처',
-    root: '',
-    script: true,
-    nav: '<span>책 목록</span>',
-    body: `<h1>백엔드와 시스템 아키텍처</h1><p class="lead">실무에서 만나는 증상에서 출발해, 그림으로 원리를 익히는 책입니다.</p>${ENTRANCES}<div data-shelves>${SEARCH}${startHint(shelves[0])}<div class="shelves" data-list>${shelves.map((s) => drawShelf(s, books)).join('')}</div></div>`,
+const picked = (shelves, key) => shelves.filter((s) => s[key]);
+
+export const indexPage = (books, shelves, videos = []) => {
+  const videoOf = (shelf) => videos.find((v) => v.id === shelf.video);
+  return shell({
+    title: '백엔드와 시스템 아키텍처 | 백엔드 아틀라스',
+    path: '',
+    image: `videos/thumbs/${videos[0]?.id}.webp`,
+    current: 'index.html',
+    body: `${hero(books, videos)}<h2>이런 일이 있었나요?</h2><ul class="symptoms">${picked(shelves, 'symptom').map((s) => symptom(s, books)).join('')}</ul><h2>영상으로 먼저 보기</h2><div class="video-grid">${picked(shelves, 'video').map((s) => videoCard(videoOf(s), { books })).join('')}<a class="all-videos" href="videos.html">영상 ${videos.length}편<br>모두 보기</a></div><h2 id="books">책 ${books.length}권</h2><p class="start">어디부터 볼지 모르겠다면 ‘${inline(shelves[0].title)}’부터 차례로 읽으세요.</p>${shelves.map((s) => drawShelf(s, books)).join('')}`,
   });
+};

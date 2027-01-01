@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { searchIndex } from '../src/search-index.mjs';
 import { readBooks } from '../src/content.mjs';
+import { bookPage } from '../src/book-page.mjs';
 import { indexPage } from '../src/index-page.mjs';
 import { drawOutput, drawPage } from '../src/page.mjs';
 import { blocksOf, isTheory } from '../src/schema.mjs';
@@ -100,18 +102,19 @@ test('개념 정리는 질문으로 시작하고 정리로 끝난다', () => {
 
 const CONCEPTS = [{ id: 'concepts', title: '개념 정리', about: '이론을 차례로 봅니다.' }];
 
-test('첫 화면은 개념 정리를 제 묶음에 두고 주제 이름과 용어로 찾게 한다', () => {
+test('개념 정리는 제 묶음에 놓이고, 증상 대신 주제 이름과 용어로 찾게 한다', () => {
   const shelf = { ...theoryBook('linux/01-process-thread'), shelf: 'concepts' };
   const html = indexPage([shelf], CONCEPTS);
-  assert.match(html, /id="shelf-concepts"[^>]*><h2>개념 정리<\/h2>/);
-  assert.match(html, new RegExp(`<span data-symptom hidden>${outline[0].topic}</span>`));
-  assert.ok(html.includes(shelf.chapters[0].terms[0].term));
+  assert.match(html, /id="shelf-concepts"[^>]*><div><h3>개념 정리<\/h3>/);
+  const [entry] = searchIndex({ books: [shelf], videos: [], techniques: [], glossary: [] });
+  assert.equal(entry.about, outline[0].topic);
+  assert.ok(entry.words.includes(shelf.chapters[0].terms[0].term));
 });
 
 const sampleHtml = (chapters) => {
   const linux = books.find((b) => b.slug === 'linux');
   const shelf = { ...theoryBook('linux/01-process-thread'), shelf: 'concepts', ...(chapters && { chapters }) };
-  return { html: drawPage(shelf, shelf.chapters[0], { books: [linux, shelf] }), index: indexPage([linux, shelf], CONCEPTS) };
+  return { html: drawPage(shelf, shelf.chapters[0], { books: [linux, shelf] }), index: bookPage(shelf, { videos: [], shelf: CONCEPTS[0] }) };
 };
 
 test('개념 정리의 목차는 모두 있는 자리를 가리킨다', () => {
@@ -128,7 +131,7 @@ test('아직 쓰지 않은 장은 제목만 보이고 쓴 장은 이어진다', 
   const [first] = theoryBook('linux/01-process-thread').chapters;
   const written = sampleHtml([first, { ...first, slug: '02-later', title: '다음 견본', number: 2 }]);
   assert.match(written.html, /href="02-later.html">2장\. 다음 견본/);
-  assert.match(written.index, /href="theory-os\/02-later.html"/);
+  assert.match(written.index, /href="02-later.html"/);
 });
 
 test('한 줄 정의가 있는 절은 번호, 묶음 이름, 정리를 갖춘 틀로 그린다', () => {

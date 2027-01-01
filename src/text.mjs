@@ -29,3 +29,6 @@ export const wrap = (value, max, size) => {
     return [...lines, word];
   }, []);
 };
+
+// 꾸밈 표시를 뺀 글. 검색 결과와 공유 설명처럼 글자만 쓰는 곳에 쓴다.
+export const plain = (value) => value.replace(/`([^`]+)`/g, '$1').replace(/\*\*([^*]+)\*\*/g, '$1');

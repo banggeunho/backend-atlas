@@ -1,12 +1,11 @@
 import { renderState, statesOf } from './diagrams/index.mjs';
+import { glyph } from './glyphs.mjs';
 import { createMatcher, entriesFor, linkTerms, termId } from './glossary.mjs';
 import { isTheory } from './schema.mjs';
-import { escapeHtml, inline } from './text.mjs';
-
-export const shell = ({ title, root, nav, body, script }) => `<!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${escapeHtml(title)}</title><link rel="stylesheet" href="${root}assets/style.css"></head>
-<body><nav class="top">${nav}</nav><main>${body}</main><footer></footer>${script ? `<script type="module" src="${root}assets/page.mjs"></script>` : ''}</body></html>`;
+import { shell } from './site.mjs';
+import { escapeHtml, inline, plain } from './text.mjs';
+import { videoPlayer } from './video-player.mjs';
+import { clock, videosOf } from './videos.mjs';
 
 const picks = (states) =>
   states.length < 2
@@ -160,14 +159,41 @@ const theoryLinks = (books, here) => {
   return links.length ? `<p class="theory-links">이론부터 보려면: ${links.join(', ')}</p>` : '';
 };
 
-export const chapterPage = (book, chapter, { glossary = [], books = [book] } = {}) =>
+const shareImage = ([video]) => video && `videos/thumbs/${video.id}.webp`;
+
+const crumb = (book, chapter) =>
+  `<p class="crumb r-${book.shelf}"><a href="index.html">${glyph(book.slug)}${inline(book.title)}</a><span>${chapter.number}장</span></p>`;
+
+const shortVideo = (video) => `<p>더 짧은 영상: <a href="../videos/${video.id}.html">${escapeHtml(video.title)}</a> (${clock(video.seconds)})</p>`;
+
+const chapterVideo = ([video, ...others]) =>
+  video
+    ? `<section class="chapter-video" aria-label="이 장의 영상">${videoPlayer(video, '../')}<p>${clock(video.seconds)}짜리 영상으로 먼저 볼 수 있습니다. <a href="../videos/${video.id}.html">대본과 함께 보기</a></p>${others.map(shortVideo).join('')}</section>`
+    : '';
+
+const pagerLink = (chapter, name) => (chapter ? `<a href="${chapter.slug}.html"><small>${name}</small>${inline(chapter.title)}</a>` : '<span></span>');
+
+const pager = (book, chapter) => {
+  const at = book.chapters.findIndex((c) => c.slug === chapter.slug);
+  return `<button type="button" class="done" data-read hidden>다 읽었어요</button><nav class="pager" aria-label="앞뒤 장">${pagerLink(book.chapters[at - 1], '앞 장')}${pagerLink(book.chapters[at + 1], '다음 장')}</nav>`;
+};
+
+// 목차를 글 옆에 따로 두어, 넓은 화면에서는 읽는 동안 계속 보이게 한다.
+const reading = (book, chapter, { head, contents, rest }) =>
+  `<article data-page="${escapeHtml(chapter.title)}" data-path="${book.slug}/${chapter.slug}">${head}<div class="reading">${contents}<div>${rest}${pager(book, chapter)}</div></div></article>`;
+
+export const chapterPage = (book, chapter, { glossary = [], books = [book], videos = [] } = {}) =>
   shell({
     title: `${chapter.title} | ${book.title}`,
     root: '../',
-    script: true,
-    nav: `<a href="../index.html#${book.slug}">책 목록</a><span>${escapeHtml(book.title)} ${chapter.number}장</span>`,
-    body: placeMap(book.path, chapter.place) + withTerms([
-      `<h1>${inline(chapter.title)}</h1><p class="lead">${inline(chapter.symptom)}</p>${toc(chapter.sections, CHAPTER_PARTS)}`,
+    path: `${book.slug}/${chapter.slug}.html`,
+    current: 'index.html',
+    description: plain(chapter.symptom),
+    image: shareImage(videosOf(videos, `${book.slug}/${chapter.slug}`)),
+    body: crumb(book, chapter) + withTerms(reading(book, chapter, {
+      head: `<h1>${inline(chapter.title)}</h1><p class="lead">${inline(chapter.symptom)}</p>${placeMap(book.path, chapter.place)}${chapterVideo(videosOf(videos, `${book.slug}/${chapter.slug}`))}`,
+      contents: toc(chapter.sections, CHAPTER_PARTS),
+      rest: [
       situation(chapter.situation),
       concepts(chapter.concepts),
       theoryLinks(books, `${book.slug}/${chapter.slug}`),
@@ -178,7 +204,8 @@ export const chapterPage = (book, chapter, { glossary = [], books = [book] } = {
       `<h2 id="practice">상황에 맞게 고르기</h2>${practice(chapter.practice)}`,
       `<h2>말로 설명하기</h2><p>${inline(chapter.explain.prompt)}</p>${fold('모범 답 보기', `<p>${inline(chapter.explain.answer)}</p>`)}`,
       sources(chapter.sources),
-    ].join(''), { glossary, books, here: `${book.slug}/${chapter.slug}` }),
+      ].join(''),
+    }), { glossary, books, here: `${book.slug}/${chapter.slug}` }),
   });
 
 const relatedChapters = (list, books) =>
@@ -236,14 +263,19 @@ const interview = (list) =>
 const readings = (list) =>
   `<h2>더 읽을거리</h2><ul class="related">${list.map((r) => `<li>${link(escapeHtml(r.url), r.title)}<span>${inline(r.why)}</span></li>`).join('')}</ul>`;
 
-export const theoryPage = (book, page, { glossary = [], books = [book] } = {}) =>
+export const theoryPage = (book, page, { glossary = [], books = [book], videos = [] } = {}) =>
   shell({
     title: `${page.title} | ${book.title}`,
     root: '../',
-    script: true,
-    nav: `<a href="../index.html">책 목록</a><span>${escapeHtml(book.title)} ${page.number}장</span>`,
-    body: withTerms([
-      `<h1>${inline(page.title)}</h1>${toc(page.sections, THEORY_PARTS)}${recap(page.recap)}${prose(page.opening)}`,
+    path: `${book.slug}/${page.slug}.html`,
+    current: 'index.html',
+    description: plain(page.opening[0]),
+    image: shareImage(videosOf(videos, `${book.slug}/${page.slug}`)),
+    body: crumb(book, page) + withTerms(reading(book, page, {
+      head: `<h1>${inline(page.title)}</h1>${chapterVideo(videosOf(videos, `${book.slug}/${page.slug}`))}`,
+      contents: toc(page.sections, THEORY_PARTS),
+      rest: [
+      `${recap(page.recap)}${prose(page.opening)}`,
       page.sections.map(framedSection).join(''),
       `<h2 id="summary">한눈에 정리</h2>${prose(page.summary)}`,
       termList(page.terms),
@@ -254,7 +286,8 @@ export const theoryPage = (book, page, { glossary = [], books = [book] } = {}) =
       readings(page.readings),
       sources(page.sources),
       `<h2>이 책의 순서</h2>${outline(book, { root: '../', here: page.slug })}`,
-    ].join(''), { glossary, books, here: `${book.slug}/${page.slug}`, shelf: book.terms }),
+      ].join(''),
+    }), { glossary, books, here: `${book.slug}/${page.slug}`, shelf: book.terms }),
   });
 
 export const drawPage = (book, page, options) => (isTheory(book) ? theoryPage : chapterPage)(book, page, options);
@@ -264,8 +297,9 @@ const byName = (a, b) => a.term.localeCompare(b.term, 'ko');
 export const glossaryPage = (glossary, books) =>
   shell({
     title: '용어 사전',
-    root: '',
-    nav: '<a href="index.html">책 목록</a><span>용어 사전</span>',
+    path: 'glossary.html',
+    current: 'glossary.html',
+    description: '본문에 나온 백엔드 용어의 뜻을 모았습니다.',
     body: `<h1>용어 사전</h1><p class="lead">본문에서 점선으로 표시한 용어를 모았습니다.</p><dl class="concepts glossary">${[...glossary]
       .sort(byName)
       .map((e) => `<div id="${termId(e)}"><dt>${inline(e.term)}</dt><dd>${inline(e.is)}</dd><dd class="here">${chapterLink(books, e.chapter, '')}</dd></div>`)
